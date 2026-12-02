@@ -35,7 +35,12 @@ Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric
 | Valid cache entry → no network | `ShowRepositoryImplTest` "cached query within ttl" | data |
 | Entry expires after 5 min | `InMemoryCacheTest`, `ShowRepositoryImplTest` "expired cache" | core data, data |
 | Failures are not cached | `ShowRepositoryImplTest` "failure is not cached" | data |
-| Exception → `DataError`; cancellation rethrown | `BaseDataSource` unit tests | core data |
+| Exception → `DataError`; cancellation rethrown; cause logged | `BaseDataSource` unit tests | core data |
+| 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
+| Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |
+| No skeleton flash on fast answers; TooShort hint; 100-char cap; keyboard Search; query restored | `SearchViewModelTest` | presentation |
+| Double tap opens one detail | `navigateToDetail` test | presentation |
+| Every `DataError` has a message and a recovery | `ErrorUiTest` | core ui |
 | Invalid items dropped, HTML stripped | mapper tests | data |
 | Each screen state looks right (Idle, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
 | Design system components | `Scout*ScreenshotTest` | core designsystem |
@@ -47,6 +52,30 @@ Roborazzi (the tool Now in Android uses) renders composables on the JVM with Rob
 - **References** live in `src/test/screenshots/` and are committed; re-record only for intended visual changes and review the image diff in the PR.
 - **Determinism:** fixed device config and SDK, no network images (placeholder), always recorded on the same machine type.
 Template: [test-screenshot](../templates/tests/test-screenshot.md).
+
+## Verification on a physical device
+Automated tests prove the logic; the device proves the app. Both are required.
+
+**Every PR that touches UI, navigation or networking** runs the instrumented tests on the connected phone:
+`./gradlew connectedDebugAndroidTest` (E2E search → list → detail with MockWebServer).
+
+**Before every release** (`release/x.y.z`), the full checklist below is run by hand on the phone with the release
+candidate installed (`./gradlew installDebug`), and the result is written in the release PR:
+
+| Area | Check on the device |
+|---|---|
+| Search | Typing, debounce, keyboard Search, 1 character hint, 100-character cap, spaces only, special characters and emoji |
+| Cancellation | Type a query, immediately type another: only the latest results appear |
+| Cache | Repeat a query within 5 min: instant, no skeleton; after 5 min: loads again |
+| Offline | Airplane mode → error with Retry; disable airplane mode → retries by itself |
+| Errors | Detail of a removed show (MockWebServer 404 in E2E) → Back; link with no browser → message, no crash |
+| Navigation | Double tap on a row opens one detail; back returns to the same scroll position and query |
+| Lifecycle | Rotation keeps state; "Don't keep activities" (developer options) restores the query |
+| Appearance | Light and dark, dynamic color on and off, font scale 200 %, small and large screen |
+| Accessibility | TalkBack reads rows as one item, errors are announced, every touch target ≥ 48 dp |
+| Images | Shows without poster show the placeholder |
+
+Nothing is released with a failing check.
 
 ## Architecture tests
 The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:

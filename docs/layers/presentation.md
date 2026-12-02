@@ -60,7 +60,7 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 → [cancellation](../architecture/cancellation.md) · [data flow](../architecture/data-flow.md)
 
 ## Errors
-Presentation **renders** errors: the reducer stores the `DataError` in state, the screen shows `ScoutError` with the message from `toMessageRes()` (a `@StringRes`, so it follows the locale) and a Retry button. → [errors](../architecture/errors.md)
+Presentation **renders** errors: the reducer stores `DataError.toErrorUi()` in state (a `@StringRes` message that follows the locale, plus the recovery), and the screen shows `ScoutError` with Retry, or Back for `NotFound`. Network errors are also retried automatically when `NetworkMonitor` reports the device back online. Edge cases per element: [ux](../conventions/ux.md#errors-and-edge-cases-by-element). → [errors](../architecture/errors.md)
 
 ## Enforced by architecture tests
 Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:

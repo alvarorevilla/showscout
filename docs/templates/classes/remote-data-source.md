@@ -23,7 +23,7 @@ It calls the endpoint, maps DTOs to `Show`, and converts every failure into a va
 
 ## Rules
 - Public interface `<Entity>RemoteDataSource` returning `ShowOutcome<T>`; `internal` impl `...Impl`.
-- Extend `BaseDataSource(dispatchers)`; the body of every function is a single `safeCall { }`.
+- Extend `BaseDataSource(dispatchers, logger)`; the body of every function is a single `safeCall { }`.
 - Map DTO → domain inside the `safeCall` block, so mapping failures are also captured.
 - No caching, no business rules, no `try/catch`, no `runCatching`, no hardcoded `Dispatchers.IO`.
 
@@ -46,7 +46,8 @@ interface ShowRemoteDataSource {
 internal class ShowRemoteDataSourceImpl @Inject constructor(
     private val api: TvMazeApi,
     dispatchers: AppDispatchers,
-) : BaseDataSource(dispatchers), ShowRemoteDataSource {
+    logger: Logger,
+) : BaseDataSource(dispatchers, logger), ShowRemoteDataSource {
 
     /** Invalid results (no show, no id, blank name) are dropped; valid ones are kept. */
     override suspend fun search(query: String) = safeCall {
@@ -61,6 +62,7 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
 ```
 
 ## How to test it
+With MockWebServer: 404 → `NotFound`; a query with special characters (`"law & order"`, emoji) arrives URL-encoded.
 The repository is tested against `FakeShowRemoteDataSource` ([test-repository](../tests/test-repository.md)).
 The real impl is covered end to end with MockWebServer ([test-e2e](../tests/test-e2e.md)), including error codes.
 

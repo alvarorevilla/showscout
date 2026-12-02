@@ -8,9 +8,10 @@ layer translates exceptions into it once, and the UI translates it into a user-f
 
 ## Why it is designed this way
 - **Sealed interface, closed set.** The UI must show a message for every case; a sealed type lets the compiler
-  check that `DataError.toMessageRes()` (`:core:ui`) covers them all, with no catch-all `else`.
+  check that `DataError.toErrorUi()` (`:core:ui`) covers them all, with no catch-all `else`.
 - **Categories the user can act on, not transport details.** `Network` (check connection), `RateLimited` (wait and
-  retry; the public API returns HTTP 429 under load), `Server(code)` (not your fault), `Unknown` (fallback). The
+  retry; the public API returns HTTP 429 under load), `Server(code)` (not your fault), `NotFound` (HTTP 404: the
+  show no longer exists, so retrying cannot help; the UI offers Back), `Unknown` (fallback). The
   domain never sees `HttpException` or `IOException`.
 - **`Server` keeps the code.** It is useful for logging and tests while still being a single UI category.
 - **`data object` for stateless cases.** Gives a readable `toString()` and value equality in assertions, with one
@@ -22,7 +23,7 @@ layer translates exceptions into it once, and the UI translates it into a user-f
 
 ## Rules
 - Only `BaseDataSource.safeCall` creates `DataError` from exceptions; other code passes it through.
-- Map to text only in presentation via `toMessageRes()`; never store strings in the error.
+- Map to UI only in presentation via `toErrorUi()` ([error-ui](error-ui.md)); never store strings in the error.
 - Add a new case only when the UI needs to behave differently for it; then update the mapping and the message
   function (the compiler will point to both).
 
@@ -32,7 +33,7 @@ layer translates exceptions into it once, and the UI translates it into a user-f
  * Reason an operation failed, expressed in terms the UI can act on.
  *
  * Closed on purpose: every consumer handles every case with an exhaustive `when`.
- * Produced only by `BaseDataSource.safeCall`; turned into text only by `toMessageRes()` in `:core:ui`.
+ * Produced only by `BaseDataSource.safeCall`; turned into UI only by `toErrorUi()` in `:core:ui`.
  */
 sealed interface DataError {
     /** No connectivity or the connection failed (any `IOException`). The user can check the network and retry. */
@@ -43,6 +44,9 @@ sealed interface DataError {
 
     /** HTTP 5xx. [code] is kept for diagnostics and tests; the UI shows one generic server message. */
     data class Server(val code: Int) : DataError
+
+    /** HTTP 404: the resource does not exist (e.g. a removed show). Retrying cannot succeed. */
+    data object NotFound : DataError
 
     /** Anything not classified above (other HTTP codes, parsing errors). Fallback, never thrown away silently. */
     data object Unknown : DataError

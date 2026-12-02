@@ -41,6 +41,8 @@ dependencies {
 ```
 
 ## Notes
+- The manifest declares `ACCESS_NETWORK_STATE` (for `NetworkMonitor`) and `INTERNET`.
+- `:app` binds `Logger`: `LogcatLogger` in debug, `NoOpLogger` in release ([logger](../archetype/logger.md)).
 - No feature logic, ViewModels or screens in `:app`; it only composes what features expose.
 - Nothing may depend on `:app`.
 - E2E tests live here because only the app has the full graph; `@TestInstallIn` replaces the base URL with a
