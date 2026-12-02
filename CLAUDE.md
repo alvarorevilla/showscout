@@ -16,7 +16,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 8. **Never push red.** No CI exists: run the pre-push check below before every push.
 
 ## Before writing code
-- [ ] There is an issue for it, and you are on its `feature/<n>-<slug>` branch from `develop`.
+- [ ] There is an issue for it, and you are on its `feature/issue-<n>-<slug>` branch from `develop`.
 - [ ] You read the layer doc ([domain](docs/layers/domain.md) · [data](docs/layers/data.md) · [presentation](docs/layers/presentation.md)) and the matching template.
 - [ ] You wrote the test cases from the issue as GIVEN/WHEN/THEN, and they fail.
 
@@ -44,7 +44,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 | SDK | min 26 · compile 37 (minor 2) · target 37 · JVM 17 bytecode · Gradle on JDK 21 |
 
 ## Workflow
-- GitFlow: `feature/<n>-<slug>` → PR into `develop`; `release/x.y.z` → `main` + tag. Versions by phase: `v0.1.0` foundation → `v0.5.0` complete app → `v1.0.0` delivery. → [git workflow](docs/conventions/git-workflow.md)
+- GitFlow: `feature/issue-<n>-<slug>` → PR into `develop`; `release/x.y.z` → `main` + tag. Versions by phase: `v0.1.0` foundation → `v0.5.0` complete app → `v1.0.0` delivery. → [git workflow](docs/conventions/git-workflow.md)
 - Conventional Commits in English: `test(data): …` then `feat(data): …`, `refactor(...)`, `docs: …`, `build: …`.
 - **Step by step:** follow the project skill [task-workflow](.claude/skills/task-workflow/SKILL.md) for issues, branches, commits, PRs and releases.
 - **Spec-driven:** every task starts with `specs/<n>-<slug>/spec.md` (commit 1), then failing tests (commit 2), then code (commit 3). Branch `feature/issue-<n>-<slug>`, created from the issue.

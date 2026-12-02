@@ -8,10 +8,8 @@ Repo `alvarorevilla/showscout`. Owner `alvarorevilla` authors everything; no co-
 
 1. **Issue** from `.github/ISSUE_TEMPLATE/task.md`, with its SDD spec (requirements + GIVEN/WHEN/THEN):
    `gh issue create --title "<type>: <summary>" --label task --label <area> --milestone <vX.Y.Z> --assignee alvarorevilla --body-file <file>`
-2. **Branch from the issue** (links it in *Development*):
+2. **Branch from the issue** (links it in *Development*). Then: before code `new-code`, before choices `ask-decision`.
    `gh issue develop <n> --name feature/issue-<n>-<slug> --base develop` (`bugfix/` or `docs/` when it applies)
-Before code: `new-code` (templates) · before choices: `ask-decision`.
-
 3. **Commits, in this order:**
    1. `docs(spec): <slug>` → `specs/<n>-<slug>/spec.md` from `docs/templates/spec.md`
    2. `test(<scope>): …` → failing tests for the scenarios (red)

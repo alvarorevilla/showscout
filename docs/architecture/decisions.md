@@ -48,6 +48,7 @@ Changing any row is an architectural change: update this table, the affected doc
 | Hilt + Kotlin 2.5 | Hilt processors get `kotlin-metadata-jvm` 2.5.0 | Hilt 2.60.1 ships a metadata reader for Kotlin ≤ 2.4; this is Dagger's documented fix. Remove when Hilt catches up | Downgrading Kotlin |
 | App shell from #1 | Hilt, `ScoutTheme`, core-splashscreen, adaptive icon with monochrome layer, `versionCode = major×10000 + minor×100 + patch` | Every later task plugs into a complete shell | Adding them later and reworking |
 | Specs (SDD) | `specs/<n>-<slug>/spec.md` committed first, then tests, then code | The history shows spec → red → green; specs live next to the code | Spec only in the issue |
+| Agent support | Project skills in `.claude/skills/` (short, one per procedure) and a read-only `pr-reviewer` agent run before every PR | Recurring instructions written once; an independent review compensates for having no CI and no second developer | Repeating instructions by hand; self-review only |
 | CI | None; local pre-push check | No paid CI available; the same command is run before every push | — |
 | Screenshot tests | Roborazzi + Robolectric on the JVM, references committed | Verifies every screen state and `Scout*` component in light/dark without an emulator; same tool as Now in Android | No visual tests; emulator-based screenshots (slow) |
 | Compose stability | Strong skipping (no `@Immutable` unless the compiler reports instability) | Less annotation noise; annotate only on evidence | `@Immutable` on every UI class |
