@@ -4,6 +4,10 @@ Android app to search TV shows and view their details, built with Jetpack Compos
 
 A small, focused app whose goal is to show clean architecture, correct concurrency and cancellation, an in-memory cache with expiry, and a solid test suite.
 
+## Screenshots
+<!-- Added in v1.0.0 (#16): search, detail and error states in light and dark, taken from the Roborazzi screenshot-test references, so the README always shows the verified UI. -->
+_Coming with the v1.0.0 release._
+
 ## Features
 - **Search** with a text field; results in a list (poster, name, year · genres, rating).
 - **Cancellation**: a new query cancels the ongoing request; results from a previous search are never shown.
