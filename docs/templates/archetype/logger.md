@@ -1,0 +1,59 @@
+# Archetype — Logger
+
+Interface: `:core:common` · pkg `core.common.log` · implementations bound in `:app` · fake: `:core:testing`
+
+## Purpose
+Keeps the original exception when `safeCall` turns it into a `DataError`, so failures can be diagnosed in debug
+builds. Release builds log nothing.
+
+## Why it is designed this way
+- **`DataError` is for the user, the exception is for the developer.** Mapping to `Unknown` is right for the UI but
+  loses what actually failed; the logger records it at the moment of mapping.
+- **Interface in `:core:common`.** `BaseDataSource` depends on the abstraction; unit tests use a recording fake and
+  never touch `android.util.Log`.
+- **Debug only, decided in `:app`.** Only the application knows `BuildConfig.DEBUG`; it binds `LogcatLogger` in
+  debug and `NoOpLogger` in release, so nothing about requests (queries) reaches release logs.
+- **No logging library.** One method is enough; a dependency is not justified.
+
+## Rules
+- Only `BaseDataSource.safeCall` logs data failures; nobody logs and rethrows.
+- Never log in release; never log cancellation (it is not a failure).
+
+## Template
+```kotlin
+// :core:common
+/** Diagnostic logging. Implementations decide whether anything is written (debug only). */
+interface Logger {
+    fun warn(tag: String, message: String, throwable: Throwable? = null)
+}
+
+// :app
+/** Debug builds: writes to Logcat. */
+internal class LogcatLogger @Inject constructor() : Logger {
+    override fun warn(tag: String, message: String, throwable: Throwable?) { Log.w(tag, message, throwable) }
+}
+
+/** Release builds: discards everything. */
+internal class NoOpLogger @Inject constructor() : Logger {
+    override fun warn(tag: String, message: String, throwable: Throwable?) = Unit
+}
+
+// :app Hilt module
+@Provides fun logger(): Logger = if (BuildConfig.DEBUG) LogcatLogger() else NoOpLogger()
+
+// :core:testing
+/** Records warnings so tests can assert that a failure was logged with its cause. */
+class RecordingLogger : Logger {
+    val warnings = mutableListOf<Pair<String, Throwable?>>()
+    override fun warn(tag: String, message: String, throwable: Throwable?) { warnings += message to throwable }
+}
+```
+
+## How to test it
+`BaseDataSource` tests: GIVEN a block that throws `IOException` THEN the result is `Failure(Network)` AND the
+`RecordingLogger` holds that exception; GIVEN a cancelled block THEN nothing is logged.
+
+## Common mistakes it prevents
+- Debugging an `Unknown` error with no clue of its cause.
+- User queries ending up in release logs.
+- `android.util.Log` calls breaking JVM unit tests.

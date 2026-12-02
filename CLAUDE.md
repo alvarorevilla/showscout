@@ -25,7 +25,8 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 - **Dependency inversion:** domain is the core and defines the ports (`ShowRepository`); data implements them (`internal ShowRepositoryImpl`). Interfaces only at layer boundaries. Konsist tests in `:architecture-tests` enforce the rules.
 - **Archetype** (base classes, split by layer): `Outcome`, `DataError`, `UseCase`, `AppDispatchers`, `BaseDataSource` (`safeCall`), `BaseRepository` (`cacheFirst`), `InMemoryCache<K, V>`, `BaseMviViewModel<S, E, F>`. → [archetype](docs/architecture/archetype.md)
 - **Presentation:** MVI with a reducer; the UI only calls `onEvent(event)`; one file per `State` / `Event` / `Effect`; stateful `XRoute` + stateless `XScreen`.
-- **Search pipeline:** `debounce(350) → map(trim) → distinctUntilChanged → combine(retryCounter) → flatMapLatest` → internal events → reducer.
+- **Search pipeline:** `merge(debounce(350), submitted) → map(trim) → distinctUntilChanged → combine(retryCounter) → flatMapLatest` → internal events → reducer. Query persisted in `SavedStateHandle`.
+- **Errors in the UI:** `DataError.toErrorUi()` gives message + recovery; `NetworkMonitor` retries network errors automatically; every edge case per element is listed in [ux](docs/conventions/ux.md#errors-and-edge-cases-by-element).
 - **Cache:** `ShowSearchCacheDataSource` and `ShowDetailCacheDataSource` over `InMemoryCache` (TTL 5 min, `Mutex`, injected `TimeSource`); the repository combines sources with `cacheFirst`; only `Success` is stored. → [cache](docs/architecture/cache.md)
 - **Navigation 3:** feature-owned entries (`showsEntries`), only the id travels, assisted injection for `DetailViewModel`. → [navigation](docs/architecture/navigation.md)
 - **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`; states `ScoutLoading`/`ScoutEmpty`/`ScoutError`). Features never import `material3` directly. → [ux](docs/conventions/ux.md)
@@ -36,7 +37,9 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 |---|---|
 | Package | `com.alvarorevilla.showscout` |
 | Debounce · min query length · cache TTL | 350 ms · 2 chars · 5 min |
-| Error mapping | HTTP 429 → `RateLimited` · 5xx → `Server(code)` · `IOException` → `Network` · else → `Unknown` |
+| Error mapping | HTTP 404 → `NotFound` · 429 → `RateLimited` · 5xx → `Server(code)` · `IOException` → `Network` · else → `Unknown` |
+| Error recovery | `Network` → Retry + automatic retry when online · `NotFound` → Back · others → Retry |
+| Query limits · loading delay | 2–100 chars · skeleton only after 150 ms |
 | Endpoints | `GET search/shows?q=` (≤ 10 results, no paging) · `GET shows/{id}` |
 | SDK | min 26 · compile/target 36 · JVM 17 |
 

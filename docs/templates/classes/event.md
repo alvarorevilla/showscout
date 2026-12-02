@@ -18,8 +18,11 @@ the search pipeline. It is the input type of `onEvent(event)` and of the pure `r
   mean (update the query flow, send an effect).
 - **`Retry` is an object, not a re-sent query.** It bumps a counter combined with the query, so the same query
   re-runs even though `distinctUntilChanged` would otherwise block it ([cancellation](../../architecture/cancellation.md)).
-- **`Failed` carries `DataError`, not a message:** the reducer maps it to a `@StringRes`, keeping the event
+- **`Failed` carries `DataError`, not a message:** the reducer maps it to an `ErrorUi`, keeping the event
   independent of resources.
+- **`Submitted` is separate from `QueryChanged`.** The keyboard's Search action means "I finished typing": it skips the
+  debounce and searches at once.
+- **`Cleared` carries the query** so the reducer can tell an empty field (Idle) from a too-short one (TooShort).
 - **Separate from State and Effect, one type per file:** each answers a different question (what happened / what is
   shown / what to do once).
 
@@ -39,17 +42,34 @@ the search pipeline. It is the input type of `onEvent(event)` and of the pure `r
 sealed interface SearchEvent {
     // user
     data class QueryChanged(val query: String) : SearchEvent
+    /** Keyboard Search action: search the current query now, skipping the debounce. */
+    data object Submitted : SearchEvent
     /** Re-runs the current query even if it has not changed. */
     data object Retry : SearchEvent
     /** Does not change state; translated into a navigation effect. */
     data class ShowClicked(val showId: Int) : SearchEvent
 
     // internal results (dispatched by the search pipeline, never by the UI)
-    /** Query became shorter than the minimum: back to the idle hint. */
-    data object Cleared : SearchEvent
+    /** Query below the minimum length: Idle if blank, TooShort otherwise. */
+    data class Cleared(val query: String) : SearchEvent
     data object Loading : SearchEvent
     data class Loaded(val shows: List<Show>) : SearchEvent
     data class Failed(val error: DataError) : SearchEvent
+}
+
+// DetailEvent.kt
+sealed interface DetailEvent {
+    // user
+    data object Retry : DetailEvent
+    /** Toolbar back, or the Back action of a `NotFound` error. */
+    data object BackClicked : DetailEvent
+    /** No app could open an external link; reported by the screen instead of crashing. */
+    data object LinkFailed : DetailEvent
+
+    // internal results
+    data object Loading : DetailEvent
+    data class Loaded(val show: Show) : DetailEvent
+    data class Failed(val error: DataError) : DetailEvent
 }
 ```
 

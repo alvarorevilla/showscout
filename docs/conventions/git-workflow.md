@@ -55,6 +55,7 @@ build: add kover convention plugin
 | `v0.5.0` | UI: design system, search, detail, navigation, E2E | #11–#15 |
 | `v1.0.0` | Delivery: final README and release | #16 |
 
+- **Before releasing:** the device checklist in [testing](testing.md#verification-on-a-physical-device) is run on a real phone and its result written in the release PR.
 - **Release flow:** `release/x.y.z` from `develop` → version bump and release notes → merge into `main` and back into `develop` → tag `vx.y.z` on `main`.
 - Every tag is a stable point: it compiles and the pre-push check is green.
 

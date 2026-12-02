@@ -3,7 +3,7 @@
 ## Rules
 - Feature `domain` → only `:core:architecture:domain`.
 - Feature `data` → feature `domain`, `:core:architecture:data`, `:core:network`, `:core:common`.
-- Feature `presentation` → feature `domain`, `:core:architecture:presentation`, `:core:ui`, `:core:designsystem`.
+- Feature `presentation` → feature `domain`, `:core:architecture:presentation`, `:core:ui`, `:core:designsystem`, `:core:common` (`NetworkMonitor`).
 - `:core:architecture:data` → `:core:architecture:domain`, `:core:common`.
 - `*:testing` modules are only consumed from test source sets.
 - `:architecture-tests` depends on no production module; it reads the sources with Konsist and enforces these rules in tests.
@@ -11,7 +11,7 @@
 
 ```
 :app ──► :feature:shows:{presentation, data, domain}, :core:*
-:feature:shows:presentation ──► domain, :core:architecture:presentation, :core:ui, :core:designsystem
+:feature:shows:presentation ──► domain, :core:architecture:presentation, :core:ui, :core:designsystem, :core:common
 :feature:shows:data ─────────► domain, :core:architecture:data, :core:network, :core:common
 :feature:shows:domain ───────► :core:architecture:domain
 :core:architecture:data ─────► :core:architecture:domain, :core:common

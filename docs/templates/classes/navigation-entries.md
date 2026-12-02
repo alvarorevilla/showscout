@@ -46,7 +46,7 @@ entries in a `NavDisplay` with a back stack. Verify exact Navigation 3 API names
  */
 fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
     entry<SearchKey> {
-        SearchRoute(onShowClick = { backStack.add(DetailKey(it)) })
+        SearchRoute(onShowClick = { showId -> backStack.navigateToDetail(showId) })
     }
     entry<DetailKey> { key ->
         // Assisted injection: the runtime id goes to the factory, Hilt provides the rest.
@@ -55,6 +55,14 @@ fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
         )
         DetailRoute(viewModel = viewModel, onBack = { backStack.removeLastOrNull() })
     }
+}
+
+/**
+ * Opens the detail only from the search screen. A double tap (or two rows tapped quickly) would
+ * otherwise push several detail entries before the first transition finishes.
+ */
+internal fun NavBackStack<NavKey>.navigateToDetail(showId: Int) {
+    if (lastOrNull() is SearchKey) add(DetailKey(showId))
 }
 
 // :app — host only; no feature knowledge beyond the start key and the entries function.
@@ -69,6 +77,7 @@ NavDisplay(
 ```
 
 ## How to test it
+Unit test `navigateToDetail`: GIVEN the search key on top WHEN called twice THEN exactly one `DetailKey` is pushed.
 Navigation is verified end to end: search, tap a result, assert the detail screen for that id, press back
 ([test-e2e](../tests/test-e2e.md)). The effect that triggers it is covered in [test-viewmodel](../tests/test-viewmodel.md).
 

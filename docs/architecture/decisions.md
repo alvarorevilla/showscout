@@ -13,6 +13,13 @@ Changing any row is an architectural change: update this table, the affected doc
 | Search concurrency | `debounce → distinctUntilChanged → combine(retry) → flatMapLatest` | Declarative "latest query wins"; stale results impossible; virtual-time testable | Manual `Job` cancel/relaunch (mutable state, races, duplicated logic) |
 | Retry | Counter combined with the query | Retry runs in the same cancellable pipeline and bypasses `distinctUntilChanged` | Separate `launch` (not cancelled by a newer query) |
 | Errors | `Outcome<T, DataError>` (errors as values) | Failure visible in types; typed sealed error; exhaustive UI handling | Exceptions (invisible in signatures); `kotlin.Result` (untyped `Throwable`, `runCatching` swallows cancellation) |
+| Not found | `DataError.NotFound` (HTTP 404) with Back as recovery | A removed show cannot be fixed by retrying | Generic `Unknown` + Retry that always fails |
+| Error UI | `ErrorUi` (message + `Recovery`) from `DataError.toErrorUi()` in `:core:ui` | Same way out for the same failure on every screen | Each screen deciding its own buttons |
+| Offline | `NetworkMonitor` (as in Now in Android) triggers an automatic retry of network errors | The most common mobile failure recovers without a tap | Manual Retry only |
+| Diagnostics | `Logger` injected in `BaseDataSource`; Logcat in debug, no-op in release | `Unknown` errors can be diagnosed; no user queries in release logs | No logging (cause lost) |
+| Loading flash | `Loading` only after 150 ms | Cache hits render directly, no one-frame skeleton | Always emitting `Loading` |
+| Query input | 2–100 chars, TooShort hint, keyboard Search skips the debounce, persisted in `SavedStateHandle` | Clear feedback, bounded requests, survives process death | Silent minimum, unbounded input, query lost on process death |
+| Duplicate navigation | `navigateToDetail` only from the search key | A double tap cannot open two details | Unguarded `backStack.add` |
 | Exception mapping | Once, in `BaseDataSource.safeCall`; `CancellationException` rethrown | Uniform behaviour, no `try/catch` in use cases | Catching in each repository/use case |
 | Cache | In-memory, TTL 5 min, separate cache data sources over a generic `InMemoryCache` | One engine for TTL + `Mutex`; typed, independently testable sources | One shared cache with `Any` keys (casts, collisions); TTL logic duplicated per source |
 | Clock | Injected `TimeSource.WithComparableMarks` (`Monotonic` in prod, `TestTimeSource` in tests) | Deterministic TTL tests without waits; immune to wall-clock changes | `System.currentTimeMillis()` |

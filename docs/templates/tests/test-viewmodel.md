@@ -25,7 +25,8 @@ The search pipeline `debounce(350) → trim → distinctUntilChanged → combine
 class SearchViewModelTest {
     @get:Rule val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
     private val repository = FakeShowRepository()
-    private val viewModel = SearchViewModel(SearchShowsUseCase(repository))
+    private val networkMonitor = TestNetworkMonitor(online = true)
+    private val viewModel = SearchViewModel(SavedStateHandle(), SearchShowsUseCase(repository), networkMonitor)
     private val content get() = viewModel.state.value.content
 
     private fun TestScope.subscribe() = backgroundScope.launch { viewModel.state.collect {} }
@@ -89,7 +90,7 @@ class SearchViewModelTest {
         // When
         viewModel.onEvent(QueryChanged("girls")); advanceUntilIdle()
         // Then
-        assertEquals(SearchContent.Error(DataError.Network.toMessageRes()), content)
+        assertEquals(SearchContent.Error(DataError.Network.toErrorUi()), content)
     }
 
     @Test
@@ -124,6 +125,20 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun `GIVEN network error WHEN device is back online THEN retries automatically`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        viewModel.onEvent(QueryChanged("girls")); advanceUntilIdle()
+        repository.searchResult = Outcome.Success(listOf(aShow()))
+        // When
+        networkMonitor.setOnline(false); networkMonitor.setOnline(true); advanceUntilIdle()
+        // Then
+        assertEquals(listOf("girls", "girls"), repository.searchedQueries)
+        assertTrue(content is SearchContent.Success)
+    }
+
+    @Test
     fun `GIVEN a result WHEN show clicked THEN NavigateToDetail effect`() = runTest {
         viewModel.effect.test {
             // When
@@ -140,9 +155,15 @@ class SearchViewModelTest {
 - Debounce: nothing searched before 350 ms; only the last query is searched.
 - Same query after trim (`"girls"` → `"girls "`) does not search again.
 - Loading is shown while the request is ongoing, then Success with mapped UI models.
-- Blank or one-character query → Idle, repository not called.
+- Blank query → Idle; one character → TooShort; repository not called in either case.
 - Empty result → Empty.
-- Failure → Error with `DataError.toMessageRes()`.
+- Failure → Error with `DataError.toErrorUi()` (message + recovery).
+- Network error + device back online → retried automatically; a non-network error is NOT retried on reconnection.
+- Keyboard Search (`Submitted`) → searched before 350 ms; the later debounce does not search it again.
+- Fast result (< 150 ms) → no Loading state emitted; slow result → Loading, then the result.
+- Query longer than 100 characters → capped in state and in the searched query.
+- Query restored from `SavedStateHandle` → searched again on initialization.
+- Retry tapped several times quickly → only the last attempt produces a state.
 - Slow previous search is cancelled and never overwrites the newer result.
 - Retry re-runs the same query and can recover to Success.
 - `ShowClicked` → exactly one `NavigateToDetail(id)` effect; state unchanged.

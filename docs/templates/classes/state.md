@@ -10,15 +10,17 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 - **Immutable `data class` with defaults.** The reducer returns `state.copy(...)`; there is no mutation, so every
   emission is a consistent snapshot and `StateFlow` can skip equal values. The defaults define the initial screen
   (`SearchState()`), so no separate "initial" factory is needed.
-- **Mutually exclusive content as a sealed type.** `SearchContent` is exactly one of Idle / Loading / Empty /
-  Success / Error. *Rejected:* flags such as `isLoading`, `error`, `shows` side by side — they allow impossible
+- **Mutually exclusive content as a sealed type.** `SearchContent` is exactly one of Idle / TooShort / Loading /
+  Empty / Success / Error. *Rejected:* flags such as `isLoading`, `error`, `shows` side by side — they allow impossible
   combinations (loading and error at once) and every composable would need to reconcile them. An exhaustive `when`
   over `SearchContent` forces each UX state to be handled ([ux](../../conventions/ux.md)).
 - **`query` lives outside `content`.** The text field must keep showing what the user typed while the content
   switches between loading, results and errors.
 - **UI models and resource ids, never domain types or raw errors.** `Success` carries `ShowUiModel`
-  ([ui-model](ui-model.md)); `Error` carries a `@StringRes` from `DataError.toMessageRes()`, so the screen does not
-  map errors or format data, and text stays localizable.
+  ([ui-model](ui-model.md)); `Error` carries an `ErrorUi` from `DataError.toErrorUi()` (message `@StringRes` + recovery), so
+  the screen does not map errors or format data, and text stays localizable ([error-ui](../archetype/error-ui.md)).
+- **`query` is restored after process death.** The ViewModel builds the initial state from `SavedStateHandle`, so
+  the text the user typed survives Android killing the app in the background.
 - **One public type per file** (`SearchState.kt`, `SearchContent.kt`): files stay small, diffs are focused and the
   structure is identical in every feature ([code-style](../../conventions/code-style.md)).
 - **No `@Immutable`:** strong skipping handles stability unless the compiler reports otherwise.
@@ -26,7 +28,7 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 ## Rules
 - `data class XState` with a default for every property; only `val`s.
 - Model alternatives as a `sealed interface XContent` with `data object` / `data class` cases.
-- Hold UI models, primitives and `@StringRes` ids only; no `Show`, `DataError`, `Context` or lambdas.
+- Hold UI models, primitives, `@StringRes` ids and `ErrorUi` only; no `Show`, `DataError`, `Context` or lambdas.
 - One type per file; never mutate state outside `reduce`.
 
 ## Template
@@ -47,14 +49,27 @@ data class SearchState(
  * contradictory states (loading + error) unrepresentable.
  */
 sealed interface SearchContent {
-    /** No query or a query too short to search: shows the hint. */
+    /** Empty query: shows "Search for a show". */
     data object Idle : SearchContent
+    /** 1 character: shows "Type at least 2 characters", so the user knows why nothing is searched. */
+    data object TooShort : SearchContent
+    /** Shown only if the request takes longer than 150 ms (no skeleton flash on cache hits). */
     data object Loading : SearchContent
     /** The search succeeded with zero results; distinct from [Idle]. */
     data object Empty : SearchContent
     data class Success(val shows: List<ShowUiModel>) : SearchContent
-    /** Localized message resolved from `DataError`; the screen adds a Retry action. */
-    data class Error(@StringRes val messageRes: Int) : SearchContent
+    /** Message and recovery (Retry / retry when online / Back) resolved from `DataError`. */
+    data class Error(val error: ErrorUi) : SearchContent
+}
+
+// DetailState.kt / DetailContent.kt — same shape for the detail screen
+data class DetailState(val content: DetailContent = DetailContent.Loading)
+
+sealed interface DetailContent {
+    data object Loading : DetailContent
+    data class Success(val show: ShowDetailUiModel) : DetailContent
+    /** `NotFound` maps to `Recovery.GoBack`: the screen offers Back instead of Retry. */
+    data class Error(val error: ErrorUi) : DetailContent
 }
 ```
 

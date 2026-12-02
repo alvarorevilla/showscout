@@ -39,6 +39,14 @@ sealed interface SearchEffect {
     /** Only the id is passed; the detail screen fetches (or reads from cache) the full show. */
     data class NavigateToDetail(val showId: Int) : SearchEffect
 }
+
+// DetailEffect.kt
+sealed interface DetailEffect {
+    /** Back from the toolbar, or the recovery of a `NotFound` error. */
+    data object NavigateBack : DetailEffect
+    /** Transient message (snackbar), e.g. no app can open an external link. Not state: shown once. */
+    data class ShowMessage(@StringRes val messageRes: Int) : DetailEffect
+}
 ```
 
 ## How to test it
