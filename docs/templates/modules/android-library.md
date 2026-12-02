@@ -19,7 +19,7 @@ Used by `:core:architecture:data`, `:core:architecture:presentation`, `:core:net
 ```kotlin
 // build.gradle.kts
 plugins {
-    // compileSdk/targetSdk 36, minSdk 26, JVM 17, lint/format/coverage: all from the convention plugin.
+    // compileSdk 37, minSdk 26, JVM 17, lint/format/coverage: all from the convention plugin.
     alias(libs.plugins.showscout.android.library)
     alias(libs.plugins.showscout.hilt)          // if it declares Hilt modules
     alias(libs.plugins.kotlin.serialization)    // data / network only (DTOs, Json converter)

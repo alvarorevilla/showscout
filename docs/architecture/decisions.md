@@ -40,6 +40,14 @@ Changing any row is an architectural change: update this table, the affected doc
 | Build | Convention plugins (`showscout.*`) + version catalog, latest stable versions | One place for SDK/JVM config; identical modules | Per-module duplicated build scripts |
 | Quality | Spotless + ktlint, detekt (+ Compose rules), Kover | Style, static analysis and coverage enforced locally | Review-only enforcement |
 | Tests | JUnit 4, MockK, Turbine, coroutines-test; fakes over mocks; E2E on emulator with MockWebServer | Fast deterministic units; real stack in E2E without the live API | Mock-heavy tests; E2E against the live TVMaze API (flaky) |
+| SDK levels | compileSdk 37 (minor API 2), targetSdk 37, minSdk 26 | Google recommends the latest API; current Compose requires compiling against 37.1+ | Staying on 36 |
+| Build JDK | Gradle daemon pinned to JDK 21 (daemon JVM criteria + Foojay resolver); bytecode JVM 17 | Same JDK for every clone, downloaded if missing; reproducible builds | Whatever JDK each machine has |
+| Gradle wrapper | 9.9.3 with `distributionSha256Sum` | The downloaded distribution is verified | Unverified wrapper |
+| Compiler warnings | `allWarningsAsErrors` in every module | The codebase never accumulates warnings; deprecations are fixed when they appear | Warnings tolerated |
+| Build speed | Configuration cache, build cache, parallel | Fast incremental builds across 14 modules | Defaults |
+| Hilt + Kotlin 2.5 | Hilt processors get `kotlin-metadata-jvm` 2.5.0 | Hilt 2.60.1 ships a metadata reader for Kotlin ≤ 2.4; this is Dagger's documented fix. Remove when Hilt catches up | Downgrading Kotlin |
+| App shell from #1 | Hilt, `ScoutTheme`, core-splashscreen, adaptive icon with monochrome layer, `versionCode = major×10000 + minor×100 + patch` | Every later task plugs into a complete shell | Adding them later and reworking |
+| Specs (SDD) | `specs/<n>-<slug>/spec.md` committed first, then tests, then code | The history shows spec → red → green; specs live next to the code | Spec only in the issue |
 | CI | None; local pre-push check | No paid CI available; the same command is run before every push | — |
 | Screenshot tests | Roborazzi + Robolectric on the JVM, references committed | Verifies every screen state and `Scout*` component in light/dark without an emulator; same tool as Now in Android | No visual tests; emulator-based screenshots (slow) |
 | Compose stability | Strong skipping (no `@Immutable` unless the compiler reports instability) | Less annotation noise; annotate only on evidence | `@Immutable` on every UI class |

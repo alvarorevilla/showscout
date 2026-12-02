@@ -37,7 +37,7 @@ Convention plugins (`build-logic`, prefix `showscout.*`):
 | `hilt` | modules that declare Hilt modules, and `:app` |
 | `spotless`, `detekt`, `kover` | quality tooling, applied through the plugins above |
 
-They set `compileSdk/targetSdk 36`, `minSdk 26`, JVM 17. Versions: `gradle/libs.versions.toml` (latest stable).
+They set `compileSdk 37` (minor API level 2, required by current Compose), `targetSdk 37`, `minSdk 26`, JVM 17 bytecode and Kotlin warnings as errors. Gradle itself runs on JDK 21 (`gradle/gradle-daemon-jvm.properties`, downloaded through the Foojay resolver if missing). Versions: `gradle/libs.versions.toml` (latest stable).
 
 ## Why
 - **Convention plugins avoid duplicated build config.** SDK levels, JVM target, Compose setup, Hilt, lint and

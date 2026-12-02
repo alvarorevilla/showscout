@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window theme behind Compose. Colors come from ScoutTheme; this only avoids a wrong window color. -->
+    <style name="Theme.ShowScout" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Splash (core-splashscreen): same look on every Android version, then Theme.ShowScout. -->
+    <style name="Theme.ShowScout.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/brand_indigo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.ShowScout</item>
+    </style>
+</resources>

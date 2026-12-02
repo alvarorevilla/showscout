@@ -28,7 +28,7 @@ Jetpack Compose · Material 3 · multi-module (feature × layer + core) · MVI w
 Clean Architecture with dependency inversion: domain depends on no other layer. See [docs/](docs/README.md): [architecture](docs/architecture/overview.md), [layers](docs/layers), [conventions](docs/conventions) and [templates](docs/templates/README.md).
 
 ## How to run
-Requirements: latest Android Studio, JDK 17+, Android SDK 36.
+Requirements: latest Android Studio and Android SDK 37. Gradle runs on JDK 21 and downloads it automatically if missing.
 
     ./gradlew installDebug                                   # install the app
     ./gradlew testDebugUnitTest                              # unit tests
