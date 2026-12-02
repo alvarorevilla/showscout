@@ -60,6 +60,14 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 ./gradlew installDebug                    # run the app
 ```
 
+## Skills and agents (`.claude/`)
+| Group | Use |
+|---|---|
+| Process | [task-workflow](.claude/skills/task-workflow/SKILL.md) · [release](.claude/skills/release/SKILL.md) · [ask-decision](.claude/skills/ask-decision/SKILL.md) |
+| Code | [new-code](.claude/skills/new-code/SKILL.md) · [new-template](.claude/skills/new-template/SKILL.md) · [add-dependency](.claude/skills/add-dependency/SKILL.md) |
+| Quality | [verify](.claude/skills/verify/SKILL.md) · [device-check](.claude/skills/device-check/SKILL.md) · [write-docs](.claude/skills/write-docs/SKILL.md) |
+| Agent | [pr-reviewer](.claude/agents/pr-reviewer.md): independent, read-only review before every PR |
+
 ## Where things are
 | Need | Go to |
 |---|---|
