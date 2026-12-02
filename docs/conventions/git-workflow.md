@@ -70,7 +70,7 @@ build: add kover convention plugin
 3. **Test second:** commit the failing tests for the spec scenarios (`test(...)`, red).
 4. **Code third:** commit the implementation (`feat(...)` / `fix(...)`, green), in small steps.
 5. Run the pre-push check (below); push only when green. UI changes are also checked on the physical device.
-6. Open one PR into `develop`, assigned to the repository owner. **Title: `[ISSUE-<number>] <description>`**; body from the PR template with every checkbox ticked only after it was verified, and `Closes #<issue>`.
+6. Open one PR into `develop`, assigned to the repository owner. **Title: `[ISSUE-<number>] <description>`**; body from the PR template with every checkbox ticked only after it was verified. The issue is linked through its branch (no `Closes #`), and closes when the PR is merged.
 7. Update docs/templates in the same PR when a rule or decision changes.
 8. Merge after self-review; delete the branch.
 
