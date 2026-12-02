@@ -7,6 +7,8 @@ androidGradlePlugin = "9.5.3"
 kotlin = "2.5.0"
 ksp = "2.3.14"
 hilt = "2.60.1"
+# Hilt 2.60.1 reads Kotlin metadata with kotlin-metadata-jvm 2.3; Kotlin 2.5 classes need the matching version.
+kotlinMetadataJvm = "2.5.0"
 
 # AndroidX
 androidxActivity = "1.13.0"
@@ -35,6 +37,7 @@ androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscree
 # Dependency injection
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
 
 # Testing
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
