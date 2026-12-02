@@ -1,11 +1,13 @@
-# API (Retrofit interface)
+# Class — API
 
-- **Module:** `:feature:shows:data` · pkg `data.remote`
-- One HTTP verb per function; `suspend`.
+`:feature:shows:data` · pkg `data.remote`
 
 ```kotlin
 internal interface TvMazeApi {
-    @GET("search/shows") suspend fun searchShows(@Query("q") query: String): List<SearchResultDto>
-    @GET("shows/{id}")   suspend fun getShow(@Path("id") id: Int): ShowDto
+    @GET("search/shows")
+    suspend fun searchShows(@Query("q") query: String): List<SearchResultDto>
+
+    @GET("shows/{id}")
+    suspend fun getShow(@Path("id") id: Int): ShowDto
 }
 ```

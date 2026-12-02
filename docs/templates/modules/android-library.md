@@ -1,19 +1,19 @@
-# Module template — android library
+# Module — android library
 
-Used by `:core:network`, `:feature:shows:domain`, `:feature:shows:data`.
+Used by `:core:architecture:data`, `:core:architecture:presentation`, `:core:network`, `:feature:shows:domain`, `:feature:shows:data`.
 
 ```kotlin
 plugins {
     alias(libs.plugins.showscout.android.library)
-    alias(libs.plugins.showscout.hilt)           // if it provides/consumes DI
-    alias(libs.plugins.kotlin.serialization)     // data / network only
+    alias(libs.plugins.showscout.hilt)          // if it declares Hilt modules
+    alias(libs.plugins.kotlin.serialization)    // data / network only
 }
 android { namespace = "com.alvarorevilla.showscout.<module.path>" }
 dependencies {
-    implementation(projects.core.common)
-    // domain: coroutines-core, javax.inject
-    // data:   projects.feature.shows.domain, core.network, retrofit, serialization; test: okhttp-mockwebserver
-    // network: retrofit, okhttp, logging, serialization-json
+    // feature domain:  :core:architecture:domain
+    // feature data:    feature domain, :core:architecture:data, :core:network, :core:common, retrofit, serialization
+    // arch data:       :core:architecture:domain, :core:common, retrofit (HttpException)
+    // arch presentation: :core:architecture:domain, lifecycle-viewmodel
     testImplementation(projects.core.testing)
 }
 ```

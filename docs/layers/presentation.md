@@ -1,72 +1,18 @@
-# Presentation layer (`:feature:shows:presentation`)
+# Layer — presentation (`:feature:shows:presentation`)
 
-Compose UI with an MVI-light / UDF ViewModel. No domain logic in composables.
+MVI with a reducer on top of `BaseMviViewModel`. No domain logic in composables.
 
-## Contents
-- `search/SearchViewModel`, `search/SearchUiState`, `search/SearchScreen`, `search/model/ShowUiModel`.
-- `detail/DetailViewModel`, `detail/DetailUiState`, `detail/DetailScreen`.
+| Package | Contents |
+|---|---|
+| `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchEffect`, `SearchViewModel`, `SearchScreen` |
+| `detail` | `DetailState`, `DetailEvent`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailScreen` |
+| `model` | `ShowUiModel` + `Show.toUiModel()` |
+| `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
-## UI state
-```kotlin
-sealed interface SearchUiState {
-    data object Idle : SearchUiState
-    data object Loading : SearchUiState
-    data object Empty : SearchUiState
-    data class Success(val shows: List<ShowUiModel>) : SearchUiState
-    data class Error(@StringRes val messageRes: Int) : SearchUiState
-}
-```
+Rules
+- One type per file: `XState.kt`, `XEvent.kt`, `XEffect.kt`.
+- The UI calls `onEvent(event)`; state changes only through `reduce(state, event)`; one-off actions are `Effect`s (navigation).
+- Stateful route (`XRoute`) owns the ViewModel; stateless `XScreen(state, onEvent)` is previewed once per state.
+- `collectAsStateWithLifecycle`; `LazyColumn` items keyed by id; Coil `AsyncImage` with placeholder/error.
 
-## ViewModel (search pipeline)
-```kotlin
-@HiltViewModel
-class SearchViewModel @Inject constructor(
-    private val searchShows: SearchShowsUseCase,
-) : ViewModel() {
-    private val query = MutableStateFlow("")
-
-    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<SearchUiState> = query
-        .debounce(DEBOUNCE_MS)
-        .map { it.trim() }
-        .distinctUntilChanged()
-        .flatMapLatest { q -> if (q.length < 2) flowOf(SearchUiState.Idle) else searchFlow(q) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState.Idle)
-
-    fun onQueryChange(value: String) { query.value = value }
-
-    private fun searchFlow(q: String) = flow {
-        emit(SearchUiState.Loading)
-        emit(
-            when (val result = searchShows(q)) {
-                is Outcome.Success ->
-                    if (result.value.isEmpty()) SearchUiState.Empty
-                    else SearchUiState.Success(result.value.map(Show::toUiModel))
-                is Outcome.Failure -> SearchUiState.Error(result.error.toMessageRes())
-            }
-        )
-    }
-    private companion object { const val DEBOUNCE_MS = 350L }
-}
-```
-`flatMapLatest` cancels the previous search, so results from an earlier query are never shown.
-
-## Screen (stateful route → stateless screen)
-```kotlin
-@Composable
-fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SearchScreen(state = state, onQueryChange = viewModel::onQueryChange, onShowClick = onShowClick)
-}
-```
-- `LazyColumn(items(shows, key = { it.id }))`.
-- Images via Coil (`AsyncImage`) with placeholder/error.
-- One preview per state (Idle/Loading/Empty/Error/Success).
-
-## Detail
-`DetailViewModel` reads the show id from the navigation route, calls `GetShowUseCase`, and maps the `Outcome` to `DetailUiState` (Loading / NotFound / Content). The detail shows the poster plus several fields (genres, premiere, rating, network, status, summary).
-
-## Tests (write first)
-- Typing fast ("g", "gi", "girls") triggers a single search (debounce).
-- A slow previous search does not overwrite a newer one (fake with per-query delay).
-- Blank query → Idle; empty results → Empty; failure → Error.
+Templates: [state](../templates/classes/state.md) · [event](../templates/classes/event.md) · [effect](../templates/classes/effect.md) · [viewmodel](../templates/classes/viewmodel.md) · [screen](../templates/classes/screen.md) · [navigation entries](../templates/classes/navigation-entries.md) · [ui model](../templates/classes/ui-model.md)

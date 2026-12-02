@@ -1,7 +1,6 @@
-# Mapper (DTO → domain)
+# Class — mapper
 
-- **Module:** `:feature:shows:data` · pkg `data.remote.mapper`
-- Top-level `internal` extension function; drops invalid items by returning null.
+Top-level `internal` extension functions. DTO → domain in data; domain → UI model in presentation. Invalid items return `null`.
 
 ```kotlin
 internal fun ShowDto.toDomain(): Show? {
@@ -12,12 +11,17 @@ internal fun ShowDto.toDomain(): Show? {
         name = name,
         genres = genres.orEmpty(),
         premiered = premiered,
-        rating = rating?.average,
-        language = language,
+        ended = ended,
         status = status,
-        network = network?.name,
+        language = language,
+        runtimeMinutes = runtime,
+        rating = rating?.average,
+        network = network?.name ?: webChannel?.name,
+        schedule = schedule?.toDomain(),
         officialSite = officialSite,
-        imageUrl = image?.medium,
+        imdbId = externals?.imdb,
+        posterSmallUrl = image?.medium,
+        posterLargeUrl = image?.original,
         summary = summary.orEmpty().stripHtml(),
     )
 }

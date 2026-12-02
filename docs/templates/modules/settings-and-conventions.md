@@ -1,6 +1,7 @@
-# settings.gradle.kts & convention plugins
+# Module — settings & convention plugins
 
 ```kotlin
+// settings.gradle.kts
 pluginManagement { includeBuild("build-logic"); repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
@@ -11,11 +12,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":app")
 include(":core:common", ":core:network", ":core:designsystem", ":core:ui", ":core:testing")
-include(":feature:shows:domain", ":feature:shows:data", ":feature:shows:presentation")
+include(":core:architecture:domain", ":core:architecture:data", ":core:architecture:presentation")
+include(":feature:shows:domain", ":feature:shows:data", ":feature:shows:presentation", ":feature:shows:testing")
 ```
-
-Convention plugins (in `build-logic`, prefix `showscout.*`), applied one line per module:
-`showscout.jvm.library`, `showscout.android.library`, `showscout.android.library.compose`,
-`showscout.android.feature`, `showscout.android.application`, `showscout.android.application.compose`, `showscout.hilt`.
-
-Set centrally by the plugins: `compileSdk = 36`, `minSdk = 26`, `targetSdk = 36`, JVM target 17. All versions in `gradle/libs.versions.toml`.
+Convention plugins (`build-logic`, prefix `showscout.*`): `jvm.library`, `android.library`, `android.library.compose`, `android.feature`, `android.application`, `android.application.compose`, `hilt`, plus `spotless`, `detekt`, `kover`. They set `compileSdk/targetSdk 36`, `minSdk 26`, JVM 17. Versions: `gradle/libs.versions.toml` (latest stable).

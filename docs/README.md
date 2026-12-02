@@ -1,5 +1,6 @@
 # Documentation
 
-- [architecture/](architecture/overview.md) — architecture split into short docs (module graph, decisions, data flow, cancellation, cache, module types).
-- [layers/](layers/domain.md) — per-layer guide (domain, data, presentation).
-- [templates/](templates/README.md) — one canonical template per class type and per module type.
+- [architecture/](architecture/overview.md) — modules, archetype, data flow, cancellation, cache, errors, navigation, decisions.
+- [layers/](layers) — domain, data, presentation.
+- [conventions/](conventions) — code style, testing, git workflow, UX.
+- [templates/](templates/README.md) — one template per base class, feature class, test and module type.

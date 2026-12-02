@@ -1,7 +1,6 @@
-# Entity (domain model)
+# Class — entity
 
-- **Module:** `:feature:shows:domain` · pkg `domain.model`
-- Immutable `data class`; essential fields non-null (the mapper resolves defaults).
+`:feature:shows:domain` · pkg `domain.model` · immutable; essential fields non-null.
 
 ```kotlin
 data class Show(
@@ -9,12 +8,17 @@ data class Show(
     val name: String,
     val genres: List<String>,
     val premiered: String?,
-    val rating: Double?,
-    val language: String?,
+    val ended: String?,
     val status: String?,
+    val language: String?,
+    val runtimeMinutes: Int?,
+    val rating: Double?,
     val network: String?,
+    val schedule: Schedule?,
     val officialSite: String?,
-    val imageUrl: String?,
+    val imdbId: String?,
+    val posterSmallUrl: String?,
+    val posterLargeUrl: String?,
     val summary: String,
 )
 ```

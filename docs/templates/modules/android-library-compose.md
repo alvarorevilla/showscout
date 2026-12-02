@@ -1,4 +1,4 @@
-# Module template — android library + Compose
+# Module — android library + Compose
 
 Used by `:core:designsystem`, `:core:ui`.
 
@@ -6,7 +6,6 @@ Used by `:core:designsystem`, `:core:ui`.
 plugins { alias(libs.plugins.showscout.android.library.compose) }
 android { namespace = "com.alvarorevilla.showscout.core.<designsystem|ui>" }
 dependencies {
-    // designsystem: material-icons
-    // ui: projects.core.designsystem, lifecycle-runtime-compose
+    // ui: projects.core.designsystem, projects.core.architecture.domain (DataError → message), lifecycle-runtime-compose
 }
 ```
