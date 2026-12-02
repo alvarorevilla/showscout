@@ -14,7 +14,7 @@ Commits and PRs are authored by the repository owner only; no co-author trailers
 | `release/<version>` | Stabilize a release | `develop` | `main` (tag) and back into `develop` |
 
 Naming: `<issue>` is the issue number, `<slug>` is kebab-case, short and descriptive.
-Examples: `feature/12-show-search-cache`, `bugfix/27-stale-search-results`, `release/1.0.0`.
+Examples: `feature/12-show-search-cache`, `bugfix/27-stale-search-results`, `release/0.2.0`.
 
 ## Commits — Conventional Commits
 Format: `type(scope): summary` — imperative, lower case, no trailing period, ≤ 72 chars. Body (optional) explains *why*.
@@ -41,6 +41,22 @@ fix(presentation): ignore results from cancelled searches
 docs: explain cancellation pipeline
 build: add kover convention plugin
 ```
+
+## Versioning and releases
+- **Semantic Versioning.** Below `1.0.0` the project is in development; `1.0.0` is the delivery of the technical test.
+- **One milestone per phase**, closed by a release:
+
+| Version | Phase | Issues |
+|---|---|---|
+| `v0.1.0` | Foundation: docs, `CLAUDE.md`, code and GitHub templates | — |
+| `v0.2.0` | Scaffolding: modules, convention plugins, quality tooling, architecture tests | #1, #2 |
+| `v0.3.0` | Core archetype: domain, testing, data, MVI, network | #3–#7 |
+| `v0.4.0` | Shows domain and data: search, cache, repository | #8–#10 |
+| `v0.5.0` | UI: design system, search, detail, navigation, E2E | #11–#15 |
+| `v1.0.0` | Delivery: final README and release | #16 |
+
+- **Release flow:** `release/x.y.z` from `develop` → version bump and release notes → merge into `main` and back into `develop` → tag `vx.y.z` on `main`.
+- Every tag is a stable point: it compiles and the pre-push check is green.
 
 ## Pull requests
 1. Create the issue; branch `feature/<issue>-<slug>` from an up-to-date `develop`.
