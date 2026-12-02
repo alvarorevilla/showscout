@@ -8,7 +8,7 @@ Repo `alvarorevilla/showscout`. Owner `alvarorevilla` authors everything; no co-
 
 1. **Issue** from `.github/ISSUE_TEMPLATE/task.md`, with its SDD spec (requirements + GIVEN/WHEN/THEN):
    `gh issue create --title "<type>: <summary>" --label task --label <area> --milestone <vX.Y.Z> --assignee alvarorevilla --body-file <file>`
-2. **Branch from the issue** (links it in *Development*):
+2. **Branch from the issue** (links it in *Development*). Then: before code `new-code`, before choices `ask-decision`.
    `gh issue develop <n> --name feature/issue-<n>-<slug> --base develop` (`bugfix/` or `docs/` when it applies)
 3. **Commits, in this order:**
    1. `docs(spec): <slug>` → `specs/<n>-<slug>/spec.md` from `docs/templates/spec.md`
@@ -17,13 +17,12 @@ Repo `alvarorevilla/showscout`. Owner `alvarorevilla` authors everything; no co-
    4. `docs: …` → docs/templates if a convention changed
 4. **Check before pushing:** `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport`.
    UI, navigation or network changes: also `./gradlew connectedDebugAndroidTest` on the connected phone.
-5. **PR:** `gh pr create --base develop --title "[ISSUE-<n>] <Description>" --assignee alvarorevilla --label <labels> --milestone <vX.Y.Z> --body-file <file>`.
+5. **Review:** run the `pr-reviewer` agent on the branch; fix its findings before opening the PR.
+6. **PR:** `gh pr create --base develop --title "[ISSUE-<n>] <Description>" --assignee alvarorevilla --label <labels> --milestone <vX.Y.Z> --body-file <file>`.
    Body from `.github/pull_request_template.md`; tick a box only after verifying it. No `Closes #`: the branch is linked.
-6. **After merge:** check the issue closed; delete the branch.
+7. **After merge:** check the issue closed; delete the branch.
 
-**Release vX.Y.Z:** issue "release vX.Y.Z" → `release/X.Y.Z` from `develop` → device checklist (`docs/conventions/testing.md`)
-→ PR `[ISSUE-<n>] Release vX.Y.Z` into `main` → tag `vX.Y.Z` → `gh release create` → merge `main` into `develop`
-→ close the issue by hand (PRs into `main` do not close issues).
+**Releases:** use the `release` skill.
 
 **Pitfalls:** `gh pr edit` fails here, use `gh api -X PATCH repos/alvarorevilla/showscout/pulls/<n>`.
 Never rename the branch of an open PR (GitHub closes it). In zsh, pass each `gh` flag literally, not from a variable.
