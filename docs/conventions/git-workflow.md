@@ -11,10 +11,13 @@ Commits and PRs are authored by the repository owner only; no co-author trailers
 | `develop` | Integration | `main` | `release/*` |
 | `feature/<issue>-<slug>` | New functionality | `develop` | `develop` |
 | `bugfix/<issue>-<slug>` | Fix on `develop` | `develop` | `develop` |
+| `docs/<issue>-<slug>` | Documentation only | `develop` | `develop` |
 | `release/<version>` | Stabilize a release | `develop` | `main` (tag) and back into `develop` |
 
 Naming: `<issue>` is the issue number, `<slug>` is kebab-case, short and descriptive.
-Examples: `feature/12-show-search-cache`, `bugfix/27-stale-search-results`, `release/0.2.0`.
+Examples: `feature/12-show-search-cache`, `bugfix/27-stale-search-results`, `docs/21-error-handling`, `release/0.2.0`.
+
+**Every PR comes from an issue.** No issue, no branch, no PR. Releases too: each release has its own issue (e.g. "release v0.2.0").
 
 ## Commits — Conventional Commits
 Format: `type(scope): summary` — imperative, lower case, no trailing period, ≤ 72 chars. Body (optional) explains *why*.
@@ -63,11 +66,11 @@ build: add kover convention plugin
 1. Create the issue; branch `feature/<issue>-<slug>` from an up-to-date `develop`.
 2. Commit in small steps: `test(...)` then `feat(...)` / `fix(...)`.
 3. Run the pre-push check (below); push only when green.
-4. Open one PR into `develop`. Title in Conventional Commit format; body: what, why, how it was tested, and `Closes #<issue>`.
+4. Open one PR into `develop`. **Title: `[#<issue>] <description>`** (e.g. `[#12] Search screen with cancellable search`); body: what, why, how it was tested, and `Closes #<issue>`.
 5. Update docs/templates in the same PR when a rule or decision changes.
 6. Merge after self-review; delete the branch.
 
-Releases: branch `release/x.y.z` from `develop`, merge into `main`, tag `vx.y.z`, merge back into `develop`.
+Releases: issue "release vx.y.z" → branch `release/x.y.z` from `develop` → PR `[#<issue>] Release vx.y.z` into `main` → tag `vx.y.z` → merge back into `develop`.
 
 ## Pre-push check (no CI)
 ```
