@@ -66,11 +66,11 @@ build: add kover convention plugin
 1. Create the issue; branch `feature/<issue>-<slug>` from an up-to-date `develop`.
 2. Commit in small steps: `test(...)` then `feat(...)` / `fix(...)`.
 3. Run the pre-push check (below); push only when green.
-4. Open one PR into `develop`. **Title: `[<issue>] <description>`** (e.g. `[12] Search screen with cancellable search`); body: what, why, how it was tested, and `Closes #<issue>`.
+4. Open one PR into `develop`. **Title: `[issue-<number>] <description>`** (e.g. `[issue-12] Search screen with cancellable search`); body: what, why, how it was tested, and `Closes #<issue>`.
 5. Update docs/templates in the same PR when a rule or decision changes.
 6. Merge after self-review; delete the branch.
 
-Releases: issue "release vx.y.z" → branch `release/x.y.z` from `develop` → PR `[<issue>] Release vx.y.z` into `main` → tag `vx.y.z` → merge back into `develop`.
+Releases: issue "release vx.y.z" → branch `release/x.y.z` from `develop` → PR `[issue-<number>] Release vx.y.z` into `main` → tag `vx.y.z` → merge back into `develop`.
 
 ## Pre-push check (no CI)
 ```
