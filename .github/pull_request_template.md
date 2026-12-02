@@ -1,4 +1,4 @@
-<!-- Title: [#<issue>] <description>. Every PR comes from an issue. -->
+<!-- Title: [<issue>] <description>, e.g. [12] Search screen. Every PR comes from an issue. -->
 ## What
 Short description of the change.
 

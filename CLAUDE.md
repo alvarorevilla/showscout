@@ -46,7 +46,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 ## Workflow
 - GitFlow: `feature/<n>-<slug>` → PR into `develop`; `release/x.y.z` → `main` + tag. Versions by phase: `v0.1.0` foundation → `v0.5.0` complete app → `v1.0.0` delivery. → [git workflow](docs/conventions/git-workflow.md)
 - Conventional Commits in English: `test(data): …` then `feat(data): …`, `refactor(...)`, `docs: …`, `build: …`.
-- **Every PR comes from an issue** (releases included). PR title: `[#<issue>] <description>`; body from [`.github/pull_request_template.md`](.github/pull_request_template.md) with `Closes #<issue>`.
+- **Every PR comes from an issue** (releases included). PR title: `[<issue>] <description>`; body from [`.github/pull_request_template.md`](.github/pull_request_template.md) with `Closes #<issue>`.
 
 ## Commands
 ```
