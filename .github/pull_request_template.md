@@ -9,10 +9,10 @@ Link to the issue and the reason.
 Steps or commands.
 
 ## Checklist
+<!-- Tick a box only after verifying it. The issue is linked through its branch: no `Closes #` needed. -->
 - [ ] Spec first (`specs/<n>-<slug>/spec.md`), then failing tests, then code
 - [ ] Pre-push check green locally (`./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport`)
 - [ ] Screenshots re-recorded only for intended visual changes
 - [ ] No new warnings; follows `CLAUDE.md` and `docs/templates`
 - [ ] Docs updated if needed
 
-Closes #

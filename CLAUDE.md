@@ -46,8 +46,9 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 ## Workflow
 - GitFlow: `feature/<n>-<slug>` → PR into `develop`; `release/x.y.z` → `main` + tag. Versions by phase: `v0.1.0` foundation → `v0.5.0` complete app → `v1.0.0` delivery. → [git workflow](docs/conventions/git-workflow.md)
 - Conventional Commits in English: `test(data): …` then `feat(data): …`, `refactor(...)`, `docs: …`, `build: …`.
+- **Step by step:** follow the project skill [task-workflow](.claude/skills/task-workflow/SKILL.md) for issues, branches, commits, PRs and releases.
 - **Spec-driven:** every task starts with `specs/<n>-<slug>/spec.md` (commit 1), then failing tests (commit 2), then code (commit 3). Branch `feature/issue-<n>-<slug>`, created from the issue.
-- **Every PR comes from an issue** (releases included), assigned to the owner. PR title: `[ISSUE-<number>] <description>` (e.g. `[ISSUE-12] Search screen`); body from [`.github/pull_request_template.md`](.github/pull_request_template.md) with `Closes #<issue>`.
+- **Every PR comes from an issue** (releases included), assigned to the owner. PR title: `[ISSUE-<number>] <description>` (e.g. `[ISSUE-12] Search screen`); body from [`.github/pull_request_template.md`](.github/pull_request_template.md); the issue is linked through its branch.
 
 ## Commands
 ```
