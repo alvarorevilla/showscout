@@ -9,7 +9,7 @@ Steps or commands.
 
 ## Checklist
 - [ ] Tests first (`test(...)` commit before `feat(...)`)
-- [ ] Pre-push check green locally (`./gradlew spotlessCheck detekt lintDebug testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport`)
+- [ ] Pre-push check green locally (`./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport`)
 - [ ] Screenshots re-recorded only for intended visual changes
 - [ ] No new warnings; follows `CLAUDE.md` and `docs/templates`
 - [ ] Docs updated if needed

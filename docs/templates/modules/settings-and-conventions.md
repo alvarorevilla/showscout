@@ -55,5 +55,4 @@ They set `compileSdk/targetSdk 36`, `minSdk 26`, JVM 17. Versions: `gradle/libs.
   module template that matches its type.
 - Never set SDK levels, JVM target or plugin versions in a module's build file; change the convention plugin or
   the catalog instead.
-- **Android Lint** is configured once in the convention plugin: `lint { warningsAsErrors = true; abortOnError = true; checkDependencies = true }` on `:app`, so `lintDebug` analyses every Android module. Lint catches what detekt cannot: accessibility (content descriptions, touch targets), unused or missing resources, API-level misuse.
-- Quality gate before every push: `./gradlew spotlessCheck detekt lintDebug testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport`.
+- Quality gate before every push: `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport`.

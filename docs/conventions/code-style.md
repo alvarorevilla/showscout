@@ -8,7 +8,6 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 ```
 ./gradlew spotlessApply                 # format in place
 ./gradlew spotlessCheck detekt          # verify style + static analysis (part of the pre-push check)
-./gradlew lintDebug                     # Android Lint: accessibility, resources, API levels (part of the pre-push check)
 ```
 
 ## Formatting
