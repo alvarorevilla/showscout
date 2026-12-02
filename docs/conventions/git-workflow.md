@@ -48,7 +48,7 @@ build: add kover convention plugin
 
 | Version | Phase | Issues |
 |---|---|---|
-| `v0.1.0` | Foundation: docs, `AGENTS.md`, code and GitHub templates, `.editorconfig`, pre-push hook | — |
+| `v0.1.0` | Foundation: docs, `CLAUDE.md`, code and GitHub templates | — |
 | `v0.2.0` | Scaffolding: modules, convention plugins, quality tooling, architecture tests | #1, #2 |
 | `v0.3.0` | Core archetype: domain, testing, data, MVI, network | #3–#7 |
 | `v0.4.0` | Shows domain and data: search, cache, repository | #8–#10 |
@@ -72,10 +72,6 @@ Releases: branch `release/x.y.z` from `develop`, merge into `main`, tag `vx.y.z`
 ```
 ./gradlew spotlessCheck detekt lintDebug testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport
 ```
-The versioned hook `.githooks/pre-push` runs it automatically; enable it once per clone with `git config core.hooksPath .githooks`. Never bypass it with `--no-verify`.
-
-Why a hook: without CI, "never push red" would otherwise depend on memory. Versioning the hook in the repository (instead of a private `.git/hooks` file) makes the rule visible, reviewable and identical for every clone.
-
 Run before every push and push only when green. For UI or navigation changes also run `./gradlew connectedDebugAndroidTest` on an emulator.
 
 ## Rules

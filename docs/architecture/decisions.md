@@ -33,12 +33,10 @@ Changing any row is an architectural change: update this table, the affected doc
 | Build | Convention plugins (`showscout.*`) + version catalog, latest stable versions | One place for SDK/JVM config; identical modules | Per-module duplicated build scripts |
 | Quality | Spotless + ktlint, detekt (+ Compose rules), Kover | Style, static analysis and coverage enforced locally | Review-only enforcement |
 | Tests | JUnit 4, MockK, Turbine, coroutines-test; fakes over mocks; E2E on emulator with MockWebServer | Fast deterministic units; real stack in E2E without the live API | Mock-heavy tests; E2E against the live TVMaze API (flaky) |
-| CI | None; versioned `.githooks/pre-push` hook runs the check | No paid CI available; the hook makes "never push red" automatic and identical for every clone | Manual check before pushing (depends on memory) |
+| CI | None; local pre-push check | No paid CI available; the same command is run before every push | — |
 | Android Lint | `lintDebug` with warnings as errors, in the pre-push check | Catches accessibility, resource and API-level issues that detekt cannot see | Lint only in the IDE |
-| Formatting source | `.editorconfig` read by the IDE and ktlint | Editor and check never disagree | Formatting rules only in the Spotless config |
 | Release build | R8 (`isMinifyEnabled`, `isShrinkResources`) | Production-ready: smaller, optimized release; proves the serialization setup survives shrinking | Unminified release |
 | Screenshot tests | Roborazzi + Robolectric on the JVM, references committed | Verifies every screen state and `Scout*` component in light/dark without an emulator; same tool as Now in Android | No visual tests; emulator-based screenshots (slow) |
-| Agent instructions | `AGENTS.md` (open standard), imported by `CLAUDE.md` | One guide for every AI agent and human | Tool-specific instruction files with duplicated rules |
 | Diagrams | Mermaid inside Markdown | Rendered by GitHub, versioned as text, easy to keep in sync | Image files that drift from the code |
 | Compose stability | Strong skipping (no `@Immutable` unless the compiler reports instability) | Less annotation noise; annotate only on evidence | `@Immutable` on every UI class |
 

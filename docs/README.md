@@ -49,7 +49,7 @@ When code and docs disagree, fix one of them in the same PR.
 ```
 ./gradlew spotlessApply      # format
 ./gradlew spotlessCheck detekt lintDebug testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport
-                             # pre-push check (no CI; run by .githooks/pre-push)
+                             # pre-push check (no CI)
 ./gradlew connectedDebugAndroidTest                                # E2E on an emulator
 ./gradlew installDebug                                             # run the app
 ```

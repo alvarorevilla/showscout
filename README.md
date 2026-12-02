@@ -33,7 +33,7 @@ flowchart LR
 Clean Architecture with dependency inversion: domain depends on no other layer. See [docs/](docs/README.md): [architecture](docs/architecture/overview.md), [layers](docs/layers), [conventions](docs/conventions) and [templates](docs/templates/README.md).
 
 ## How to run
-Requirements: latest Android Studio, JDK 17+, Android SDK 36. After cloning, enable the pre-push hook once: `git config core.hooksPath .githooks`.
+Requirements: latest Android Studio, JDK 17+, Android SDK 36.
 
     ./gradlew installDebug                                   # install the app
     ./gradlew testDebugUnitTest                              # unit tests
