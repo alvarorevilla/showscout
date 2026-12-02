@@ -5,18 +5,31 @@ A keystroke becomes an event, the event feeds a cancellable flow, the flow calls
 Data flows one way; errors flow as values.
 
 ## How it works
-```
-SearchScreen ── onEvent(QueryChanged) ──► SearchViewModel
-  query.debounce → distinctUntilChanged → combine(retry) → flatMapLatest
-    → SearchShowsUseCase(query)                 (< 2 chars → Success(emptyList()))
-    → ShowRepository (interface, domain)
-    → ShowRepositoryImpl.cacheFirst
-        → ShowSearchCacheDataSource.get   (valid hit → no network)
-        → ShowRemoteDataSource.safeCall → TvMazeApi → DTO.toDomain()
-        → ShowSearchCacheDataSource.save  (only on Success)
-    → Outcome<List<Show>, DataError>
-  → internal Event (Loading / Loaded / Failed) → reduce(state, event) → new State
-SearchScreen ◄── state (collectAsStateWithLifecycle)
+```mermaid
+sequenceDiagram
+    participant S as SearchScreen
+    participant VM as SearchViewModel
+    participant UC as SearchShowsUseCase
+    participant R as ShowRepositoryImpl
+    participant C as ShowSearchCacheDataSource
+    participant RD as ShowRemoteDataSource
+    S->>VM: onEvent(QueryChanged)
+    Note over VM: debounce → distinctUntilChanged → combine(retry) → flatMapLatest
+    VM->>UC: invoke(query)
+    Note over UC: < 2 chars → Success(emptyList()), no network
+    UC->>R: search(query) via ShowRepository (port)
+    R->>C: get(query)
+    alt valid cache entry
+        C-->>R: cached shows (no network)
+    else missing or expired
+        R->>RD: search(query) — safeCall → TvMazeApi → toDomain()
+        RD-->>R: Outcome
+        R->>C: save(query, shows) — only on Success
+    end
+    R-->>UC: Outcome<List<Show>, DataError>
+    UC-->>VM: Outcome
+    Note over VM: internal Event (Loading / Loaded / Failed) → reduce(state, event)
+    VM-->>S: new State (collectAsStateWithLifecycle)
 ```
 
 Step by step:

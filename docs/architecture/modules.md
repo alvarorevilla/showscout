@@ -23,14 +23,22 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:architecture-tests` | kotlin-jvm | Konsist tests that verify layer, naming, inheritance and visibility rules across all modules |
 
 ### Dependency graph
+```mermaid
+flowchart LR
+    app[":app"] --> pres[":feature:shows:presentation"]
+    app --> fdata[":feature:shows:data"]
+    pres --> fdom[":feature:shows:domain"]
+    fdata --> fdom
+    pres --> archP[":core:architecture:presentation"]
+    pres --> ui[":core:ui"] --> ds[":core:designsystem"]
+    pres --> ds
+    fdom --> archD[":core:architecture:domain"]
+    fdata --> archDa[":core:architecture:data"] --> archD
+    fdata --> net[":core:network"]
+    fdata --> common[":core:common"]
+    archDa --> common
 ```
-:app ──► :feature:shows:{presentation, data, domain}, :core:*
-:feature:shows:presentation ──► domain, :core:architecture:presentation, :core:ui, :core:designsystem
-:feature:shows:data ─────────► domain, :core:architecture:data, :core:network, :core:common
-:feature:shows:domain ───────► :core:architecture:domain
-:core:architecture:data ─────► :core:architecture:domain, :core:common
-*:testing ───────────────────► consumed only from test source sets
-```
+`*:testing` modules are consumed only from test source sets; `:architecture-tests` depends on no production module.
 Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see [settings and conventions](../templates/modules/settings-and-conventions.md).
 
 ## Why

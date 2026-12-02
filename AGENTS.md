@@ -1,0 +1,73 @@
+# AGENTS.md — ShowScout
+
+Working guide for every contributor, human or AI agent (`AGENTS.md` is the open, tool-neutral standard; `CLAUDE.md` imports this file). It is the entry point: short rules here, full reasoning in [`docs/`](docs/README.md). Keep both in sync in the same PR.
+
+## What this repository is
+A technical test: an Android app that searches TV shows over the public **TVMaze API** (search → list → detail). It is evaluated on **clean architecture, separation of responsibilities, correct concurrency and cancellation, cache, and tests**. Every requirement of the statement must be implemented flawlessly and proven by a test — see the traceability table in [testing](docs/conventions/testing.md).
+
+## Non-negotiable rules
+1. **Tests first.** A failing `test(...)` commit precedes every `feat(...)` commit.
+2. **Copy the template.** Any new class, test or module starts from its file in [`docs/templates/`](docs/templates/README.md). Do not invent new shapes.
+3. **Dependencies point inward.** `presentation → domain ← data`; `core` never depends on a feature; features never depend on each other. → [modules](docs/architecture/modules.md)
+4. **Never swallow cancellation.** `CancellationException` is always rethrown; no `runCatching` in suspend code. → [cancellation](docs/architecture/cancellation.md)
+5. **Errors are values.** Repositories and use cases return `Outcome<T, DataError>`; nothing throws for control flow. → [errors](docs/architecture/errors.md)
+6. **Explain the why.** KDoc and docs state intent and the rejected alternative, not what the code already says. The reviewer reads everything.
+7. **Commits and PRs are authored by the repository owner only**, with no co-author trailers or tool footers.
+8. **Never push red.** No CI exists: the versioned `.githooks/pre-push` hook runs the check below before every push; never bypass it with `--no-verify`.
+
+## Before writing code
+- [ ] There is an issue for it, and you are on its `feature/<n>-<slug>` branch from `develop`.
+- [ ] You read the layer doc ([domain](docs/layers/domain.md) · [data](docs/layers/data.md) · [presentation](docs/layers/presentation.md)) and the matching template.
+- [ ] You wrote the test cases from the issue as GIVEN/WHEN/THEN, and they fail.
+
+## Architecture at a glance
+- **14 modules:** `:app`; `:core:{common, network, designsystem, ui, testing}`; `:core:architecture:{domain, data, presentation}`; `:feature:shows:{domain, data, presentation, testing}`; `:architecture-tests`. All android-library except `:core:common`, `:core:architecture:domain` and `:architecture-tests` (pure Kotlin/JVM).
+- **Dependency inversion:** domain is the core and defines the ports (`ShowRepository`); data implements them (`internal ShowRepositoryImpl`). Interfaces only at layer boundaries. Konsist tests in `:architecture-tests` enforce the rules.
+- **Archetype** (base classes, split by layer): `Outcome`, `DataError`, `UseCase`, `AppDispatchers`, `BaseDataSource` (`safeCall`), `BaseRepository` (`cacheFirst`), `InMemoryCache<K, V>`, `BaseMviViewModel<S, E, F>`. → [archetype](docs/architecture/archetype.md)
+- **Presentation:** MVI with a reducer; the UI only calls `onEvent(event)`; one file per `State` / `Event` / `Effect`; stateful `XRoute` + stateless `XScreen`.
+- **Search pipeline:** `debounce(350) → map(trim) → distinctUntilChanged → combine(retryCounter) → flatMapLatest` → internal events → reducer.
+- **Cache:** `ShowSearchCacheDataSource` and `ShowDetailCacheDataSource` over `InMemoryCache` (TTL 5 min, `Mutex`, injected `TimeSource`); the repository combines sources with `cacheFirst`; only `Success` is stored. → [cache](docs/architecture/cache.md)
+- **Navigation 3:** feature-owned entries (`showsEntries`), only the id travels, assisted injection for `DetailViewModel`. → [navigation](docs/architecture/navigation.md)
+- **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`; states `ScoutLoading`/`ScoutEmpty`/`ScoutError`). Features never import `material3` directly. → [ux](docs/conventions/ux.md)
+- Every decision with its reason and rejected alternative: [decisions](docs/architecture/decisions.md).
+
+## Key values
+| Item | Value |
+|---|---|
+| Package | `com.alvarorevilla.showscout` |
+| Debounce · min query length · cache TTL | 350 ms · 2 chars · 5 min |
+| Error mapping | HTTP 429 → `RateLimited` · 5xx → `Server(code)` · `IOException` → `Network` · else → `Unknown` |
+| Endpoints | `GET search/shows?q=` (≤ 10 results, no paging) · `GET shows/{id}` |
+| SDK | min 26 · compile/target 36 · JVM 17 |
+
+## Workflow
+- GitFlow: `feature/<n>-<slug>` → PR into `develop`; `release/x.y.z` → `main` + tag. Versions by phase: `v0.1.0` foundation → `v0.5.0` complete app → `v1.0.0` delivery. → [git workflow](docs/conventions/git-workflow.md)
+- Conventional Commits in English: `test(data): …` then `feat(data): …`, `refactor(...)`, `docs: …`, `build: …`.
+- PRs use [`.github/pull_request_template.md`](.github/pull_request_template.md) and close their issue.
+
+## Commands
+```
+git config core.hooksPath .githooks       # once per clone: enables the versioned pre-push hook
+./gradlew spotlessApply                   # format
+./gradlew spotlessCheck detekt lintDebug testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport
+                                          # pre-push check (the hook runs it; must be green)
+./gradlew recordRoborazziDebug            # re-record screenshots after an intended visual change
+./gradlew connectedDebugAndroidTest       # E2E on an emulator
+./gradlew installDebug                    # run the app
+```
+
+## Where things are
+| Need | Go to |
+|---|---|
+| Why the architecture is like this | [docs/architecture/](docs/architecture/overview.md) |
+| What each layer may contain | [docs/layers/](docs/layers) |
+| Style, forbidden patterns, naming | [code style](docs/conventions/code-style.md) |
+| How to test, which test proves which requirement | [testing](docs/conventions/testing.md) |
+| UI states, accessibility, i18n | [ux](docs/conventions/ux.md) |
+| Template for any class/test/module | [docs/templates/](docs/templates/README.md) |
+
+## Verify on first Gradle sync
+Some API names in the templates were written before the project compiled; confirm them against the resolved library versions and fix the templates in the same PR if they differ:
+- Navigation 3: `rememberNavBackStack`, `NavDisplay`, `entryProvider`, entry decorators.
+- Hilt assisted ViewModels: `hiltViewModel<VM, Factory>(creationCallback = …)`.
+- MockWebServer (OkHttp 5 `mockwebserver3`) API used in E2E and data source tests.

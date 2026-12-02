@@ -2,18 +2,21 @@
 
 ## Summary
 TDD with fast, deterministic unit tests at the base and one E2E flow on an emulator at the top.
-Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Compose UI Test + MockWebServer for E2E. Fakes over mocks; virtual time over real waits.
+Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks; virtual time over real waits.
 
 ## Commands
 ```
 ./gradlew testDebugUnitTest                      # all unit tests
 ./gradlew testDebugUnitTest koverHtmlReport      # unit tests + coverage report
+./gradlew testDebugUnitTest -Proborazzi.test.verify=true   # also compare screenshots with the references
+./gradlew recordRoborazziDebug                   # re-record references after an intended visual change
 ./gradlew connectedDebugAndroidTest              # E2E, needs an emulator
 ```
 
 ## Test pyramid
 ```
             ▲  E2E (emulator + MockWebServer)       1 flow: search → list → detail
+           ▲▲  Screenshot tests (Roborazzi, JVM)    Scout* components, every screen state, light/dark
            ▲▲  ViewModel tests                      pipeline, reducer, effects
          ▲▲▲▲  Repository + cache tests             cache-first, TTL, failures
        ▲▲▲▲▲▲  Use case, mapper, safeCall tests     rules, mapping, error mapping
@@ -34,7 +37,16 @@ Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Compose UI Test + MockW
 | Failures are not cached | `ShowRepositoryImplTest` "failure is not cached" | data |
 | Exception → `DataError`; cancellation rethrown | `BaseDataSource` unit tests | core data |
 | Invalid items dropped, HTML stripped | mapper tests | data |
+| Each screen state looks right (Idle, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
+| Design system components | `Scout*ScreenshotTest` | core designsystem |
 | Whole flow on a real device | `SearchToDetailTest` | app |
+
+## Screenshot tests
+Roborazzi (the tool Now in Android uses) renders composables on the JVM with Robolectric, saves a reference PNG and fails when a later render differs. It covers what logic tests cannot see: colors, spacing, truncated text, dark theme.
+- **Where:** `:core:designsystem` (each `Scout*` component) and `:feature:shows:presentation` (each `SearchScreen` / `DetailScreen` state). Stateless `XScreen` composables make this trivial: pass a state, capture.
+- **References** live in `src/test/screenshots/` and are committed; re-record only for intended visual changes and review the image diff in the PR.
+- **Determinism:** fixed device config and SDK, no network images (placeholder), always recorded on the same machine type.
+Template: [test-screenshot](../templates/tests/test-screenshot.md).
 
 ## Architecture tests
 The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:

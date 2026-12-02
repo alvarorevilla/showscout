@@ -20,11 +20,19 @@ combine(query.debounce(350).map { it.trim() }.distinctUntilChanged(), retry) { q
 | `flatMapLatest` | Cancels the previous inner flow when a new value arrives |
 
 Timeline for a slow first request:
-```
-t=0     "girls"  → searchFlow("girls") starts, request ongoing (slow)
-t=500   "gossip" → searchFlow("girls") CANCELLED, request dropped
-                 → searchFlow("gossip") starts → Loaded(gossip results)
-"girls" results are never dispatched.
+```mermaid
+sequenceDiagram
+    participant UI as SearchScreen
+    participant VM as SearchViewModel (flatMapLatest)
+    participant API as TVMaze
+    UI->>VM: QueryChanged("girls")
+    VM->>API: search "girls" (slow)
+    UI->>VM: QueryChanged("gossip") at t=500 ms
+    VM--xAPI: cancel "girls" coroutine and HTTP call
+    VM->>API: search "gossip"
+    API-->>VM: gossip results
+    VM-->>UI: Loaded(gossip)
+    Note over UI,VM: "girls" results are never dispatched
 ```
 - Retrofit `suspend` calls are cancelled cooperatively: the HTTP request is dropped.
 - `BaseDataSource.safeCall` catches `CancellationException` first and rethrows it, so cancellation is never turned into a `Failure`.

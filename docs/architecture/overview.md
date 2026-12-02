@@ -5,19 +5,22 @@ ShowScout is a multi-module, layered Android app (Jetpack Compose) that searches
 It follows the official Android architecture guidance and the Now in Android reference app, plus a small **archetype** of base classes that every feature reuses.
 
 ## How it works
+```mermaid
+flowchart TB
+    app[":app<br/>composition root: Hilt graph, NavDisplay host"]
+    subgraph shows["feature: shows"]
+        presentation[":feature:shows:presentation<br/>MVI: State / Event / Effect + reducer"]
+        domain[":feature:shows:domain<br/>Show, ShowRepository (port), use cases"]
+        data[":feature:shows:data<br/>TvMazeApi, DTOs, mappers, caches, ShowRepositoryImpl (adapter)"]
+    end
+    core[":core:*<br/>architecture bases, network, design system, ui"]
+    app --> presentation
+    app --> data
+    presentation --> domain
+    data -- implements --> domain
+    shows --> core
 ```
- ┌──────────── :app (composition root: Hilt graph, NavDisplay host) ────────────┐
- │                                                                              │
- │  :feature:shows:presentation   MVI (State / Event / Effect + reducer)        │
- │              │                                                               │
- │              ▼                                                               │
- │  :feature:shows:domain         Show, ShowRepository (interface), use cases   │
- │              ▲                                                               │
- │              │ implements                                                    │
- │  :feature:shows:data           TvMazeApi, DTOs, mappers, caches, repository  │
- └──────────────────────────────────────────────────────────────────────────────┘
-        all of them build on :core:* (architecture bases, network, ui, theme)
-```
+Dependencies point **inward**: domain depends on no other layer; data implements the port that domain defines.
 - **Presentation** turns user events into state through a pure reducer (`BaseMviViewModel`).
 - **Domain** holds business rules (`UseCase`) and the `ShowRepository` contract. It knows nothing about Retrofit, Compose or Android UI.
 - **Data** implements the contract: remote calls via `BaseDataSource.safeCall`, in-memory caches with a 5-minute TTL, and `BaseRepository.cacheFirst`.

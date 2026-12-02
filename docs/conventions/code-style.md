@@ -8,9 +8,11 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 ```
 ./gradlew spotlessApply                 # format in place
 ./gradlew spotlessCheck detekt          # verify style + static analysis (part of the pre-push check)
+./gradlew lintDebug                     # Android Lint: accessibility, resources, API levels (part of the pre-push check)
 ```
 
 ## Formatting
+- `.editorconfig` at the root is the single formatting source: the IDE and ktlint (through Spotless) read the same rules, so formatting never differs between editor and check.
 - Official Kotlin style, 4 spaces, 120 columns, trailing commas, no wildcard imports.
 - One public type per file; the file is named after the type (`SearchState.kt`, `SearchEvent.kt`, `SearchEffect.kt`).
 - Named constants for every magic number (`DEBOUNCE_MS = 350L`, `MIN_QUERY_LENGTH = 2`, `TTL = 5.minutes`), in a `private companion object` or as top-level `private const val`.

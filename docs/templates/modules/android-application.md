@@ -26,6 +26,16 @@ android {
         // Custom runner that swaps the Application for HiltTestApplication in E2E tests.
         testInstrumentationRunner = "com.alvarorevilla.showscout.HiltTestRunner"
     }
+    buildTypes {
+        release {
+            // R8: removes unused code and resources, obfuscates and optimizes the release build.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Debug signing so the release build can be installed and checked locally (no store upload).
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
 }
 dependencies {
     implementation(projects.feature.shows.presentation)  // screens and showsEntries(...)
@@ -41,6 +51,7 @@ dependencies {
 ```
 
 ## Notes
+- **R8 in release.** Retrofit, OkHttp and kotlinx.serialization ship their own consumer rules, so `proguard-rules.pro` only needs rules for our `@Serializable` DTOs if R8 reports them. Check with `./gradlew assembleRelease` and a manual run of the release build before each release.
 - No feature logic, ViewModels or screens in `:app`; it only composes what features expose.
 - Nothing may depend on `:app`.
 - E2E tests live here because only the app has the full graph; `@TestInstallIn` replaces the base URL with a
