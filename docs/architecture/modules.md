@@ -1,5 +1,10 @@
 # Architecture — modules
 
+## Summary
+13 Gradle modules: `:app`, eight `:core:*` modules and four `:feature:shows:*` modules (feature × layer + core).
+Dependencies point inward, `:app` is the composition root, and `core` never depends on a feature.
+
+## How it works
 | Module | Type | Contents |
 |---|---|---|
 | `:app` | android application | `App`, `MainActivity`, `NavDisplay` host, Hilt graph |
@@ -16,12 +21,38 @@
 | `:feature:shows:presentation` | android feature | State/Event/Effect, ViewModels, screens, navigation entries |
 | `:feature:shows:testing` | android-library | `FakeShowRepository`, `Show` fixtures |
 
-## Dependency graph
+### Dependency graph
 ```
 :app ──► :feature:shows:{presentation, data, domain}, :core:*
 :feature:shows:presentation ──► domain, :core:architecture:presentation, :core:ui, :core:designsystem
 :feature:shows:data ─────────► domain, :core:architecture:data, :core:network, :core:common
 :feature:shows:domain ───────► :core:architecture:domain
 :core:architecture:data ─────► :core:architecture:domain, :core:common
+*:testing ───────────────────► consumed only from test source sets
 ```
-Dependencies point inward. No feature depends on another feature. `:app` is the composition root.
+Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see [settings and conventions](../templates/modules/settings-and-conventions.md).
+
+## Why
+- **Feature × layer split.** Each layer is its own module, so presentation cannot import a DTO and domain cannot import Retrofit: the compiler enforces the architecture. Rejected: one module per feature with layer packages (boundaries by convention only).
+- **Archetype split by layer** (`:core:architecture:{domain,data,presentation}`). Each layer sees only its own base classes, so domain stays free of Retrofit and `ViewModel`. Rejected: a single `:core:architecture` module that would leak Android and Retrofit into domain.
+- **`:feature:shows:data` is an android-library hosting its own Hilt module** (`ShowDataModule`). Bindings live next to the `internal` implementations, so `ShowRepositoryImpl`, `ShowRemoteDataSourceImpl` and `TvMazeApi` stay invisible to other modules. `:app` depends on data only to put that module in the graph. Rejected: bindings in `:app`, which would force those classes to be public.
+- **`:feature:shows:testing`** shares `FakeShowRepository` and `Show` fixtures between domain and presentation tests. Rejected: duplicating the fake in each `src/test`, which drifts.
+- **Thirteen is the minimum** that keeps these boundaries for one feature; a second feature adds four modules and touches no existing one.
+
+## Rules
+- Feature `domain` MUST depend only on `:core:architecture:domain`.
+- Feature `data` MUST depend only on feature `domain`, `:core:architecture:data`, `:core:network`, `:core:common`.
+- Feature `presentation` MUST depend only on feature `domain`, `:core:architecture:presentation`, `:core:ui`, `:core:designsystem`.
+- `*:testing` modules MUST be added only with `testImplementation` / `androidTestImplementation`.
+- A feature MUST NOT depend on another feature; `core` MUST NOT depend on a feature.
+- A new module MUST be created from a [module template](../templates/modules/dependency-rules.md) and registered in `settings.gradle.kts`.
+- Implementation classes MUST be `internal` unless another module needs the type.
+
+## Pitfalls
+- `:feature:shows:domain` is an android-library for build uniformity, but it MUST NOT use Android APIs.
+- Adding `api(...)` instead of `implementation(...)` leaks transitive types across layers; use `api` only in testing modules.
+- Forgetting `:feature:shows:data` in `:app` compiles fine but fails at runtime with a missing `ShowRepository` binding.
+- Putting a fake in `:core:testing`: feature-specific fakes belong in `:feature:shows:testing`.
+
+## Related
+[dependency rules](../templates/modules/dependency-rules.md) · [directory layout](../templates/modules/directory-layout.md) · [jvm library](../templates/modules/jvm-library.md) · [android library](../templates/modules/android-library.md) · [android library + compose](../templates/modules/android-library-compose.md) · [android feature](../templates/modules/android-feature.md) · [testing module](../templates/modules/testing-module.md) · [android application](../templates/modules/android-application.md)

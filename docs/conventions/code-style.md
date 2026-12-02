@@ -1,12 +1,65 @@
 # Conventions — code style & static analysis
 
-- Official Kotlin style, 4 spaces, 120 columns, trailing commas, no wildcard imports.
-- One public type per file; named constants; exhaustive `when` without a catch-all `else`.
-- **Spotless + ktlint** format and enforce style. **detekt** (with Compose rules) runs static analysis.
-- Forbidden: `!!`, `GlobalScope`, `runBlocking` on main, hardcoded dispatchers in tested classes, `collectAsState` (use `collectAsStateWithLifecycle`), `runCatching` in suspend code, swallowing `CancellationException`, DTOs/entities in the UI, logic inside `@Provides`.
-- Compose stability: rely on strong skipping; add `@Immutable` only when the compiler reports an unstable type.
+## Summary
+Official Kotlin style, enforced by Spotless + ktlint (formatting) and detekt with Compose rules (static analysis).
+Style is not debated in review: if the tools pass and the rules below hold, the style is correct.
 
+## Commands
 ```
-./gradlew spotlessApply      # format
-./gradlew spotlessCheck detekt
+./gradlew spotlessApply                 # format in place
+./gradlew spotlessCheck detekt          # verify style + static analysis (part of the pre-push check)
 ```
+
+## Formatting
+- Official Kotlin style, 4 spaces, 120 columns, trailing commas, no wildcard imports.
+- One public type per file; the file is named after the type (`SearchState.kt`, `SearchEvent.kt`, `SearchEffect.kt`).
+- Named constants for every magic number (`DEBOUNCE_MS = 350L`, `MIN_QUERY_LENGTH = 2`, `TTL = 5.minutes`), in a `private companion object` or as top-level `private const val`.
+- Exhaustive `when` over sealed types without a catch-all `else`.
+
+## Naming
+| Kind | Pattern | Example |
+|---|---|---|
+| Use case | `VerbNounUseCase` | `SearchShowsUseCase`, `GetShowUseCase` |
+| Repository | `XRepository` / `XRepositoryImpl` | `ShowRepository`, `ShowRepositoryImpl` |
+| Data sources | `XRemoteDataSource(Impl)`, `XYCacheDataSource` | `ShowSearchCacheDataSource` |
+| DTO | `XDto` | `ShowDto`, `SearchResultDto` |
+| MVI | `XState`, `XContent`, `XEvent`, `XEffect`, `XViewModel` | `SearchContent` |
+| Compose | `XRoute` (stateful), `XScreen` (stateless) | `SearchRoute`, `SearchScreen` |
+| Navigation | `XKey`, `xEntries` | `DetailKey`, `showsEntries` |
+| Mappers | `toDomain()`, `toUiModel()` | `ShowDto.toDomain()` |
+| Test doubles | `FakeX`, fixtures `aX(...)` | `FakeShowRepository`, `aShow()` |
+
+## Visibility
+- Implementations, mappers, DTO-facing APIs and stateless screens are `internal` unless another module needs them.
+- Prefer `val` and immutable collections in public APIs; `MutableStateFlow` / `Channel` stay `private`.
+
+## Forbidden
+| Pattern | Why | Use instead |
+|---|---|---|
+| `!!` | Crashes on unexpected null | `?:`, `requireNotNull` inside `safeCall`, nullable types |
+| `GlobalScope` | Unstructured, never cancelled | `viewModelScope` |
+| `runBlocking` on main | Freezes the UI | `suspend` + coroutines |
+| Hardcoded dispatchers in tested classes | Breaks virtual time | `AppDispatchers` |
+| `collectAsState` | Collects while in background | `collectAsStateWithLifecycle` |
+| `runCatching` in suspend code | Swallows `CancellationException` | `safeCall` / explicit `try` with rethrow |
+| Swallowing `CancellationException` | Breaks cancellation | Rethrow it |
+| DTOs/entities in the UI | Couples UI to data | `ShowUiModel` |
+| Logic inside `@Provides` | Untestable DI | Construct only; logic in classes |
+| Work in `ViewModel.init {}` | Runs before the UI observes | `onInitialize()` |
+| Hardcoded user-facing text | Not translatable | String resources |
+
+## Compose
+- Compose stability: rely on strong skipping; add `@Immutable` only when the compiler reports an unstable type.
+- Every composable that emits UI takes `modifier: Modifier = Modifier` as the first optional parameter.
+- Previews: one per state, light and dark where colors matter.
+
+## Comments
+- KDoc only on public archetype APIs and non-obvious decisions; explain *why*, not *what*.
+- No commented-out code; no `TODO` without an issue number.
+
+## Pitfalls
+- Suppressing a detekt rule with `@Suppress` instead of fixing it requires a comment with the reason.
+- Running only `spotlessApply` and forgetting `detekt`: run the full pre-push check from [git-workflow](git-workflow.md).
+
+## Related
+[testing](testing.md) · [ux](ux.md) · [git-workflow](git-workflow.md) · [decisions](../architecture/decisions.md) · [templates](../templates/README.md)

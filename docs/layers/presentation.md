@@ -1,7 +1,21 @@
 # Layer — presentation (`:feature:shows:presentation`)
 
-MVI with a reducer on top of `BaseMviViewModel`. No domain logic in composables.
+## Responsibilities
+- Turn user events into UI state with MVI on top of `BaseMviViewModel`.
+- Run the cancellable search pipeline and call use cases.
+- Map domain to `ShowUiModel`, render Compose screens, expose navigation entries.
+- No domain logic in composables.
 
+Why: a pure reducer and stateless screens make every visual state reproducible from a `State` value — previewable, unit-testable and free of hidden logic.
+
+## Allowed dependencies
+| May depend on | Must not depend on |
+|---|---|
+| `:feature:shows:domain` | `:feature:shows:data` (DTOs, repository impl) |
+| `:core:architecture:presentation`, `:core:ui`, `:core:designsystem` | `:core:network`, Retrofit |
+| Compose, Material 3, Hilt, lifecycle, Navigation 3, Coil | Any other feature |
+
+## Packages
 | Package | Contents |
 |---|---|
 | `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchEffect`, `SearchViewModel`, `SearchScreen` |
@@ -9,10 +23,37 @@ MVI with a reducer on top of `BaseMviViewModel`. No domain logic in composables.
 | `model` | `ShowUiModel` + `Show.toUiModel()` |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
-Rules
+## MVI contract
+| Piece | Role |
+|---|---|
+| `XState` | Immutable `data class`; `SearchContent` = `Idle` / `Loading` / `Empty` / `Success(shows)` / `Error(@StringRes)` |
+| `XEvent` | Sealed: user events (`QueryChanged`, `Retry`, `ShowClicked`) + internal results (`Cleared`, `Loading`, `Loaded`, `Failed`) |
+| `XEffect` | One-off actions through a `Channel` (`NavigateToDetail(showId)`) |
+| `onEvent` | Only UI entry point |
+| `reduce` | Pure `(state, event) -> state`, exhaustive `when` |
+
+## Rules
 - One type per file: `XState.kt`, `XEvent.kt`, `XEffect.kt`.
 - The UI calls `onEvent(event)`; state changes only through `reduce(state, event)`; one-off actions are `Effect`s (navigation).
-- Stateful route (`XRoute`) owns the ViewModel; stateless `XScreen(state, onEvent)` is previewed once per state.
-- `collectAsStateWithLifecycle`; `LazyColumn` items keyed by id; Coil `AsyncImage` with placeholder/error.
+- `reduce` MUST be pure: no coroutines, no I/O, no `Context`.
+- Initial loading MUST start in `onInitialize()`, never in `init {}`.
+- Stateful route (`XRoute`) owns the ViewModel and collects effects with `ObserveEffects`; stateless `XScreen(state, onEvent, modifier)` is `internal` and previewed once per state.
+- MUST use `collectAsStateWithLifecycle` (never `collectAsState`).
+- `LazyColumn` items MUST be keyed by id; images use Coil `AsyncImage` with placeholder/error.
+- Composables MUST receive `ShowUiModel`, never `Show` or DTOs; all text from string resources.
+- Interactive elements under test MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
 
-Templates: [state](../templates/classes/state.md) · [event](../templates/classes/event.md) · [effect](../templates/classes/effect.md) · [viewmodel](../templates/classes/viewmodel.md) · [screen](../templates/classes/screen.md) · [navigation entries](../templates/classes/navigation-entries.md) · [ui model](../templates/classes/ui-model.md)
+## Pitfalls
+- Formatting (`"2012 · Drama"`, rating text) inside a composable: do it in `toUiModel()`.
+- Passing the ViewModel down into `XScreen` breaks previews and tests; pass `state` and `onEvent`.
+- Storing a resolved `String` error in state: store `@StringRes` so it follows the locale.
+- Forgetting the `QueryChanged` reduce: the field must update immediately, independent of debounce.
+- Using `LaunchedEffect` to collect effects can lose them across lifecycle changes; use `ObserveEffects`.
+- Adding `@Immutable` without a compiler stability report (strong skipping is on).
+
+## Tests
+- `SearchViewModelTest` with `FakeShowRepository` and `MainDispatcherRule(StandardTestDispatcher())`: debounce, stale-result cancellation, retry, state mapping, navigation effect.
+- `DetailViewModelTest`: assisted id is loaded; success and error states.
+
+## Related
+Templates: [state](../templates/classes/state.md) · [event](../templates/classes/event.md) · [effect](../templates/classes/effect.md) · [viewmodel](../templates/classes/viewmodel.md) · [screen](../templates/classes/screen.md) · [navigation entries](../templates/classes/navigation-entries.md) · [ui model](../templates/classes/ui-model.md) · tests: [test-viewmodel](../templates/tests/test-viewmodel.md) · architecture: [cancellation](../architecture/cancellation.md) · [navigation](../architecture/navigation.md) · conventions: [ux](../conventions/ux.md)

@@ -1,16 +1,45 @@
 # Architecture — key decisions
 
-| Topic | Decision |
-|---|---|
-| UI | Jetpack Compose, Material 3 (dynamic color + light/dark) |
-| Presentation | MVI with reducer (`BaseMviViewModel`); search fed by a cancellable `flatMapLatest` flow |
-| Navigation | Navigation 3; feature-owned entries; assisted injection for arguments |
-| DI | Hilt |
-| Errors | `Outcome<T, DataError>` (errors as values) |
-| HTTP / JSON | Retrofit 3 + kotlinx.serialization |
-| Images | Coil (shares the OkHttp client) |
-| Cache | In-memory, TTL 5 min, separate cache data sources over a generic engine |
-| Build | Convention plugins (`showscout.*`) + version catalog, latest stable versions |
-| Quality | Spotless + ktlint, detekt (+ Compose rules), Kover |
-| Tests | JUnit 4, MockK, Turbine, coroutines-test; E2E on emulator with MockWebServer |
-| Compose stability | Strong skipping (no `@Immutable` unless the compiler reports instability) |
+## Summary
+Every significant choice in ShowScout, why it was made, and what was rejected.
+Changing any row is an architectural change: update this table, the affected docs and templates in the same PR.
+
+## Decisions
+| Decision | Choice | Why | Alternative rejected |
+|---|---|---|---|
+| UI toolkit | Jetpack Compose, Material 3 (dynamic color + light/dark) | Current Android standard; declarative UI maps directly to immutable state | XML views (more code, imperative state syncing) |
+| Presentation pattern | MVI with reducer (`BaseMviViewModel`) | All transitions in one pure `reduce(state, event)`: exhaustive, unit-testable, traceable | Plain UDF with `_state.update { }` scattered across functions (transitions hard to audit) |
+| Async results | Re-enter as internal events (`Loading` / `Loaded` / `Failed` / `Cleared`) | Keeps the reducer the only writer of state | Writing state directly from coroutines |
+| Search concurrency | `debounce → distinctUntilChanged → combine(retry) → flatMapLatest` | Declarative "latest query wins"; stale results impossible; virtual-time testable | Manual `Job` cancel/relaunch (mutable state, races, duplicated logic) |
+| Retry | Counter combined with the query | Retry runs in the same cancellable pipeline and bypasses `distinctUntilChanged` | Separate `launch` (not cancelled by a newer query) |
+| Errors | `Outcome<T, DataError>` (errors as values) | Failure visible in types; typed sealed error; exhaustive UI handling | Exceptions (invisible in signatures); `kotlin.Result` (untyped `Throwable`, `runCatching` swallows cancellation) |
+| Exception mapping | Once, in `BaseDataSource.safeCall`; `CancellationException` rethrown | Uniform behaviour, no `try/catch` in use cases | Catching in each repository/use case |
+| Cache | In-memory, TTL 5 min, separate cache data sources over a generic `InMemoryCache` | One engine for TTL + `Mutex`; typed, independently testable sources | One shared cache with `Any` keys (casts, collisions); TTL logic duplicated per source |
+| Clock | Injected `TimeSource.WithComparableMarks` (`Monotonic` in prod, `TestTimeSource` in tests) | Deterministic TTL tests without waits; immune to wall-clock changes | `System.currentTimeMillis()` |
+| Dispatchers | Injected `AppDispatchers` | Tests run on a `TestDispatcher` | Hardcoded `Dispatchers.IO` |
+| Navigation | Navigation 3; feature-owned entries (`showsEntries`) | Back stack as state, typed keys; `:app` only hosts | `NavController` graph with string routes; central graph in `:app` |
+| Screen arguments | Assisted injection (`@AssistedInject` + `hiltViewModel(creationCallback)`) | Typed constructor parameter; trivial to test | `SavedStateHandle` string lookups |
+| DI | Hilt | Official Android recommendation; ViewModel and test (`@TestInstallIn`) support | Manual DI (wiring and test replacement by hand) |
+| Modules | 13 modules: feature × layer + core | Compiler enforces layer boundaries | Single module or one module per feature with packages |
+| Archetype | Base classes split by layer (`:core:architecture:{domain,data,presentation}`) | Domain never sees Retrofit or `ViewModel` | One shared base module |
+| Data module | android-library hosting its own Hilt module (`ShowDataModule`) | Implementations stay `internal`; `:app` only includes the module | Bindings in `:app` (forces public implementations) |
+| Shared test doubles | `:feature:shows:testing` (`FakeShowRepository`, fixtures) | One fake for domain and presentation tests | Duplicated fakes per `src/test` |
+| Mappers | Extension functions (`toDomain()`, `toUiModel()`) | Stateless; no DI ceremony | `Mapper<A, B>` interfaces |
+| HTTP / JSON | Retrofit 3 + kotlinx.serialization | Suspend APIs; compile-time serializers, no reflection | Reflection-based JSON converters |
+| Images | Coil (shares the OkHttp client) | Compose-first; one connection pool | Separate HTTP stack for images |
+| Build | Convention plugins (`showscout.*`) + version catalog, latest stable versions | One place for SDK/JVM config; identical modules | Per-module duplicated build scripts |
+| Quality | Spotless + ktlint, detekt (+ Compose rules), Kover | Style, static analysis and coverage enforced locally | Review-only enforcement |
+| Tests | JUnit 4, MockK, Turbine, coroutines-test; fakes over mocks; E2E on emulator with MockWebServer | Fast deterministic units; real stack in E2E without the live API | Mock-heavy tests; E2E against the live TVMaze API (flaky) |
+| CI | None; local pre-push check | Small solo project; same command every time | — |
+| Compose stability | Strong skipping (no `@Immutable` unless the compiler reports instability) | Less annotation noise; annotate only on evidence | `@Immutable` on every UI class |
+
+## Rules
+- MUST NOT change a decision silently: update this table and the linked doc in the same PR.
+- A new row MUST state the rejected alternative; "no alternative considered" is not acceptable for an architectural choice.
+
+## Pitfalls
+- Reintroducing a rejected alternative in a small refactor (e.g. `runCatching` "for brevity") reverses a decision without discussion.
+- Adding `@Immutable` pre-emptively; check compiler stability reports first.
+
+## Related
+[overview](overview.md) · [modules](modules.md) · [archetype](archetype.md) · [cancellation](cancellation.md) · [cache](cache.md) · [errors](errors.md) · [navigation](navigation.md) · [templates](../templates/README.md)
