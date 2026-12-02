@@ -1,17 +1,46 @@
 # Layer — domain (`:feature:shows:domain`)
 
-Business rules only. No Android UI, Retrofit or Compose.
+## Responsibilities
+- Define the feature's model (`Show`) and the contract for getting it (`ShowRepository`).
+- Hold business rules in use cases (e.g. minimum query length).
+- Nothing else: no Android UI, Retrofit, Compose, serialization or caching.
 
+Why: the domain is the most stable part of the app. Keeping it free of frameworks means a TVMaze schema change, a new cache or a new screen never touches it, and its tests are plain, fast unit tests.
+
+## Allowed dependencies
+| May depend on | Must not depend on |
+|---|---|
+| `:core:architecture:domain` (`Outcome`, `DataError`, `UseCase`) | `:feature:shows:data`, `:feature:shows:presentation` |
+| `javax.inject` (`@Inject` constructors) | Retrofit, OkHttp, kotlinx.serialization, Compose, `ViewModel` |
+| Kotlin stdlib, coroutines | Any other feature |
+
+## Packages
 | Package | Contents |
 |---|---|
-| `model` | `Show` (immutable data class) |
-| `repository` | `ShowRepository` (interface) |
+| `model` | `Show` (immutable data class; essential fields `id`, `name` non-null) |
+| `repository` | `ShowRepository` (interface): `search(query)`, `getById(id)` |
 | `usecase` | `SearchShowsUseCase`, `GetShowUseCase` (implement `UseCase<P, R>`) |
 | `error` | `typealias ShowOutcome<T> = Outcome<T, DataError>` |
 
-Rules
-- Use cases hold the business rules (query shorter than 2 chars → `Success(emptyList())` without hitting the repository).
-- Use cases never catch; they propagate the repository `Outcome`.
+## Rules
+- Entities MUST be immutable `data class`es with `val`s only; optional data is nullable, essential data non-null.
+- The repository interface MUST live here; its implementation MUST live in data.
+- Use cases MUST implement `UseCase<P, R>`, expose a single `invoke`, and be injected with `@Inject constructor`.
+- Use cases hold the business rules: query trimmed and shorter than 2 chars → `Success(emptyList())` without hitting the repository.
+- Use cases MUST NOT catch; they propagate the repository `Outcome`.
+- Every public function returning data MUST return `ShowOutcome<T>`.
+- Magic numbers MUST be named constants (`MIN_QUERY_LENGTH = 2`).
 - Depends only on `:core:architecture:domain`.
 
-Templates: [entity](../templates/classes/entity.md) · [use case](../templates/classes/use-case.md) · [repository](../templates/classes/repository.md)
+## Pitfalls
+- The module is an android-library for build uniformity; importing `android.*` still violates the layer.
+- Adding UI-formatted fields (e.g. `"2012 · Drama"`) to `Show`: formatting belongs in `ShowUiModel`.
+- Adding DTO-shaped fields (`image.medium`) instead of meaningful names (`posterSmallUrl`).
+- A use case that only forwards to the repository is fine; do not add logic just to justify it, and do not skip it from the ViewModel.
+- Applying the min-length rule only in the ViewModel: the use case is the source of truth (the ViewModel mirrors it only to emit `Cleared`).
+
+## Tests
+- `SearchShowsUseCaseTest` with `FakeShowRepository` from `:feature:shows:testing`: success propagation, failure propagation, short query returns empty without calling the repository.
+
+## Related
+Templates: [entity](../templates/classes/entity.md) · [use case](../templates/classes/use-case.md) · [repository](../templates/classes/repository.md) · [use-case base](../templates/archetype/use-case.md) · [outcome](../templates/archetype/outcome.md) · tests: [test-use-case](../templates/tests/test-use-case.md) · [fake](../templates/tests/fake.md) · architecture: [errors](../architecture/errors.md) · [modules](../architecture/modules.md)

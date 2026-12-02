@@ -1,8 +1,41 @@
 # Class — screen
 
-Stateful route + stateless screen; effects collected with the lifecycle; one preview per state.
+`:feature:shows:presentation` · pkg `presentation.search` (and `presentation.detail`) · `@Composable` functions
 
+## Purpose
+Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state, effects, navigation callback);
+`SearchScreen` draws a given `SearchState` and reports user intents through `onEvent`.
+
+## Why it is designed this way
+- **Stateful Route + stateless Screen** (state hoisting, as in the Android Compose guidance and Now in Android).
+  The Route is the only composable that knows the ViewModel; the Screen receives plain data and a lambda.
+  This makes the Screen previewable once per state and testable with Compose UI tests without Hilt.
+  *Rejected:* passing the ViewModel down into the screen — previews and UI tests would need a ViewModel and DI.
+- **`collectAsStateWithLifecycle`,** not `collectAsState`: collection stops when the UI is not visible, so the
+  upstream `WhileSubscribed` flows stop too and no work runs in the background.
+- **Effects are collected by `ObserveEffects`** (`:core:ui`, `repeatOnLifecycle(STARTED)`) and translated into
+  callbacks like `onShowClick`. The Route does not know about back stacks or keys; the feature's
+  [navigation entries](navigation-entries.md) decide what a click means.
+- **A single `onEvent: (SearchEvent) -> Unit`** instead of one lambda per action: the signature stays stable as
+  events are added, and it mirrors the ViewModel's single entry point.
+- **Exhaustive `when (state.content)`** renders exactly one of Idle / Loading / Empty / Error / Success
+  ([ux](../../conventions/ux.md)).
+- **`LazyColumn` items keyed by id:** Compose keeps item state and animations correct when results change.
+- **`SearchScreen` is `internal`;** only the Route is the module's public entry point.
+
+## Rules
+- `XRoute(callbacks..., viewModel = hiltViewModel())` public; `internal fun XScreen(state, onEvent, modifier)`.
+- The Screen never reads a ViewModel, `Flow` or `Context`-derived logic; it only renders `state`.
+- Use `collectAsStateWithLifecycle`; collect effects with `ObserveEffects` and an exhaustive `when`.
+- Strings from resources; images with `ScoutAsyncImage` (Coil wrapper with placeholder/error); only `Scout*` components, never `material3` directly; meaningful `contentDescription`.
+- One `@Preview` per content state.
+
+## Template
 ```kotlin
+/**
+ * Stateful entry point: obtains the ViewModel, collects state with the lifecycle and turns
+ * effects into navigation callbacks. Contains no rendering logic.
+ */
 @Composable
 fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -12,11 +45,42 @@ fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltVie
     SearchScreen(state = state, onEvent = viewModel::onEvent)
 }
 
+/**
+ * Stateless rendering of [SearchState]. Previewable and UI-testable without DI; every user
+ * action is reported as a [SearchEvent].
+ */
 @Composable
 internal fun SearchScreen(state: SearchState, onEvent: (SearchEvent) -> Unit, modifier: Modifier = Modifier) {
-    // TextField(state.query, onValueChange = { onEvent(SearchEvent.QueryChanged(it)) })
-    // when (state.content) { Idle → hint; Loading → skeleton; Empty; Error → [Retry]; Success →
+    // ScoutSearchField(state.query, onValueChange = { onEvent(SearchEvent.QueryChanged(it)) })
+    // when (state.content) { Idle → hint; Loading → ScoutLoading(); Empty → ScoutEmpty(); Error → ScoutError(onRetry); Success →
     //   LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id)) } } } }
 }
 ```
 `ObserveEffects` lives in `:core:ui` (collects with `repeatOnLifecycle(STARTED)`).
+
+### Test tags
+UI and E2E tests find nodes through stable tags, never through translated text that changes with the language.
+One `object` per screen, next to it:
+```kotlin
+/** Stable identifiers for UI/E2E tests; independent of language and copy changes. */
+internal object SearchTestTags {
+    const val FIELD = "search_field"
+    const val RETRY = "search_retry"
+    const val LIST = "search_list"
+}
+
+internal object DetailTestTags {
+    const val TITLE = "detail_title"
+}
+// usage: Modifier.testTag(SearchTestTags.FIELD)
+```
+
+## How to test it
+`SearchScreen` is exercised with previews and Compose UI tests by passing states directly; the full Route with Hilt
+and MockWebServer is covered by the E2E flow search → list → detail ([test-e2e](../tests/test-e2e.md)).
+
+## Common mistakes it prevents
+- Screens that cannot be previewed or tested without a ViewModel and DI.
+- Flows collected while the app is in the background.
+- Navigation logic and back-stack access inside composables.
+- List rows losing state or animating wrongly because items were not keyed.
