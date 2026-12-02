@@ -1,0 +1,87 @@
+# Test — Fakes and shared test helpers
+
+Location: `:feature:shows:testing` (`FakeShowRepository`, `Show` fixtures), `:feature:shows:data/src/test` (`FakeShowRemoteDataSource`), `:core:testing` (`MainDispatcherRule`) · tools: JUnit4, coroutines-test
+
+## What it proves
+A fake proves nothing by itself; it is the controllable collaborator that lets the other tests prove behaviour:
+- **Configurable outcome** per call (`Outcome.Success` / `Outcome.Failure`) so every branch of a use case, repository or ViewModel can be reached.
+- **Recorded calls** (`searchedQueries`, `searchCalls`) so a test can assert "the network was not hit" or "the same query ran twice" by observing state, not by mocking.
+- **Virtual delays** (`delay` on the test scheduler) so a slow response can be simulated without real waiting, which is what the cancellation tests need.
+
+## Why it is written this way
+- **Fakes over mocks** for stateful collaborators ([testing conventions](../../conventions/testing.md)): a fake implements the real interface, so a signature change breaks it at compile time, and tests read as behaviour ("the remote was called once") instead of stubbing scripts. MockK is kept for the single domain test that verifies an interaction ([test-use-case](test-use-case.md)).
+- **Results keyed by query** (`searchResults`) with a default (`searchResult`): a cancellation test needs the old and the new query to answer differently, otherwise "a stale result overwrote the new one" would be invisible.
+- **`delay()` instead of `Thread.sleep`**: under `runTest` the delay is virtual, so a 2-second response costs nothing and is cancellable, exactly like a Retrofit suspend call.
+- **Where each fake lives**: `FakeShowRepository` is shared by domain and presentation tests, so it sits in `:feature:shows:testing`; `FakeShowRemoteDataSource` is only used by the repository test, so it stays in the data module `src/test`. The testing modules are consumed only with `testImplementation` / `androidTestImplementation` ([testing module](../modules/testing-module.md)).
+- **Fixtures with defaults** (`aShow(id = 1, name = "Girls")`): each test overrides only the field it cares about, which keeps the intent visible.
+- **`MainDispatcherRule(StandardTestDispatcher())`**: `viewModelScope` uses `Dispatchers.Main`; replacing it with a standard (non-eager) test dispatcher makes coroutines run only when the test advances time, which is what debounce tests require.
+
+## Template
+```kotlin
+// :feature:shows:testing · FakeShowRepository.kt
+class FakeShowRepository : ShowRepository {
+    var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+    var searchResults: Map<String, ShowOutcome<List<Show>>> = emptyMap()
+    var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
+    var searchDelayMs: Map<String, Long> = emptyMap()
+    val searchedQueries = mutableListOf<String>()
+    val requestedIds = mutableListOf<Int>()
+
+    override suspend fun search(query: String): ShowOutcome<List<Show>> {
+        searchedQueries += query
+        delay(searchDelayMs[query] ?: 0)
+        return searchResults[query] ?: searchResult
+    }
+
+    override suspend fun getById(id: Int): ShowOutcome<Show> {
+        requestedIds += id
+        return detailResult
+    }
+}
+
+// :feature:shows:testing · ShowFixtures.kt
+fun aShow(id: Int = 1, name: String = "Girls") = Show(
+    id = id, name = name, genres = listOf("Drama"), premiered = "2012-04-15", ended = "2017-04-16",
+    status = "Ended", language = "English", runtimeMinutes = 30, rating = 6.7, network = null,
+    schedule = null, officialSite = null, imdbId = null,
+    posterSmallUrl = null, posterLargeUrl = null, summary = "",
+)
+
+// :feature:shows:data/src/test · FakeShowRemoteDataSource.kt
+class FakeShowRemoteDataSource : ShowRemoteDataSource {
+    var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+    var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
+    var searchDelayMs: Long = 0
+    val searchedQueries = mutableListOf<String>()
+    val searchCalls get() = searchedQueries.size
+    var detailCalls = 0; private set
+
+    override suspend fun search(query: String): ShowOutcome<List<Show>> {
+        searchedQueries += query
+        delay(searchDelayMs)
+        return searchResult
+    }
+
+    override suspend fun getById(id: Int): ShowOutcome<Show> {
+        detailCalls++
+        return detailResult
+    }
+}
+
+// :core:testing · MainDispatcherRule.kt
+class MainDispatcherRule(
+    val testDispatcher: TestDispatcher = StandardTestDispatcher(),
+) : TestWatcher() {
+    override fun starting(description: Description) = Dispatchers.setMain(testDispatcher)
+    override fun finished(description: Description) = Dispatchers.resetMain()
+}
+```
+
+## Checklist of cases
+- Every interface method is implemented; no method throws `NotImplementedError`.
+- Default results are neutral (empty success for lists, a failure for detail so a forgotten setup is visible).
+- Results can be set globally and per key (query).
+- Every call is recorded (arguments and count) so "not called" and "called again" are assertable.
+- Delays use `delay()` (virtual, cancellable), never real sleeps.
+- No logic beyond recording and returning: a fake must not re-implement business rules (trim, min length, caching).
+- Fixtures expose defaults for every field and live next to the fake.

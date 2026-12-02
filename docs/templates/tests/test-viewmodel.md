@@ -1,0 +1,148 @@
+# Test — ViewModel (`SearchViewModel`)
+
+Location: `:feature:shows:presentation/src/test` · tools: JUnit4, coroutines-test (`StandardTestDispatcher`, `advanceTimeBy`, `backgroundScope`), Turbine, `MainDispatcherRule`, `FakeShowRepository`
+
+## What it proves
+The search pipeline `debounce(350) → trim → distinctUntilChanged → combine(retry) → flatMapLatest` and the reducer ([viewmodel](../classes/viewmodel.md), [cancellation](../../architecture/cancellation.md)):
+- **Debounce**: fast typing triggers one search, for the last query only, and not before 350 ms.
+- **Loading → Success**: content goes through `SearchContent.Loading` before `SearchContent.Success`.
+- **Blank or too short → Idle**, **empty result → Empty**, **failure → Error** with the message of the `DataError`.
+- **A slow previous search never overwrites a newer one** (`flatMapLatest` cancels it).
+- **Retry re-runs the same query**, bypassing `distinctUntilChanged`.
+- **Click → `SearchEffect.NavigateToDetail`**, delivered once as an effect, not as state.
+
+## Why it is written this way
+- **Real use case over `FakeShowRepository`**: the ViewModel is tested with its real `SearchShowsUseCase`; only the repository boundary is faked, so the test does not depend on internal calls.
+- **`MainDispatcherRule(StandardTestDispatcher())`**: nothing runs until the test advances virtual time, so `advanceTimeBy(100)` proves that the debounce has not fired yet. An eager dispatcher would hide timing bugs.
+- **`advanceTimeBy` + `runCurrent` / `advanceUntilIdle`** instead of real waits: debounce and slow responses are simulated in virtual time.
+- **`backgroundScope` collector**: `state` uses `SharingStarted.WhileSubscribed` and the pipeline starts in `onInitialize()` on first subscription ([base ViewModel](../archetype/base-mvi-viewmodel.md)). Without a subscriber nothing runs; `backgroundScope` is cancelled automatically at the end of the test.
+- **Turbine on `effect`**: effects come from a `Channel`; `effect.test { awaitItem() }` asserts the exact one-off event and fails on unexpected extra ones.
+- **Per-query results** in the fake give the old and new query different answers, so an overwrite would be visible.
+- **Names** follow `` `GIVEN … WHEN … THEN …` `` with `// Given // When // Then` blocks.
+
+## Template
+```kotlin
+class SearchViewModelTest {
+    @get:Rule val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
+    private val repository = FakeShowRepository()
+    private val viewModel = SearchViewModel(SearchShowsUseCase(repository))
+    private val content get() = viewModel.state.value.content
+
+    private fun TestScope.subscribe() = backgroundScope.launch { viewModel.state.collect {} }
+
+    @Test
+    fun `GIVEN fast typing WHEN debounce elapses THEN searches only the last query`() = runTest {
+        // Given
+        subscribe()
+        viewModel.onEvent(QueryChanged("gi")); advanceTimeBy(100)
+        // When
+        viewModel.onEvent(QueryChanged("girls")); advanceTimeBy(349); runCurrent()
+        val beforeDebounce = repository.searchedQueries.toList()
+        advanceUntilIdle()
+        // Then
+        assertTrue(beforeDebounce.isEmpty())
+        assertEquals(listOf("girls"), repository.searchedQueries)
+    }
+
+    @Test
+    fun `GIVEN slow response WHEN query typed THEN Loading then Success`() = runTest {
+        // Given
+        repository.searchDelayMs = mapOf("girls" to 1_000L)
+        repository.searchResult = Outcome.Success(listOf(aShow()))
+        subscribe()
+        // When
+        viewModel.onEvent(QueryChanged("girls")); advanceTimeBy(351); runCurrent()
+        // Then
+        assertEquals(SearchContent.Loading, content)
+        advanceUntilIdle()
+        assertEquals("Girls", (content as SearchContent.Success).shows.single().name)
+    }
+
+    @Test
+    fun `GIVEN results shown WHEN query becomes blank THEN Idle`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Success(listOf(aShow()))
+        subscribe()
+        viewModel.onEvent(QueryChanged("girls")); advanceUntilIdle()
+        // When
+        viewModel.onEvent(QueryChanged("  ")); advanceUntilIdle()
+        // Then
+        assertEquals(SearchContent.Idle, content)
+    }
+
+    @Test
+    fun `GIVEN no results WHEN search THEN Empty`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Success(emptyList())
+        subscribe()
+        // When
+        viewModel.onEvent(QueryChanged("zzzz")); advanceUntilIdle()
+        // Then
+        assertEquals(SearchContent.Empty, content)
+    }
+
+    @Test
+    fun `GIVEN network failure WHEN search THEN Error with its message`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        // When
+        viewModel.onEvent(QueryChanged("girls")); advanceUntilIdle()
+        // Then
+        assertEquals(SearchContent.Error(DataError.Network.toMessageRes()), content)
+    }
+
+    @Test
+    fun `GIVEN slow previous search WHEN new query THEN only latest results shown`() = runTest {
+        // Given
+        repository.searchDelayMs = mapOf("girls" to 2_000L)
+        repository.searchResults = mapOf(
+            "girls" to Outcome.Success(listOf(aShow(name = "Girls"))),
+            "gossip" to Outcome.Success(listOf(aShow(name = "Gossip Girl"))),
+        )
+        subscribe()
+        viewModel.onEvent(QueryChanged("girls")); advanceTimeBy(500)
+        // When
+        viewModel.onEvent(QueryChanged("gossip")); advanceUntilIdle()
+        // Then
+        assertEquals(listOf("girls", "gossip"), repository.searchedQueries)
+        assertEquals("Gossip Girl", (content as SearchContent.Success).shows.single().name)
+    }
+
+    @Test
+    fun `GIVEN failure WHEN retry THEN searches the same query again`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        viewModel.onEvent(QueryChanged("girls")); advanceUntilIdle()
+        repository.searchResult = Outcome.Success(listOf(aShow()))
+        // When
+        viewModel.onEvent(SearchEvent.Retry); advanceUntilIdle()
+        // Then
+        assertEquals(listOf("girls", "girls"), repository.searchedQueries)
+        assertTrue(content is SearchContent.Success)
+    }
+
+    @Test
+    fun `GIVEN a result WHEN show clicked THEN NavigateToDetail effect`() = runTest {
+        viewModel.effect.test {
+            // When
+            viewModel.onEvent(SearchEvent.ShowClicked(showId = 139))
+            // Then
+            assertEquals(SearchEffect.NavigateToDetail(139), awaitItem())
+            expectNoEvents()
+        }
+    }
+}
+```
+
+## Checklist of cases
+- Debounce: nothing searched before 350 ms; only the last query is searched.
+- Same query after trim (`"girls"` → `"girls "`) does not search again.
+- Loading is shown while the request is ongoing, then Success with mapped UI models.
+- Blank or one-character query → Idle, repository not called.
+- Empty result → Empty.
+- Failure → Error with `DataError.toMessageRes()`.
+- Slow previous search is cancelled and never overwrites the newer result.
+- Retry re-runs the same query and can recover to Success.
+- `ShowClicked` → exactly one `NavigateToDetail(id)` effect; state unchanged.

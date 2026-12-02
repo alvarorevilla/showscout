@@ -1,72 +1,79 @@
-# Presentation layer (`:feature:shows:presentation`)
+# Layer — presentation (`:feature:shows:presentation`)
 
-Compose UI with an MVI-light / UDF ViewModel. No domain logic in composables.
+## Responsibilities
+- Turn user events into UI state with MVI on top of `BaseMviViewModel`.
+- Run the cancellable search pipeline and call use cases.
+- Map domain to `ShowUiModel`, render Compose screens, expose navigation entries.
+- No domain logic in composables.
 
-## Contents
-- `search/SearchViewModel`, `search/SearchUiState`, `search/SearchScreen`, `search/model/ShowUiModel`.
-- `detail/DetailViewModel`, `detail/DetailUiState`, `detail/DetailScreen`.
+Why: a pure reducer and stateless screens make every visual state reproducible from a `State` value — previewable, unit-testable and free of hidden logic.
 
-## UI state
-```kotlin
-sealed interface SearchUiState {
-    data object Idle : SearchUiState
-    data object Loading : SearchUiState
-    data object Empty : SearchUiState
-    data class Success(val shows: List<ShowUiModel>) : SearchUiState
-    data class Error(@StringRes val messageRes: Int) : SearchUiState
-}
-```
+## Allowed dependencies
+| May depend on | Must not depend on |
+|---|---|
+| `:feature:shows:domain` | `:feature:shows:data` (DTOs, repository impl) |
+| `:core:architecture:presentation`, `:core:ui`, `:core:designsystem` | `:core:network`, Retrofit |
+| Compose, Material 3, Hilt, lifecycle, Navigation 3, Coil | Any other feature |
 
-## ViewModel (search pipeline)
-```kotlin
-@HiltViewModel
-class SearchViewModel @Inject constructor(
-    private val searchShows: SearchShowsUseCase,
-) : ViewModel() {
-    private val query = MutableStateFlow("")
+## Packages
+| Package | Contents |
+|---|---|
+| `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchEffect`, `SearchViewModel`, `SearchScreen` |
+| `detail` | `DetailState`, `DetailEvent`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailScreen` |
+| `model` | `ShowUiModel` + `Show.toUiModel()` |
+| `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
-    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<SearchUiState> = query
-        .debounce(DEBOUNCE_MS)
-        .map { it.trim() }
-        .distinctUntilChanged()
-        .flatMapLatest { q -> if (q.length < 2) flowOf(SearchUiState.Idle) else searchFlow(q) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState.Idle)
+## MVI contract
+| Piece | Role |
+|---|---|
+| `XState` | Immutable `data class`; `SearchContent` = `Idle` / `Loading` / `Empty` / `Success(shows)` / `Error(@StringRes)` |
+| `XEvent` | Sealed: user events (`QueryChanged`, `Retry`, `ShowClicked`) + internal results (`Cleared`, `Loading`, `Loaded`, `Failed`) |
+| `XEffect` | One-off actions through a `Channel` (`NavigateToDetail(showId)`) |
+| `onEvent` | Only UI entry point |
+| `reduce` | Pure `(state, event) -> state`, exhaustive `when` |
 
-    fun onQueryChange(value: String) { query.value = value }
+## Rules
+- One type per file: `XState.kt`, `XEvent.kt`, `XEffect.kt`.
+- The UI calls `onEvent(event)`; state changes only through `reduce(state, event)`; one-off actions are `Effect`s (navigation).
+- `reduce` MUST be pure: no coroutines, no I/O, no `Context`.
+- Initial loading MUST start in `onInitialize()`, never in `init {}`.
+- Stateful route (`XRoute`) owns the ViewModel and collects effects with `ObserveEffects`; stateless `XScreen(state, onEvent, modifier)` is `internal` and previewed once per state.
+- MUST use `collectAsStateWithLifecycle` (never `collectAsState`).
+- `LazyColumn` items MUST be keyed by id; images use `ScoutAsyncImage` (Coil wrapper with placeholder/error).
+- Features MUST build UI only with `Scout*` components (`:core:designsystem`, `:core:ui`); importing `androidx.compose.material3` from a feature is forbidden and fails the architecture tests.
+- Composables MUST receive `ShowUiModel`, never `Show` or DTOs; all text from string resources.
+- Interactive elements under test MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
 
-    private fun searchFlow(q: String) = flow {
-        emit(SearchUiState.Loading)
-        emit(
-            when (val result = searchShows(q)) {
-                is Outcome.Success ->
-                    if (result.value.isEmpty()) SearchUiState.Empty
-                    else SearchUiState.Success(result.value.map(Show::toUiModel))
-                is Outcome.Failure -> SearchUiState.Error(result.error.toMessageRes())
-            }
-        )
-    }
-    private companion object { const val DEBOUNCE_MS = 350L }
-}
-```
-`flatMapLatest` cancels the previous search, so results from an earlier query are never shown.
+## Pitfalls
+- Formatting (`"2012 · Drama"`, rating text) inside a composable: do it in `toUiModel()`.
+- Passing the ViewModel down into `XScreen` breaks previews and tests; pass `state` and `onEvent`.
+- Storing a resolved `String` error in state: store `@StringRes` so it follows the locale.
+- Forgetting the `QueryChanged` reduce: the field must update immediately, independent of debounce.
+- Using `LaunchedEffect` to collect effects can lose them across lifecycle changes; use `ObserveEffects`.
+- Adding `@Immutable` without a compiler stability report (strong skipping is on).
 
-## Screen (stateful route → stateless screen)
-```kotlin
-@Composable
-fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SearchScreen(state = state, onQueryChange = viewModel::onQueryChange, onShowClick = onShowClick)
-}
-```
-- `LazyColumn(items(shows, key = { it.id }))`.
-- Images via Coil (`AsyncImage`) with placeholder/error.
-- One preview per state (Idle/Loading/Empty/Error/Success).
+## Concurrency and cancellation
+- Presentation **starts and owns cancellation**: the search pipeline runs in `viewModelScope`; `flatMapLatest` cancels the previous search when a new query arrives, so stale results can never be dispatched.
+- `debounce(350)` and `distinctUntilChanged` avoid useless requests; Retry goes through the same cancellable pipeline (retry counter in `combine`).
+- `state` uses `stateIn(WhileSubscribed(5000))`: the state stream stops 5 s after the UI stops observing it, long enough to survive a configuration change. The search pipeline lives in `viewModelScope` and is cancelled when the ViewModel is cleared.
+- Composables never launch business work; they only call `onEvent`.
+→ [cancellation](../architecture/cancellation.md) · [data flow](../architecture/data-flow.md)
 
-## Detail
-`DetailViewModel` reads the show id from the navigation route, calls `GetShowUseCase`, and maps the `Outcome` to `DetailUiState` (Loading / NotFound / Content). The detail shows the poster plus several fields (genres, premiere, rating, network, status, summary).
+## Errors
+Presentation **renders** errors: the reducer stores the `DataError` in state, the screen shows `ScoutError` with the message from `toMessageRes()` (a `@StringRes`, so it follows the locale) and a Retry button. → [errors](../architecture/errors.md)
 
-## Tests (write first)
-- Typing fast ("g", "gi", "girls") triggers a single search (debounce).
-- A slow previous search does not overwrite a newer one (fake with per-query delay).
-- Blank query → Idle; empty results → Empty; failure → Error.
+## Enforced by architecture tests
+Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:
+- a presentation file imports anything from data;
+- a feature imports `androidx.compose.material3` instead of `Scout*` components;
+- a ViewModel does not extend `BaseMviViewModel`;
+- `State`, `Event` and `Effect` types do not live in their own files.
+Other rules on this page are checked in review.
+
+## Tests
+- `SearchViewModelTest` with `FakeShowRepository` and `MainDispatcherRule(StandardTestDispatcher())`: debounce, stale-result cancellation, retry, state mapping, navigation effect.
+- `DetailViewModelTest`: assisted id is loaded; success and error states.
+- `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` (Roborazzi): every content state in light and dark → [test-screenshot](../templates/tests/test-screenshot.md).
+
+## Related
+Templates: [state](../templates/classes/state.md) · [event](../templates/classes/event.md) · [effect](../templates/classes/effect.md) · [viewmodel](../templates/classes/viewmodel.md) · [screen](../templates/classes/screen.md) · [navigation entries](../templates/classes/navigation-entries.md) · [ui model](../templates/classes/ui-model.md) · tests: [test-viewmodel](../templates/tests/test-viewmodel.md) · architecture: [cancellation](../architecture/cancellation.md) · [navigation](../architecture/navigation.md) · conventions: [ux](../conventions/ux.md)

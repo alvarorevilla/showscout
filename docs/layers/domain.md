@@ -1,62 +1,60 @@
-# Domain layer (`:feature:shows:domain`)
+# Layer — domain (`:feature:shows:domain`)
 
-Pure business layer. No Android UI, no Retrofit, no Compose — only models, contracts and use cases (DI annotations allowed).
+## Responsibilities
+- Define the feature's model (`Show`) and the contract for getting it (`ShowRepository`).
+- Hold business rules in use cases (e.g. minimum query length).
+- Nothing else: no Android UI, Retrofit, Compose, serialization or caching.
 
-## Contents
-- `model/Show` — domain entity.
-- `repository/ShowRepository` — repository **interface** (implemented in `data`).
-- `usecase/SearchShowsUseCase`, `usecase/GetShowUseCase`.
-- `error/SearchError` — sealed error type, and the `ShowOutcome` typealias.
+Why: the domain is the most stable part of the app. Keeping it free of frameworks means a TVMaze schema change, a new cache or a new screen never touches it, and its tests are plain, fast unit tests.
 
-## Entity
-```kotlin
-data class Show(
-    val id: Int,
-    val name: String,
-    val genres: List<String>,
-    val premiered: String?,   // e.g. "2012-04-15"
-    val rating: Double?,      // 0..10
-    val language: String?,
-    val status: String?,      // Running / Ended
-    val network: String?,
-    val officialSite: String?,
-    val imageUrl: String?,    // poster
-    val summary: String,      // plain text (HTML stripped in the mapper)
-)
-```
+## Allowed dependencies
+| May depend on | Must not depend on |
+|---|---|
+| `:core:architecture:domain` (`Outcome`, `DataError`, `UseCase`) | `:feature:shows:data`, `:feature:shows:presentation` |
+| `javax.inject` (`@Inject` constructors) | Retrofit, OkHttp, kotlinx.serialization, Compose, `ViewModel` |
+| Kotlin stdlib, coroutines | Any other feature |
 
-## Repository contract
-```kotlin
-interface ShowRepository {
-    suspend fun search(query: String): ShowOutcome<List<Show>>
-    suspend fun getById(id: Int): ShowOutcome<Show?>
-}
-```
+## Packages
+| Package | Contents |
+|---|---|
+| `model` | `Show` (immutable data class; essential fields `id`, `name` non-null) |
+| `repository` | `ShowRepository` (interface): `search(query)`, `getById(id)` |
+| `usecase` | `SearchShowsUseCase`, `GetShowUseCase` (implement `UseCase<P, R>`) |
+| `error` | `typealias ShowOutcome<T> = Outcome<T, DataError>` |
 
-## Use cases
-```kotlin
-class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) {
-    suspend operator fun invoke(query: String): ShowOutcome<List<Show>> {
-        val q = query.trim()
-        if (q.length < MIN_QUERY_LENGTH) return Outcome.Success(emptyList())
-        return repository.search(q)
-    }
-    private companion object { const val MIN_QUERY_LENGTH = 2 }
-}
+## Rules
+- Entities MUST be immutable `data class`es with `val`s only; optional data is nullable, essential data non-null.
+- The repository interface MUST live here; its implementation MUST live in data.
+- Use cases MUST implement `UseCase<P, R>`, expose a single `invoke`, and be injected with `@Inject constructor`.
+- Use cases hold the business rules: query trimmed and shorter than 2 chars → `Success(emptyList())` without hitting the repository.
+- Use cases MUST NOT catch; they propagate the repository `Outcome`.
+- Every public function returning data MUST return `ShowOutcome<T>`.
+- Magic numbers MUST be named constants (`MIN_QUERY_LENGTH = 2`).
+- Depends only on `:core:architecture:domain`.
 
-class GetShowUseCase @Inject constructor(private val repository: ShowRepository) {
-    suspend operator fun invoke(id: Int): ShowOutcome<Show?> = repository.getById(id)
-}
-```
+## Pitfalls
+- The module is an android-library for build uniformity; importing `android.*` still violates the layer.
+- Adding UI-formatted fields (e.g. `"2012 · Drama"`) to `Show`: formatting belongs in `ShowUiModel`.
+- Adding DTO-shaped fields (`image.medium`) instead of meaningful names (`posterSmallUrl`).
+- A use case that only forwards to the repository is fine; do not add logic just to justify it, and do not skip it from the ViewModel.
+- Applying the min-length rule only in the ViewModel: the use case is the source of truth (the ViewModel mirrors it only to emit `Cleared`).
+
+## Concurrency and cancellation
+- Domain **lets cancellation pass through**: use cases are plain `suspend` functions, never catch, never create scopes and never switch dispatchers.
+- Main-safety is not domain's job: `BaseDataSource.safeCall` moves work to IO once, so a use case can be called from the main thread.
+→ [cancellation](../architecture/cancellation.md)
 
 ## Errors
-```kotlin
-sealed interface SearchError { data object Network; data object RateLimited; data object Unknown }
-typealias ShowOutcome<T> = Outcome<T, SearchError>  // Outcome lives in :core:common
-```
-Use cases never catch exceptions; they apply business rules and propagate the repository's `Outcome`.
+Domain **propagates** errors: repositories return `Outcome<T, DataError>` and use cases return it unchanged (or a `Success` short-circuit for business rules). No `try/catch`, no exceptions for control flow. → [errors](../architecture/errors.md)
 
-## Tests (write first)
-- `GIVEN repository returns shows WHEN invoke THEN returns them`
-- `GIVEN blank/short query WHEN invoke THEN returns empty without calling repository`
-- `GIVEN repository failure WHEN invoke THEN propagates the Failure`
+## Enforced by architecture tests
+Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:
+- a domain file imports anything from data, presentation, `android.*` or Compose;
+- a use case does not implement `UseCase`.
+Other rules on this page are checked in review.
+
+## Tests
+- `SearchShowsUseCaseTest` with `FakeShowRepository` from `:feature:shows:testing`: success propagation, failure propagation, short query returns empty without calling the repository.
+
+## Related
+Templates: [entity](../templates/classes/entity.md) · [use case](../templates/classes/use-case.md) · [repository](../templates/classes/repository.md) · [use-case base](../templates/archetype/use-case.md) · [outcome](../templates/archetype/outcome.md) · tests: [test-use-case](../templates/tests/test-use-case.md) · [fake](../templates/tests/fake.md) · architecture: [errors](../architecture/errors.md) · [modules](../architecture/modules.md)

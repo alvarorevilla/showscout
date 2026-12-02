@@ -1,29 +1,82 @@
-# Repository (interface in domain, impl in data)
+# Class — repository
 
-- Interface: `:feature:shows:domain` · pkg `domain.repository`
-- Impl: `:feature:shows:data` · pkg `data.repository` — cache-first, `@Singleton`, only Success cached.
+Interface: `:feature:shows:domain` · pkg `domain.repository`
+Implementation: `:feature:shows:data` · pkg `data.repository` · extends `BaseRepository`
 
+## Purpose
+Single entry point for show data. It decides where data comes from (cache or network) and returns
+`ShowOutcome<T>`; callers never know which source answered.
+
+## Why it is designed this way
+- **Interface in domain, implementation in data (dependency inversion).** Use cases depend on `ShowRepository`,
+  which lives next to them, so the domain module never depends on Retrofit, Hilt or the data module; the dependency
+  points inward ([modules](../../architecture/modules.md)). Domain tests use `FakeShowRepository`.
+  *Rejected:* interface in the data module — the domain would then depend on data and on its transitive
+  infrastructure.
+- **Extends `BaseRepository` and uses `cacheFirst`.** The read-cache → fetch → store-only-on-success policy is
+  written and tested once in the [base](../archetype/base-repository.md). Every repository gets the same guarantee:
+  failures are never cached, so a retry always reaches the network.
+- **Key normalization lives here:** `trim().lowercase()` makes `"Lost"`, `" lost "` and `"LOST"` share one cache
+  entry. The remote call still sends the trimmed (not lowercased) query, matching what the user typed.
+- **No try/catch.** Errors are already values (`Outcome`) produced by the remote data source; the repository only
+  composes sources.
+- **Collaborators are injected interfaces or typed caches,** so the implementation is tested with fakes and a
+  `TestTimeSource`, not mocks of HTTP.
+
+## Rules
+- Domain: `interface <Entity>Repository` with `suspend` functions returning `ShowOutcome<T>`; only domain types.
+- Data: `internal class <Entity>RepositoryImpl @Inject constructor(...) : BaseRepository(), <Entity>Repository`.
+- Each function composes sources through `cacheFirst`; normalize keys before reading or writing.
+- No business rules (they belong to use cases), no mapping of DTOs (it belongs to the remote data source).
+- Bind the impl with `@Binds @Singleton` in the feature's DI module ([di-module](di-module.md)).
+
+## Template
 ```kotlin
-// domain
+// :feature:shows:domain · domain.repository
+/**
+ * Contract for show data, owned by the domain so use cases do not depend on the data layer.
+ * Implementations never throw for expected failures; they return `Outcome.Failure`.
+ */
 interface ShowRepository {
     suspend fun search(query: String): ShowOutcome<List<Show>>
-    suspend fun getById(id: Int): ShowOutcome<Show?>
+    suspend fun getById(id: Int): ShowOutcome<Show>
 }
 
-// data
-@Singleton
+// :feature:shows:data · data.repository
+/**
+ * Cache-first repository. A valid cached entry is returned without network; otherwise the
+ * remote result is returned and stored only if it is a success.
+ */
 internal class ShowRepositoryImpl @Inject constructor(
     private val remote: ShowRemoteDataSource,
-    private val cache: InMemoryShowCache,
-) : ShowRepository {
-    override suspend fun search(query: String): ShowOutcome<List<Show>> {
-        val key = query.trim().lowercase()
-        cache.get(key)?.let { return Outcome.Success(it) }
-        return when (val result = remote.search(key)) {
-            is Outcome.Success -> result.also { cache.put(key, it.value) }
-            is Outcome.Failure -> result
-        }
-    }
-    override suspend fun getById(id: Int): ShowOutcome<Show?> = remote.getById(id)
+    private val searchCache: ShowSearchCacheDataSource,
+    private val detailCache: ShowDetailCacheDataSource,
+) : BaseRepository(), ShowRepository {
+
+    /** Cache key is case- and whitespace-insensitive; the request keeps the user's casing. */
+    override suspend fun search(query: String) = cacheFirst(
+        key = query.trim().lowercase(),
+        read = searchCache::get,
+        write = searchCache::save,
+        fetch = { remote.search(query.trim()) },
+    )
+
+    override suspend fun getById(id: Int) = cacheFirst(
+        key = id,
+        read = detailCache::get,
+        write = detailCache::save,
+        fetch = { remote.getById(id) },
+    )
 }
 ```
+
+## How to test it
+Use `FakeShowRemoteDataSource`, real cache data sources and a `TestTimeSource`: assert a cache hit skips the
+remote, failures are not stored and entries expire. See [test-repository](../tests/test-repository.md) and
+[fake](../tests/fake.md).
+
+## Common mistakes it prevents
+- The domain depending on the data module or on Retrofit.
+- Caching failures, which would make Retry return the same error for 5 minutes.
+- Duplicate cache entries for queries that differ only in case or whitespace.
+- Each repository reimplementing the cache policy slightly differently.

@@ -1,0 +1,82 @@
+# Conventions — testing
+
+## Summary
+TDD with fast, deterministic unit tests at the base and one E2E flow on an emulator at the top.
+Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks; virtual time over real waits.
+
+## Commands
+```
+./gradlew testDebugUnitTest                      # all unit tests
+./gradlew testDebugUnitTest koverHtmlReport      # unit tests + coverage report
+./gradlew testDebugUnitTest -Proborazzi.test.verify=true   # also compare screenshots with the references
+./gradlew recordRoborazziDebug                   # re-record references after an intended visual change
+./gradlew connectedDebugAndroidTest              # E2E, needs an emulator
+```
+
+## Test pyramid
+```
+            ▲  E2E (emulator + MockWebServer)       1 flow: search → list → detail
+           ▲▲  Screenshot tests (Roborazzi, JVM)    Scout* components, every screen state, light/dark
+           ▲▲  ViewModel tests                      pipeline, reducer, effects
+         ▲▲▲▲  Repository + cache tests             cache-first, TTL, failures
+       ▲▲▲▲▲▲  Use case, mapper, safeCall tests     rules, mapping, error mapping
+```
+
+## Which test proves which requirement
+| Requirement | Test | Module |
+|---|---|---|
+| Search returns results | `SearchShowsUseCaseTest`, `SearchViewModelTest` | domain, presentation |
+| Query < 2 chars does not call the API | `SearchShowsUseCaseTest` | domain |
+| Debounce: only the last typed query is searched | `SearchViewModelTest` "fast typing" | presentation |
+| New query cancels the previous; stale results never shown | `SearchViewModelTest` "slow previous search" | presentation |
+| Retry re-runs the same query | `SearchViewModelTest` "retry" | presentation |
+| Empty / Error / Success states | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
+| Tap navigates to detail | `SearchViewModelTest` (effect) + E2E | presentation, app |
+| Valid cache entry → no network | `ShowRepositoryImplTest` "cached query within ttl" | data |
+| Entry expires after 5 min | `InMemoryCacheTest`, `ShowRepositoryImplTest` "expired cache" | core data, data |
+| Failures are not cached | `ShowRepositoryImplTest` "failure is not cached" | data |
+| Exception → `DataError`; cancellation rethrown | `BaseDataSource` unit tests | core data |
+| Invalid items dropped, HTML stripped | mapper tests | data |
+| Each screen state looks right (Idle, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
+| Design system components | `Scout*ScreenshotTest` | core designsystem |
+| Whole flow on a real device | `SearchToDetailTest` | app |
+
+## Screenshot tests
+Roborazzi (the tool Now in Android uses) renders composables on the JVM with Robolectric, saves a reference PNG and fails when a later render differs. It covers what logic tests cannot see: colors, spacing, truncated text, dark theme.
+- **Where:** `:core:designsystem` (each `Scout*` component) and `:feature:shows:presentation` (each `SearchScreen` / `DetailScreen` state). Stateless `XScreen` composables make this trivial: pass a state, capture.
+- **References** live in `src/test/screenshots/` and are committed; re-record only for intended visual changes and review the image diff in the PR.
+- **Determinism:** fixed device config and SDK, no network images (placeholder), always recorded on the same machine type.
+Template: [test-screenshot](../templates/tests/test-screenshot.md).
+
+## Architecture tests
+The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:
+- Layers: domain imports nothing from data, presentation or Android UI; presentation never imports data.
+- Ports and adapters: every `*RepositoryImpl` is `internal` and implements an interface declared in a domain package.
+- Inheritance: use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
+- Naming and packages: classes live in the package of their kind (`usecase`, `repository`, `remote`, `cache`, `search`, `detail`…).
+- Design system: features never import `androidx.compose.material3`; they use `Scout*` components.
+
+They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
+
+## Rules
+- **TDD:** write the failing test first; commit `test(...)` before `feat(...)`.
+- **Names:** `` `GIVEN … WHEN … THEN …` `` (backticks in unit tests; `GIVEN_…_WHEN_…_THEN_…` in instrumented tests). Arrange / act / assert separated by blank lines.
+- **Coroutines:** `runTest` everywhere; `MainDispatcherRule(StandardTestDispatcher())` from `:core:testing` for ViewModels; advance with `advanceTimeBy` / `advanceUntilIdle`.
+- **Clock:** `TestTimeSource` for TTL tests (`timeSource += 5.minutes`); MUST NOT use `Thread.sleep` or real `delay`.
+- **Fakes over mocks** for stateful collaborators; MockK only to verify interactions.
+- **Where fakes live:** generic helpers in `:core:testing`; `FakeShowRepository` and `Show` fixtures (`aShow(...)`) in `:feature:shows:testing`; `FakeShowRemoteDataSource` in the data module's `src/test`.
+- **Assertions over `Outcome`** values and `State`, not over log output or message text.
+- **ViewModel state:** start collection with `backgroundScope.launch { viewModel.state.collect {} }` (state starts lazily); use Turbine for effects.
+- **E2E:** instrumented on an emulator; `@HiltAndroidTest` + `@TestInstallIn` replaces `BaseUrlModule` with a `MockWebServer`; JSON fixtures in `src/androidTest/assets`; nodes found by test tags (`SearchTestTags`, `DetailTestTags`); never call the live API.
+- **Coverage (Kover):** domain and data near 100%, overall ~80%. Coverage is a signal, not the goal: every requirement above must have a named test.
+
+## Pitfalls
+- Forgetting to collect `state`: `onInitialize()` never runs and the test sees only the initial state.
+- `UnconfinedTestDispatcher` hides ordering bugs in the pipeline; prefer `StandardTestDispatcher`.
+- Mocking `ShowRepository` with MockK instead of using `FakeShowRepository` couples tests to call order.
+- Testing the repository with a fake cache hides TTL bugs; use the real cache data sources with `TestTimeSource`.
+- E2E with `Thread.sleep`: use `waitUntilExactlyOneExists` / `waitUntil`.
+- Verify the MockWebServer API against the OkHttp version in the catalog.
+
+## Related
+Templates: [fake](../templates/tests/fake.md) · [test-use-case](../templates/tests/test-use-case.md) · [test-cache](../templates/tests/test-cache.md) · [test-repository](../templates/tests/test-repository.md) · [test-viewmodel](../templates/tests/test-viewmodel.md) · [test-e2e](../templates/tests/test-e2e.md) · [testing module](../templates/modules/testing-module.md) · [git-workflow](git-workflow.md)

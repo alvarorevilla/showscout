@@ -1,66 +1,72 @@
 # CLAUDE.md — ShowScout
 
-Repository conventions. Applies to any contributor (human or AI assistant). Keep this file in sync with the code.
+Working guide for every contributor (human or assistant). It is the entry point: short rules here, full reasoning in [`docs/`](docs/README.md). Keep both in sync in the same PR.
 
-## Project
-TV show search app over the public TVMaze API. Multi-module by feature and layer. Jetpack Compose + MVI-light (UDF). DI with Hilt. Navigation 3. kotlinx.serialization. Retrofit 3. Errors modelled as a sealed `Outcome`. Image loading with Coil.
+## What this repository is
+A technical test: an Android app that searches TV shows over the public **TVMaze API** (search → list → detail). It is evaluated on **clean architecture, separation of responsibilities, correct concurrency and cancellation, cache, and tests**. Every requirement of the statement must be implemented flawlessly and proven by a test — see the traceability table in [testing](docs/conventions/testing.md).
 
-## Module structure
-All modules are android-library except `:core:common`, which is a pure Kotlin/JVM module.
+## Non-negotiable rules
+1. **Tests first.** A failing `test(...)` commit precedes every `feat(...)` commit.
+2. **Copy the template.** Any new class, test or module starts from its file in [`docs/templates/`](docs/templates/README.md). Do not invent new shapes.
+3. **Dependencies point inward.** `presentation → domain ← data`; `core` never depends on a feature; features never depend on each other. → [modules](docs/architecture/modules.md)
+4. **Never swallow cancellation.** `CancellationException` is always rethrown; no `runCatching` in suspend code. → [cancellation](docs/architecture/cancellation.md)
+5. **Errors are values.** Repositories and use cases return `Outcome<T, DataError>`; nothing throws for control flow. → [errors](docs/architecture/errors.md)
+6. **Explain the why.** KDoc and docs state intent and the rejected alternative, not what the code already says. The reviewer reads everything.
+7. **Commits and PRs are authored by the repository owner only**, with no co-author trailers or tool footers.
+8. **Never push red.** No CI exists: run the pre-push check below before every push.
 
-| Module | Type | Purpose |
-|---|---|---|
-| `:app` | android application + compose | Application, MainActivity, Navigation 3 host, Hilt graph |
-| `:core:common` | kotlin-jvm | `Outcome`, `AppDispatchers` (pure Kotlin) |
-| `:core:network` | android-library + hilt | OkHttp, Json, Retrofit, rate-limit interceptor |
-| `:core:designsystem` | android-library + compose | Theme (Material 3), colors, typography |
-| `:core:ui` | android-library + compose | Reusable stateless UI (loading / empty / error) |
-| `:core:testing` | android-library | Test rules, fakes, fixtures |
-| `:feature:shows:domain` | android-library + hilt | `Show`, `ShowRepository` (interface), use cases, `SearchError` |
-| `:feature:shows:data` | android-library + hilt | API, DTOs, mappers, cache, repository impl, DI module |
-| `:feature:shows:presentation` | android feature | ViewModels, UI state, screens, UI models |
+## Before writing code
+- [ ] There is an issue for it, and you are on its `feature/<n>-<slug>` branch from `develop`.
+- [ ] You read the layer doc ([domain](docs/layers/domain.md) · [data](docs/layers/data.md) · [presentation](docs/layers/presentation.md)) and the matching template.
+- [ ] You wrote the test cases from the issue as GIVEN/WHEN/THEN, and they fail.
 
-Dependencies point inward: `presentation → domain ← data`; `:app` is the composition root.
+## Architecture at a glance
+- **14 modules:** `:app`; `:core:{common, network, designsystem, ui, testing}`; `:core:architecture:{domain, data, presentation}`; `:feature:shows:{domain, data, presentation, testing}`; `:architecture-tests`. All android-library except `:core:common`, `:core:architecture:domain` and `:architecture-tests` (pure Kotlin/JVM).
+- **Dependency inversion:** domain is the core and defines the ports (`ShowRepository`); data implements them (`internal ShowRepositoryImpl`). Interfaces only at layer boundaries. Konsist tests in `:architecture-tests` enforce the rules.
+- **Archetype** (base classes, split by layer): `Outcome`, `DataError`, `UseCase`, `AppDispatchers`, `BaseDataSource` (`safeCall`), `BaseRepository` (`cacheFirst`), `InMemoryCache<K, V>`, `BaseMviViewModel<S, E, F>`. → [archetype](docs/architecture/archetype.md)
+- **Presentation:** MVI with a reducer; the UI only calls `onEvent(event)`; one file per `State` / `Event` / `Effect`; stateful `XRoute` + stateless `XScreen`.
+- **Search pipeline:** `debounce(350) → map(trim) → distinctUntilChanged → combine(retryCounter) → flatMapLatest` → internal events → reducer.
+- **Cache:** `ShowSearchCacheDataSource` and `ShowDetailCacheDataSource` over `InMemoryCache` (TTL 5 min, `Mutex`, injected `TimeSource`); the repository combines sources with `cacheFirst`; only `Success` is stored. → [cache](docs/architecture/cache.md)
+- **Navigation 3:** feature-owned entries (`showsEntries`), only the id travels, assisted injection for `DetailViewModel`. → [navigation](docs/architecture/navigation.md)
+- **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`; states `ScoutLoading`/`ScoutEmpty`/`ScoutError`). Features never import `material3` directly. → [ux](docs/conventions/ux.md)
+- Every decision with its reason and rejected alternative: [decisions](docs/architecture/decisions.md).
 
-## Architecture rules
-- The **repository interface lives in `domain`**; its implementation in `data`.
-- DTOs never leave `data`. Domain models never carry infrastructure or UI concerns.
-- Mapping: DTO → domain in `data`; domain → UI model in `presentation`. Mappers are top-level extension functions (`toDomain()`, `toUiModel()`), never stateful classes.
-- One public type per file.
+## Key values
+| Item | Value |
+|---|---|
+| Package | `com.alvarorevilla.showscout` |
+| Debounce · min query length · cache TTL | 350 ms · 2 chars · 5 min |
+| Error mapping | HTTP 429 → `RateLimited` · 5xx → `Server(code)` · `IOException` → `Network` · else → `Unknown` |
+| Endpoints | `GET search/shows?q=` (≤ 10 results, no paging) · `GET shows/{id}` |
+| SDK | min 26 · compile/target 36 · JVM 17 |
 
-## Domain
-- Entities are immutable `data class`es; non-essential nullables resolved by the mapper.
-- Use cases: `class XUseCase @Inject constructor(...) { suspend operator fun invoke(...) }`. One responsibility, no state.
-- Business rules live in the use case (blank/short query → empty result without hitting the network).
-- **Errors as values:** repository and use cases return `ShowOutcome<T>` (= `Outcome<T, SearchError>`, a sealed `Success`/`Failure` in `:core:common` + a typealias in domain). No throwing for control flow, no `Result`. `SearchError`: `Network`, `RateLimited`, `Unknown`.
+## Workflow
+- GitFlow: `feature/<n>-<slug>` → PR into `develop`; `release/x.y.z` → `main` + tag. Versions by phase: `v0.1.0` foundation → `v0.5.0` complete app → `v1.0.0` delivery. → [git workflow](docs/conventions/git-workflow.md)
+- Conventional Commits in English: `test(data): …` then `feat(data): …`, `refactor(...)`, `docs: …`, `build: …`.
+- PRs use [`.github/pull_request_template.md`](.github/pull_request_template.md) and close their issue.
 
-## Data
-- `ShowRemoteDataSource` isolates the API and returns domain models.
-- **Cancellation:** in any `catch`, `if (e is CancellationException) throw e` before building an `Outcome.Failure`. Never turn a cancellation into a `Failure`. Do not use `runCatching` in suspend functions.
-- Cache: `InMemoryShowCache` with TTL, a `Mutex`, and an injected `TimeSource`. The network call stays outside the lock. Only successful results are cached. The repository is `@Singleton`.
-- Dispatchers are injected (`AppDispatchers`), never hardcoded.
+## Commands
+```
+./gradlew spotlessApply                   # format
+./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport
+                                          # pre-push check (must be green)
+./gradlew recordRoborazziDebug            # re-record screenshots after an intended visual change
+./gradlew connectedDebugAndroidTest       # E2E on an emulator
+./gradlew installDebug                    # run the app
+```
 
-## Presentation (MVI-light / UDF)
-- `UiState` is immutable (sealed or data class with defaults). The `MutableStateFlow` is private; a `StateFlow` is exposed via `asStateFlow()`/`stateIn`.
-- Search pipeline: a `MutableStateFlow<String>` query → `debounce` → `map { trim() }` → `distinctUntilChanged()` → `flatMapLatest {}` → `stateIn(WhileSubscribed(5000))`. `flatMapLatest` cancels the previous search, so no stale results.
-- The ViewModel resolves the `Outcome` with a `when`/`fold`: `Success` → state with data (`Empty` if the list is empty); `Failure` → map `SearchError` to a `@StringRes`.
-- Stateful route (`XRoute` with `hiltViewModel()`) → stateless screen (`XScreen(state, onEvent)`), previewable. State collected with `collectAsStateWithLifecycle`.
-- Navigation 3: serializable `NavKey` routes; the back stack is state; only the show id is passed to the detail route.
-- No domain logic in composables. User-facing text in `strings.xml`. `key` in `LazyColumn`. Images via Coil with placeholder/error.
+## Where things are
+| Need | Go to |
+|---|---|
+| Why the architecture is like this | [docs/architecture/](docs/architecture/overview.md) |
+| What each layer may contain | [docs/layers/](docs/layers) |
+| Style, forbidden patterns, naming | [code style](docs/conventions/code-style.md) |
+| How to test, which test proves which requirement | [testing](docs/conventions/testing.md) |
+| UI states, accessibility, i18n | [ux](docs/conventions/ux.md) |
+| Template for any class/test/module | [docs/templates/](docs/templates/README.md) |
 
-## Forbidden
-`!!`, `GlobalScope`, `runBlocking` on main, hardcoded `Dispatchers.IO`/`Main` in tested classes, `collectAsState` (use `collectAsStateWithLifecycle`), swallowing/converting `CancellationException` into a `Failure`, `runCatching` in suspend, DTOs or entities in the UI, logic inside `@Provides`.
-
-## Tests (TDD)
-- Tests are written **before** the implementation (`test(...)` commit before `feat(...)`).
-- JUnit 4 + MockK + kotlinx-coroutines-test + Turbine. `MainDispatcherRule(StandardTestDispatcher())`.
-- **Fakes over mocks** for stateful collaborators (data source with a `callCount`); MockK only to verify interactions.
-- TTL tested with a `TestTimeSource`.
-- E2E: Compose UI Test (`createAndroidComposeRule<MainActivity>()`) over the search→detail flow with injected fakes (deterministic; never hits the real API).
-- Test names: `` `GIVEN … WHEN … THEN …` ``. Assertions over `Outcome`.
-- Domain and data near 100%; overall target ~80%.
-
-## Style & process
-- Official Kotlin style, 4 spaces, 120 columns, trailing commas, no wildcard imports.
-- One type per file; named constants; exhaustive `when` without a catch-all `else`.
-- Conventional Commits (English). GitFlow (main/develop/feature/bugfix/release). One PR per issue.
+## Verify on first Gradle sync
+Some API names in the templates were written before the project compiled; confirm them against the resolved library versions and fix the templates in the same PR if they differ:
+- Navigation 3: `rememberNavBackStack`, `NavDisplay`, `entryProvider`, entry decorators.
+- Hilt assisted ViewModels: `hiltViewModel<VM, Factory>(creationCallback = …)`.
+- MockWebServer (OkHttp 5 `mockwebserver3`) API used in E2E and data source tests.
