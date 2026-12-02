@@ -44,6 +44,23 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 - Forgetting the `@Singleton` on a cache data source silently disables caching.
 - Calling `api` outside `safeCall` leaks raw exceptions to the use case.
 
+## Concurrency and cancellation
+- Data **carries cancellation to the network**: Retrofit `suspend` calls are cancelled cooperatively, so when `flatMapLatest` cancels a search, the HTTP request is dropped.
+- `safeCall` MUST rethrow `CancellationException` before mapping other exceptions; never `runCatching`, never `withContext(NonCancellable)`, never a custom or global scope.
+- Data **guarantees main-safety**: `safeCall` runs on `AppDispatchers.io`, so callers never pick a dispatcher (Google's main-safe recommendation).
+- The cache is thread-safe: `InMemoryCache` guards reads and writes with a `Mutex`.
+→ [cancellation](../architecture/cancellation.md) · [cache](../architecture/cache.md)
+
+## Errors
+Data **maps** errors, once: `safeCall` turns exceptions into `DataError` (HTTP 429 → `RateLimited`, 5xx → `Server(code)`, `IOException` → `Network`, else → `Unknown`). Failures are never cached. → [errors](../architecture/errors.md)
+
+## Enforced by architecture tests
+Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:
+- a `*RepositoryImpl` is not `internal` or does not implement a domain `*Repository` port;
+- a remote data source does not extend `BaseDataSource`;
+- a cache data source is not named `*CacheDataSource` or lives outside a `cache` package.
+Other rules on this page are checked in review.
+
 ## Tests
 - `ShowRepositoryImplTest`: `FakeShowRemoteDataSource` (in this module's `src/test`, counts calls) + real cache data sources with `TestTimeSource` — hit within TTL, refetch after TTL, failure not cached.
 - Mapper tests: invalid items dropped, HTML stripped, `webChannel` fallback.

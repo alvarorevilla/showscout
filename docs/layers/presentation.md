@@ -52,9 +52,28 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 - Using `LaunchedEffect` to collect effects can lose them across lifecycle changes; use `ObserveEffects`.
 - Adding `@Immutable` without a compiler stability report (strong skipping is on).
 
+## Concurrency and cancellation
+- Presentation **starts and owns cancellation**: the search pipeline runs in `viewModelScope`; `flatMapLatest` cancels the previous search when a new query arrives, so stale results can never be dispatched.
+- `debounce(350)` and `distinctUntilChanged` avoid useless requests; Retry goes through the same cancellable pipeline (retry counter in `combine`).
+- `state` uses `stateIn(WhileSubscribed(5000))`: the state stream stops 5 s after the UI stops observing it, long enough to survive a configuration change. The search pipeline lives in `viewModelScope` and is cancelled when the ViewModel is cleared.
+- Composables never launch business work; they only call `onEvent`.
+→ [cancellation](../architecture/cancellation.md) · [data flow](../architecture/data-flow.md)
+
+## Errors
+Presentation **renders** errors: the reducer stores the `DataError` in state, the screen shows `ScoutError` with the message from `toMessageRes()` (a `@StringRes`, so it follows the locale) and a Retry button. → [errors](../architecture/errors.md)
+
+## Enforced by architecture tests
+Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:
+- a presentation file imports anything from data;
+- a feature imports `androidx.compose.material3` instead of `Scout*` components;
+- a ViewModel does not extend `BaseMviViewModel`;
+- `State`, `Event` and `Effect` types do not live in their own files.
+Other rules on this page are checked in review.
+
 ## Tests
 - `SearchViewModelTest` with `FakeShowRepository` and `MainDispatcherRule(StandardTestDispatcher())`: debounce, stale-result cancellation, retry, state mapping, navigation effect.
 - `DetailViewModelTest`: assisted id is loaded; success and error states.
+- `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` (Roborazzi): every content state in light and dark → [test-screenshot](../templates/tests/test-screenshot.md).
 
 ## Related
 Templates: [state](../templates/classes/state.md) · [event](../templates/classes/event.md) · [effect](../templates/classes/effect.md) · [viewmodel](../templates/classes/viewmodel.md) · [screen](../templates/classes/screen.md) · [navigation entries](../templates/classes/navigation-entries.md) · [ui model](../templates/classes/ui-model.md) · tests: [test-viewmodel](../templates/tests/test-viewmodel.md) · architecture: [cancellation](../architecture/cancellation.md) · [navigation](../architecture/navigation.md) · conventions: [ux](../conventions/ux.md)

@@ -39,6 +39,20 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 - A use case that only forwards to the repository is fine; do not add logic just to justify it, and do not skip it from the ViewModel.
 - Applying the min-length rule only in the ViewModel: the use case is the source of truth (the ViewModel mirrors it only to emit `Cleared`).
 
+## Concurrency and cancellation
+- Domain **lets cancellation pass through**: use cases are plain `suspend` functions, never catch, never create scopes and never switch dispatchers.
+- Main-safety is not domain's job: `BaseDataSource.safeCall` moves work to IO once, so a use case can be called from the main thread.
+→ [cancellation](../architecture/cancellation.md)
+
+## Errors
+Domain **propagates** errors: repositories return `Outcome<T, DataError>` and use cases return it unchanged (or a `Success` short-circuit for business rules). No `try/catch`, no exceptions for control flow. → [errors](../architecture/errors.md)
+
+## Enforced by architecture tests
+Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:
+- a domain file imports anything from data, presentation, `android.*` or Compose;
+- a use case does not implement `UseCase`.
+Other rules on this page are checked in review.
+
 ## Tests
 - `SearchShowsUseCaseTest` with `FakeShowRepository` from `:feature:shows:testing`: success propagation, failure propagation, short query returns empty without calling the repository.
 
