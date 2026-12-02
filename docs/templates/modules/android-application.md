@@ -29,7 +29,7 @@ android {
 dependencies {
     implementation(projects.feature.shows.presentation)  // screens and showsEntries(...)
     implementation(projects.feature.shows.data)          // Hilt modules binding ShowRepository
-    implementation(projects.core.designsystem)           // ShowScoutTheme around the NavDisplay
+    implementation(projects.core.designsystem)           // ScoutTheme around the NavDisplay
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)  // one ViewModel store per nav entry

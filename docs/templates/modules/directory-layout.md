@@ -15,6 +15,7 @@ feature/shows/domain/           .../domain/{model,repository,usecase,error}
 feature/shows/data/             .../data/{remote/{dto,mapper},cache,repository,di}
 feature/shows/presentation/     .../presentation/{search,detail,model,navigation}
 feature/shows/testing/          .../testing/{fakes,fixtures}
+architecture-tests/             showscout/architecture/{LayerRulesTest,NamingRulesTest,InheritanceRulesTest}
 app/                            showscout/{App,MainActivity,HiltTestRunner}
 ```
 

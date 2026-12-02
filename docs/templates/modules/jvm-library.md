@@ -1,7 +1,7 @@
 # Module — pure Kotlin/JVM
 
 ## When to use
-Used by `:core:common` and `:core:architecture:domain`: code that must be usable from every layer and has no
+Used by `:core:common`, `:core:architecture:domain` and `:architecture-tests`: code that must be usable from every layer and has no
 reason to know about Android.
 
 - **`:core:architecture:domain`** holds `Outcome`, `DataError` and `UseCase`. They are plain types and contracts,

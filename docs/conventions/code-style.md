@@ -28,10 +28,14 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 | Navigation | `XKey`, `xEntries` | `DetailKey`, `showsEntries` |
 | Mappers | `toDomain()`, `toUiModel()` | `ShowDto.toDomain()` |
 | Test doubles | `FakeX`, fixtures `aX(...)` | `FakeShowRepository`, `aShow()` |
+| Design system | `Scout` + Material name | `ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutTheme`, `ScoutIcons` |
+| Screen states (`:core:ui`) | `Scout` + state | `ScoutLoading`, `ScoutEmpty`, `ScoutError` |
 
 ## Visibility
 - Implementations, mappers, DTO-facing APIs and stateless screens are `internal` unless another module needs them.
 - Prefer `val` and immutable collections in public APIs; `MutableStateFlow` / `Channel` stay `private`.
+- **Interfaces only at boundaries**: the repository (domain ↔ data) and the remote data source (to allow a fake). Use cases, mappers, caches and ViewModels are concrete classes.
+- **Port and adapter naming**: `ShowRepository` (interface, domain) / `ShowRepositoryImpl` (`internal`, data), bound with one `@Binds` line in the data DI module next to the implementation.
 
 ## Forbidden
 | Pattern | Why | Use instead |

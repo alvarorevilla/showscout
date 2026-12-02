@@ -47,7 +47,7 @@ It follows the official Android architecture guidance and the Now in Android ref
 - Reading these docs as optional: when code and docs disagree, fix one of them in the same PR.
 
 ## Read next
-1. [modules](modules.md) — the 13 modules and the dependency graph.
+1. [modules](modules.md) — the 14 modules and the dependency graph.
 2. [archetype](archetype.md) — the base classes and where each lives.
 3. [data-flow](data-flow.md) — one search, end to end.
 4. [cancellation](cancellation.md) — why stale results can never appear.

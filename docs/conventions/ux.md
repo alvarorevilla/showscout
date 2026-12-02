@@ -5,17 +5,32 @@ Material 3 with dynamic color, light and dark; every screen renders explicit sta
 Screens are stateless functions of `State`, so each state below has a preview and a test.
 
 ## Theme
-- Material 3, dynamic color on Android 12+ with a fallback palette; light and dark (`ShowScoutTheme`, `:core:designsystem`).
+- Material 3, dynamic color on Android 12+ with a fallback palette; light and dark (`ScoutTheme`, `:core:designsystem`).
 - Colors and typography come only from `MaterialTheme`; no hardcoded colors or text sizes in features.
+
+## Design system
+Every visual building block comes from the design system, prefixed `Scout` (as Now in Android prefixes its components with `Nia`):
+
+| Component | Module | Wraps |
+|---|---|---|
+| `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with dynamic color + fallback palette, light/dark |
+| `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
+| `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, IME search, clear button, test tag) |
+| `ScoutButton` | `:core:designsystem` | `Button` with 48 dp minimum touch target |
+| `ScoutAsyncImage` | `:core:designsystem` | Coil `AsyncImage` with placeholder, error and content description |
+| `ScoutIcons` | `:core:designsystem` | The icon set used by the app |
+| `ScoutLoading` / `ScoutEmpty` / `ScoutError` | `:core:ui` | Skeleton list, empty and error-with-Retry screen states |
+
+Why: one place for look and behaviour, own components distinguishable from Material at a glance, and consistent screens. Features never import `androidx.compose.material3` directly; the architecture tests enforce it. Only wrap what the app uses.
 
 ## States
 ### Search (`SearchContent`)
 | State | When | UI |
 |---|---|---|
 | `Idle` | Query empty or < 2 chars | Hint "Search for a show" |
-| `Loading` | Request ongoing | Skeleton rows with shimmer (no external library) |
-| `Empty` | `Success(emptyList())` | Icon + text |
-| `Error` | `Failure(DataError)` | Message from `toMessageRes()` + Retry |
+| `Loading` | Request ongoing | `ScoutLoading`: skeleton rows with shimmer (no external library) |
+| `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
+| `Error` | `Failure(DataError)` | `ScoutError`: message from `toMessageRes()` + Retry |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
 
 ### Detail

@@ -12,7 +12,7 @@ A small, focused app whose goal is to show clean architecture, correct concurren
 - Retry on error, skeleton loading, light/dark theme with dynamic color, English and Spanish.
 
 ## Tech stack
-Jetpack Compose · Material 3 · multi-module (feature × layer + core) · MVI with reducer · Navigation 3 · Hilt · Kotlin Coroutines & Flow · Retrofit 3 + kotlinx.serialization · Coil · JUnit 4, MockK, Turbine, Compose UI Test, MockWebServer · Spotless/ktlint, detekt, Kover.
+Jetpack Compose · Material 3 · multi-module (feature × layer + core) · MVI with reducer · Navigation 3 · Hilt · Kotlin Coroutines & Flow · Retrofit 3 + kotlinx.serialization · Coil · JUnit 4, MockK, Turbine, Compose UI Test, MockWebServer · Spotless/ktlint, detekt, Kover · Konsist architecture tests.
 
 ## API
 [TVMaze](https://www.tvmaze.com/api) — public, no API key.

@@ -16,7 +16,7 @@ When code and docs disagree, fix one of them in the same PR.
 | Doc | What you learn |
 |---|---|
 | [overview](architecture/overview.md) | Goals, layers, and the reading order for the rest |
-| [modules](architecture/modules.md) | The 13 modules, their types, the dependency graph and why it is split this way |
+| [modules](architecture/modules.md) | The 14 modules, their types, the dependency graph and why it is split this way |
 | [archetype](architecture/archetype.md) | `BaseMviViewModel`, `UseCase`, `BaseDataSource`, `BaseRepository`, `InMemoryCache`, `Outcome`, `DataError`, `AppDispatchers` |
 | [data-flow](architecture/data-flow.md) | How a keystroke becomes a request, a cached result and a new state |
 | [cancellation](architecture/cancellation.md) | `flatMapLatest` pipeline, debounce, retry, and why stale results never appear |

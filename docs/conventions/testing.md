@@ -36,6 +36,16 @@ Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Compose UI Test + MockW
 | Invalid items dropped, HTML stripped | mapper tests | data |
 | Whole flow on a real device | `SearchToDetailTest` | app |
 
+## Architecture tests
+The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:
+- Layers: domain imports nothing from data, presentation or Android UI; presentation never imports data.
+- Ports and adapters: every `*RepositoryImpl` is `internal` and implements an interface declared in a domain package.
+- Inheritance: use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
+- Naming and packages: classes live in the package of their kind (`usecase`, `repository`, `remote`, `cache`, `search`, `detail`…).
+- Design system: features never import `androidx.compose.material3`; they use `Scout*` components.
+
+They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
+
 ## Rules
 - **TDD:** write the failing test first; commit `test(...)` before `feat(...)`.
 - **Names:** `` `GIVEN … WHEN … THEN …` `` (backticks in unit tests; `GIVEN_…_WHEN_…_THEN_…` in instrumented tests). Arrange / act / assert separated by blank lines.

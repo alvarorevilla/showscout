@@ -6,6 +6,7 @@
 - Feature `presentation` → feature `domain`, `:core:architecture:presentation`, `:core:ui`, `:core:designsystem`.
 - `:core:architecture:data` → `:core:architecture:domain`, `:core:common`.
 - `*:testing` modules are only consumed from test source sets.
+- `:architecture-tests` depends on no production module; it reads the sources with Konsist and enforces these rules in tests.
 - `:app` may depend on everything (composition root). No feature depends on another feature. `core` never depends on a feature.
 
 ```

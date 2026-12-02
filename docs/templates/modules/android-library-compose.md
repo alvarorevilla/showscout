@@ -3,7 +3,7 @@
 ## When to use
 Used by `:core:designsystem` and `:core:ui`: shared Compose code that is not a feature screen.
 
-- **`:core:designsystem`** holds `ShowScoutTheme` (Material 3, dynamic color with a fallback palette, light/dark).
+- **`:core:designsystem`** holds `ScoutTheme` (Material 3, dynamic color with a fallback palette, light/dark) and the `Scout*` wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`). It is the only module that uses `material3` and Coil directly.
   It is a separate module so every feature uses the same theme and it can be previewed in isolation.
 - **`:core:ui`** holds reusable composables (state views, skeleton rows) and `DataError.toMessageRes()`. Putting the
   error-to-message mapping here keeps strings out of domain while letting every feature reuse it.
@@ -22,7 +22,7 @@ android {
 }
 dependencies {
     // ui: projects.core.designsystem, projects.core.architecture.domain (DataError → message), lifecycle-runtime-compose
-    // designsystem: no project dependencies (it is the bottom of the UI stack).
+    // designsystem: no project dependencies (bottom of the UI stack); libs.coil.compose + libs.coil.network.okhttp for ScoutAsyncImage
 }
 ```
 

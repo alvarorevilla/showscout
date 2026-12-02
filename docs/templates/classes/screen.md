@@ -27,7 +27,7 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
 - `XRoute(callbacks..., viewModel = hiltViewModel())` public; `internal fun XScreen(state, onEvent, modifier)`.
 - The Screen never reads a ViewModel, `Flow` or `Context`-derived logic; it only renders `state`.
 - Use `collectAsStateWithLifecycle`; collect effects with `ObserveEffects` and an exhaustive `when`.
-- Strings from resources; images with Coil `AsyncImage` + placeholder/error; meaningful `contentDescription`.
+- Strings from resources; images with `ScoutAsyncImage` (Coil wrapper with placeholder/error); only `Scout*` components, never `material3` directly; meaningful `contentDescription`.
 - One `@Preview` per content state.
 
 ## Template
@@ -51,8 +51,8 @@ fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltVie
  */
 @Composable
 internal fun SearchScreen(state: SearchState, onEvent: (SearchEvent) -> Unit, modifier: Modifier = Modifier) {
-    // TextField(state.query, onValueChange = { onEvent(SearchEvent.QueryChanged(it)) })
-    // when (state.content) { Idle → hint; Loading → skeleton; Empty; Error → [Retry]; Success →
+    // ScoutSearchField(state.query, onValueChange = { onEvent(SearchEvent.QueryChanged(it)) })
+    // when (state.content) { Idle → hint; Loading → ScoutLoading(); Empty → ScoutEmpty(); Error → ScoutError(onRetry); Success →
     //   LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id)) } } } }
 }
 ```

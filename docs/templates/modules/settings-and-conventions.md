@@ -22,6 +22,7 @@ include(":app")
 include(":core:common", ":core:network", ":core:designsystem", ":core:ui", ":core:testing")
 include(":core:architecture:domain", ":core:architecture:data", ":core:architecture:presentation")
 include(":feature:shows:domain", ":feature:shows:data", ":feature:shows:presentation", ":feature:shows:testing")
+include(":architecture-tests")
 ```
 
 Convention plugins (`build-logic`, prefix `showscout.*`):

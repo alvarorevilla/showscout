@@ -13,13 +13,14 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:core:architecture:data` | android-library + hilt | `BaseDataSource`, `BaseRepository`, `InMemoryCache`, core bindings (dispatchers, clock) |
 | `:core:architecture:presentation` | android-library | `BaseMviViewModel` |
 | `:core:network` | android-library + hilt | OkHttp, Json, Retrofit, base URL |
-| `:core:designsystem` | android-library + compose | `ShowScoutTheme` |
-| `:core:ui` | android-library + compose | Reusable UI (state views, skeleton) and `DataError` → message |
+| `:core:designsystem` | android-library + compose | `ScoutTheme` and the `Scout*` component wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`) |
+| `:core:ui` | android-library + compose | Reusable screen states (`ScoutLoading` skeleton, `ScoutEmpty`, `ScoutError` with Retry), `ObserveEffects`, `DataError` → message |
 | `:core:testing` | android-library | `MainDispatcherRule`, clock helpers |
 | `:feature:shows:domain` | android-library | `Show`, `ShowRepository`, use cases |
 | `:feature:shows:data` | android-library + hilt | API, DTOs, mappers, data sources, caches, repository, DI |
 | `:feature:shows:presentation` | android feature | State/Event/Effect, ViewModels, screens, navigation entries |
 | `:feature:shows:testing` | android-library | `FakeShowRepository`, `Show` fixtures |
+| `:architecture-tests` | kotlin-jvm | Konsist tests that verify layer, naming, inheritance and visibility rules across all modules |
 
 ### Dependency graph
 ```
@@ -37,6 +38,7 @@ Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see
 - **Archetype split by layer** (`:core:architecture:{domain,data,presentation}`). Each layer sees only its own base classes, so domain stays free of Retrofit and `ViewModel`. Rejected: a single `:core:architecture` module that would leak Android and Retrofit into domain.
 - **`:feature:shows:data` is an android-library hosting its own Hilt module** (`ShowDataModule`). Bindings live next to the `internal` implementations, so `ShowRepositoryImpl`, `ShowRemoteDataSourceImpl` and `TvMazeApi` stay invisible to other modules. `:app` depends on data only to put that module in the graph. Rejected: bindings in `:app`, which would force those classes to be public.
 - **`:feature:shows:testing`** shares `FakeShowRepository` and `Show` fixtures between domain and presentation tests. Rejected: duplicating the fake in each `src/test`, which drifts.
+- **`:architecture-tests`** turns the architecture rules into tests (Konsist scans the whole project from one JVM module, as recommended for multi-module builds). Rejected: rules only in documentation.
 - **Thirteen is the minimum** that keeps these boundaries for one feature; a second feature adds four modules and touches no existing one.
 
 ## Rules

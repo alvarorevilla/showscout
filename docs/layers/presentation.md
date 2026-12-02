@@ -39,7 +39,8 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 - Initial loading MUST start in `onInitialize()`, never in `init {}`.
 - Stateful route (`XRoute`) owns the ViewModel and collects effects with `ObserveEffects`; stateless `XScreen(state, onEvent, modifier)` is `internal` and previewed once per state.
 - MUST use `collectAsStateWithLifecycle` (never `collectAsState`).
-- `LazyColumn` items MUST be keyed by id; images use Coil `AsyncImage` with placeholder/error.
+- `LazyColumn` items MUST be keyed by id; images use `ScoutAsyncImage` (Coil wrapper with placeholder/error).
+- Features MUST build UI only with `Scout*` components (`:core:designsystem`, `:core:ui`); importing `androidx.compose.material3` from a feature is forbidden and fails the architecture tests.
 - Composables MUST receive `ShowUiModel`, never `Show` or DTOs; all text from string resources.
 - Interactive elements under test MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
 

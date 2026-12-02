@@ -22,8 +22,8 @@ dependencies {
     implementation(projects.feature.shows.domain)            // use cases and Show; never the data module
     implementation(projects.core.architecture.presentation)  // BaseMviViewModel
     implementation(projects.core.ui)                         // state views, DataError -> message
-    implementation(projects.core.designsystem)               // ShowScoutTheme for screens and previews
-    implementation(libs.coil.compose)                        // AsyncImage for posters
+    implementation(projects.core.designsystem)               // ScoutTheme for screens and previews
+    // No material3 or Coil imports here: posters use ScoutAsyncImage from :core:designsystem
     testImplementation(projects.core.testing)                // MainDispatcherRule
     testImplementation(projects.feature.shows.testing)       // FakeShowRepository, Show fixtures
 }
