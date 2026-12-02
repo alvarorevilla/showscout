@@ -27,7 +27,7 @@ It is a small, focused app whose goal is to demonstrate clean architecture, corr
 - Data licensed CC BY-SA; TVMaze is credited in the app.
 
 ## Architecture
-See [docs/architecture.md](docs/architecture.md) and the per-layer docs under [docs/layers/](docs/layers).
+See [docs/](docs/README.md): [architecture/](docs/architecture/overview.md), [layers/](docs/layers/domain.md) and [templates/](docs/templates/README.md).
 
 ## How to run
 Requirements: Android Studio (latest), JDK 17, Android SDK 36.
