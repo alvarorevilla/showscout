@@ -41,12 +41,13 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 | Error recovery | `Network` → Retry + automatic retry when online · `NotFound` → Back · others → Retry |
 | Query limits · loading delay | 2–100 chars · skeleton only after 150 ms |
 | Endpoints | `GET search/shows?q=` (≤ 10 results, no paging) · `GET shows/{id}` |
-| SDK | min 26 · compile/target 36 · JVM 17 |
+| SDK | min 26 · compile 37 (minor 2) · target 37 · JVM 17 bytecode · Gradle on JDK 21 |
 
 ## Workflow
 - GitFlow: `feature/<n>-<slug>` → PR into `develop`; `release/x.y.z` → `main` + tag. Versions by phase: `v0.1.0` foundation → `v0.5.0` complete app → `v1.0.0` delivery. → [git workflow](docs/conventions/git-workflow.md)
 - Conventional Commits in English: `test(data): …` then `feat(data): …`, `refactor(...)`, `docs: …`, `build: …`.
-- **Every PR comes from an issue** (releases included). PR title: `[ISSUE-<number>] <description>` (e.g. `[ISSUE-12] Search screen`); body from [`.github/pull_request_template.md`](.github/pull_request_template.md) with `Closes #<issue>`.
+- **Spec-driven:** every task starts with `specs/<n>-<slug>/spec.md` (commit 1), then failing tests (commit 2), then code (commit 3). Branch `feature/issue-<n>-<slug>`, created from the issue.
+- **Every PR comes from an issue** (releases included), assigned to the owner. PR title: `[ISSUE-<number>] <description>` (e.g. `[ISSUE-12] Search screen`); body from [`.github/pull_request_template.md`](.github/pull_request_template.md) with `Closes #<issue>`.
 
 ## Commands
 ```
