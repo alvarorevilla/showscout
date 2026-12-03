@@ -53,10 +53,14 @@ internal abstract class ShowDataModule {
 /** Infrastructure that tests replace: dispatchers and a monotonic clock for cache TTL. */
 @Module
 @InstallIn(SingletonComponent::class)
-object CoreDataModule {
-    @Provides @Singleton fun provideDispatchers(): AppDispatchers = DefaultAppDispatchers()
-    @Provides @Singleton
-    fun provideTimeSource(): TimeSource.WithComparableMarks = TimeSource.Monotonic
+internal abstract class CoreDataModule {
+    // Stateless bindings are not scoped: a new DefaultAppDispatchers costs nothing.
+    @Binds abstract fun bindAppDispatchers(impl: DefaultAppDispatchers): AppDispatchers
+
+    companion object {
+        /** Monotonic: immune to the user changing the device clock. */
+        @Provides fun provideTimeSource(): TimeSource.WithComparableMarks = TimeSource.Monotonic
+    }
 }
 
 // :core:network · base URL is its own binding so E2E tests can replace it

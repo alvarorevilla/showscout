@@ -80,11 +80,18 @@ private const val TAG = "BaseDataSource"
 private const val REMOTE_CALL_FAILED = "Remote call failed as "
 private const val HTTP_NOT_FOUND = 404
 private const val HTTP_TOO_MANY_REQUESTS = 429
-private val HTTP_SERVER_ERRORS = 500..599
+private const val HTTP_SERVER_ERROR_MIN = 500
+private const val HTTP_SERVER_ERROR_MAX = 599
+private val HTTP_SERVER_ERRORS = HTTP_SERVER_ERROR_MIN..HTTP_SERVER_ERROR_MAX
 ```
 Implementations: [remote data source](../classes/remote-data-source.md).
 
 ## How to test it
+Expose `safeCall` through a small test subclass and use `TestAppDispatchers` + `RecordingLogger`. Read the
+dispatcher with `currentCoroutineContext()[ContinuationInterceptor]` (stable API). For cancellation, compare the
+exception **message**, not the instance: kotlinx.coroutines may copy exceptions to recover stack traces.
+`catch (e: Exception)` is intentional here; detekt's `TooGenericExceptionCaught` is disabled for this file only
+(`config/detekt/detekt.yml`).
 Test `toDataError()` with one case per row of the table, and check that a `CancellationException` thrown in
 `block` propagates instead of producing `Failure`. With a `RecordingLogger`, assert that a failure is logged with its
 cause and that cancellation is not logged. Repositories are tested against a fake remote data source

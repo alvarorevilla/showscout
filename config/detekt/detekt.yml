@@ -17,6 +17,19 @@ complexity:
     excludeStringsWithLessThan5Characters: false
     excludes: []
 
+exceptions:
+  TooGenericExceptionCaught:
+    # safeCall is the single place that classifies every failure into a DataError on purpose.
+    # Setting excludes replaces detekt's defaults, so the default test globs are listed again.
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/core/architecture/data/datasource/BaseDataSource.kt'
+
 style:
   MagicNumber:
     # Color tokens are data, not magic numbers; tests use literal fixtures.

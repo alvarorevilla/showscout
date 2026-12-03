@@ -24,6 +24,9 @@ androidxComposeBom = "2026.11.01"
 androidxCore = "1.19.1"
 androidxCoreSplashscreen = "1.2.0"
 
+# Networking
+retrofit = "3.0.0"
+
 # Kotlin libraries
 javaxInject = "1"
 kotlinxCoroutines = "1.11.0"
@@ -48,6 +51,9 @@ androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidxCore" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "androidxCoreSplashscreen" }
+
+# Networking
+retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 
 # Kotlin libraries
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
