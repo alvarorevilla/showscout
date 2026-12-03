@@ -16,7 +16,9 @@ class OutcomeTest {
         val outcome: Outcome<Int, DataError> = Outcome.Success(VALUE)
 
         // When
-        val result = outcome.fold(onSuccess = { it * FACTOR }, onFailure = { fail(UNEXPECTED_BRANCH) })
+        val result = outcome.fold(onSuccess = {
+            it * FACTOR
+        }, onFailure = { fail(UNEXPECTED_BRANCH) })
 
         // Then
         assertEquals(VALUE * FACTOR, result)
