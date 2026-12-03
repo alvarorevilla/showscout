@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutAsyncImage
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutIcon
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutRating
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSearchField
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
@@ -90,6 +91,7 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
                 color = ScoutTheme.colors.onSurfaceVariant
             )
             ScoutIcon(ScoutIcons.Star, contentDescription = null, tint = ScoutTheme.colors.primary)
+            ScoutRating(RATING)
             ScoutTextButton(text = LABEL, onClick = {})
         }
     }
@@ -138,6 +140,7 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         private const val SKELETON = "scout_skeleton"
         private const val ICONS = "scout_icons"
         private const val TEXT = "scout_text"
+        private const val RATING = 8.0
         private const val LABEL = "Retry"
         private const val TITLE = "ShowScout"
         private const val EMPTY = ""

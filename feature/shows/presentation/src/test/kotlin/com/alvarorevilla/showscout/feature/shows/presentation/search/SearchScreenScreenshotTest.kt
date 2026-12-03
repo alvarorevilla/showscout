@@ -89,52 +89,59 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val ONE_CHARACTER = "g"
         private const val NO_RESULTS_QUERY = "zzzz"
         private const val GIRLS = "Girls"
-        private const val GIRLS_SUBTITLE = "2012 · Drama, Romance"
-        private const val GIRLS_RATING = 6.4
         private const val GILMORE = "Gilmore Girls"
-        private const val GILMORE_SUBTITLE = "2000 · Drama, Comedy, Romance"
-        private const val GILMORE_RATING = 8.0
         private const val UPPER_GIRLS = "GIRLS"
-        private const val UPPER_GIRLS_SUBTITLE = "2018"
         private const val SUNSHINE = "Sunshine Girls"
         private const val LONG_NAME = "A show with a name too long for one line of the list"
-        private const val LONG_SUBTITLE = "2018 · Comedy, Drama, Family, Mystery, Science-Fiction"
+        private const val DRAMA = "Drama"
+        private const val COMEDY = "Comedy"
+        private const val ROMANCE = "Romance"
+        private const val FAMILY = "Family"
+        private const val MYSTERY = "Mystery"
+        private const val SCIENCE_FICTION = "Science-Fiction"
+        private const val GIRLS_RATING = 6.4
+        private const val GILMORE_RATING = 8.0
         private const val LONG_RATING = 7.8
 
-        /** Full row, missing rating, missing subtitle and rating, and text that must ellipsize. */
+        /** Full row, no rating, no genres, nothing optional, and text that must ellipsize. */
         private val ROWS = listOf(
             ShowUiModel(
-                id = 139,
-                name = GIRLS,
-                subtitle = GIRLS_SUBTITLE,
-                rating = GIRLS_RATING,
+                139,
+                GIRLS,
+                year = 2012,
+                genres = listOf(DRAMA, ROMANCE),
+                GIRLS_RATING,
                 posterUrl = null
             ),
             ShowUiModel(
                 id = 525,
                 name = GILMORE,
-                subtitle = GILMORE_SUBTITLE,
+                year = 2000,
+                genres = listOf(DRAMA, COMEDY, ROMANCE),
                 rating = GILMORE_RATING,
                 posterUrl = null
             ),
             ShowUiModel(
-                id = 41734,
-                name = UPPER_GIRLS,
-                subtitle = UPPER_GIRLS_SUBTITLE,
+                41734,
+                UPPER_GIRLS,
+                year = 2018,
+                genres = emptyList(),
                 rating = null,
                 posterUrl = null
             ),
             ShowUiModel(
-                id = 93570,
-                name = SUNSHINE,
-                subtitle = null,
+                93570,
+                SUNSHINE,
+                year = null,
+                genres = emptyList(),
                 rating = null,
                 posterUrl = null
             ),
             ShowUiModel(
                 id = 33320,
                 name = LONG_NAME,
-                subtitle = LONG_SUBTITLE,
+                year = 2018,
+                genres = listOf(COMEDY, DRAMA, FAMILY, MYSTERY, SCIENCE_FICTION),
                 rating = LONG_RATING,
                 posterUrl = null
             )

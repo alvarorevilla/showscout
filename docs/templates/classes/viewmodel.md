@@ -94,7 +94,9 @@ class SearchViewModel @Inject constructor(
             .launchIn(viewModelScope)
 
         // Automatic recovery: when the device is back online after a network error, retry.
+        // drop(1): the first value is the current state, not a reconnection (found in #13).
         networkMonitor.isOnline
+            .drop(1)
             .filter { online -> online }
             .onEach {
                 val content = currentState.content
@@ -180,7 +182,7 @@ class DetailViewModel @AssistedInject constructor(
     override fun onInitialize() {
         load()
         // Same automatic recovery as search: retry a network error when back online.
-        networkMonitor.isOnline.filter { it }
+        networkMonitor.isOnline.drop(1).filter { it }
             .onEach {
                 val error = (currentState.content as? DetailContent.Error)?.error
                 if (error?.recovery == Recovery.RetryWhenOnline) load()

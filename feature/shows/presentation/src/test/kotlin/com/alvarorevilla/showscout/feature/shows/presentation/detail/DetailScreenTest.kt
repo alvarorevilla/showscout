@@ -1,0 +1,268 @@
+package com.alvarorevilla.showscout.feature.shows.presentation.detail
+
+import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
+import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.core.ui.R as CoreUiR
+import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
+import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.testing.aShow
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Spec A7–A8: actions become events, links open (or fail gracefully), values follow the language. */
+@RunWith(AndroidJUnit4::class)
+class DetailScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val events = mutableListOf<DetailEvent>()
+    private val show = aShow(
+        name = NAME,
+        premiered = PREMIERED,
+        ended = ENDED,
+        rating = RATING,
+        schedule = Schedule(
+            days = listOf(DayOfWeek.SUNDAY),
+            time = LocalTime.of(22, 0)
+        ),
+        officialSite = OFFICIAL_SITE,
+        imdbId = IMDB_ID,
+        genres = listOf(DRAMA, COMEDY),
+        status = ENDED_STATUS,
+        language = ENGLISH_LANGUAGE
+    ).toDetailUiModel()
+
+    private fun render(state: DetailState, uriHandler: UriHandler = RecordingUriHandler()) =
+        composeRule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                ScoutTheme(dynamicColor = false) {
+                    DetailScreen(state = state, onEvent = {
+                        events +=
+                            it
+                    })
+                }
+            }
+        }
+
+    private fun success() = DetailState(DetailContent.Success(show))
+
+    @Test
+    fun `GIVEN the detail WHEN back is tapped THEN BackClicked`() {
+        // Given
+        render(success())
+
+        // When
+        composeRule.onNodeWithContentDescription(
+            context.getString(DesignSystemR.string.scout_cd_back)
+        ).performClick()
+
+        // Then
+        assertEquals(listOf<DetailEvent>(DetailEvent.BackClicked), events)
+    }
+
+    @Test
+    fun `GIVEN the detail WHEN read by TalkBack THEN the name is a heading`() {
+        // When
+        render(success())
+
+        // Then
+        composeRule.onNodeWithTag(DetailTestTags.TITLE)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    }
+
+    @Test
+    fun `GIVEN the detail WHEN read by TalkBack THEN the section titles are headings`() {
+        // When
+        render(success())
+
+        // Then
+        listOf(R.string.detail_summary, R.string.detail_details).forEach { title ->
+            composeRule.onNodeWithText(context.getString(title))
+                .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        }
+    }
+
+    @Test
+    fun `GIVEN the header WHEN read by TalkBack THEN one item without the visual separator`() {
+        // When
+        render(success())
+
+        // Then: years, rating, network and genres are one merged node, and "·" is not read
+        val header = composeRule.onNodeWithText(YEARS).fetchSemanticsNode()
+        val texts = header.config[SemanticsProperties.Text].map { it.text }
+        assertEquals(listOf(YEARS, NETWORK, GENRES_EN), texts)
+    }
+
+    @Test
+    fun `GIVEN an error WHEN Retry THEN Retry event`() {
+        // Given
+        render(DetailState(DetailContent.Error(DataError.Network.toErrorUi())))
+
+        // When
+        composeRule.onNodeWithText(context.getString(CoreUiR.string.action_retry)).performClick()
+
+        // Then
+        assertEquals(listOf<DetailEvent>(DetailEvent.Retry), events)
+    }
+
+    @Test
+    fun `GIVEN the show no longer exists WHEN Back of the error THEN BackClicked`() {
+        // Given
+        render(DetailState(DetailContent.Error(DataError.NotFound.toErrorUi())))
+
+        // When
+        composeRule.onNodeWithText(context.getString(CoreUiR.string.action_back)).performClick()
+
+        // Then
+        assertEquals(listOf<DetailEvent>(DetailEvent.BackClicked), events)
+    }
+
+    @Test
+    fun `GIVEN the links WHEN tapped THEN the official site and IMDb open`() {
+        // Given
+        val uriHandler = RecordingUriHandler()
+        render(success(), uriHandler)
+
+        // When
+        composeRule.onNodeWithText(
+            context.getString(R.string.detail_official_site)
+        ).performScrollTo().performClick()
+        composeRule.onNodeWithText(
+            context.getString(R.string.detail_imdb)
+        ).performScrollTo().performClick()
+
+        // Then
+        assertEquals(listOf(OFFICIAL_SITE, IMDB_URL), uriHandler.opened)
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN no app for links WHEN a link is tapped THEN LinkFailed, no crash`() {
+        // Given
+        render(success(), FailingUriHandler)
+
+        // When
+        composeRule.onNodeWithText(
+            context.getString(R.string.detail_imdb)
+        ).performScrollTo().performClick()
+
+        // Then
+        assertEquals(listOf<DetailEvent>(DetailEvent.LinkFailed), events)
+    }
+
+    @Test
+    fun `GIVEN loading WHEN read by TalkBack THEN one Loading show node`() {
+        // When
+        render(DetailState(DetailContent.Loading))
+
+        // Then
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.detail_loading)
+        ).assertExists()
+    }
+
+    @Test
+    fun `GIVEN English WHEN shown THEN dates, schedule and rating in English`() {
+        // When
+        render(success())
+
+        // Then
+        composeRule.onNodeWithText(PREMIERED_EN).performScrollTo().assertExists()
+        composeRule.onNodeWithText(GENRES_EN, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText(SCHEDULE_EN, substring = true).performScrollTo().assertExists()
+        composeRule.onNodeWithContentDescription(
+            context.getString(DesignSystemR.string.scout_rating, RATING_EN)
+        )
+            .assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = SPANISH)
+    fun `GIVEN Spanish WHEN shown THEN dates, schedule and rating in Spanish`() {
+        // When
+        render(success())
+
+        // Then
+        composeRule.onNodeWithText(PREMIERED_ES).performScrollTo().assertExists()
+        composeRule.onNodeWithText(GENRES_ES, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText(
+            STATUS_ES,
+            useUnmergedTree = true
+        ).performScrollTo().assertExists()
+        composeRule.onNodeWithText(
+            LANGUAGE_ES,
+            useUnmergedTree = true
+        ).performScrollTo().assertExists()
+        composeRule.onNodeWithText(SCHEDULE_ES, substring = true).performScrollTo().assertExists()
+        composeRule.onNodeWithContentDescription(
+            context.getString(DesignSystemR.string.scout_rating, RATING_ES)
+        )
+            .assertExists()
+    }
+
+    /** Records the URLs it is asked to open. */
+    private class RecordingUriHandler : UriHandler {
+        val opened = mutableListOf<String>()
+        override fun openUri(uri: String) {
+            opened += uri
+        }
+    }
+
+    /** Behaves like Android when no app can open the link. */
+    private object FailingUriHandler : UriHandler {
+        override fun openUri(uri: String) = throw IllegalArgumentException(NO_ACTIVITY)
+    }
+
+    private companion object {
+        const val NAME = "Girls"
+        const val YEARS = "2012–2017"
+        const val NETWORK = "HBO"
+        const val DRAMA = "Drama"
+        const val COMEDY = "Comedy"
+        const val ENDED_STATUS = "Ended"
+        const val ENGLISH_LANGUAGE = "English"
+        const val GENRES_EN = "Drama, Comedy"
+        const val GENRES_ES = "Drama, Comedia"
+        const val STATUS_ES = "Finalizada"
+        const val LANGUAGE_ES = "Inglés"
+        const val RATING = 6.4
+        const val RATING_EN = "6.4"
+        const val RATING_ES = "6,4"
+        const val OFFICIAL_SITE = "https://www.hbo.com/girls"
+        const val IMDB_ID = "tt1723816"
+        const val IMDB_URL = "https://www.imdb.com/title/tt1723816/"
+        const val PREMIERED_EN = "Apr 15, 2012"
+        const val PREMIERED_ES = "15 abr 2012"
+        const val SCHEDULE_EN = "Sunday"
+        const val SCHEDULE_ES = "domingo"
+        const val SPANISH = "es"
+        const val NO_ACTIVITY = "No activity"
+        val PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
+        val ENDED: LocalDate = LocalDate.of(2017, 4, 16)
+    }
+}

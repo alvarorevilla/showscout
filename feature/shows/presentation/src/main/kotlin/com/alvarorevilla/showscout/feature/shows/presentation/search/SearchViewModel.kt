@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -83,7 +84,10 @@ class SearchViewModel @Inject constructor(
             .launchIn(viewModelScope)
 
         // Automatic recovery: back online after a network error → retry once.
+        // drop(1): the first value is the current state, not a reconnection; reacting to it would
+        // repeat a request that just failed while the device was already online.
         networkMonitor.isOnline
+            .drop(1)
             .filter { online -> online }
             .onEach {
                 val error = (currentState.content as? SearchContent.Error)?.error
