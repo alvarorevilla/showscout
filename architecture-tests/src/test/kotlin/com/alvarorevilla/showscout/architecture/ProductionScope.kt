@@ -38,6 +38,7 @@ internal const val CACHE_PACKAGE_PATTERN = "..cache.."
 /** Coroutine dispatchers: only the production `AppDispatchers` may reference them. */
 internal const val DISPATCHERS_IMPORT = "kotlinx.coroutines.Dispatchers"
 internal const val DEFAULT_APP_DISPATCHERS = "DefaultAppDispatchers"
+internal const val OBSERVE_EFFECTS = "ObserveEffects"
 
 /**
  * Packages of the test-support modules (`:core:testing`, `:feature:<name>:testing`): test code that

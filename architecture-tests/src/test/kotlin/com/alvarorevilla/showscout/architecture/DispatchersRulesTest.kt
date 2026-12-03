@@ -5,8 +5,8 @@ import org.junit.Test
 
 /**
  * Dispatchers are injected through `AppDispatchers`, so tests can replace them with a
- * `TestDispatcher`. Only `DefaultAppDispatchers` (and test-support modules) may reference
- * `Dispatchers.*`.
+ * `TestDispatcher`. Only `DefaultAppDispatchers`, `ObserveEffects` (UI, main thread) and
+ * test-support modules may reference `Dispatchers.*`.
  */
 class DispatchersRulesTest {
 
@@ -15,6 +15,8 @@ class DispatchersRulesTest {
         // Given
         val files = productionScope.files
             .filterNot { it.name == DEFAULT_APP_DISPATCHERS }
+            // UI effect collector bound to the main thread (Main.immediate), documented exception.
+            .filterNot { it.name == OBSERVE_EFFECTS }
             // Test-support modules replace dispatchers on purpose (MainDispatcherRule).
             .filterNot { file -> file.packagee?.name?.matches(testSupportPackage) == true }
 

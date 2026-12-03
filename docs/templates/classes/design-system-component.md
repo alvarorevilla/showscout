@@ -14,47 +14,49 @@ A thin wrapper around a Material 3 component that fixes the app's look and behav
 ## Rules
 - Name: `Scout` + the Material name (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`).
 - Stateless: takes values and callbacks, plus `modifier: Modifier = Modifier` as the first optional parameter.
-- Accessibility built in: 48 dp minimum touch target, content descriptions, roles.
+- Accessibility built in: 48 dp touch targets (Material provides them: asserted on the touch bounds, not the
+  drawn size), content descriptions, roles.
 - One preview per relevant variant, light and dark.
 - No string literals: named constants (user text in `strings.xml`).
 
 ## Template
 ```kotlin
+/** Sample label for the preview only; screens pass text from `strings.xml`. */
+private const val PREVIEW_TEXT = "Retry"
+
 /**
- * Primary action button of the app.
- *
- * Wraps Material 3 [Button] so every screen shares the same shape, colors and minimum touch
- * target. Features must use this instead of [Button] directly.
+ * Primary action button of the app (Retry, Back). Wraps Material 3 [Button] so every screen shares
+ * the same shape and colors. Features use this instead of [Button]. The 48 dp accessibility
+ * target comes from Material itself (40 dp drawn, touch area extended to 48 dp) and is asserted
+ * by `ScoutButtonTest`; forcing a 48 dp height would only make the button taller than the spec.
  */
 @Composable
 fun ScoutButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    enabled: Boolean = true
 ) {
     Button(
         onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.defaultMinSize(minHeight = MinTouchTarget),
+        modifier = modifier,
+        enabled = enabled
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
 }
 
-/** Accessibility minimum for interactive elements. */
-private val MinTouchTarget = 48.dp
-
 @PreviewLightDark
 @Composable
-private fun ScoutButtonPreview() = ScoutTheme { ScoutButton(text = PREVIEW_TEXT, onClick = {}) }
-
-/** Sample label for the preview only; screens pass text from `strings.xml`. */
-private const val PREVIEW_TEXT = "Retry"
+private fun ScoutButtonPreview() = ScoutTheme(dynamicColor = false) {
+    ScoutButton(text = PREVIEW_TEXT, onClick = {})
+}
 ```
 
 ## How to test it
-Visual check through previews in light and dark. Behaviour (click, enabled) is covered by the screen tests and the E2E test that use it.
+Robolectric Compose tests for behaviour and accessibility (click, enabled, touch target ≥ 48 dp on the touch
+bounds, content descriptions, headings) and a Roborazzi screenshot per variant in light and dark
+([test-screenshot](../tests/test-screenshot.md)).
 
 ## Common mistakes it prevents
 - A screen using `Button` with different padding or shape than the rest of the app.

@@ -33,7 +33,7 @@ which effects they send.
 - `reduce` is pure: no coroutines, no repository calls, no effects. Side effects go in `onEvent`, which then calls
   `dispatch` with internal events (e.g. `Loading`, `Loaded`, `Failed`).
 - Navigation and other one-shot actions go through `sendEffect`, never through state.
-- Collect `state` with `collectAsStateWithLifecycle` and `effect` with `ObserveEffects` (`repeatOnLifecycle(STARTED)` on `Dispatchers.Main.immediate`, `:core:ui`, so an effect taken from the channel is never lost on STOP) in the route; a plain `LaunchedEffect` can collect while the app is in the background.
+- Collect `state` with `collectAsStateWithLifecycle` and `effect` with `ObserveEffects` (`repeatOnLifecycle(STARTED)` on `Dispatchers.Main.immediate`, `:core:ui`, so an effect taken from the channel is never lost on STOP) in the route; a plain `LaunchedEffect` can collect while the app is in the background. Pass the ViewModel's `effect` itself (one non-replaying flow); a suspending handler such as a snackbar is cancelled if the screen stops meanwhile.
 - In tests, create the ViewModel in `@Before`, after `MainDispatcherRule` has replaced `Dispatchers.Main`; created in a property initializer, `viewModelScope` is built before the test dispatcher is in place and the test runs on the wrong (or a real background) dispatcher, so it becomes flaky.
 
 ## Template

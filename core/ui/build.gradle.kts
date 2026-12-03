@@ -6,4 +6,6 @@ plugins {
 dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.architecture.domain)
+    implementation(libs.androidx.lifecycle.runtime.compose) // ObserveEffects: repeatOnLifecycle
+    implementation(libs.kotlinx.coroutines.core)
 }

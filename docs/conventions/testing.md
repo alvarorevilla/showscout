@@ -38,6 +38,12 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | `"Girls"` and `" girls "` share one entry; queries cached independently; detail cache separate | `ShowRepositoryImplTest` | data |
 | A cancelled request reaches the caller as cancellation and caches nothing | `ShowRepositoryImplTest` "cancelled" | data |
 | App graph provides the repository (shared) and the Logger per build type | `AppGraphTest`, `LogcatLoggerTest` (Robolectric, Hilt) | app |
+| Each `DataError` → one message and the only recovery that works (Back for `NotFound`, auto-retry for `Network`) | `ErrorUiTest`, `ScoutErrorTest` | core ui |
+| Search field: 100-character cap, keyboard Search, clear button | `ScoutSearchFieldTest` | design system |
+| Touch targets ≥ 48 dp, headings, live region, loading description | `ScoutButtonTest`, `ScoutTopAppBarTest`, `ScoutErrorTest` | design system, core ui |
+| Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
+| Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |
+| English and Spanish strings match | `StringsParityTest` | architecture tests |
 | Exception → `DataError`; cancellation rethrown; cause logged | `BaseDataSource` unit tests | core data |
 | 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
 | Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |

@@ -15,11 +15,12 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 |---|---|---|
 | `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with dynamic color + fallback palette, light/dark |
 | `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
-| `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, IME search, clear button, test tag) |
-| `ScoutButton` | `:core:designsystem` | `Button` with 48 dp minimum touch target |
+| `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, 100-character cap, IME search, clear button); width and test tag come from the caller's modifier |
+| `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |
 | `ScoutAsyncImage` | `:core:designsystem` | Coil `AsyncImage` with placeholder, error and content description |
 | `ScoutIcons` | `:core:designsystem` | The icon set used by the app |
-| `ScoutLoading` / `ScoutEmpty` / `ScoutError` | `:core:ui` | Skeleton list, empty and error-with-Retry screen states |
+| `ScoutSkeleton` | `:core:designsystem` | Grey block with shimmer: the building block of every loading skeleton |
+| `ScoutEmpty` / `ScoutError` | `:core:ui` | Empty and error-with-Retry screen states |
 
 Why: one place for look and behaviour, own components distinguishable from Material at a glance, and consistent screens. Features never import `androidx.compose.material3` directly; the architecture tests enforce it. Only wrap what the app uses.
 
@@ -29,13 +30,13 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 |---|---|---|
 | `Idle` | Query empty | Hint "Search for a show" |
 | `TooShort` | 1 character | Hint "Type at least 2 characters" |
-| `Loading` | Request ongoing for more than 150 ms | `ScoutLoading`: skeleton rows with shimmer (no external library) |
+| `Loading` | Request ongoing for more than 150 ms | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
 | `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`) |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
 
 ### Detail
-Loading (skeleton, after 150 ms) · Error (message + Retry, or Back when the show no longer exists) · Success.
+Loading (the detail's own skeleton: large poster, title and data lines, after 150 ms) · Error (message + Retry, or Back when the show no longer exists) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.
@@ -67,7 +68,8 @@ Loading (skeleton, after 150 ms) · Error (message + Retry, or Back when the sho
 
 ## Accessibility checklist
 - [ ] `contentDescription` on meaningful images; `null` on decorative ones (row posters next to the name are decorative).
-- [ ] Touch targets ≥ 48 dp (rows, Retry, links, back).
+- [ ] Touch targets ≥ 48 dp (rows, Retry, links, back), measured on the touch bounds: Material draws icon buttons at
+  40 dp and extends their touch area.
 - [ ] Headings marked with `semantics { heading() }` (detail title, section titles).
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
 - [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping.
@@ -77,12 +79,22 @@ Loading (skeleton, after 150 ms) · Error (message + Retry, or Back when the sho
 
 ## i18n
 - English (`values/`) and Spanish (`values-es/`). No hardcoded user-facing text.
-- Every new string MUST be added to both files in the same PR.
+- Every new string MUST be added to both files in the same PR (enforced by `StringsParityTest`).
 - Use placeholders (`%1$s`, `%1$d`) for dynamic values; never concatenate translated fragments.
 - Use `<plurals>` for counts (e.g. runtime minutes).
 - State stores `@StringRes`, not resolved strings, so text follows the current locale.
 - `contentDescription` strings are translated too.
 - Data from TVMaze (names, genres, summary) is shown as received; it is not translated.
+
+## Loading skeletons
+Each screen has its own skeleton, shaped like its content (owner decision). The common skeleton guidance of design
+systems is that a skeleton imitates the real layout; when it cannot, a progress indicator is used instead.
+- A content composable that can be loading gets a `<Name>Skeleton` **in the same file** (`ShowRowSkeleton` next to
+  `ShowRow`), drawing a grey `ScoutSkeleton` block where each real component goes.
+- Both share the same size constants (poster size, paddings, spacing), so they cannot drift apart.
+- The screen's loading state repeats the row skeleton (lists) or composes section skeletons (detail).
+- The whole skeleton is one accessibility node with a "Loading" description (`clearAndSetSemantics`).
+- Every skeleton has a screenshot test next to its real counterpart's.
 
 ## Rules
 - Every screen MUST handle all of its states explicitly; no blank screens.

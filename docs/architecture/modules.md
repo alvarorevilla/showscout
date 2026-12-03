@@ -14,7 +14,7 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:core:architecture:presentation` | android-library | `BaseMviViewModel` |
 | `:core:network` | android-library + hilt | OkHttp, Json, Retrofit, base URL, `ConnectivityManagerNetworkMonitor` |
 | `:core:designsystem` | android-library + compose | `ScoutTheme` and the `Scout*` component wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`) |
-| `:core:ui` | android-library + compose | Reusable screen states (`ScoutLoading` skeleton, `ScoutEmpty`, `ScoutError` with Retry), `ObserveEffects`, `DataError` → message |
+| `:core:ui` | android-library + compose | Reusable screen states (`ScoutEmpty`, `ScoutError` with Retry), `ObserveEffects`, `DataError` → message |
 | `:core:testing` | android-library | `MainDispatcherRule`, clock helpers, `TestNetworkMonitor`, `RecordingLogger` |
 | `:feature:shows:domain` | android-library | `Show`, `ShowRepository`, use cases |
 | `:feature:shows:data` | android-library + hilt | API, DTOs, mappers, data sources, caches, repository, DI |
