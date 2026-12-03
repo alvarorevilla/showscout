@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Content descriptions owned by the design system. -->
+    <string name="scout_cd_back">Back</string>
+    <string name="scout_cd_clear_search">Clear search</string>
+</resources>
