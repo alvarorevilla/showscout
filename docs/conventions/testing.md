@@ -44,6 +44,11 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
 | Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |
 | English and Spanish strings match | `StringsParityTest` | architecture tests |
+| Keyboard Search searches at once and only once; Loading never shown on fast answers | `SearchViewModelTest` | presentation |
+| Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
+| Row subtitle omits missing year or genres; rating with one decimal | `ShowUiModelTest` | presentation |
+| Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
+| Every search state in light and dark; skeleton aligned with the rows | `SearchScreenScreenshotTest` | presentation |
 | Exception → `DataError`; cancellation rethrown; cause logged | `BaseDataSource` unit tests | core data |
 | 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
 | Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |

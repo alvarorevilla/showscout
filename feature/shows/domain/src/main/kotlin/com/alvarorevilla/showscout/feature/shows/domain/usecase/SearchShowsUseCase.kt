@@ -7,9 +7,6 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import javax.inject.Inject
 
-/** Shortest query worth a request; shorter ones match almost everything. */
-private const val MIN_QUERY_LENGTH = 2
-
 /**
  * Searches shows by free text.
  *
@@ -19,6 +16,14 @@ private const val MIN_QUERY_LENGTH = 2
  */
 class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) :
     UseCase<String, ShowOutcome<List<Show>>> {
+
+    companion object {
+        /**
+         * Shortest query worth a request; shorter ones match almost everything. Public so the
+         * search screen applies the same business rule (TooShort) instead of a copy.
+         */
+        const val MIN_QUERY_LENGTH = 2
+    }
 
     override suspend fun invoke(params: String): ShowOutcome<List<Show>> {
         val query = params.trim()

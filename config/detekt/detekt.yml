@@ -7,6 +7,9 @@ naming:
     ignoreAnnotated: ['Composable']
 
 complexity:
+  TooManyFunctions:
+    # Previews are tooling, not API: a screen file keeps one preview per state next to its code.
+    ignoreAnnotatedFunctions: ['Preview', 'PreviewLightDark']
   LongParameterList:
     # Composables take many optional parameters (modifier, colors, callbacks) by design.
     ignoreAnnotated: ['Composable']

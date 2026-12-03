@@ -16,8 +16,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutAsyncImage
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutButton
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutIcon
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSearchField
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutTextButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
@@ -78,6 +81,20 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         }
 
     @Test
+    fun `GIVEN text, icon, text button WHEN rendered THEN match the reference`() = capture(TEXT) {
+        Column {
+            ScoutText(TITLE, style = ScoutTheme.typography.titleMedium)
+            ScoutText(
+                LABEL,
+                style = ScoutTheme.typography.bodyMedium,
+                color = ScoutTheme.colors.onSurfaceVariant
+            )
+            ScoutIcon(ScoutIcons.Star, contentDescription = null, tint = ScoutTheme.colors.primary)
+            ScoutTextButton(text = LABEL, onClick = {})
+        }
+    }
+
+    @Test
     fun `GIVEN a skeleton WHEN rendered THEN matches the reference`() =
         capture(SKELETON) { ScoutSkeleton(Modifier.size(width = BAR_WIDTH, height = LINE)) }
 
@@ -120,6 +137,7 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         private const val ASYNC_IMAGE = "scout_async_image"
         private const val SKELETON = "scout_skeleton"
         private const val ICONS = "scout_icons"
+        private const val TEXT = "scout_text"
         private const val LABEL = "Retry"
         private const val TITLE = "ShowScout"
         private const val EMPTY = ""

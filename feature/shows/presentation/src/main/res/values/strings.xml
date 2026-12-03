@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Search screen. -->
+    <string name="search_title" translatable="false">ShowScout</string>
+    <string name="search_placeholder">Search for a show</string>
+    <string name="search_idle_hint">Find any TV show by its name.</string>
+    <plurals name="search_too_short">
+        <item quantity="one">Type at least %d character</item>
+        <item quantity="other">Type at least %d characters</item>
+    </plurals>
+    <string name="search_empty">No shows found for \"%1$s\"</string>
+    <string name="search_loading">Loading results</string>
+    <string name="search_rating">Rating %1$s</string>
+    <string name="search_credit">Show data from TVMaze</string>
+
+    <!-- Shared by the screens of this feature. -->
+    <string name="error_no_app_for_link">No app can open this link</string>
+</resources>

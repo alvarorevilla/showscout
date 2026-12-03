@@ -29,7 +29,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 - **Errors in the UI:** `DataError.toErrorUi()` gives message + recovery; `NetworkMonitor` retries network errors automatically; every edge case per element is listed in [ux](docs/conventions/ux.md#errors-and-edge-cases-by-element).
 - **Cache:** `ShowSearchCacheDataSource` and `ShowDetailCacheDataSource` over `InMemoryCache` (TTL 5 min, `Mutex`, injected `TimeSource`); the repository combines sources with `cacheFirst`; only `Success` is stored. → [cache](docs/architecture/cache.md)
 - **Navigation 3:** feature-owned entries (`showsEntries`), only the id travels, assisted injection for `DetailViewModel`. → [navigation](docs/architecture/navigation.md)
-- **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`; states `ScoutEmpty`/`ScoutError`; loading skeletons are per screen, built from `ScoutSkeleton`). Features never import `material3` directly. → [ux](docs/conventions/ux.md)
+- **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutText`, `ScoutIcon`, `ScoutButton`, `ScoutTextButton`, `ScoutTopAppBar`, `ScoutScaffold`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`; states `ScoutEmpty`/`ScoutError`; loading skeletons are per screen, built from `ScoutSkeleton`). Features never import `material3` directly. → [ux](docs/conventions/ux.md)
 - Every decision with its reason and rejected alternative: [decisions](docs/architecture/decisions.md).
 
 ## Key values

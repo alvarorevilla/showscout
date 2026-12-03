@@ -28,15 +28,16 @@ private val NoteSpacing = 8.dp
 /**
  * Error state. The message (with the auto-retry note) is one polite live region, so TalkBack announces it
  * when it appears. The
- * action follows [ErrorUi.recovery]: Back when retrying cannot help, Retry otherwise; a network
+ * action follows [ErrorUi.recovery]: Back when retrying cannot help (if [onBack] is given; a
+ * start screen has nowhere to go and offers Retry), Retry otherwise; a network
  * error also tells the user it will retry by itself when the connection returns.
  */
 @Composable
 fun ScoutError(
     error: ErrorUi,
     onRetry: () -> Unit,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null
 ) {
     val icon = if (error.recovery ==
         Recovery.RetryWhenOnline
@@ -69,15 +70,11 @@ fun ScoutError(
                 )
             }
         }
-        when (error.recovery) {
-            Recovery.GoBack -> ScoutButton(
-                text = stringResource(R.string.action_back),
-                onClick = onBack
-            )
-
-            Recovery.Retry,
-            Recovery.RetryWhenOnline
-            -> ScoutButton(text = stringResource(R.string.action_retry), onClick = onRetry)
+        if (error.recovery == Recovery.GoBack && onBack != null) {
+            ScoutButton(text = stringResource(R.string.action_back), onClick = onBack)
+        } else {
+            // Retry or retry-when-online; also GoBack on a screen with nowhere to go back.
+            ScoutButton(text = stringResource(R.string.action_retry), onClick = onRetry)
         }
     }
 }

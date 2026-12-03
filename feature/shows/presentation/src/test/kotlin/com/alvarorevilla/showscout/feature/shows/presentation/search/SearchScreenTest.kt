@@ -1,0 +1,203 @@
+package com.alvarorevilla.showscout.feature.shows.presentation.search
+
+import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.core.ui.R as CoreUiR
+import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.presentation.R
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Spec A11: every user action becomes the right event; accessibility of rows and loading. */
+@RunWith(AndroidJUnit4::class)
+class SearchScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val events = mutableListOf<SearchEvent>()
+
+    private fun render(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) =
+        composeRule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                ScoutTheme(dynamicColor = false) {
+                    SearchScreen(state = state, onEvent = {
+                        events +=
+                            it
+                    })
+                }
+            }
+        }
+
+    @Test
+    fun `GIVEN the field WHEN typing THEN QueryChanged`() {
+        // Given
+        render(SearchState())
+
+        // When
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(QUERY)
+
+        // Then
+        assertEquals(listOf<SearchEvent>(SearchEvent.QueryChanged(QUERY)), events)
+    }
+
+    @Test
+    fun `GIVEN a query WHEN keyboard Search THEN Submitted`() {
+        // Given
+        render(SearchState(query = QUERY, content = SearchContent.Loading))
+
+        // When
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performImeAction()
+
+        // Then
+        assertEquals(listOf<SearchEvent>(SearchEvent.Submitted), events)
+    }
+
+    @Test
+    fun `GIVEN results WHEN a row is tapped THEN ShowClicked with its id`() {
+        // Given
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // When
+        composeRule.onNodeWithText(ROW.name).performClick()
+
+        // Then
+        assertEquals(listOf<SearchEvent>(SearchEvent.ShowClicked(ROW.id)), events)
+    }
+
+    @Test
+    fun `GIVEN a row WHEN read by TalkBack THEN the rating has a label`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.search_rating, RATING_EN)
+        )
+            .assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = SPANISH)
+    fun `GIVEN Spanish WHEN a rating is shown THEN decimal comma`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.search_rating, RATING_ES)
+        )
+            .assertExists()
+    }
+
+    @Test
+    fun `GIVEN an error WHEN Retry THEN Retry event`() {
+        // Given
+        render(
+            SearchState(query = QUERY, content = SearchContent.Error(DataError.Network.toErrorUi()))
+        )
+
+        // When
+        composeRule.onNodeWithText(context.getString(CoreUiR.string.action_retry)).performClick()
+
+        // Then
+        assertEquals(listOf<SearchEvent>(SearchEvent.Retry), events)
+    }
+
+    @Test
+    fun `GIVEN loading WHEN read by TalkBack THEN one Loading results node`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Loading))
+
+        // Then
+        composeRule.onNodeWithContentDescription(
+            context.getString(R.string.search_loading)
+        ).assertExists()
+    }
+
+    @Test
+    fun `GIVEN Idle WHEN the credit is tapped THEN TVMaze opens`() {
+        // Given
+        val uriHandler = RecordingUriHandler()
+        render(SearchState(), uriHandler)
+
+        // When
+        composeRule.onNodeWithText(context.getString(R.string.search_credit)).performClick()
+
+        // Then
+        assertEquals(listOf(TVMAZE_URL), uriHandler.opened)
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN no app for links WHEN the credit is tapped THEN LinkFailed, no crash`() {
+        // Given
+        render(SearchState(), uriHandler = FailingUriHandler)
+
+        // When
+        composeRule.onNodeWithText(context.getString(R.string.search_credit)).performClick()
+
+        // Then
+        assertEquals(listOf<SearchEvent>(SearchEvent.LinkFailed), events)
+    }
+
+    @Test
+    fun `GIVEN an empty result WHEN typing more THEN the message names the searched query`() {
+        // When
+        render(SearchState(query = QUERY + MORE_TEXT, content = SearchContent.Empty(QUERY)))
+
+        // Then
+        composeRule.onNodeWithText(context.getString(R.string.search_empty, QUERY)).assertExists()
+    }
+
+    /** Behaves like Android when no app can open the link. */
+    private object FailingUriHandler : UriHandler {
+        override fun openUri(uri: String) = throw IllegalArgumentException(NO_ACTIVITY)
+    }
+
+    /** Records the URLs it is asked to open. */
+    private class RecordingUriHandler : UriHandler {
+        val opened = mutableListOf<String>()
+        override fun openUri(uri: String) {
+            opened += uri
+        }
+    }
+
+    private companion object {
+        const val QUERY = "girls"
+        const val MORE_TEXT = " and"
+        const val SPANISH = "es"
+        const val RATING_EN = "8.0"
+        const val RATING_ES = "8,0"
+        const val TVMAZE_URL = "https://www.tvmaze.com/"
+        const val NO_ACTIVITY = "No activity"
+        const val NAME = "Girls"
+        const val SUBTITLE = "2012 · Drama"
+        const val RATING = 8.0
+        val ROW =
+            ShowUiModel(
+                id = 139,
+                name = NAME,
+                subtitle = SUBTITLE,
+                rating = RATING,
+                posterUrl = null
+            )
+    }
+}

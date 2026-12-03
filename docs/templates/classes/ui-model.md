@@ -28,35 +28,35 @@ images. It is built from the domain `Show` by the `internal` extension `Show.toU
 
 ## Template
 ```kotlin
-/**
- * One search-result row, pre-formatted. Composables render it as-is.
- * Nullable fields mean "do not show this element", not "show a placeholder value".
- */
-data class ShowUiModel(
-    /** Stable key for `LazyColumn` and payload for navigation. */
-    val id: Int,
-    val name: String,
-    val subtitle: String,      // "2012 · Drama, Comedy"
-    val rating: String?,       // "6.6"
-    val posterUrl: String?,
-)
+private const val SUBTITLE_SEPARATOR = " · "
+private const val GENRE_SEPARATOR = ", "
 
 /**
- * Builds the row from the domain model. Missing year or genres are omitted from [ShowUiModel.subtitle]
- * instead of leaving dangling separators.
+ * One search-result row, already formatted. Nullable fields mean "do not show this element",
+ * never a placeholder value.
  */
+data class ShowUiModel(
+    /** Stable key for the list and payload of the navigation. */
+    val id: Int,
+    val name: String,
+    /** "2012 · Drama, Comedy"; missing parts are omitted, `null` when there are none. */
+    val subtitle: String?,
+    /** One decimal, as TVMaze rates ("6.4", "8.0"). */
+    val rating: String?,
+    val posterUrl: String?
+)
+
+/** Builds the row; no dangling separators when the year or the genres are missing. */
 internal fun Show.toUiModel() = ShowUiModel(
     id = id,
     name = name,
     subtitle = listOfNotNull(
         premiered?.year?.toString(),
-        genres.takeIf { it.isNotEmpty() }?.joinToString(),
-    ).joinToString(SUBTITLE_SEPARATOR),
+        genres.takeIf { it.isNotEmpty() }?.joinToString(GENRE_SEPARATOR)
+    ).takeIf { it.isNotEmpty() }?.joinToString(SUBTITLE_SEPARATOR),
     rating = rating?.toString(),
-    posterUrl = posterSmallUrl,
+    posterUrl = posterSmallUrl
 )
-
-private const val SUBTITLE_SEPARATOR = " · "
 ```
 
 ## How to test it

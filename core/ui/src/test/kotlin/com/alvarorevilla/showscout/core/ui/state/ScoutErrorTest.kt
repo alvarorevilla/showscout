@@ -72,6 +72,21 @@ class ScoutErrorTest {
     }
 
     @Test
+    fun `GIVEN not found on a screen with nowhere to go back WHEN rendered THEN Retry instead`() {
+        // When
+        composeRule.setContent {
+            ScoutTheme(dynamicColor = false) {
+                ScoutError(error = DataError.NotFound.toErrorUi(), onRetry = { retries++ })
+            }
+        }
+        composeRule.onNodeWithText(text(R.string.action_retry)).performClick()
+
+        // Then
+        assertEquals(1, retries)
+        composeRule.onNodeWithText(text(R.string.action_back)).assertDoesNotExist()
+    }
+
+    @Test
     fun `GIVEN a server error WHEN rendered THEN Retry without the online note`() {
         // When
         render(DataError.Server(SERVER_ERROR))
