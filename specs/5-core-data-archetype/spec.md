@@ -29,17 +29,17 @@ Concrete data sources and repositories (#9, #10); the `Logger` binding (#14).
 | R2 | Exceptions map once: HTTP 404 → `NotFound`, 429 → `RateLimited`, 5xx → `Server(code)`, other HTTP → `Unknown`, `IOException` → `Network`, any other `Exception` → `Unknown`. |
 | R3 | `CancellationException` is rethrown: never a `Failure`, never logged. |
 | R4 | Every mapped failure is logged once through `Logger`, with the original exception. |
-| R5 | `InMemoryCache` returns a value younger than the TTL; at or after the TTL it returns `null` and evicts it; rewriting restarts the TTL; keys are independent; `clear` empties it; concurrent use stays consistent (`Mutex`). |
+| R5 | `InMemoryCache` returns a value younger than the TTL and `null` at or after it (the expired entry is also evicted, an internal memory detail not observable from outside); rewriting restarts the TTL; keys are independent; `clear` empties it; concurrent reads and writes stay consistent (`Mutex`). |
 | R6 | `cacheFirst`: a cached value is returned without fetching; on a miss it fetches, stores only a `Success`, and returns the fetch result. |
 | R7 | Tests use virtual time and `TestTimeSource`: no real waits. |
 
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
 |---|---|---|
-| A1 | **GIVEN** a block that returns **WHEN** `safeCall` **THEN** `Success` with the value, run on the io dispatcher | `BaseDataSourceTest` |
-| A2 | **GIVEN** HTTP 404 / 429 / 503 / 400, `IOException`, other exception **WHEN** `safeCall` **THEN** `NotFound` / `RateLimited` / `Server(503)` / `Unknown` / `Network` / `Unknown` | `BaseDataSourceTest` |
-| A3 | **GIVEN** a block that throws `CancellationException` **WHEN** `safeCall` **THEN** it is rethrown and nothing is logged | `BaseDataSourceTest` |
+| A1 | **GIVEN** a block that returns **WHEN** `safeCall` **THEN** `Success` with the value, run on the io dispatcher (a distinct test dispatcher) | `BaseDataSourceTest`; mutation without `withContext(io)` fails |
+| A2 | **GIVEN** HTTP 404 / 429 / 500 / 503 / 599 / 600 / 400, `IOException`, other exception **WHEN** `safeCall` **THEN** `NotFound` / `RateLimited` / `Server(code)` ×3 / `Unknown` / `Unknown` / `Network` / `Unknown` | `BaseDataSourceTest`; mutation of the 5xx bound fails |
+| A3 | **GIVEN** a block that throws `CancellationException`, or a suspended call whose job is cancelled **WHEN** `safeCall` **THEN** it is rethrown / the job ends cancelled, and nothing is logged | `BaseDataSourceTest`; mutation without the rethrow fails |
 | A4 | **GIVEN** a failing block **WHEN** `safeCall` **THEN** the logger holds the original exception | `BaseDataSourceTest` with `RecordingLogger` |
-| A5 | **GIVEN** cached values **WHEN** reading before, at and after the TTL, after a rewrite, with two keys, after `clear` and with 1 000 concurrent writes **THEN** R5 holds | `InMemoryCacheTest` |
+| A5 | **GIVEN** cached values **WHEN** reading before, at and after the TTL, after a rewrite, with two keys, after `clear` and with 1 000 concurrent writes and 1 000 concurrent reads of expired entries **THEN** R5 holds | `InMemoryCacheTest` |
 | A6 | **GIVEN** a hit / a miss with `Success` / a miss with `Failure` **WHEN** `cacheFirst` **THEN** no fetch / stored and returned / not stored and returned | `BaseRepositoryTest` |
 | A7 | **GIVEN** the phone **THEN** the app still launches with no crash | `device-check` |
