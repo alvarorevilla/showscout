@@ -1,7 +1,7 @@
 # Module — testing
 
 ## When to use
-Used by `:core:testing` (generic helpers: `MainDispatcherRule`, clock helpers) and `:feature:shows:testing`
+Used by `:core:testing` (generic helpers: `MainDispatcherRule`, `TestAppDispatchers`, fakes of core contracts (time uses `kotlin.time.TestTimeSource` directly)) and `:feature:shows:testing`
 (feature fakes: `FakeShowRepository`, `Show` fixtures).
 
 - Test helpers are shared by several modules; copying them into each `src/test` would let them drift apart.
@@ -17,7 +17,8 @@ Used by `:core:testing` (generic helpers: `MainDispatcherRule`, clock helpers) a
 plugins { alias(libs.plugins.showscout.android.library) }
 dependencies {
     // `api` on purpose: a test that adds this module gets the whole test stack in one line.
-    api(libs.junit); api(libs.kotlinx.coroutines.test); api(libs.turbine); api(libs.mockk)
+    api(projects.core.common)  // NetworkMonitor and Logger, implemented by the fakes
+    api(libs.junit); api(libs.kotlin.test); api(libs.kotlinx.coroutines.test); api(libs.turbine); api(libs.mockk)
     // feature testing: implementation(projects.feature.shows.domain)  // fakes implement domain interfaces
 }
 ```

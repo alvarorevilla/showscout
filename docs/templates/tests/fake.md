@@ -78,6 +78,11 @@ class FakeShowRemoteDataSource : ShowRemoteDataSource {
 }
 
 // :core:testing · MainDispatcherRule.kt
+/**
+ * Replaces `Dispatchers.Main` (used by `viewModelScope`) with [testDispatcher] for each test.
+ * `setMain`/`resetMain` are still experimental, but they are the official way to do it.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule(
     val testDispatcher: TestDispatcher = StandardTestDispatcher(),
 ) : TestWatcher() {

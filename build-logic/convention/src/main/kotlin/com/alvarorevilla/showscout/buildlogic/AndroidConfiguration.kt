@@ -25,11 +25,7 @@ internal fun Project.configureAndroid(extension: CommonExtension) {
     }
     configureKotlin()
     configureQuality()
-    dependencies {
-        // Every Android module tests with JUnit 4 and kotlin.test assertions.
-        add(Configuration.TEST_IMPLEMENTATION, libs.library(CatalogLibrary.JUNIT))
-        add(Configuration.TEST_IMPLEMENTATION, libs.library(CatalogLibrary.KOTLIN_TEST))
-    }
+    addBaseTestLibraries()
 }
 
 /**
