@@ -17,6 +17,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.retrofit.converter.kotlinx.serialization)
     implementation(libs.okhttp.logging.interceptor)
+    implementation(libs.androidx.core.ktx) // getSystemService<T>()
 
     testImplementation(projects.core.testing)
     testImplementation(libs.okhttp.mockwebserver)
