@@ -38,16 +38,18 @@ A DTO is a transport shape only: it carries no logic and never leaves `:feature:
  * Deciding whether a record is usable is the job of [toDomain], not of the decoder.
  */
 @Serializable
-data class ShowDto(
+internal data class ShowDto(
     val id: Int? = null,
     val name: String? = null,
-    val genres: List<String>? = null,
-    /** ISO date `yyyy-MM-dd`, kept as text; formatting belongs to the UI. */
+    val genres: List<String?>? = null,
+    /** ISO date `yyyy-MM-dd`; parsed (and validated) into `LocalDate` by the mapper. */
     val premiered: String? = null,
     val ended: String? = null,
     val status: String? = null,
     val language: String? = null,
     val runtime: Int? = null,
+    /** Used when [runtime] is missing (common for streaming shows). */
+    val averageRuntime: Int? = null,
     val rating: RatingDto? = null,
     /** Broadcast network; `null` for streaming-only shows, which use [webChannel] instead. */
     val network: NetworkDto? = null,
@@ -65,7 +67,7 @@ data class ShowDto(
  * declared to document the wire shape; [show] may be absent and is filtered out by the data source.
  */
 @Serializable
-data class SearchResultDto(val score: Double? = null, val show: ShowDto? = null)
+internal data class SearchResultDto(val score: Double? = null, val show: ShowDto? = null)
 ```
 
 ## How to test it

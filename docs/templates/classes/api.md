@@ -42,7 +42,7 @@ internal interface TvMazeApi {
     @GET(SEARCH_SHOWS_PATH)
     suspend fun searchShows(@Query(QUERY_PARAM) query: String): List<SearchResultDto>
 
-    /** Single show by TVMaze id; HTTP 404 surfaces as `DataError.Unknown`. */
+    /** Single show by TVMaze id; HTTP 404 surfaces as `DataError.NotFound`. */
     @GET(SHOW_PATH)
     suspend fun getShow(@Path(ID_PARAM) id: Int): ShowDto
 }

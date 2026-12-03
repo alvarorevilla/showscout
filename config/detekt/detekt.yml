@@ -10,6 +10,9 @@ complexity:
   LongParameterList:
     # Composables take many optional parameters (modifier, colors, callbacks) by design.
     ignoreAnnotated: ['Composable']
+    # Test-support modules (:core:testing, :feature:*:testing) are test code living in src/main:
+    # fixture builders such as aShow(...) take one defaulted parameter per field on purpose.
+    excludes: ['**/test/**', '**/androidTest/**', '**/testing/src/main/**']
   StringLiteralDuplication:
     # Every string lives in a named constant, tests included (owner decision): duplicates fail the build.
     active: true
@@ -33,7 +36,7 @@ exceptions:
 style:
   MagicNumber:
     # Color tokens are data, not magic numbers; tests use literal fixtures.
-    excludes: ['**/test/**', '**/androidTest/**', '**/designsystem/theme/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testing/src/main/**', '**/designsystem/theme/**']
   UnusedPrivateMember:
     # @Preview functions are used by the IDE and screenshot tooling, not by code.
     ignoreAnnotated: ['Preview', 'PreviewLightDark']

@@ -30,19 +30,26 @@ interface Logger {
     fun warn(tag: String, message: String, throwable: Throwable? = null)
 }
 
-// :app
-/** Debug builds: writes to Logcat. */
-internal class LogcatLogger @Inject constructor() : Logger {
-    override fun warn(tag: String, message: String, throwable: Throwable?) { Log.w(tag, message, throwable) }
+// :app · log
+/** Debug builds: warnings go to Logcat with their original exception, to diagnose `Unknown` errors. */
+internal class LogcatLogger : Logger {
+    override fun warn(tag: String, message: String, throwable: Throwable?) {
+        Log.w(tag, message, throwable)
+    }
 }
 
-/** Release builds: discards everything. */
-internal class NoOpLogger @Inject constructor() : Logger {
+/** Release builds: nothing is written, so user queries never end up in device logs. */
+internal object NoOpLogger : Logger {
     override fun warn(tag: String, message: String, throwable: Throwable?) = Unit
 }
 
-// :app Hilt module
-@Provides fun logger(): Logger = if (BuildConfig.DEBUG) LogcatLogger() else NoOpLogger()
+/** Binds the port in `:app`, the only module that knows the build type. Stateless, so not scoped. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object LoggerModule {
+    @Provides
+    fun provideLogger(): Logger = if (BuildConfig.DEBUG) LogcatLogger() else NoOpLogger
+}
 
 // :core:testing
 /** Records every warning so tests can assert that a failure was logged with its cause. */

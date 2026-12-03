@@ -40,20 +40,47 @@ class FakeShowRepository : ShowRepository {
 }
 
 // :feature:shows:testing · ShowFixtures.kt
+private const val DEFAULT_ID = 1
 private const val DEFAULT_NAME = "Girls"
 private const val DEFAULT_GENRE = "Drama"
-private const val DEFAULT_PREMIERED = "2012-04-15"
-private const val DEFAULT_ENDED = "2017-04-16"
 private const val DEFAULT_STATUS = "Ended"
 private const val DEFAULT_LANGUAGE = "English"
-private const val EMPTY_SUMMARY = ""
+private const val DEFAULT_RUNTIME_MINUTES = 30
+private const val DEFAULT_RATING = 6.7
+private const val DEFAULT_NETWORK = "HBO"
+private const val DEFAULT_SUMMARY = "Lena Dunham's comedy about four twentysomething women."
+private val DEFAULT_PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
+private val DEFAULT_ENDED: LocalDate = LocalDate.of(2017, 4, 16)
+private val DEFAULT_SCHEDULE = Schedule(days = listOf(DayOfWeek.SUNDAY), time = LocalTime.of(22, 0))
 
-fun aShow(id: Int = 1, name: String = DEFAULT_NAME) = Show(
-    id = id, name = name, genres = listOf(DEFAULT_GENRE),
-    premiered = DEFAULT_PREMIERED, ended = DEFAULT_ENDED,
-    status = DEFAULT_STATUS, language = DEFAULT_LANGUAGE, runtimeMinutes = 30, rating = 6.7,
-    network = null, schedule = null, officialSite = null, imdbId = null,
-    posterSmallUrl = null, posterLargeUrl = null, summary = EMPTY_SUMMARY,
+/** A valid [Show] with every field set; override only what the test is about. */
+fun aShow(
+    id: Int = DEFAULT_ID,
+    name: String = DEFAULT_NAME,
+    genres: List<String> = listOf(DEFAULT_GENRE),
+    premiered: LocalDate? = DEFAULT_PREMIERED,
+    ended: LocalDate? = DEFAULT_ENDED,
+    rating: Double? = DEFAULT_RATING,
+    schedule: Schedule? = DEFAULT_SCHEDULE,
+    posterSmallUrl: String? = null,
+    posterLargeUrl: String? = null
+): Show = Show(
+    id = id,
+    name = name,
+    genres = genres,
+    premiered = premiered,
+    ended = ended,
+    status = DEFAULT_STATUS,
+    language = DEFAULT_LANGUAGE,
+    runtimeMinutes = DEFAULT_RUNTIME_MINUTES,
+    rating = rating,
+    network = DEFAULT_NETWORK,
+    schedule = schedule,
+    officialSite = null,
+    imdbId = null,
+    posterSmallUrl = posterSmallUrl,
+    posterLargeUrl = posterLargeUrl,
+    summary = DEFAULT_SUMMARY
 )
 
 // :feature:shows:data/src/test · FakeShowRemoteDataSource.kt

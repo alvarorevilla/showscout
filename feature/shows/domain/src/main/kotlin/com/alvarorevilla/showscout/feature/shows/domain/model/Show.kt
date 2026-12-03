@@ -1,0 +1,32 @@
+package com.alvarorevilla.showscout.feature.shows.domain.model
+
+import java.time.LocalDate
+
+/**
+ * A TV show as understood by the app.
+ *
+ * [id] and [name] are guaranteed valid by the data-layer mapper. Nullable fields mean the source did
+ * not provide the information, and the UI hides them. Dates are typed (`java.time`), so an invalid
+ * value never reaches the UI and presentation formats them in the user's language.
+ */
+data class Show(
+    val id: Int,
+    val name: String,
+    val genres: List<String>,
+    val premiered: LocalDate?,
+    val ended: LocalDate?,
+    val status: String?,
+    val language: String?,
+    val runtimeMinutes: Int?,
+    /** Average rating 0–10, `null` when the show has no ratings (distinct from 0). */
+    val rating: Double?,
+    /** Broadcast network or, for streaming-only shows, the web channel. */
+    val network: String?,
+    val schedule: Schedule?,
+    val officialSite: String?,
+    val imdbId: String?,
+    val posterSmallUrl: String?,
+    val posterLargeUrl: String?,
+    /** Plain text; HTML was stripped by the mapper. Empty when absent. */
+    val summary: String
+)

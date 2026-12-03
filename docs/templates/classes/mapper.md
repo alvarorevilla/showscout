@@ -1,6 +1,6 @@
 # Class — mapper
 
-`:feature:shows:data` · pkg `data.remote.mapper` · top-level `internal` extension functions (no base type)
+`:feature:shows:data` · pkg `data.mapper` · top-level `internal` extension functions (no base type)
 
 ## Purpose
 Converts a transport model into a domain model (`ShowDto.toDomain()` in data) or a domain model into a UI model
@@ -34,42 +34,72 @@ validated, defaulted and cleaned.
 ## Template
 ```kotlin
 /**
- * Maps a TVMaze show to the domain [Show].
- *
- * Returns `null` when the record lacks the fields the app cannot work without ([Show.id] for
- * navigation and caching, a non-blank [Show.name] for display). Callers drop those items with
- * `mapNotNull` rather than failing the whole response.
- *
- * Optional fields are passed through as `null`; the domain does not invent values for them.
+ * Turns a wire show into a domain [Show], or `null` when it cannot be used: without an `id` it
+ * cannot be opened, without a name it cannot be shown. Callers drop `null`s from lists.
+ * Everything else is cleaned here, once: HTML stripped, `webChannel` fallback, typed dates,
+ * invalid values turned into `null` instead of reaching the UI.
  */
 internal fun ShowDto.toDomain(): Show? {
-    val id = id ?: return null
-    val name = name?.takeIf { it.isNotBlank() } ?: return null
+    val validName = name?.takeIf { it.isNotBlank() }
+    if (id == null || validName == null) return null
     return Show(
         id = id,
-        name = name,
-        genres = genres.orEmpty(),
-        premiered = premiered,
-        ended = ended,
+        name = validName,
+        genres = genres.orEmpty().filterNotNull(),
+        premiered = premiered.toLocalDateOrNull(),
+        ended = ended.toLocalDateOrNull(),
         status = status,
         language = language,
-        runtimeMinutes = runtime,
+        runtimeMinutes = runtime ?: averageRuntime,
         rating = rating?.average,
-        // Streaming-only shows have no broadcast network; the web channel is the equivalent.
         network = network?.name ?: webChannel?.name,
         schedule = schedule?.toDomain(),
         officialSite = officialSite,
         imdbId = externals?.imdb,
         posterSmallUrl = image?.medium,
         posterLargeUrl = image?.original,
-        // TVMaze returns HTML; the domain stores plain text so no layer renders markup.
-        summary = summary.orEmpty().stripHtml(),
+        summary = summary?.stripHtml().orEmpty()
     )
 }
+
+/** Unknown day names are dropped; an empty time means "not given". */
+private fun ScheduleDto.toDomain() = Schedule(
+    days = days.orEmpty().mapNotNull { it?.toDayOfWeekOrNull() },
+    time = time.toLocalTimeOrNull()
+)
+
+/**
+ * HTML → plain text with every entity decoded (`&amp;`, `&eacute;`…), using AndroidX's
+ * `HtmlCompat` (owner decision) instead of a hand-written regex.
+ */
+private fun String.stripHtml(): String =
+    HtmlCompat.fromHtml(this, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim()
+
+// Parsing helpers: an invalid value from the API becomes null, it never throws. Only the parse
+// exception is caught, so a real bug still surfaces.
+private fun String?.toLocalDateOrNull(): LocalDate? = this?.let {
+    try {
+        LocalDate.parse(it)
+    } catch (_: DateTimeParseException) {
+        null
+    }
+}
+
+private fun String?.toLocalTimeOrNull(): LocalTime? = this?.takeIf { it.isNotBlank() }?.let {
+    try {
+        LocalTime.parse(it)
+    } catch (_: DateTimeParseException) {
+        null
+    }
+}
+
+private fun String.toDayOfWeekOrNull(): DayOfWeek? =
+    DayOfWeek.entries.firstOrNull { it.name.equals(this, ignoreCase = true) }
 ```
 
 ## How to test it
-Plain JVM unit tests: build a `ShowDto`, call `toDomain()`, assert the result. Cover missing `id`, blank `name`,
+Robolectric unit tests (`HtmlCompat` needs Android classes): build a `ShowDto` or decode a real
+TVMaze fixture, call `toDomain()`, assert the result. Cover missing `id`, blank `name`,
 the `webChannel` fallback and HTML stripping. Repository-level behavior is covered in
 [test-repository](../tests/test-repository.md).
 
