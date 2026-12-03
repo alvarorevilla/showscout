@@ -19,7 +19,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 ## Strings and constants
 - **No string literals in code, tests included:** every string is a named constant (`const val` in `SCREAMING_CASE`, private to the file or in a dedicated object). The name says what the value is; it is defined once.
 - **User-visible text** lives in `res/values/strings.xml` (and its translations), never in constants.
-- detekt's `StringLiteralDuplication` (all lengths, threshold 2, tests included) fails the build on duplicates.
+- Enforced by `StringLiteralRulesTest` (Konsist, every `.kt` file including tests and build-logic): any literal outside a `const val` fails, with file and line. Pure templates of other values (`"$KEY$index"`) are allowed. detekt's `StringLiteralDuplication` also fails on duplicates.
 
 ## Naming
 | Kind | Pattern | Example |

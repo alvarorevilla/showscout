@@ -53,7 +53,8 @@ Changing any row is an architectural change: update this table, the affected doc
 | Compose rules | Compose rules for **ktlint** (0.6.10) | Current Compose rules require detekt 2.0, still alpha; the ktlint flavour is stable and runs in `spotlessCheck` | detekt 2.0 alpha; old rules 0.4.28 on detekt 1.23 |
 | Static analysis | detekt 1.23.8, default rules + Compose overrides (`config/detekt/detekt.yml`), 0 issues, no baseline | The project starts clean; any issue fails the build | Baseline (only useful for legacy code) |
 | Coverage | Kover, ≥ 80 % lines on logic modules; generated code, DI and composables excluded | Measurable guarantee without pushing filler tests | Report only; 90 % |
-| Strings | Every string in a named constant, tests included; user text in `strings.xml`; `StringLiteralDuplication` enforced | One name and one definition per value | Literals inline |
+| Strings | Every string in a named constant, tests included; user text in `strings.xml`; enforced by a Konsist rule and `StringLiteralDuplication` | One name and one definition per value, checked automatically | Literals inline; rule checked only in review |
+| Root build | `showscout.root` convention plugin: Spotless and detekt for build-logic, aggregated Kover | The root script holds no configuration; one source for the ktlint setup | Configuration duplicated in the root script |
 | Single test command | JVM modules alias `testDebugUnitTest` to `test` | One command runs every unit and architecture test | Separate commands per module type |
 | CI | None; local pre-push check | No paid CI available; the same command is run before every push | — |
 | Screenshot tests | Roborazzi + Robolectric on the JVM, references committed | Verifies every screen state and `Scout*` component in light/dark without an emulator; same tool as Now in Android | No visual tests; emulator-based screenshots (slow) |

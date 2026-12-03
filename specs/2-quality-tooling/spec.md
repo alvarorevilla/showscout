@@ -33,7 +33,8 @@ Screenshot tests themselves (#11–#13). CI.
 | R4 | The Konsist rules run inside `testDebugUnitTest` and fail when a rule is broken. |
 | R5 | `recordRoborazziDebug` / `-Proborazzi.test.verify=true` are available in Compose modules. |
 | R6 | The pre-push check is one command: `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport`. |
-| R7 | All tools are configured once, in `build-logic`; versions in the catalog (latest stable). |
+| R7 | All tools are configured once, in `build-logic` (root included, through `showscout.root`); versions in the catalog (latest stable). |
+| R8 | Every string in Kotlin code (production, tests and build-logic) is a named constant; a Konsist rule fails on any other literal. detekt also analyses build-logic. |
 
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
@@ -44,6 +45,8 @@ Screenshot tests themselves (#11–#13). CI.
 | A4 | **GIVEN** a domain file importing a data package **WHEN** `testDebugUnitTest` runs **THEN** `LayerRulesTest` fails | Temporary break, then reverted |
 | A5 | **GIVEN** a feature file importing `androidx.compose.material3` **WHEN** `testDebugUnitTest` runs **THEN** the design system rule fails | Temporary break, then reverted |
 | A6 | **GIVEN** a Compose module **WHEN** listing its tasks **THEN** `recordRoborazziDebug` exists | `./gradlew :core:designsystem:tasks` |
+| A7 | **GIVEN** a string literal in a test **WHEN** `testDebugUnitTest` runs **THEN** `StringLiteralRulesTest` fails naming file and line | Temporary break, then reverted |
+| A8 | **GIVEN** untested logic **WHEN** `koverVerify` runs **THEN** it fails below 80 % | Temporary break, then reverted |
 
 ## Decisions
 ktlint `android_studio` style; detekt strict without baseline; Kover 80 % on logic; Compose rules through ktlint

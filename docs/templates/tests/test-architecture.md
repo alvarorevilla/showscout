@@ -106,6 +106,7 @@ class InheritanceRulesTest {
 `NamingRulesTest` and `DesignSystemRulesTest` follow the same shape, with their constants in `ProductionScope.kt`. Verify the exact Konsist API names against the resolved version on first sync.
 
 ## Checklist of cases
+- No string literal outside a `const val` (`StringLiteralRulesTest`, all Kotlin sources including tests).
 - Domain does not import data, presentation or Android UI.
 - Presentation does not import data.
 - `*RepositoryImpl` is `internal` and implements a `*Repository` interface from domain.

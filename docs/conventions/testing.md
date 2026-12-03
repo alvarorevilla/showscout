@@ -87,6 +87,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Inheritance: use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
 - Naming and packages: classes live in the package of their kind (`usecase`, `repository`, `remote`, `cache`, `search`, `detail`…).
 - Design system: features never import `androidx.compose.material3`; they use `Scout*` components.
+- Strings: no string literal outside a `const val`, in production, tests and build-logic.
 
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
 
