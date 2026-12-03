@@ -39,9 +39,11 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
  * [query] is independent of [content] so the text field never flickers during loading.
  */
 data class SearchState(
-    val query: String = "",
+    val query: String = EMPTY_QUERY,
     val content: SearchContent = SearchContent.Idle,
 )
+
+private const val EMPTY_QUERY = ""
 
 // SearchContent.kt
 /**

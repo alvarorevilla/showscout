@@ -9,7 +9,7 @@ import org.gradle.api.Project
  */
 class AndroidFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        pluginManager.apply(libs.pluginId("showscout-android-library-compose"))
-        pluginManager.apply(libs.pluginId("showscout-hilt"))
+        pluginManager.apply(libs.pluginId(CatalogPlugin.SHOWSCOUT_ANDROID_LIBRARY_COMPOSE))
+        pluginManager.apply(libs.pluginId(CatalogPlugin.SHOWSCOUT_HILT))
     }
 }

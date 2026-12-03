@@ -10,6 +10,14 @@ hilt = "2.60.1"
 # Hilt 2.60.1 reads Kotlin metadata with kotlin-metadata-jvm 2.3; Kotlin 2.5 classes need the matching version.
 kotlinMetadataJvm = "2.5.0"
 
+# Quality tooling (configured once in build-logic)
+composeRules = "0.6.10"
+detekt = "1.23.8"
+kover = "0.9.11"
+ktlint = "1.8.0"
+roborazzi = "1.81.0"
+spotless = "8.12.0"
+
 # AndroidX
 androidxActivity = "1.13.0"
 androidxComposeBom = "2026.11.01"
@@ -19,6 +27,7 @@ androidxCoreSplashscreen = "1.2.0"
 # Testing
 androidxTestExtJunit = "1.3.0"
 junit = "4.13.2"
+konsist = "0.18.1"
 robolectric = "4.18.1"
 
 [libraries]
@@ -42,12 +51,21 @@ kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-
 # Testing
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+konsist = { group = "com.lemonappdev", name = "konsist", version.ref = "konsist" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
+roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose", version.ref = "roborazzi" }
+roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule", version.ref = "roborazzi" }
 
 # Gradle plugin APIs used by build-logic to configure extensions (compileOnly: the build provides them at runtime).
-# Plugins that are only applied by id (Compose compiler, KSP, Hilt) need no compile dependency.
+# Plugins that are only applied by id (Compose compiler, KSP, Hilt) need no compile dependency;
+# quality plugins are configured through their extensions, so their APIs are needed.
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+detekt-gradlePlugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
+kover-gradlePlugin = { group = "org.jetbrains.kotlinx", name = "kover-gradle-plugin", version.ref = "kover" }
+roborazzi-gradlePlugin = { group = "io.github.takahirom.roborazzi", name = "roborazzi-gradle-plugin", version.ref = "roborazzi" }
+spotless-gradlePlugin = { group = "com.diffplug.spotless", name = "spotless-plugin-gradle", version.ref = "spotless" }
 
 [plugins]
 # Third-party plugins
@@ -57,6 +75,10 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 
 # Convention plugins (build-logic): one per module type
 showscout-android-application = { id = "showscout.android.application" }
@@ -66,3 +88,4 @@ showscout-android-library = { id = "showscout.android.library" }
 showscout-android-library-compose = { id = "showscout.android.library.compose" }
 showscout-hilt = { id = "showscout.hilt" }
 showscout-jvm-library = { id = "showscout.jvm.library" }
+showscout-root = { id = "showscout.root" }

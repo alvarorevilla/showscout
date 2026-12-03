@@ -26,6 +26,7 @@ the interface is the only description of the remote contract.
 - Every function is `suspend` and returns a DTO or a list of DTOs, never a domain type.
 - Paths are relative (no leading `/`), parameters use `@Query` / `@Path`.
 - No headers, base URLs or error handling here; those belong to `:core:network` and `BaseDataSource`.
+- No string literals: named constants (user text in `strings.xml`).
 
 ## Template
 ```kotlin
@@ -38,13 +39,19 @@ the interface is the only description of the remote contract.
 internal interface TvMazeApi {
 
     /** Full-text search. Returns at most 10 results and has no paging. */
-    @GET("search/shows")
-    suspend fun searchShows(@Query("q") query: String): List<SearchResultDto>
+    @GET(SEARCH_SHOWS_PATH)
+    suspend fun searchShows(@Query(QUERY_PARAM) query: String): List<SearchResultDto>
 
     /** Single show by TVMaze id; HTTP 404 surfaces as `DataError.Unknown`. */
-    @GET("shows/{id}")
-    suspend fun getShow(@Path("id") id: Int): ShowDto
+    @GET(SHOW_PATH)
+    suspend fun getShow(@Path(ID_PARAM) id: Int): ShowDto
 }
+
+/** Relative paths and parameter names; annotation arguments accept compile-time constants. */
+private const val SEARCH_SHOWS_PATH = "search/shows"
+private const val QUERY_PARAM = "q"
+private const val ID_PARAM = "id"
+private const val SHOW_PATH = "shows/{$ID_PARAM}"
 ```
 
 ## How to test it

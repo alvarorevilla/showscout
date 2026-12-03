@@ -7,4 +7,10 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.detekt) apply false
+    alias(libs.plugins.kover) apply false
+    alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.spotless) apply false
+    // Root configuration (formatting and analysis of build-logic, aggregated coverage) lives in build-logic.
+    alias(libs.plugins.showscout.root)
 }

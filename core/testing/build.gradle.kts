@@ -2,7 +2,3 @@
 plugins {
     alias(libs.plugins.showscout.android.library)
 }
-
-android {
-    namespace = "com.alvarorevilla.showscout.core.testing"
-}

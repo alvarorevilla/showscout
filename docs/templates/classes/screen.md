@@ -29,6 +29,7 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
 - Use `collectAsStateWithLifecycle`; collect effects with `ObserveEffects` and an exhaustive `when`.
 - Strings from resources; images with `ScoutAsyncImage` (Coil wrapper with placeholder/error); only `Scout*` components, never `material3` directly; meaningful `contentDescription`.
 - One `@Preview` per content state.
+- No string literals: named constants (user text in `strings.xml`).
 
 ## Template
 ```kotlin
@@ -50,7 +51,11 @@ fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltVie
  * action is reported as a [SearchEvent].
  */
 @Composable
-internal fun SearchScreen(state: SearchState, onEvent: (SearchEvent) -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchScreen(
+    state: SearchState,
+    onEvent: (SearchEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val keyboard = LocalSoftwareKeyboardController.current
     // ScoutSearchField(
     //     value = state.query,
@@ -60,7 +65,7 @@ internal fun SearchScreen(state: SearchState, onEvent: (SearchEvent) -> Unit, mo
     //     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onEvent(SearchEvent.Submitted) }),
     // )
     // when (state.content) {
-    //     Idle → hint "Search for a show"; TooShort → hint "Type at least 2 characters";
+    //     Idle → hint R.string.search_idle_hint; TooShort → hint R.string.search_too_short_hint;
     //     Loading → ScoutLoading(); Empty → ScoutEmpty();
     //     is Error → ScoutError(content.error, onRetry = { onEvent(Retry) }, onBack = null);
     //     is Success → LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id)) } } }

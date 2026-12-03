@@ -5,14 +5,32 @@ import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.kotlin.dsl.configure
 
-/** Pure Kotlin/JVM modules (`:core:common`, `:core:architecture:domain`): no Android at all. */
+/** Task name every module answers to, so one command runs all unit tests. */
+private const val UNIT_TEST_TASK = "testDebugUnitTest"
+
+/** The JVM test task it delegates to. */
+private const val JVM_TEST_TASK = "test"
+
+private const val VERIFICATION_GROUP = "verification"
+private const val UNIT_TEST_TASK_DESCRIPTION =
+    "Runs the unit tests (alias of `test`, so one command covers JVM and Android modules)."
+
+/** Pure Kotlin/JVM modules (`:core:common`, `:core:architecture:domain`, `:architecture-tests`). */
 class JvmLibraryConventionPlugin : Plugin<Project> {
-    override fun apply(target: Project) = with(target) {
-        pluginManager.apply(libs.pluginId("kotlin-jvm"))
-        extensions.configure<JavaPluginExtension> {
-            sourceCompatibility = ShowScoutBuildConfig.JAVA_VERSION
-            targetCompatibility = ShowScoutBuildConfig.JAVA_VERSION
+    override fun apply(target: Project) {
+        with(target) {
+            pluginManager.apply(libs.pluginId(CatalogPlugin.KOTLIN_JVM))
+            extensions.configure<JavaPluginExtension> {
+                sourceCompatibility = ShowScoutBuildConfig.JAVA_VERSION
+                targetCompatibility = ShowScoutBuildConfig.JAVA_VERSION
+            }
+            configureKotlin()
+            configureQuality()
+            tasks.register(UNIT_TEST_TASK) {
+                group = VERIFICATION_GROUP
+                description = UNIT_TEST_TASK_DESCRIPTION
+                dependsOn(JVM_TEST_TASK)
+            }
         }
-        configureKotlin()
     }
 }

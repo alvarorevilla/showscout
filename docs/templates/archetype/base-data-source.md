@@ -58,7 +58,7 @@ abstract class BaseDataSource(
                 throw e
             } catch (e: Exception) {
                 val error = e.toDataError()
-                logger.warn(TAG, "Remote call failed as $error", e) // debug builds only
+                logger.warn(TAG, "$REMOTE_CALL_FAILED$error", e) // debug builds only
                 Outcome.Failure(error)
             }
         }
@@ -77,6 +77,7 @@ internal fun Throwable.toDataError(): DataError = when (this) {
 }
 
 private const val TAG = "BaseDataSource"
+private const val REMOTE_CALL_FAILED = "Remote call failed as "
 private const val HTTP_NOT_FOUND = 404
 private const val HTTP_TOO_MANY_REQUESTS = 429
 private val HTTP_SERVER_ERRORS = 500..599

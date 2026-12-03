@@ -33,10 +33,10 @@ class ShowRepositoryImplTest {
     fun `GIVEN cached query within ttl WHEN search THEN remote not called`() = runTest {
         // Given
         remote.searchResult = Outcome.Success(listOf(aShow()))
-        repository.search("girls")
+        repository.search(QUERY)
         timeSource += 4.minutes
         // When
-        val result = repository.search("girls")
+        val result = repository.search(QUERY)
         // Then
         assertEquals(Outcome.Success(listOf(aShow())), result)
         assertEquals(1, remote.searchCalls)
@@ -45,15 +45,15 @@ class ShowRepositoryImplTest {
     @Test
     fun `GIVEN expired cache WHEN search THEN fetches again and stores new value`() = runTest {
         // Given
-        remote.searchResult = Outcome.Success(listOf(aShow(name = "Old")))
-        repository.search("girls")
+        remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+        repository.search(QUERY)
         timeSource += 6.minutes
-        remote.searchResult = Outcome.Success(listOf(aShow(name = "New")))
+        remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
         // When
-        val refreshed = repository.search("girls")
-        val cached = repository.search("girls")
+        val refreshed = repository.search(QUERY)
+        val cached = repository.search(QUERY)
         // Then
-        assertEquals(Outcome.Success(listOf(aShow(name = "New"))), refreshed)
+        assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), refreshed)
         assertEquals(refreshed, cached)
         assertEquals(2, remote.searchCalls)
     }
@@ -62,10 +62,10 @@ class ShowRepositoryImplTest {
     fun `GIVEN network failure WHEN search THEN failure is not cached`() = runTest {
         // Given
         remote.searchResult = Outcome.Failure(DataError.Network)
-        val first = repository.search("girls")
+        val first = repository.search(QUERY)
         remote.searchResult = Outcome.Success(listOf(aShow()))
         // When
-        val second = repository.search("girls")
+        val second = repository.search(QUERY)
         // Then
         assertEquals(Outcome.Failure(DataError.Network), first)
         assertEquals(Outcome.Success(listOf(aShow())), second)
@@ -77,11 +77,11 @@ class ShowRepositoryImplTest {
         // Given
         remote.searchResult = Outcome.Success(listOf(aShow()))
         // When
-        repository.search("  Girls ")
-        repository.search("girls")
+        repository.search(PADDED_MIXED_CASE_QUERY)
+        repository.search(QUERY)
         // Then
         assertEquals(1, remote.searchCalls)
-        assertEquals(listOf("Girls"), remote.searchedQueries)
+        assertEquals(listOf(TRIMMED_MIXED_CASE_QUERY), remote.searchedQueries)
     }
 
     @Test
@@ -112,15 +112,23 @@ class ShowRepositoryImplTest {
         // Given
         remote.searchResult = Outcome.Success(listOf(aShow()))
         remote.searchDelayMs = 1_000
-        val job = launch { repository.search("girls") }
+        val job = launch { repository.search(QUERY) }
         advanceTimeBy(500)
         // When
         job.cancelAndJoin()
         remote.searchDelayMs = 0
-        repository.search("girls")
+        repository.search(QUERY)
         // Then
         assertTrue(job.isCancelled)
         assertEquals(2, remote.searchCalls)
+    }
+
+    private companion object {
+        const val QUERY = "girls"
+        const val PADDED_MIXED_CASE_QUERY = "  Girls "
+        const val TRIMMED_MIXED_CASE_QUERY = "Girls"
+        const val OLD_NAME = "Old"
+        const val NEW_NAME = "New"
     }
 }
 ```

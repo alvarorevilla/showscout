@@ -7,7 +7,7 @@ Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric
 ## Commands
 ```
 ./gradlew testDebugUnitTest                      # all unit tests
-./gradlew testDebugUnitTest koverHtmlReport      # unit tests + coverage report
+./gradlew testDebugUnitTest koverVerify koverHtmlReport   # unit tests + coverage rule (≥ 80 %) + report
 ./gradlew testDebugUnitTest -Proborazzi.test.verify=true   # also compare screenshots with the references
 ./gradlew recordRoborazziDebug                   # re-record references after an intended visual change
 ./gradlew connectedDebugAndroidTest              # E2E, needs an emulator
@@ -77,6 +77,9 @@ candidate installed (`./gradlew installDebug`), and the result is written in the
 
 Nothing is released with a failing check.
 
+## Coverage
+Kover aggregates the logic modules (`:core:{common, network, ui}`, `:core:architecture:*`, `:feature:shows:{domain, data, presentation}`) and `koverVerify` fails below **80 % line coverage**. Excluded: generated code (Hilt, Dagger, Compose), `@Module` classes and `@Composable` / `@Preview` functions (covered by screenshot and UI tests). `:core:designsystem`, the `*:testing` modules and `:app` are not measured.
+
 ## Architecture tests
 The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:
 - Layers: domain imports nothing from data, presentation or Android UI; presentation never imports data.
@@ -84,6 +87,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Inheritance: use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
 - Naming and packages: classes live in the package of their kind (`usecase`, `repository`, `remote`, `cache`, `search`, `detail`…).
 - Design system: features never import `androidx.compose.material3`; they use `Scout*` components.
+- Strings: no string literal outside a `const val`, in production, tests and build-logic.
 
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
 

@@ -40,11 +40,20 @@ class FakeShowRepository : ShowRepository {
 }
 
 // :feature:shows:testing · ShowFixtures.kt
-fun aShow(id: Int = 1, name: String = "Girls") = Show(
-    id = id, name = name, genres = listOf("Drama"), premiered = "2012-04-15", ended = "2017-04-16",
-    status = "Ended", language = "English", runtimeMinutes = 30, rating = 6.7, network = null,
-    schedule = null, officialSite = null, imdbId = null,
-    posterSmallUrl = null, posterLargeUrl = null, summary = "",
+private const val DEFAULT_NAME = "Girls"
+private const val DEFAULT_GENRE = "Drama"
+private const val DEFAULT_PREMIERED = "2012-04-15"
+private const val DEFAULT_ENDED = "2017-04-16"
+private const val DEFAULT_STATUS = "Ended"
+private const val DEFAULT_LANGUAGE = "English"
+private const val EMPTY_SUMMARY = ""
+
+fun aShow(id: Int = 1, name: String = DEFAULT_NAME) = Show(
+    id = id, name = name, genres = listOf(DEFAULT_GENRE),
+    premiered = DEFAULT_PREMIERED, ended = DEFAULT_ENDED,
+    status = DEFAULT_STATUS, language = DEFAULT_LANGUAGE, runtimeMinutes = 30, rating = 6.7,
+    network = null, schedule = null, officialSite = null, imdbId = null,
+    posterSmallUrl = null, posterLargeUrl = null, summary = EMPTY_SUMMARY,
 )
 
 // :feature:shows:data/src/test · FakeShowRemoteDataSource.kt
