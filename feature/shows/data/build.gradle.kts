@@ -11,7 +11,7 @@ dependencies {
     implementation(projects.core.network)
     implementation(projects.core.common)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.androidx.core.ktx) // HtmlCompat for the summary
+    implementation(libs.androidx.core.ktx) // HtmlCompat (androidx.core) for the summary
 
     testImplementation(projects.core.testing)
     testImplementation(projects.feature.shows.testing)
