@@ -39,8 +39,8 @@ fun DataError.toErrorUi(): ErrorUi = when (this) {
     DataError.Unknown -> ErrorUi(R.string.error_unknown, Recovery.Retry)
 }
 ```
-`ScoutError(error: ErrorUi, onRetry, onBack)` renders the message (announced as a polite live region) and the action
-that matches `recovery`.
+`ScoutError(error: ErrorUi, onRetry, onBack = null)` renders the message (announced as a polite live region) and the
+action that matches `recovery`. `onBack` is optional: a start screen has nowhere to go back, so `GoBack` offers Retry.
 
 ## How to test it
 One unit test per `DataError` case asserting message and recovery; ViewModel tests assert the `ErrorUi` in state.

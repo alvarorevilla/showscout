@@ -18,7 +18,10 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, 100-character cap, IME search, clear button); width and test tag come from the caller's modifier |
 | `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |
 | `ScoutAsyncImage` | `:core:designsystem` | Coil `AsyncImage` with placeholder, error and content description |
-| `ScoutIcons` | `:core:designsystem` | The icon set used by the app |
+| `ScoutIcons` / `ScoutIcon` | `:core:designsystem` | The icon set used by the app, and the icon composable |
+| `ScoutText` / `ScoutTheme.typography` / `ScoutTheme.colors` | `:core:designsystem` | Text and the theme's text styles and color roles, without importing Material |
+| `ScoutTextButton` | `:core:designsystem` | Low-emphasis action with a 48 dp target, for links |
+| `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
 | `ScoutSkeleton` | `:core:designsystem` | Grey block with shimmer: the building block of every loading skeleton |
 | `ScoutEmpty` / `ScoutError` | `:core:ui` | Empty and error-with-Retry screen states |
 
@@ -43,7 +46,8 @@ Loading (the detail's own skeleton: large poster, title and data lines, after 15
 - **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links.
 - Missing optional fields are hidden, not shown as "null" or empty labels.
 - Posters use `ScoutAsyncImage` with placeholder and error images; a missing poster shows the placeholder.
-- TVMaze is credited in the app (data licensed CC BY-SA).
+- TVMaze is credited in the app (data licensed CC BY-SA): a "Show data from TVMaze" link in the Idle footer of the
+  search screen (owner decision). A link no app can open shows a snackbar.
 
 ## Errors and edge cases by element
 | Element | Situation | Behaviour |
@@ -52,13 +56,13 @@ Loading (the detail's own skeleton: large poster, title and data lines, after 15
 | Search field | Only spaces | Trimmed → treated as empty |
 | Search field | More than 100 characters | Capped at 100 (ViewModel and field) |
 | Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
-| Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce) |
-| Search field | Process death | Query restored from `SavedStateHandle` and searched again |
+| Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
+| Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the Idle hint over a typed query |
 | Loading | Answer in < 150 ms (cache) | No skeleton; result shown directly |
 | Loading | New query while loading | Previous request cancelled; its result never shown |
 | Error | No connection | Message + Retry; **retries automatically when back online** |
 | Error | Rate limited (429), server (5xx), unknown | Message + Retry |
-| Error | Show not found (404) | Message + **Back** (no Retry that cannot succeed) |
+| Error | Show not found (404) | Message + **Back** (no Retry that cannot succeed); on the start screen, with nowhere to go back, Retry |
 | Error | A new search fails after previous results | Error replaces the old results (they belonged to another query) |
 | Retry button | Tapped repeatedly | Only the last attempt counts (`flatMapLatest`) |
 | List row | Double tap / two rows quickly | Only one detail is opened |
@@ -85,6 +89,7 @@ Loading (the detail's own skeleton: large poster, title and data lines, after 15
 - State stores `@StringRes`, not resolved strings, so text follows the current locale.
 - `contentDescription` strings are translated too.
 - Data from TVMaze (names, genres, summary) is shown as received; it is not translated.
+- Numbers are formatted in the user's language by the UI (rating "8.0" / "8,0"); UI models keep the raw value.
 
 ## Loading skeletons
 Each screen has its own skeleton, shaped like its content (owner decision). The common skeleton guidance of design
@@ -101,6 +106,15 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - Every state MUST have a `@Preview` (light and dark where colors matter).
 - Interactive nodes used by tests MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
 - The search field MUST update immediately on typing; only the request is debounced.
+
+## Known limits
+- **Double tap on a result:** each tap sends its own navigation effect; opening a single detail is guaranteed by the
+  navigation layer (#14, `navigateToDetail` test).
+- **Automatic retry** reacts to the device going back online. If connectivity returns before the failed request
+  answers, the error stays until the user retries (keyboard Search or Retry); retrying on every error while online
+  could loop.
+- **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centred on screen (an
+  error's Retry) stays above the keyboard. Found on the device check of #12.
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.
