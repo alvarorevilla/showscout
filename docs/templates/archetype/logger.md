@@ -22,7 +22,10 @@ builds. Release builds log nothing.
 ## Template
 ```kotlin
 // :core:common
-/** Diagnostic logging. Implementations decide whether anything is written (debug only). */
+/**
+ * Diagnostic logging. Keeps the original exception when `safeCall` maps it to a `DataError`.
+ * Implementations decide whether anything is written: Logcat in debug builds, nothing in release.
+ */
 interface Logger {
     fun warn(tag: String, message: String, throwable: Throwable? = null)
 }
@@ -42,10 +45,20 @@ internal class NoOpLogger @Inject constructor() : Logger {
 @Provides fun logger(): Logger = if (BuildConfig.DEBUG) LogcatLogger() else NoOpLogger()
 
 // :core:testing
-/** Records warnings so tests can assert that a failure was logged with its cause. */
+/** Records every warning so tests can assert that a failure was logged with its cause. */
 class RecordingLogger : Logger {
-    val warnings = mutableListOf<Pair<String, Throwable?>>()
-    override fun warn(tag: String, message: String, throwable: Throwable?) { warnings += message to throwable }
+    /** One recorded call to [warn]. */
+    data class Warning(val tag: String, val message: String, val throwable: Throwable?)
+
+    private val recorded = mutableListOf<Warning>()
+
+    /** Warnings in the order they were logged. */
+    val warnings: List<Warning>
+        get() = recorded.toList()
+
+    override fun warn(tag: String, message: String, throwable: Throwable?) {
+        recorded += Warning(tag, message, throwable)
+    }
 }
 ```
 

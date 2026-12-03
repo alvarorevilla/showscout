@@ -17,7 +17,7 @@ Every module tests coroutines, dispatchers, connectivity and logging the same wa
   `RecordingLogger`; exposes the test stack (`junit`, `kotlin-test`, `kotlinx-coroutines-test`, `turbine`, `mockk`)
   as `api`, so `testImplementation(projects.core.testing)` gives everything in one line.
 - Time: `kotlin.time.TestTimeSource` from the standard library is used directly; no wrapper (nothing to add).
-- `DispatchersRulesTest` ignores test-support packages (`…testing`), whose job is to replace dispatchers.
+- `DispatchersRulesTest` ignores the test-support modules' packages (`core.testing`, `feature.<name>.testing`, matched exactly), whose job is to replace dispatchers.
 
 ## Out of scope
 Android implementations of `NetworkMonitor` and `Logger`; feature fakes (#8).
@@ -36,6 +36,7 @@ Android implementations of `NetworkMonitor` and `Logger`; feature fakes (#8).
 | Id | Scenario | Proven by |
 |---|---|---|
 | A1 | **GIVEN** the rule **WHEN** a coroutine is launched on `Dispatchers.Main` **THEN** it runs only when the test scheduler advances | `MainDispatcherRuleTest` |
+| A1b | **GIVEN** a finished test **WHEN** the rule ends **THEN** `Dispatchers.Main` is reset | `MainDispatcherRuleResetTest` |
 | A2 | **GIVEN** a test dispatcher **WHEN** creating `TestAppDispatchers` **THEN** `io`, `default`, `main` are that dispatcher | `TestAppDispatchersTest` |
 | A3 | **GIVEN** a monitor online **WHEN** set offline, offline again, then online **THEN** it emits online, offline, online | `TestNetworkMonitorTest` (Turbine) |
 | A4 | **GIVEN** a logger **WHEN** two warnings are logged **THEN** both are recorded in order with their causes | `RecordingLoggerTest` |
