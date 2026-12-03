@@ -2,8 +2,24 @@
 plugins {
     alias(libs.plugins.showscout.android.library)
     alias(libs.plugins.showscout.hilt)
+    alias(libs.plugins.kotlin.serialization) // @Serializable test payloads
+}
+
+android {
+    buildFeatures.buildConfig = true // BuildConfig.DEBUG: HTTP logging in debug builds only
 }
 
 dependencies {
+    // api: feature data modules create their Retrofit services and Coil shares the client.
+    api(libs.retrofit)
+    api(libs.okhttp)
     implementation(projects.core.common)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp.logging.interceptor)
+
+    testImplementation(projects.core.testing)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
 }
