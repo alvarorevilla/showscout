@@ -22,7 +22,7 @@ which effects they send.
   background) but survives the brief gap of a configuration change without restarting.
 - **`Channel` for effects, not `StateFlow`/`SharedFlow`.** An effect must be handled exactly once. A `StateFlow`
   would replay the last navigation on re-subscription; a `SharedFlow` without replay drops effects sent while no
-  collector is active. A buffered `Channel` keeps them until the UI collects and delivers each to one collector.
+  collector is active. An unlimited `Channel` keeps them until the UI collects and delivers each, in order, to its single collector (the route); `trySend` queues synchronously, without a coroutine per effect.
 - **Three type parameters `S, E, F`.** State, event and effect are distinct types per screen (one file each), so
   the compiler rejects sending an event of another screen.
 - **`currentState` is protected.** Subclasses can read the latest state to decide side effects; the UI only sees
@@ -33,7 +33,8 @@ which effects they send.
 - `reduce` is pure: no coroutines, no repository calls, no effects. Side effects go in `onEvent`, which then calls
   `dispatch` with internal events (e.g. `Loading`, `Loaded`, `Failed`).
 - Navigation and other one-shot actions go through `sendEffect`, never through state.
-- Collect `state` with `collectAsStateWithLifecycle` and `effect` in a `LaunchedEffect` in the route.
+- Collect `state` with `collectAsStateWithLifecycle` and `effect` with `ObserveEffects` (`repeatOnLifecycle(STARTED)` on `Dispatchers.Main.immediate`, `:core:ui`, so an effect taken from the channel is never lost on STOP) in the route; a plain `LaunchedEffect` can collect while the app is in the background.
+- In tests, create the ViewModel in `@Before`, after `MainDispatcherRule` has replaced `Dispatchers.Main`; created in a property initializer, `viewModelScope` is built before the test dispatcher is in place and the test runs on the wrong (or a real background) dispatcher, so it becomes flaky.
 
 ## Template
 ```kotlin
@@ -53,8 +54,10 @@ abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
         .onStart { if (!initialized) { initialized = true; onInitialize() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState)
 
-    /** One-off effects, each delivered once; buffered so none is lost while the UI is not collecting. */
-    private val _effect = Channel<F>(Channel.BUFFERED)
+    /** Unlimited so sending never suspends or drops; effects are few and the route drains them. */
+    private val _effect = Channel<F>(Channel.UNLIMITED)
+
+    /** One-off effects, each delivered once, in order. Exactly one collector expected: the route. */
     val effect: Flow<F> = _effect.receiveAsFlow()
 
     /** Latest state, for subclasses deciding side effects. Never expose it to the UI. */
@@ -74,11 +77,12 @@ abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
 
     /** Queues a one-off [effect] (e.g. navigation) for the UI. */
     protected fun sendEffect(effect: F) {
-        viewModelScope.launch { _effect.send(effect) }
+        _effect.trySend(effect)
     }
-
-    private companion object { const val STOP_TIMEOUT_MS = 5_000L }
 }
+
+/** Keeps the upstream alive this long after the UI stops observing (survives a rotation). */
+private const val STOP_TIMEOUT_MS = 5_000L
 ```
 Implementations: [viewmodel](../classes/viewmodel.md).
 
