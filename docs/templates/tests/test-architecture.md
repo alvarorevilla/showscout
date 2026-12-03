@@ -117,3 +117,6 @@ class InheritanceRulesTest {
 - `State`, `Event` and `Effect` types each live in their own file.
 - Only `DefaultAppDispatchers` and `ObserveEffects` (UI, main thread) use `Dispatchers.*` in production code.
 - Every module's `values` and `values-es` declare the same translatable strings (`StringsParityTest`).
+- No `!!` in any `.kt` or `.kts` file, outside strings and comments (`NotNullAssertionRulesTest`).
+- **Inputs:** `:architecture-tests` declares every `.kt`, `.kts` and `strings.xml` of the project as task inputs.
+  Without them Gradle reuses the last result and a violation in another module passes the normal check.
