@@ -35,7 +35,11 @@ internal const val CACHE_DATA_SOURCE_SUFFIX = "CacheDataSource"
 internal const val CACHE_PACKAGE_PATTERN = "..cache.."
 
 /** MVI types that must each live in their own file. */
-internal val MVI_TYPE_SUFFIXES = listOf("State", "Event", "Effect", "Content")
+internal const val STATE_SUFFIX = "State"
+internal const val EVENT_SUFFIX = "Event"
+internal const val EFFECT_SUFFIX = "Effect"
+internal const val CONTENT_SUFFIX = "Content"
+internal val MVI_TYPE_SUFFIXES = listOf(STATE_SUFFIX, EVENT_SUFFIX, EFFECT_SUFFIX, CONTENT_SUFFIX)
 
 /**
  * Production sources of every module. Test sources are excluded on purpose:
