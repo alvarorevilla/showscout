@@ -55,8 +55,6 @@ import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGe
 import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedLanguage
 import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedStatus
 
-/** One ViewModel per show, even when the same screen owner hosts several details. */
-private const val VIEW_MODEL_KEY = "detail_%d"
 private const val EMPTY_TITLE = ""
 private const val PART_SEPARATOR = " · "
 
@@ -82,15 +80,15 @@ private const val HEADER_LINES = 3
 private const val SKELETON_WIDE_LINE = 0.9f
 
 /**
- * Stateful entry point: the ViewModel for [showId] (assisted injection), state with the
- * lifecycle, and effects turned into navigation and snackbars. No rendering logic.
+ * Stateful entry point: the ViewModel for [showId] (assisted injection; one per back-stack entry,
+ * cleared when the entry is popped), state with the lifecycle, and effects turned into navigation
+ * and snackbars. No rendering logic.
  */
 @Composable
 fun DetailRoute(
     showId: Int,
     onBack: () -> Unit,
     viewModel: DetailViewModel = hiltViewModel<DetailViewModel, DetailViewModel.Factory>(
-        key = VIEW_MODEL_KEY.format(showId),
         creationCallback = { factory -> factory.create(showId) }
     )
 ) {

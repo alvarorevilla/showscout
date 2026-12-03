@@ -1,0 +1,49 @@
+package com.alvarorevilla.showscout.feature.shows.presentation.navigation
+
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailRoute
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchRoute
+import kotlinx.serialization.Serializable
+
+/** Start destination. An object: it has no arguments. */
+@Serializable
+data object SearchKey : NavKey
+
+/**
+ * Carries only the id: the detail loads the show (usually from cache). Small and serializable, so
+ * the saved back stack restores it after process death.
+ */
+@Serializable
+data class DetailKey(val showId: Int) : NavKey
+
+/**
+ * Entries owned by the shows feature: `:app` calls this inside its `entryProvider` and knows
+ * nothing about the screens. The only place that changes the back stack for this feature.
+ */
+fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
+    entry<SearchKey> {
+        SearchRoute(onShowClick = { showId -> backStack.navigateToDetail(showId) })
+    }
+    entry<DetailKey> { key ->
+        DetailRoute(showId = key.showId, onBack = { backStack.navigateBack() })
+    }
+}
+
+/**
+ * Opens a detail only from search. A double tap, or two rows tapped before the transition ends,
+ * would otherwise push several details; the first one wins.
+ */
+internal fun NavBackStack<NavKey>.navigateToDetail(showId: Int) {
+    if (lastOrNull() is SearchKey) add(DetailKey(showId))
+}
+
+/**
+ * Leaves a detail. Back is a queued effect and the detail stays tappable during its exit
+ * transition, so two quick backs (top bar twice, or after the system back) must not pop search
+ * too: Navigation 3 cannot show an empty back stack.
+ */
+internal fun NavBackStack<NavKey>.navigateBack() {
+    if (lastOrNull() is DetailKey) removeLastOrNull()
+}

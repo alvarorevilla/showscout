@@ -59,7 +59,8 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
 | Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |
 | No skeleton flash on fast answers; TooShort hint; 100-char cap; keyboard Search; query restored | `SearchViewModelTest` | presentation |
-| Double tap opens one detail | `navigateToDetail` test | presentation |
+| Double tap opens one detail; two quick backs never empty the stack | `ShowsNavigationTest`, `BackStackTest` | presentation, app |
+| Back stack survives rotation and process death | `BackStackRestorationTest` (real saver) + device check | presentation |
 | Every `DataError` has a message and a recovery | `ErrorUiTest` | core ui |
 | Invalid items dropped, HTML stripped | mapper tests | data |
 | Each screen state looks right (Idle, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
