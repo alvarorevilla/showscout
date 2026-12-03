@@ -1,0 +1,87 @@
+package com.alvarorevilla.showscout.core.designsystem.component
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import java.io.File
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+
+/** Never an empty box: placeholder without a URL, error icon when it fails, nothing over a loaded image. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real PNG encoding and decoding
+class ScoutAsyncImageTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private fun render(url: String?) = composeRule.setContent {
+        ScoutTheme(dynamicColor = false) {
+            ScoutAsyncImage(url = url, contentDescription = null, modifier = Modifier.size(SIZE))
+        }
+    }
+
+    @Test
+    fun `GIVEN no url WHEN rendered THEN the placeholder icon`() {
+        // When
+        render(url = null)
+
+        // Then
+        composeRule.onNodeWithTag(ScoutAsyncImageTestTags.PLACEHOLDER).assertExists()
+    }
+
+    @Test
+    fun `GIVEN an image that cannot load WHEN rendered THEN the error icon`() {
+        // When
+        render(url = File(folder.root, MISSING).toURI().toString())
+
+        // Then
+        composeRule.waitUntilExactlyOneExists(hasTestTag(ScoutAsyncImageTestTags.ERROR), TIMEOUT_MS)
+    }
+
+    @Test
+    fun `GIVEN an image that loads WHEN rendered THEN no fallback icon over it`() {
+        // Given
+        val image = folder.newFile(PNG)
+        image.outputStream().use {
+            Bitmap.createBitmap(
+                PIXELS,
+                PIXELS,
+                Bitmap.Config.ARGB_8888
+            ).compress(Bitmap.CompressFormat.PNG, QUALITY, it)
+        }
+
+        // When
+        render(url = image.toURI().toString())
+
+        // Then
+        composeRule.waitUntilDoesNotExist(
+            hasTestTag(ScoutAsyncImageTestTags.PLACEHOLDER),
+            TIMEOUT_MS
+        )
+        composeRule.onNodeWithTag(ScoutAsyncImageTestTags.ERROR).assertDoesNotExist()
+    }
+
+    private companion object {
+        const val MISSING = "missing.png"
+        const val PNG = "poster.png"
+        const val PIXELS = 4
+        const val QUALITY = 100
+        const val TIMEOUT_MS = 5_000L
+        val SIZE = 96.dp
+    }
+}

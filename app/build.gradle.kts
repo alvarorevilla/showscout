@@ -31,6 +31,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
+    implementation(libs.coil) // singleton ImageLoader
+    implementation(libs.coil.network.okhttp) // images share the app's OkHttpClient
+    implementation(libs.okhttp)
     implementation(projects.core.common) // Logger port bound here
 
     // Robolectric Hilt tests: the real app graph (AppGraphTest) on the JVM.
@@ -40,5 +43,6 @@ dependencies {
     // Only here: kspTest without a processor fails in modules that have no Hilt tests.
     kspTest(libs.kotlin.metadata.jvm)
     testImplementation(projects.feature.shows.domain) // ShowRepository, injected by AppGraphTest
+    testImplementation(libs.okhttp.mockwebserver) // ImageLoaderTest
     // Test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose convention plugin.
 }
