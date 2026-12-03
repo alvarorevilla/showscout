@@ -80,7 +80,5 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 
 ## Verify on first Gradle sync
 Some API names in the templates were written before the project compiled; confirm them against the resolved library versions and fix the templates in the same PR if they differ:
-- MockWebServer (OkHttp 5 `mockwebserver3`) API used in E2E tests (data source tests already use it).
-
-Already verified: Navigation 3 1.2.2 (`rememberNavBackStack`, `NavDisplay`, `entryProvider`, entry decorators) and
+Already verified: MockWebServer (OkHttp 5 `mockwebserver3`) in data source and E2E tests, Navigation 3 1.2.2 (`rememberNavBackStack`, `NavDisplay`, `entryProvider`, entry decorators) and
 Hilt assisted ViewModels (`hiltViewModel<VM, Factory>(creationCallback = …)`).

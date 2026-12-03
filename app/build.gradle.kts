@@ -15,7 +15,8 @@ android {
         versionCode = appVersionName.split(".").map(String::toInt).let { (major, minor, patch) ->
             major * 10_000 + minor * 100 + patch
         }
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Swaps the application for HiltTestApplication in the E2E tests.
+        testInstrumentationRunner = "com.alvarorevilla.showscout.HiltTestRunner"
     }
     buildFeatures {
         // BuildConfig.DEBUG chooses the Logger: Logcat in debug, nothing in release.
@@ -47,5 +48,17 @@ dependencies {
     kspTest(libs.kotlin.metadata.jvm)
     testImplementation(projects.feature.shows.domain) // ShowRepository, injected by AppGraphTest
     testImplementation(libs.okhttp.mockwebserver) // ImageLoaderTest
+
+    // E2E on the connected phone: the real app graph, MockWebServer as the only fake.
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.compiler)
+    kspAndroidTest(libs.kotlin.metadata.jvm) // same Kotlin metadata fix as the main path
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.kotlin.test)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(projects.core.network) // BaseUrlModule, replaced by TestBaseUrlModule
+    androidTestImplementation(projects.core.ui) // Retry label
     // Test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose convention plugin.
 }
