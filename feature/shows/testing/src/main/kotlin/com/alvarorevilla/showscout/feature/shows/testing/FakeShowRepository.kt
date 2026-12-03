@@ -1,0 +1,47 @@
+package com.alvarorevilla.showscout.feature.shows.testing
+
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
+import kotlinx.coroutines.delay
+
+/**
+ * [ShowRepository] for domain and presentation tests: records every call and returns configured
+ * results. Delays use `delay`, so they run on virtual time and can be cancelled. No business logic.
+ */
+class FakeShowRepository : ShowRepository {
+    /** Result for any query without an entry in [searchResults]. Neutral by default. */
+    var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+
+    /** Per-query results, for tests with several queries (cancellation). */
+    var searchResults: Map<String, ShowOutcome<List<Show>>> = emptyMap()
+
+    /** A failure by default, so a test that forgets to set it notices. */
+    var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
+
+    /** Virtual delay per query, in milliseconds. */
+    var searchDelayMs: Map<String, Long> = emptyMap()
+
+    /** Queries received by [search], in order. */
+    val searchedQueries = mutableListOf<String>()
+
+    /** Ids received by [getById], in order. */
+    val requestedIds = mutableListOf<Int>()
+
+    override suspend fun search(query: String): ShowOutcome<List<Show>> {
+        searchedQueries += query
+        delay(searchDelayMs[query] ?: NO_DELAY)
+        return searchResults[query] ?: searchResult
+    }
+
+    override suspend fun getById(id: Int): ShowOutcome<Show> {
+        requestedIds += id
+        return detailResult
+    }
+
+    private companion object {
+        const val NO_DELAY = 0L
+    }
+}

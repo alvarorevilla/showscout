@@ -1,0 +1,123 @@
+package com.alvarorevilla.showscout.feature.shows.domain.usecase
+
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
+import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
+import com.alvarorevilla.showscout.feature.shows.testing.aShow
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.confirmVerified
+import io.mockk.mockk
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+
+/** Spec A1–A4: the search business rule, with a fake and with a MockK mock of the repository. */
+class SearchShowsUseCaseTest {
+
+    private val repository = FakeShowRepository()
+    private val searchShows = SearchShowsUseCase(repository)
+
+    @Test
+    fun `GIVEN the repository returns shows WHEN searching THEN they are returned`() = runTest {
+        // Given
+        val shows = listOf(aShow())
+        repository.searchResult = Outcome.Success(shows)
+
+        // When
+        val result = searchShows(QUERY)
+
+        // Then
+        assertEquals(Outcome.Success(shows), result)
+    }
+
+    @Test
+    fun `GIVEN an empty query WHEN searching THEN empty success without calling the repository`() =
+        assertNotSearched(EMPTY_QUERY)
+
+    @Test
+    fun `GIVEN a blank query WHEN searching THEN empty success without calling the repository`() =
+        assertNotSearched(BLANK_QUERY)
+
+    @Test
+    fun `GIVEN a one-character query WHEN searching THEN empty success without calling the repository`() =
+        assertNotSearched(ONE_CHARACTER_QUERY)
+
+    @Test
+    fun `GIVEN a padded two-character query WHEN searching THEN it is searched`() = runTest {
+        // When
+        searchShows(PADDED_TWO_CHARACTER_QUERY)
+
+        // Then
+        assertEquals(listOf(TWO_CHARACTER_QUERY), repository.searchedQueries)
+    }
+
+    @Test
+    fun `GIVEN a repository failure WHEN searching THEN the same failure is returned`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Failure(DataError.Network)
+
+        // When
+        val result = searchShows(QUERY)
+
+        // Then
+        assertEquals(Outcome.Failure(DataError.Network), result)
+    }
+
+    @Test
+    fun `GIVEN a padded valid query WHEN invoked THEN the mocked repository is called once with it trimmed`() =
+        runTest {
+            // Given
+            val mockedRepository = mockk<ShowRepository>()
+            coEvery { mockedRepository.search(QUERY) } returns Outcome.Success(emptyList())
+
+            // When
+            SearchShowsUseCase(mockedRepository)(PADDED_QUERY)
+
+            // Then
+            coVerify(exactly = 1) { mockedRepository.search(QUERY) }
+            confirmVerified(mockedRepository)
+        }
+
+    @Test
+    fun `GIVEN the search is cancelled WHEN invoked THEN the cancellation propagates`() = runTest {
+        // Given: cancellation (a newer query) reaches the use case from the repository
+        val mockedRepository = mockk<ShowRepository>()
+        coEvery { mockedRepository.search(QUERY) } throws CancellationException(CANCELLED)
+
+        // When
+        val thrown = assertFailsWith<CancellationException> {
+            SearchShowsUseCase(mockedRepository)(QUERY)
+        }
+
+        // Then: never swallowed into a Failure (use cases do not catch)
+        assertEquals(CANCELLED, thrown.message)
+    }
+
+    private fun assertNotSearched(query: String) = runTest {
+        // Given
+        repository.searchResult = Outcome.Success(listOf(aShow()))
+
+        // When
+        val result = searchShows(query)
+
+        // Then
+        assertEquals(Outcome.Success(emptyList()), result)
+        assertTrue(repository.searchedQueries.isEmpty())
+    }
+
+    private companion object {
+        const val QUERY = "girls"
+        const val PADDED_QUERY = "  girls  "
+        const val EMPTY_QUERY = ""
+        const val BLANK_QUERY = "   "
+        const val ONE_CHARACTER_QUERY = " g "
+        const val TWO_CHARACTER_QUERY = "gi"
+        const val PADDED_TWO_CHARACTER_QUERY = " gi "
+        const val CANCELLED = "superseded by a newer query"
+    }
+}
