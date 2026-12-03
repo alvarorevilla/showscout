@@ -9,5 +9,4 @@
 
     <string name="action_retry">Reintentar</string>
     <string name="action_back">Volver</string>
-    <string name="state_loading">Cargando</string>
 </resources>

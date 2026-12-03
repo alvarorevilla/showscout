@@ -9,7 +9,6 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.core.ui.state.ScoutEmpty
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
-import com.alvarorevilla.showscout.core.ui.state.ScoutLoading
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -31,11 +30,6 @@ class CoreUiScreenshotTest(private val darkTheme: Boolean) {
     val composeRule = createComposeRule()
 
     @Test
-    fun `GIVEN loading WHEN rendered THEN matches the reference`() = capture(LOADING) {
-        ScoutLoading()
-    }
-
-    @Test
     fun `GIVEN empty WHEN rendered THEN matches the reference`() = capture(EMPTY) {
         ScoutEmpty(message = NO_RESULTS)
     }
@@ -52,12 +46,9 @@ class CoreUiScreenshotTest(private val darkTheme: Boolean) {
     }
 
     private fun capture(name: String, content: @Composable () -> Unit) {
-        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             ScoutTheme(darkTheme = darkTheme, dynamicColor = false) { Surface { content() } }
         }
-        // Frozen clock moved half a shimmer sweep: deterministic, and the highlight is visible.
-        composeRule.mainClock.advanceTimeBy(SHIMMER_HALF_SWEEP_MS)
         val theme = if (darkTheme) DARK else LIGHT
         composeRule.onRoot().captureRoboImage("$DIR$name$theme$PNG")
     }
@@ -70,10 +61,8 @@ class CoreUiScreenshotTest(private val darkTheme: Boolean) {
         private const val PARAMETER_NAME = "dark={0}"
         private const val DIR = "src/test/screenshots/"
         private const val PNG = ".png"
-        private const val SHIMMER_HALF_SWEEP_MS = 600L
         private const val LIGHT = "_light"
         private const val DARK = "_dark"
-        private const val LOADING = "scout_loading"
         private const val EMPTY = "scout_empty"
         private const val ERROR_NETWORK = "scout_error_network"
         private const val ERROR_NOT_FOUND = "scout_error_not_found"

@@ -8,7 +8,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -93,15 +92,6 @@ class ScoutErrorTest {
             .assert(
                 SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
             )
-    }
-
-    @Test
-    fun `GIVEN loading WHEN rendered THEN it is announced as loading`() {
-        // When
-        composeRule.setContent { ScoutTheme(dynamicColor = false) { ScoutLoading() } }
-
-        // Then
-        composeRule.onNodeWithContentDescription(text(R.string.state_loading)).assertExists()
     }
 
     private companion object {

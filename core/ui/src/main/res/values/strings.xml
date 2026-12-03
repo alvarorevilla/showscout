@@ -8,8 +8,7 @@
     <string name="error_not_found">This show is no longer available.</string>
     <string name="error_unknown">Something went wrong. Try again.</string>
 
-    <!-- Actions and states. -->
+    <!-- Actions. -->
     <string name="action_retry">Retry</string>
     <string name="action_back">Go back</string>
-    <string name="state_loading">Loading</string>
 </resources>
