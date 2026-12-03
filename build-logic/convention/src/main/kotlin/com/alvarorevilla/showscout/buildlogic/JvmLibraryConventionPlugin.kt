@@ -4,6 +4,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.dependencies
 
 /** Task name every module answers to, so one command runs all unit tests. */
 private const val UNIT_TEST_TASK = "testDebugUnitTest"
@@ -26,6 +27,11 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
             }
             configureKotlin()
             configureQuality()
+            dependencies {
+                // Every JVM module tests with JUnit 4 and kotlin.test assertions.
+                add(Configuration.TEST_IMPLEMENTATION, libs.library(CatalogLibrary.JUNIT))
+                add(Configuration.TEST_IMPLEMENTATION, libs.library(CatalogLibrary.KOTLIN_TEST))
+            }
             tasks.register(UNIT_TEST_TASK) {
                 group = VERIFICATION_GROUP
                 description = UNIT_TEST_TASK_DESCRIPTION
