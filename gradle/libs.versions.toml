@@ -19,6 +19,7 @@ androidxCoreSplashscreen = "1.2.0"
 # Testing
 androidxTestExtJunit = "1.3.0"
 junit = "4.13.2"
+konsist = "0.18.1"
 robolectric = "4.18.1"
 
 [libraries]
@@ -42,6 +43,7 @@ kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-
 # Testing
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+konsist = { group = "com.lemonappdev", name = "konsist", version.ref = "konsist" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 
 # Gradle plugin APIs used by build-logic to configure extensions (compileOnly: the build provides them at runtime).
