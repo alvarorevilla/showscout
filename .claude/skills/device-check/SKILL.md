@@ -11,7 +11,8 @@ description: Use for every ShowScout PR before offering it for merge, and for re
 4. Open as the launcher does: `$ADB shell am start -W --splashscreen-show-icon -n com.alvarorevilla.showscout/.MainActivity`
 5. Screenshot each case to the scratchpad and look at it (`$ADB exec-out screencap -p > <file>.png`):
    - Always: light · dark (`cmd uimode night yes`) · font 200 % (`settings put system font_scale 2.0`) ·
-     landscape (`settings put system accelerometer_rotation 0` + `user_rotation 1`)
+     landscape (`settings put system accelerometer_rotation 0` + `user_rotation 1`; capture only once
+     `dumpsys window displays` shows `ROTATION_90`, and check the image is wider than tall)
    - What the PR touches: offline (`cmd connectivity airplane-mode enable`),
      process death (`settings put global always_finish_activities 1`), the screens and flows it changes
 6. Crashes: clear first (`$ADB logcat -b all -c`); at the end `$ADB logcat -d -b crash` must be empty
