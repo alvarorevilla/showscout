@@ -1,0 +1,233 @@
+package com.alvarorevilla.showscout.feature.shows.data.repository
+
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.feature.shows.data.cache.ShowDetailCacheDataSource
+import com.alvarorevilla.showscout.feature.shows.data.cache.ShowSearchCacheDataSource
+import com.alvarorevilla.showscout.feature.shows.data.remote.FakeShowRemoteDataSource
+import com.alvarorevilla.showscout.feature.shows.testing.aShow
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+
+/**
+ * Spec A1–A7: the cache-first policy wired with the real cache data sources. Only the remote is
+ * faked (it is the network boundary); time is a [TestTimeSource], so the TTL costs no real wait.
+ */
+class ShowRepositoryImplTest {
+
+    private val timeSource = TestTimeSource()
+    private val remote = FakeShowRemoteDataSource()
+    private val repository = ShowRepositoryImpl(
+        remote = remote,
+        searchCache = ShowSearchCacheDataSource(timeSource),
+        detailCache = ShowDetailCacheDataSource(timeSource)
+    )
+
+    @Test
+    fun `GIVEN a cached query just before the TTL WHEN searching THEN cached value, no network`() =
+        runTest {
+            // Given
+            remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+            repository.search(QUERY)
+            remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+            timeSource += 5.minutes - 1.seconds
+
+            // When
+            val result = repository.search(QUERY)
+
+            // Then
+            assertEquals(Outcome.Success(listOf(aShow(name = OLD_NAME))), result)
+            assertEquals(listOf(QUERY), remote.searchedQueries)
+        }
+
+    @Test
+    fun `GIVEN a cached query exactly at the TTL WHEN searching THEN fetched again and replaced`() =
+        runTest {
+            // Given
+            remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+            repository.search(QUERY)
+            timeSource += 5.minutes
+            remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+
+            // When
+            val refreshed = repository.search(QUERY)
+            val cached = repository.search(QUERY)
+
+            // Then
+            assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), refreshed)
+            assertEquals(refreshed, cached)
+            assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
+        }
+
+    @Test
+    fun `GIVEN a failed search WHEN searching again THEN the remote is called again`() = runTest {
+        // Given
+        remote.searchResult = Outcome.Failure(DataError.Network)
+        repository.search(QUERY)
+        remote.searchResult = Outcome.Success(listOf(aShow()))
+
+        // When
+        val result = repository.search(QUERY)
+
+        // Then
+        assertEquals(Outcome.Success(listOf(aShow())), result)
+        assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
+    }
+
+    @Test
+    fun `GIVEN Girls cached WHEN searching padded lowercase girls THEN cache hit`() = runTest {
+        // Given
+        remote.searchResult = Outcome.Success(listOf(aShow()))
+        repository.search(PADDED_QUERY)
+
+        // When
+        val result = repository.search(OTHER_CASING_QUERY)
+
+        // Then
+        assertEquals(Outcome.Success(listOf(aShow())), result)
+        assertEquals(listOf(QUERY), remote.searchedQueries)
+    }
+
+    @Test
+    fun `GIVEN two different queries WHEN searching both twice THEN each keeps its own result`() =
+        runTest {
+            // Given
+            remote.searchResults = mapOf(
+                QUERY to Outcome.Success(listOf(aShow(id = FIRST_ID))),
+                OTHER_QUERY to Outcome.Success(listOf(aShow(id = SECOND_ID)))
+            )
+
+            // When
+            repository.search(QUERY)
+            repository.search(OTHER_QUERY)
+            val first = repository.search(QUERY)
+            val second = repository.search(OTHER_QUERY)
+
+            // Then
+            assertEquals(Outcome.Success(listOf(aShow(id = FIRST_ID))), first)
+            assertEquals(Outcome.Success(listOf(aShow(id = SECOND_ID))), second)
+            assertEquals(listOf(QUERY, OTHER_QUERY), remote.searchedQueries)
+        }
+
+    @Test
+    fun `GIVEN a cached detail WHEN getting it again THEN no network`() = runTest {
+        // Given
+        remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
+        repository.getById(FIRST_ID)
+        timeSource += 5.minutes - 1.seconds
+
+        // When
+        val result = repository.getById(FIRST_ID)
+
+        // Then
+        assertEquals(Outcome.Success(aShow(id = FIRST_ID)), result)
+        assertEquals(listOf(FIRST_ID), remote.requestedIds)
+    }
+
+    @Test
+    fun `GIVEN an expired detail WHEN getting it THEN fetched again`() = runTest {
+        // Given
+        remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
+        repository.getById(FIRST_ID)
+        timeSource += 5.minutes
+
+        // When
+        repository.getById(FIRST_ID)
+
+        // Then
+        assertEquals(listOf(FIRST_ID, FIRST_ID), remote.requestedIds)
+    }
+
+    @Test
+    fun `GIVEN a failed detail WHEN getting it again THEN the remote is called again`() = runTest {
+        // Given
+        remote.detailResult = Outcome.Failure(DataError.NotFound)
+        repository.getById(FIRST_ID)
+
+        // When
+        repository.getById(FIRST_ID)
+
+        // Then
+        assertEquals(listOf(FIRST_ID, FIRST_ID), remote.requestedIds)
+    }
+
+    @Test
+    fun `GIVEN a search with a show WHEN getting that show THEN the detail cache is separate`() =
+        runTest {
+            // Given
+            remote.searchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+            remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
+            repository.search(QUERY)
+
+            // When
+            repository.getById(FIRST_ID)
+
+            // Then
+            assertEquals(listOf(FIRST_ID), remote.requestedIds)
+        }
+
+    @Test
+    fun `GIVEN a slow search WHEN it is cancelled THEN the cancellation reaches the caller`() =
+        runTest {
+            // Given
+            remote.searchResult = Outcome.Success(listOf(aShow()))
+            remote.searchDelayMs = SLOW_MS
+            var cancellationReachedCaller = false
+            val job = launch {
+                try {
+                    repository.search(QUERY)
+                } catch (e: CancellationException) {
+                    cancellationReachedCaller = true
+                    throw e
+                }
+            }
+            advanceTimeBy(SLOW_MS / 2)
+
+            // When
+            job.cancel()
+            runCurrent()
+
+            // Then: not swallowed into a Failure
+            assertTrue(cancellationReachedCaller)
+        }
+
+    @Test
+    fun `GIVEN a cancelled search WHEN searching again THEN the remote is called again`() =
+        runTest {
+            // Given
+            remote.searchResult = Outcome.Success(listOf(aShow()))
+            remote.searchDelayMs = SLOW_MS
+            val job = launch { repository.search(QUERY) }
+            advanceTimeBy(SLOW_MS / 2)
+            job.cancel()
+            runCurrent()
+            remote.searchDelayMs = 0
+
+            // When
+            repository.search(QUERY)
+
+            // Then: nothing was cached by the cancelled request
+            assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
+        }
+
+    private companion object {
+        const val QUERY = "Girls"
+        const val PADDED_QUERY = "  Girls "
+        const val OTHER_CASING_QUERY = " girls "
+        const val OTHER_QUERY = "Lost"
+        const val OLD_NAME = "Old"
+        const val NEW_NAME = "New"
+        const val FIRST_ID = 1
+        const val SECOND_ID = 2
+        const val SLOW_MS = 2_000L
+    }
+}

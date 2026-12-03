@@ -4,13 +4,25 @@ import com.lemonappdev.konsist.api.ext.list.withNameEndingWith
 import com.lemonappdev.konsist.api.verify.assertTrue
 import org.junit.Test
 
-/** Names and locations that make every feature read the same. */
+private const val SINGLETON_ANNOTATION = "Singleton"
+
+/** Names, locations and scopes that make every feature read the same. */
 class NamingRulesTest {
 
     @Test
     fun `GIVEN cache data sources WHEN inspected THEN they live in a cache package`() {
         productionScope.classes().withNameEndingWith(CACHE_DATA_SOURCE_SUFFIX)
             .assertTrue(strict = false) { it.resideInPackage(CACHE_PACKAGE_PATTERN) }
+    }
+
+    /**
+     * App-scoped caches survive screen recreation. Strict: the rule fails if no cache exists, so it
+     * can never pass by checking nothing.
+     */
+    @Test
+    fun `GIVEN cache data sources WHEN inspected THEN they are Singleton`() {
+        productionScope.classes().withNameEndingWith(CACHE_DATA_SOURCE_SUFFIX)
+            .assertTrue(strict = true) { it.hasAnnotationWithName(SINGLETON_ANNOTATION) }
     }
 
     @Test
