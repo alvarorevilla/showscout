@@ -32,6 +32,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.coil) // singleton ImageLoader
+    implementation(libs.androidx.navigation3.ui) // NavDisplay
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3) // one ViewModel store per entry
     implementation(libs.coil.network.okhttp) // images share the app's OkHttpClient
     implementation(libs.okhttp)
     implementation(projects.core.common) // Logger port bound here
