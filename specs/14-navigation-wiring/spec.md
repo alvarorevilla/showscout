@@ -44,5 +44,6 @@ E2E (#15).
 | A2 | **GIVEN** a detail on top **WHEN** `navigateToDetail` **THEN** nothing is pushed | same |
 | A3 | **GIVEN** search and two details **WHEN** `rememberNavBackStack`'s state is saved and restored **THEN** the same stack | `BackStackRestorationTest` |
 | A6 | **GIVEN** a detail on top **WHEN** `navigateBack` twice **THEN** search remains | `ShowsNavigationTest` |
+| A7 | **GIVEN** a detail **WHEN** the host's system Back runs twice **THEN** search remains (found on the phone: it crashed) | `BackStackTest` + device check |
 | A4 | **GIVEN** the app **WHEN** started **THEN** the search screen is shown | `MainActivityTest` |
 | A5 | **GIVEN** the phone **WHEN** search → detail → back, fast double tap, rotation, process death on the detail **THEN** one detail, state kept, no crash | `device-check` |

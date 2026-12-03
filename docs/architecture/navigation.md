@@ -21,7 +21,7 @@ fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
 
 // :app
 val backStack = rememberNavBackStack(SearchKey)
-NavDisplay(backStack, onBack = { backStack.removeLastOrNull() },
+NavDisplay(backStack, onBack = { backStack.popUnlessRoot() },
     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
     entryProvider = entryProvider { showsEntries(backStack) })
 ```
@@ -40,8 +40,10 @@ Flow: row tap → `SearchEvent.ShowClicked(id)` → `SearchEffect.NavigateToDeta
 ## Guards
 - `navigateToDetail` pushes only when `SearchKey` is on top: a double tap or two quick rows open one detail.
 - `navigateBack` pops only when a `DetailKey` is on top: two quick backs (top bar twice, or after the system back)
-  never pop search, because Navigation 3 cannot show an empty back stack. `NavDisplay`'s own `onBack` is disabled
-  at the root, so Back there finishes the activity.
+  never pop search, because Navigation 3 cannot show an empty back stack.
+- `popUnlessRoot` (the host's system Back) never pops the last screen: during an exit transition the system back
+  handler can still fire after the detail's own back already popped it (found on the phone: it crashed with
+  "NavDisplay backstack cannot be empty").
 
 ## Rules
 - Each feature MUST own its `NavKey`s and expose `EntryProviderScope<NavKey>.xEntries(backStack)` in `presentation.navigation`.
