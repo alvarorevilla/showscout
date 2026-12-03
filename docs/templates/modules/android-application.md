@@ -39,7 +39,7 @@ dependencies {
 ```
 
 ## Notes
-- The manifest declares `ACCESS_NETWORK_STATE` (for `NetworkMonitor`) and `INTERNET`.
+- `ACCESS_NETWORK_STATE` and `INTERNET` come from `:core:network`'s manifest (merged); `:app` does not repeat them.
 - `:app` binds `Logger`: `LogcatLogger` in debug, `NoOpLogger` in release ([logger](../archetype/logger.md)).
 - No feature logic, ViewModels or screens in `:app`; it only composes what features expose.
 - Nothing may depend on `:app`.
