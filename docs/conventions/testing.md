@@ -1,7 +1,7 @@
 # Conventions — testing
 
 ## Summary
-TDD with fast, deterministic unit tests at the base and one E2E flow on an emulator at the top.
+TDD with fast, deterministic unit tests at the base and one E2E flow on the connected phone at the top.
 Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks; virtual time over real waits.
 
 ## Commands
@@ -10,12 +10,12 @@ Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric
 ./gradlew testDebugUnitTest koverVerify koverHtmlReport   # unit tests + coverage rule (≥ 80 %) + report
 ./gradlew testDebugUnitTest -Proborazzi.test.verify=true   # also compare screenshots with the references
 ./gradlew recordRoborazziDebug                   # re-record references after an intended visual change
-./gradlew connectedDebugAndroidTest              # E2E, needs an emulator
+./gradlew connectedDebugAndroidTest              # E2E, on the connected phone
 ```
 
 ## Test pyramid
 ```
-            ▲  E2E (emulator + MockWebServer)       1 flow: search → list → detail
+            ▲  E2E (phone + MockWebServer)         1 flow: search → list → detail
            ▲▲  Screenshot tests (Roborazzi, JVM)    Scout* components, every screen state, light/dark
            ▲▲  ViewModel tests                      pipeline, reducer, effects
          ▲▲▲▲  Repository + cache tests             cache-first, TTL, failures
@@ -100,7 +100,7 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - **Where fakes live:** generic helpers in `:core:testing`; `FakeShowRepository` and `Show` fixtures (`aShow(...)`) in `:feature:shows:testing`; `FakeShowRemoteDataSource` in the data module's `src/test`.
 - **Assertions over `Outcome`** values and `State`, not over log output or message text.
 - **ViewModel state:** start collection with `backgroundScope.launch { viewModel.state.collect {} }` (state starts lazily); use Turbine for effects.
-- **E2E:** instrumented on an emulator; `@HiltAndroidTest` + `@TestInstallIn` replaces `BaseUrlModule` with a `MockWebServer`; JSON fixtures in `src/androidTest/assets`; nodes found by test tags (`SearchTestTags`, `DetailTestTags`); never call the live API.
+- **E2E:** instrumented on the connected phone; `@HiltAndroidTest` + `@TestInstallIn` replaces `BaseUrlModule` with a `MockWebServer`; JSON fixtures in `src/androidTest/assets`; nodes found by test tags (`SearchTestTags`, `DetailTestTags`); never call the live API.
 - **Coverage (Kover):** domain and data near 100%, overall ~80%. Coverage is a signal, not the goal: every requirement above must have a named test.
 
 ## Pitfalls

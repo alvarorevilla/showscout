@@ -1,4 +1,4 @@
-# Test — E2E (emulator + MockWebServer)
+# Test — E2E (connected phone + MockWebServer)
 
 Location: `:app/src/androidTest` · tools: JUnit4, Hilt testing (`@HiltAndroidTest`, `@TestInstallIn`), Compose UI test, MockWebServer, custom runner using `HiltTestApplication`
 

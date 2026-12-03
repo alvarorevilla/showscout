@@ -50,7 +50,7 @@ When code and docs disagree, fix one of them in the same PR.
 ./gradlew spotlessApply      # format
 ./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
                              # pre-push check (no CI)
-./gradlew connectedDebugAndroidTest                                # E2E on an emulator
+./gradlew connectedDebugAndroidTest                                # E2E on the connected phone
 ./gradlew installDebug                                             # run the app
 ```
 

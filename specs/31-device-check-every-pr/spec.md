@@ -12,7 +12,7 @@ check runs. A first check changed a device setting (auto-rotate) without restori
 and restored.
 
 ## Scope
-`device-check` and `task-workflow` skills, `verify` skill, `docs/conventions/testing.md`, PR template.
+`device-check` skill (with `keep-awake.sh` and `device-settings.sh`), `task-workflow` and `verify` skills, `docs/conventions/testing.md`, `git-workflow.md`, PR template, `decisions.md`; E2E runs on the connected phone instead of an emulator.
 
 ## Out of scope
 The release checklist itself (unchanged).
