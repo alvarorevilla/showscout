@@ -20,7 +20,7 @@ look, accessibility and error handling are defined once.
 
 `:core:ui`:
 - `ErrorUi`, `Recovery`, exhaustive `DataError.toErrorUi()`.
-- `ScoutLoading` (skeleton rows), `ScoutEmpty`, `ScoutError` (message in a polite live region; Retry or Back by
+- `ScoutEmpty`, `ScoutError` (message in a polite live region; Retry or Back by
   recovery; tells the user a network error retries when the connection returns).
 - `ObserveEffects`: collects one-off effects only while STARTED, on `Dispatchers.Main.immediate` (documented
   exception to the dispatchers rule).
@@ -29,7 +29,9 @@ look, accessibility and error handling are defined once.
 `:app`: Coil's singleton `ImageLoader` uses the app's single `OkHttpClient` (decision "Images").
 
 ## Out of scope
-Screens (#12, #13), navigation (#14).
+Screens (#12, #13), navigation (#14). Loading skeletons: each screen draws its own, next to the real composable it
+imitates (`ShowRowSkeleton` beside `ShowRow` in #12, the detail skeleton in #13), from `ScoutSkeleton` blocks
+(owner decision: a generic loading list cannot match every screen's layout).
 
 ## Requirements
 | Id | Requirement |
