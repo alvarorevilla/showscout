@@ -59,6 +59,7 @@ Changing any row is an architectural change: update this table, the affected doc
 | Root build | `showscout.root` convention plugin: Spotless and detekt for build-logic, aggregated Kover | The root script holds no configuration; one source for the ktlint setup | Configuration duplicated in the root script |
 | Single test command | JVM modules alias `testDebugUnitTest` to `test` | One command runs every unit and architecture test | Separate commands per module type |
 | Device check | Every PR on the owner's phone (`device-check`), screen kept on, settings restored | Bugs that only show on a real device are caught per change, not at release | Device checks only before releases |
+| Assertions | `kotlin.test` (added to every module's test stack by the convention plugins) | Kotlin-first: `assertIs<T>` smart-casts sealed types such as `Outcome`; same as Now in Android; no third-party dependency | JUnit 4 `Assert` (Java-oriented); Google Truth (extra dependency, no smart cast) |
 | CI | None; local pre-push check | No paid CI available; the same command is run before every push | — |
 | Screenshot tests | Roborazzi + Robolectric on the JVM, references committed | Verifies every screen state and `Scout*` component in light/dark without an emulator; same tool as Now in Android | No visual tests; emulator-based screenshots (slow) |
 | Compose stability | Strong skipping (no `@Immutable` unless the compiler reports instability) | Less annotation noise; annotate only on evidence | `@Immutable` on every UI class |
