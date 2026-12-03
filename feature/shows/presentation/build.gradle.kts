@@ -3,10 +3,6 @@ plugins {
     alias(libs.plugins.showscout.android.feature)
 }
 
-android {
-    namespace = "com.alvarorevilla.showscout.feature.shows.presentation"
-}
-
 dependencies {
     implementation(projects.feature.shows.domain) // use cases and Show; never the data module
     implementation(projects.core.architecture.presentation) // BaseMviViewModel

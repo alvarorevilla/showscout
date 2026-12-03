@@ -11,6 +11,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         pluginManager.apply(libs.pluginId(CatalogPlugin.ANDROID_APPLICATION))
         extensions.configure<ApplicationExtension> {
             configureAndroid(this)
+            namespace = ShowScoutBuildConfig.BASE_PACKAGE
+            defaultConfig.applicationId = ShowScoutBuildConfig.BASE_PACKAGE
             defaultConfig.targetSdk = ShowScoutBuildConfig.TARGET_SDK
         }
     }

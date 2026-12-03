@@ -4,10 +4,6 @@ plugins {
     alias(libs.plugins.showscout.hilt)
 }
 
-android {
-    namespace = "com.alvarorevilla.showscout.core.network"
-}
-
 dependencies {
     implementation(projects.core.common)
 }

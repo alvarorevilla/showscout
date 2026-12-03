@@ -27,3 +27,15 @@ internal fun VersionCatalog.versionOf(alias: String): String =
 private const val MISSING_ALIAS_MESSAGE = "'%s' not found in libs.versions.toml"
 
 private fun missing(alias: String) = IllegalStateException(MISSING_ALIAS_MESSAGE.format(alias))
+
+/** Separators between Gradle path segments (`:core:ui`) and package segments (`core.ui`). */
+private const val GRADLE_PATH_SEPARATOR = ':'
+private const val PACKAGE_SEPARATOR = '.'
+
+/**
+ * Namespace derived from the module path, e.g. `:core:architecture:data` →
+ * `com.alvarorevilla.showscout.core.architecture.data`. Modules never declare it, so it cannot
+ * drift from the module's location or clash with another module.
+ */
+internal fun Project.moduleNamespace(): String =
+    ShowScoutBuildConfig.BASE_PACKAGE + path.replace(GRADLE_PATH_SEPARATOR, PACKAGE_SEPARATOR)

@@ -8,6 +8,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
  * which is the point: no module can drift from the others.
  */
 internal object ShowScoutBuildConfig {
+    /** Root package and application id. Module namespaces derive from it and the module path. */
+    const val BASE_PACKAGE = "com.alvarorevilla.showscout"
+
     /** Latest stable Android API, as Google recommends for compiling and targeting. */
     const val COMPILE_SDK = 37
 

@@ -9,9 +9,7 @@ plugins {
 val appVersionName = "0.2.0"
 
 android {
-    namespace = "com.alvarorevilla.showscout"
     defaultConfig {
-        applicationId = "com.alvarorevilla.showscout"
         versionName = appVersionName
         // major × 10000 + minor × 100 + patch: 0.2.0 → 200, 1.0.0 → 10000.
         versionCode = appVersionName.split(".").map(String::toInt).let { (major, minor, patch) ->

@@ -4,10 +4,6 @@ plugins {
     alias(libs.plugins.showscout.hilt)
 }
 
-android {
-    namespace = "com.alvarorevilla.showscout.feature.shows.data"
-}
-
 dependencies {
     implementation(projects.feature.shows.domain)
     implementation(projects.core.architecture.data)

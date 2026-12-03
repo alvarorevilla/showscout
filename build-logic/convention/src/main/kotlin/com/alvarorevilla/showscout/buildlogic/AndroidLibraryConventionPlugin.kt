@@ -11,6 +11,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply(libs.pluginId(CatalogPlugin.ANDROID_LIBRARY))
         extensions.configure<LibraryExtension> {
             configureAndroid(this)
+            namespace = moduleNamespace()
             // Libraries have no targetSdk of their own; tests and lint still need one.
             testOptions.targetSdk = ShowScoutBuildConfig.TARGET_SDK
             lint.targetSdk = ShowScoutBuildConfig.TARGET_SDK
