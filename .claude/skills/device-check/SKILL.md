@@ -7,7 +7,7 @@ description: Use for every ShowScout PR before offering it for merge, and for re
 `ADB=~/Android/Sdk/platform-tools/adb` · package `com.alvarorevilla.showscout` · scripts in this folder
 1. `$ADB devices`: if "unauthorized", ask the owner to accept the USB debugging dialog.
 2. Start: `keep-awake.sh start` (wake key every 5 min; the phone sleeps after 10) and `device-settings.sh save`.
-3. `./gradlew installDebug`; if the PR has E2E tests, `./gradlew connectedDebugAndroidTest`.
+3. `./gradlew installDebug`; if the PR touches app, data or presentation code, `./gradlew connectedDebugAndroidTest`.
 4. Open as the launcher does: `$ADB shell am start -W --splashscreen-show-icon -n com.alvarorevilla.showscout/.MainActivity`
 5. Screenshot each case to the scratchpad and look at it (`$ADB exec-out screencap -p > <file>.png`):
    - Always: light · dark (`cmd uimode night yes`) · font 200 % (`settings put system font_scale 2.0`) ·
