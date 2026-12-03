@@ -1,0 +1,50 @@
+{
+  "id": 139,
+  "url": "https://www.tvmaze.com/shows/139/girls",
+  "name": "Girls",
+  "type": "Scripted",
+  "language": "English",
+  "genres": [
+    "Drama",
+    "Romance"
+  ],
+  "status": "Running",
+  "runtime": 30,
+  "averageRuntime": 30,
+  "premiered": "not-a-date",
+  "ended": null,
+  "officialSite": "http://www.hbo.com/girls",
+  "schedule": {
+    "time": "",
+    "days": [
+      "Sunday",
+      "Funday"
+    ]
+  },
+  "rating": {
+    "average": null
+  },
+  "weight": 98,
+  "network": null,
+  "webChannel": {
+    "name": "HBO Max"
+  },
+  "dvdCountry": null,
+  "externals": {
+    "tvrage": 30124,
+    "thetvdb": 220411,
+    "imdb": "tt1723816"
+  },
+  "image": null,
+  "summary": "<p><b>Girls</b> is a comedy &amp; drama about &quot;growing up&quot; &eacute;</p>",
+  "updated": 1791923577,
+  "_links": {
+    "self": {
+      "href": "https://api.tvmaze.com/shows/139"
+    },
+    "previousepisode": {
+      "href": "https://api.tvmaze.com/episodes/1079686",
+      "name": "Latching"
+    }
+  }
+}

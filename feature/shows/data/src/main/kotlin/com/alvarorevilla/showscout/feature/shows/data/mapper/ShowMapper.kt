@@ -1,0 +1,74 @@
+package com.alvarorevilla.showscout.feature.shows.data.mapper
+
+import androidx.core.text.HtmlCompat
+import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ScheduleDto
+import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
+import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
+import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeParseException
+
+/**
+ * Turns a wire show into a domain [Show], or `null` when it cannot be used: without an `id` it
+ * cannot be opened, without a name it cannot be shown. Callers drop `null`s from lists.
+ * Everything else is cleaned here, once: HTML stripped, `webChannel` fallback, typed dates,
+ * invalid values turned into `null` instead of reaching the UI.
+ */
+internal fun ShowDto.toDomain(): Show? {
+    val validName = name?.takeIf { it.isNotBlank() }
+    if (id == null || validName == null) return null
+    return Show(
+        id = id,
+        name = validName,
+        genres = genres.orEmpty().filterNotNull(),
+        premiered = premiered.toLocalDateOrNull(),
+        ended = ended.toLocalDateOrNull(),
+        status = status,
+        language = language,
+        runtimeMinutes = runtime ?: averageRuntime,
+        rating = rating?.average,
+        network = network?.name ?: webChannel?.name,
+        schedule = schedule?.toDomain(),
+        officialSite = officialSite,
+        imdbId = externals?.imdb,
+        posterSmallUrl = image?.medium,
+        posterLargeUrl = image?.original,
+        summary = summary?.stripHtml().orEmpty()
+    )
+}
+
+/** Unknown day names are dropped; an empty time means "not given". */
+private fun ScheduleDto.toDomain() = Schedule(
+    days = days.orEmpty().mapNotNull { it?.toDayOfWeekOrNull() },
+    time = time.toLocalTimeOrNull()
+)
+
+/**
+ * HTML → plain text with every entity decoded (`&amp;`, `&eacute;`…), using AndroidX's
+ * `HtmlCompat` (owner decision) instead of a hand-written regex.
+ */
+private fun String.stripHtml(): String =
+    HtmlCompat.fromHtml(this, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim()
+
+// Parsing helpers: an invalid value from the API becomes null, it never throws. Only the parse
+// exception is caught, so a real bug still surfaces.
+private fun String?.toLocalDateOrNull(): LocalDate? = this?.let {
+    try {
+        LocalDate.parse(it)
+    } catch (_: DateTimeParseException) {
+        null
+    }
+}
+
+private fun String?.toLocalTimeOrNull(): LocalTime? = this?.takeIf { it.isNotBlank() }?.let {
+    try {
+        LocalTime.parse(it)
+    } catch (_: DateTimeParseException) {
+        null
+    }
+}
+
+private fun String.toDayOfWeekOrNull(): DayOfWeek? =
+    DayOfWeek.entries.firstOrNull { it.name.equals(this, ignoreCase = true) }
