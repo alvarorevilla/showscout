@@ -12,9 +12,14 @@ class DefaultAppDispatchersTest {
         // Given
         val dispatchers = DefaultAppDispatchers()
 
+        // When
+        val io = dispatchers.io
+        val default = dispatchers.default
+        val main = dispatchers.main
+
         // Then
-        assertSame(Dispatchers.IO, dispatchers.io)
-        assertSame(Dispatchers.Default, dispatchers.default)
-        assertSame(Dispatchers.Main, dispatchers.main)
+        assertSame(Dispatchers.IO, io)
+        assertSame(Dispatchers.Default, default)
+        assertSame(Dispatchers.Main, main)
     }
 }
