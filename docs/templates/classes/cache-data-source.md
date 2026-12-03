@@ -25,13 +25,17 @@ network. There is one cache data source per responsibility: `ShowSearchCacheData
   job ([repository](repository.md)).
 
 ## Rules
-- One class per cached responsibility, named `<Entity><Purpose>CacheDataSource`, annotated `@Singleton`.
+- One class per cached responsibility, named `<Entity><Purpose>CacheDataSource`, annotated `@Singleton`
+  (enforced by Konsist) and `internal`: only the repository uses it.
 - Inject the time source; never call `System.currentTimeMillis()` or `TimeSource.Monotonic` directly.
 - Expose only `suspend fun get(key): V?` and `suspend fun save(key, value)`.
 - Key and value types are concrete; values are immutable domain models.
 
 ## Template
 ```kotlin
+/** Statement requirement: entries live 2–5 minutes; the maximum keeps the most hits. */
+private val TTL = 5.minutes
+
 /**
  * Caches search results by normalized query for [TTL].
  *
@@ -39,7 +43,9 @@ network. There is one cache data source per responsibility: `ShowSearchCacheData
  * delegated to [InMemoryCache]; this class only fixes the key/value types and the TTL.
  */
 @Singleton
-class ShowSearchCacheDataSource @Inject constructor(timeSource: TimeSource.WithComparableMarks) {
+internal class ShowSearchCacheDataSource @Inject constructor(
+    timeSource: TimeSource.WithComparableMarks
+) {
     private val cache = InMemoryCache<String, List<Show>>(ttl = TTL, timeSource = timeSource)
 
     /** Returns `null` when absent or expired; the caller then fetches from the network. */
@@ -47,8 +53,6 @@ class ShowSearchCacheDataSource @Inject constructor(timeSource: TimeSource.WithC
 
     /** Called by the repository only after a successful fetch; failures are never cached. */
     suspend fun save(query: String, shows: List<Show>) = cache.put(query, shows)
-
-    private companion object { val TTL = 5.minutes }
 }
 ```
 `ShowDetailCacheDataSource` is identical with `InMemoryCache<Int, Show>` and `get(id: Int)` / `save(id: Int, show: Show)`.

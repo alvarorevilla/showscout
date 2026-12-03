@@ -30,7 +30,7 @@ ShowRepositoryImpl (extends BaseRepository)
 
 ## Rules
 - A new cached resource MUST get its own `XCacheDataSource` delegating to `InMemoryCache`; MUST NOT reuse another data source's cache.
-- Cache data sources MUST be `@Singleton` and receive `TimeSource.WithComparableMarks` by injection.
+- Cache data sources MUST be `@Singleton` (Konsist) and receive `TimeSource.WithComparableMarks` by injection.
 - Search keys MUST be normalized with `trim().lowercase()`; the remote call uses `query.trim()`.
 - Repositories MUST go through `cacheFirst`; MUST NOT write a `Failure` to a cache.
 - TTL MUST be a named constant (`TTL = 5.minutes`).

@@ -17,6 +17,10 @@ android {
         }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    buildFeatures {
+        // BuildConfig.DEBUG chooses the Logger: Logcat in debug, nothing in release.
+        buildConfig = true
+    }
 }
 
 dependencies {
@@ -27,5 +31,14 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
+    implementation(projects.core.common) // Logger port bound here
+
+    // Robolectric Hilt tests: the real app graph (AppGraphTest) on the JVM.
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.compiler)
+    // Same Kotlin metadata fix as the main path (see HiltConventionPlugin, with its removal condition).
+    // Only here: kspTest without a processor fails in modules that have no Hilt tests.
+    kspTest(libs.kotlin.metadata.jvm)
+    testImplementation(projects.feature.shows.domain) // ShowRepository, injected by AppGraphTest
     // Test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose convention plugin.
 }
