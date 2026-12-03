@@ -15,8 +15,8 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 |---|---|---|
 | `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with dynamic color + fallback palette, light/dark |
 | `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
-| `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, IME search, clear button, test tag) |
-| `ScoutButton` | `:core:designsystem` | `Button` with 48 dp minimum touch target |
+| `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, 100-character cap, IME search, clear button); width and test tag come from the caller's modifier |
+| `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |
 | `ScoutAsyncImage` | `:core:designsystem` | Coil `AsyncImage` with placeholder, error and content description |
 | `ScoutIcons` | `:core:designsystem` | The icon set used by the app |
 | `ScoutLoading` / `ScoutEmpty` / `ScoutError` | `:core:ui` | Skeleton list, empty and error-with-Retry screen states |
@@ -67,7 +67,8 @@ Loading (skeleton, after 150 ms) · Error (message + Retry, or Back when the sho
 
 ## Accessibility checklist
 - [ ] `contentDescription` on meaningful images; `null` on decorative ones (row posters next to the name are decorative).
-- [ ] Touch targets ≥ 48 dp (rows, Retry, links, back).
+- [ ] Touch targets ≥ 48 dp (rows, Retry, links, back), measured on the touch bounds: Material draws icon buttons at
+  40 dp and extends their touch area.
 - [ ] Headings marked with `semantics { heading() }` (detail title, section titles).
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
 - [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping.
@@ -77,7 +78,7 @@ Loading (skeleton, after 150 ms) · Error (message + Retry, or Back when the sho
 
 ## i18n
 - English (`values/`) and Spanish (`values-es/`). No hardcoded user-facing text.
-- Every new string MUST be added to both files in the same PR.
+- Every new string MUST be added to both files in the same PR (enforced by `StringsParityTest`).
 - Use placeholders (`%1$s`, `%1$d`) for dynamic values; never concatenate translated fragments.
 - Use `<plurals>` for counts (e.g. runtime minutes).
 - State stores `@StringRes`, not resolved strings, so text follows the current locale.
