@@ -49,6 +49,12 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Row subtitle omits missing year or genres; rating with one decimal | `ShowUiModelTest` | presentation |
 | Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
 | Every search state in light and dark; skeleton aligned with the rows | `SearchScreenScreenshotTest` | presentation |
+| Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load; NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest` | presentation |
+| Detail years, genres and IMDb URL; missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
+| Detail dates, schedule and rating in English and Spanish; links open or report failure | `DetailScreenTest` | presentation |
+| Rating in the user's language with a label | `ScoutRatingTest` | design system |
+| Genres, status and language in Spanish; unknown genre as received | `SearchScreenTest`, `DetailScreenTest` | presentation |
+| 200 % font: no broken words; header read as one item without "·"; section headings | `DetailScreenScreenshotTest`, `DetailScreenTest` | presentation |
 | Exception → `DataError`; cancellation rethrown; cause logged | `BaseDataSource` unit tests | core data |
 | 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
 | Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |

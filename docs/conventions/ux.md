@@ -9,7 +9,7 @@ Screens are stateless functions of `State`, so each state below has a preview an
 - Colors and typography come only from `MaterialTheme`; no hardcoded colors or text sizes in features.
 
 ## Design system
-Every visual building block comes from the design system, prefixed `Scout` (as Now in Android prefixes its components with `Nia`):
+Every visual building block comes from the design system, prefixed `Scout` (as Now in Android prefixes its components with `Nia`). **A component used in two places moves to the design system** (owner rule):
 
 | Component | Module | Wraps |
 |---|---|---|
@@ -21,6 +21,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutIcons` / `ScoutIcon` | `:core:designsystem` | The icon set used by the app, and the icon composable |
 | `ScoutText` / `ScoutTheme.typography` / `ScoutTheme.colors` | `:core:designsystem` | Text and the theme's text styles and color roles, without importing Material |
 | `ScoutTextButton` | `:core:designsystem` | Low-emphasis action with a 48 dp target, for links |
+| `ScoutRating` | `:core:designsystem` | Star + rating in the user's language, read as "Rating 8.0" (search row and detail) |
 | `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
 | `ScoutSkeleton` | `:core:designsystem` | Grey block with shimmer: the building block of every loading skeleton |
 | `ScoutEmpty` / `ScoutError` | `:core:ui` | Empty and error-with-Retry screen states |
@@ -39,7 +40,9 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
 
 ### Detail
-Loading (the detail's own skeleton: large poster, title and data lines, after 150 ms) · Error (message + Retry, or Back when the show no longer exists) · Success.
+Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
+the header ("2012–2017", "2012–") and full dates in the user's language under Details. Starting (nothing, first
+150 ms) · Loading (the detail's own skeleton, line for line) · Error (message + Retry, or Back when the show no longer exists) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.
@@ -76,7 +79,9 @@ Loading (the detail's own skeleton: large poster, title and data lines, after 15
   40 dp and extends their touch area.
 - [ ] Headings marked with `semantics { heading() }` (detail title, section titles).
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
-- [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping.
+- [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping or broken words (detail rows put the
+  label above the value from 1.5×; checked by a 200 % screenshot).
+- [ ] Visual separators ("·") are hidden from TalkBack; related lines are one merged item.
 - [ ] Contrast from Material 3 color roles only; never encode meaning in color alone.
 - [ ] Rows are a single merged, clickable node with a clear label (`Modifier.semantics(mergeDescendants = true)`).
 - [ ] Focus order follows reading order; TalkBack reads the list row as one item.
@@ -88,7 +93,9 @@ Loading (the detail's own skeleton: large poster, title and data lines, after 15
 - Use `<plurals>` for counts (e.g. runtime minutes).
 - State stores `@StringRes`, not resolved strings, so text follows the current locale.
 - `contentDescription` strings are translated too.
-- Data from TVMaze (names, genres, summary) is shown as received; it is not translated.
+- Names and summaries from TVMaze are shown as received. **Genres, statuses and languages are translated** (owner
+  decision): they are closed sets of values, not content. Genres and statuses through strings (`genre_*`,
+  `status_*`), languages through the platform's names ("English" → "Inglés"). An unknown value is shown as received.
 - Numbers are formatted in the user's language by the UI (rating "8.0" / "8,0"); UI models keep the raw value.
 
 ## Loading skeletons
@@ -108,9 +115,12 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - The search field MUST update immediately on typing; only the request is debounced.
 
 ## Known limits
+- **Temporary host (until #14):** the detail ViewModels opened from search stay in the Activity's store until the app
+  closes; Navigation 3 clears each one when its entry leaves the back stack.
 - **Double tap on a result:** each tap sends its own navigation effect; opening a single detail is guaranteed by the
   navigation layer (#14, `navigateToDetail` test).
-- **Automatic retry** reacts to the device going back online. If connectivity returns before the failed request
+- **Automatic retry** reacts only to the device *going* back online (the monitor's first value, the current state, is
+  ignored: it would repeat a request that just failed while online). If connectivity returns before the failed request
   answers, the error stays until the user retries (keyboard Search or Retry); retrying on every error while online
   could loop.
 - **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centred on screen (an
