@@ -27,7 +27,7 @@ Exception → `DataError` mapping (#5), `DataError` → UI (#11), Hilt bindings 
 | R2 | `fold` calls exactly one branch; `map` transforms `Success` and returns the same `Failure` instance untouched; `getOrNull` returns the value or `null`. |
 | R3 | `DataError` is closed: `Network`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown`. |
 | R4 | `UseCase<in P, out R>` exposes only `suspend operator fun invoke(params: P): R`. |
-| R5 | `DefaultAppDispatchers` is the only place that references `Dispatchers.*`. |
+| R5 | `DefaultAppDispatchers` is the only place that references `Dispatchers.*` (Konsist rule). |
 | R6 | Both modules stay pure Kotlin/JVM; every string is a named constant; 100 % coverage of `Outcome` helpers. |
 
 ## Acceptance scenarios
@@ -39,5 +39,6 @@ Exception → `DataError` mapping (#5), `DataError` → UI (#11), Hilt bindings 
 | A4 | **GIVEN** a `Failure` **WHEN** `map` **THEN** the same failure is returned and the transform never runs | `OutcomeTest` |
 | A5 | **GIVEN** a `Success` / `Failure` **WHEN** `getOrNull` **THEN** the value / `null` | `OutcomeTest` |
 | A6 | **GIVEN** `DefaultAppDispatchers` **THEN** `io`, `default`, `main` are `Dispatchers.IO`, `Default`, `Main` | `DefaultAppDispatchersTest` |
-| A7 | **GIVEN** the modules **THEN** no Android or Hilt dependency | Konsist `LayerRulesTest` + JVM plugin |
+| A7 | **GIVEN** the modules **THEN** no Android or Hilt dependency | `showscout.jvm.library` (no Android plugin, so Android APIs do not compile), no Hilt/Dagger dependency in their build files, Konsist `LayerRulesTest` for domain imports |
+| A9 | **GIVEN** a production file other than `DefaultAppDispatchers` importing `Dispatchers` **WHEN** tests run **THEN** `DispatchersRulesTest` fails | Temporary break, then reverted |
 | A8 | **GIVEN** the phone **THEN** the app still launches with no crash | `device-check` |
