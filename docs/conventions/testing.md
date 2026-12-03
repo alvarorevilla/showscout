@@ -56,7 +56,7 @@ Template: [test-screenshot](../templates/tests/test-screenshot.md).
 ## Verification on a physical device
 Automated tests prove the logic; the device proves the app. Both are required.
 
-**Every PR that touches UI, navigation or networking** runs the instrumented tests on the connected phone:
+**Every PR** is checked on the connected phone with the `device-check` skill (install, launch, light/dark, font 200 %, landscape, logcat, plus what the PR touches), keeping the screen on with a wake key event every 5 minutes and restoring every device setting it changes. PRs with E2E tests also run the instrumented tests:
 `./gradlew connectedDebugAndroidTest` (E2E search → list → detail with MockWebServer).
 
 **Before every release** (`release/x.y.z`), the full checklist below is run by hand on the phone with the release

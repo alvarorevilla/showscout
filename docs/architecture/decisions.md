@@ -58,6 +58,7 @@ Changing any row is an architectural change: update this table, the affected doc
 | Build scripts and strings | `*.gradle.kts` are outside the string-constant rule; their values appear once and are named by their property | Same style as Now in Android and the Gradle guides | Named `val`s for every script value |
 | Root build | `showscout.root` convention plugin: Spotless and detekt for build-logic, aggregated Kover | The root script holds no configuration; one source for the ktlint setup | Configuration duplicated in the root script |
 | Single test command | JVM modules alias `testDebugUnitTest` to `test` | One command runs every unit and architecture test | Separate commands per module type |
+| Device check | Every PR on the owner's phone (`device-check`), screen kept on, settings restored | Bugs that only show on a real device are caught per change, not at release | Device checks only before releases |
 | CI | None; local pre-push check | No paid CI available; the same command is run before every push | — |
 | Screenshot tests | Roborazzi + Robolectric on the JVM, references committed | Verifies every screen state and `Scout*` component in light/dark without an emulator; same tool as Now in Android | No visual tests; emulator-based screenshots (slow) |
 | Compose stability | Strong skipping (no `@Immutable` unless the compiler reports instability) | Less annotation noise; annotate only on evidence | `@Immutable` on every UI class |
