@@ -26,6 +26,7 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
             }
             configureKotlin()
             configureQuality()
+            addBaseTestLibraries()
             tasks.register(UNIT_TEST_TASK) {
                 group = VERIFICATION_GROUP
                 description = UNIT_TEST_TASK_DESCRIPTION

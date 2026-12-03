@@ -44,18 +44,19 @@ interface AppDispatchers {
     val main: CoroutineDispatcher
 }
 
-/** The only place allowed to reference `Dispatchers.*` directly. */
-class DefaultAppDispatchers : AppDispatchers {
-    override val io = Dispatchers.IO
-    override val default = Dispatchers.Default
-    override val main = Dispatchers.Main
+/** The only place allowed to reference `Dispatchers.*` directly (enforced by `DispatchersRulesTest`). */
+class DefaultAppDispatchers @Inject constructor() : AppDispatchers {
+    override val io: CoroutineDispatcher = Dispatchers.IO
+    override val default: CoroutineDispatcher = Dispatchers.Default
+    override val main: CoroutineDispatcher = Dispatchers.Main
 }
 ```
 Bound in `CoreDataModule` (`:core:architecture:data`). Tests pass a `TestDispatcher` for all three.
 
 ## How to test it
-Nothing to test in the class itself. In tests of classes that use it, build an implementation that returns the
-same `StandardTestDispatcher` (shared with `MainDispatcherRule`) for `io`, `default` and `main`.
+`DefaultAppDispatchersTest` checks that the production dispatchers are the platform ones. Every other test passes a
+`TestDispatcher` for all three, through a test `AppDispatchers` (see [test-viewmodel](../tests/test-viewmodel.md)).
+`javax.inject` gives `@Inject` without Hilt, so `:core:common` stays pure Kotlin.
 
 ## Common mistakes it prevents
 - Tests that pass locally but are flaky because work runs on a real thread pool.

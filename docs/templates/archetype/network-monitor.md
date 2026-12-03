@@ -13,8 +13,11 @@ the connection comes back after a `DataError.Network` failure.
   networking classes, so the layer rules hold. The Android implementation lives in `:core:network`.
 - **A flow, not a one-shot check.** "Is it online now?" is useless for auto-retry; the ViewModel needs to react to the
   *transition* back to online.
-- **`callbackFlow` + `distinctUntilChanged` + `conflate`.** Wraps `ConnectivityManager.NetworkCallback`, unregisters
-  the callback when collection stops (`awaitClose`), never emits the same value twice and never queues stale values.
+- **State from the callback arguments.** Android advises against querying `ConnectivityManager` inside callbacks (in
+  `onLost` the lost network may still be reported as active), so validation is tracked per network from
+  `onCapabilitiesChanged` / `onLost`.
+- **`callbackFlow` + `conflate` + `distinctUntilChanged`.** Unregisters the callback when collection stops
+  (`awaitClose`); `conflate` first so `trySend` never fails on a full buffer, then repeated values are dropped.
 - **Starts with the current value.** Collectors get an immediate answer instead of waiting for the first callback.
 - **Fake with a `MutableStateFlow`.** Tests switch connectivity on and off synchronously.
 
@@ -28,7 +31,11 @@ the connection comes back after a `DataError.Network` failure.
 ## Template
 ```kotlin
 // :core:common
-/** Device connectivity as a stream. Used to retry automatically after a network failure. */
+/**
+ * Device connectivity as a stream. ViewModels use it to retry automatically after a network
+ * failure. Same shape as Now in Android's `NetworkMonitor`; pure Kotlin so presentation can depend
+ * on it without Android networking classes. Android implementation: `:core:network`.
+ */
 interface NetworkMonitor {
     /** `true` while the device has a validated internet connection; emits only on changes. */
     val isOnline: Flow<Boolean>
@@ -36,31 +43,55 @@ interface NetworkMonitor {
 
 // :core:network
 /**
- * [NetworkMonitor] backed by `ConnectivityManager`. The callback is registered while the flow is
- * collected and unregistered when collection stops, so it never leaks.
+ * [NetworkMonitor] backed by `ConnectivityManager`'s default-network callback.
+ *
+ * - Only a *validated* connection counts as online (a captive portal does not).
+ * - State comes from the callback arguments. Android advises against querying `ConnectivityManager`
+ *   inside callbacks: in `onLost` the lost network can still be reported as active.
+ * - The callback is registered while the flow is collected and unregistered when it stops.
  */
 internal class ConnectivityManagerNetworkMonitor @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @ApplicationContext private val context: Context
 ) : NetworkMonitor {
 
     override val isOnline: Flow<Boolean> = callbackFlow {
         val manager = context.getSystemService<ConnectivityManager>()
-        if (manager == null) { send(false); close(); return@callbackFlow }
+        if (manager == null) {
+            send(false)
+            close()
+            return@callbackFlow
+        }
+        // Validation state per network, from the callbacks. Seeded once, before registering.
+        val validated = ConcurrentHashMap<Network, Boolean>()
+        manager.activeNetwork?.let { network ->
+            validated[network] = manager.getNetworkCapabilities(network).isValidated()
+        }
 
         val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { trySend(manager.isCurrentlyOnline()) }
-            override fun onLost(network: Network) { trySend(manager.isCurrentlyOnline()) }
-            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                trySend(manager.isCurrentlyOnline())
+            // onAvailable carries no capabilities; onCapabilitiesChanged always follows it.
+            override fun onCapabilitiesChanged(
+                network: Network,
+                capabilities: NetworkCapabilities
+            ) {
+                validated[network] = capabilities.isValidated()
+                trySend(validated.containsValue(true))
+            }
+
+            override fun onLost(network: Network) {
+                validated.remove(network)
+                trySend(validated.containsValue(true))
             }
         }
         manager.registerDefaultNetworkCallback(callback)
-        send(manager.isCurrentlyOnline()) // immediate first value
+        send(validated.containsValue(true)) // immediate first value
         awaitClose { manager.unregisterNetworkCallback(callback) }
-    }.distinctUntilChanged().conflate()
+    }
+        // conflate first, so trySend never fails on a full buffer; then drop repeated values.
+        .conflate()
+        .distinctUntilChanged()
 
-    private fun ConnectivityManager.isCurrentlyOnline(): Boolean =
-        getNetworkCapabilities(activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    private fun NetworkCapabilities?.isValidated(): Boolean =
+        this?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 }
 
 // :core:testing
@@ -71,12 +102,13 @@ class TestNetworkMonitor(online: Boolean = true) : NetworkMonitor {
     fun setOnline(online: Boolean) { state.value = online }
 }
 ```
-Bound with `@Binds` in `:core:network`'s Hilt module. Requires `ACCESS_NETWORK_STATE` in the app manifest.
+Bound with `@Binds` in `NetworkMonitorModule` (`:core:network`). `:core:network` declares `ACCESS_NETWORK_STATE` and `INTERNET` in its own manifest, merged into the app.
 
 ## How to test it
-ViewModel tests use `TestNetworkMonitor`: GIVEN a network error WHEN `setOnline(false)` then `setOnline(true)` THEN
-the search runs again ([test-viewmodel](../tests/test-viewmodel.md)). The Android implementation is a thin adapter
-over the platform callback and is covered by the E2E run.
+ViewModel tests use `TestNetworkMonitor`. The Android implementation is tested on Robolectric
+(`ConnectivityManagerNetworkMonitorTest`): offline without a validated network, online/offline through the
+callbacks, a captive portal becoming validated, no `ConnectivityManager`, and the callback unregistered when
+collection stops. A mutation that accepts non-validated networks fails two of those tests.
 
 ## Common mistakes it prevents
 - Leaking a registered `NetworkCallback`.

@@ -1,0 +1,165 @@
+package com.alvarorevilla.showscout.core.network.monitor
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowNetwork
+import org.robolectric.shadows.ShadowNetworkCapabilities
+
+/**
+ * Spec A3–A5 on Robolectric. Callbacks are fired the way Android does (`onAvailable`, then
+ * `onCapabilitiesChanged`, later `onLost`) while the system state is left stale on purpose: the
+ * monitor must trust the callback arguments, not query `ConnectivityManager` inside them.
+ */
+@RunWith(AndroidJUnit4::class)
+class ConnectivityManagerNetworkMonitorTest {
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
+    private val monitor = ConnectivityManagerNetworkMonitor(context)
+    private val wifi: Network = ShadowNetwork.newInstance(WIFI_ID)
+
+    @Test
+    fun `GIVEN no validated network WHEN collecting THEN offline`() = runTest {
+        // Given
+        setActiveNetworkValidated(false)
+
+        monitor.isOnline.test {
+            // Then
+            assertFalse(awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `GIVEN collection WHEN a validated network appears and is lost THEN online then offline`() =
+        runTest {
+            // Given
+            setActiveNetworkValidated(false)
+
+            monitor.isOnline.test {
+                assertFalse(awaitItem())
+
+                // When
+                callbacks().forEach { it.onAvailable(wifi) }
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+
+                // Then
+                assertTrue(awaitItem())
+
+                // When: the system still reports the old network as active (stale state)
+                setActiveNetworkValidated(true)
+                callbacks().forEach { it.onLost(wifi) }
+
+                // Then
+                assertFalse(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `GIVEN a network behind a captive portal WHEN it becomes validated THEN online`() =
+        runTest {
+            // Given
+            setActiveNetworkValidated(false)
+
+            monitor.isOnline.test {
+                assertFalse(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = false))
+                }
+
+                // When: same network, validated after signing in to the portal
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+
+                // Then
+                assertTrue(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `GIVEN online WHEN the same state is reported again THEN nothing is emitted`() = runTest {
+        // Given
+        setActiveNetworkValidated(false)
+
+        monitor.isOnline.test {
+            assertFalse(awaitItem())
+            callbacks().forEach { it.onCapabilitiesChanged(wifi, capabilities(validated = true)) }
+            assertTrue(awaitItem())
+
+            // When
+            callbacks().forEach { it.onCapabilitiesChanged(wifi, capabilities(validated = true)) }
+
+            // Then
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `GIVEN no ConnectivityManager WHEN collecting THEN offline and the flow completes`() =
+        runTest {
+            // Given
+            val contextWithoutConnectivity = object : ContextWrapper(context) {
+                override fun getSystemService(name: String): Any? =
+                    if (name == Context.CONNECTIVITY_SERVICE) null else super.getSystemService(name)
+            }
+
+            // When
+            ConnectivityManagerNetworkMonitor(contextWithoutConnectivity).isOnline.test {
+                // Then
+                assertFalse(awaitItem())
+                awaitComplete()
+            }
+        }
+
+    @Test
+    fun `GIVEN collection WHEN it stops THEN the callback is unregistered`() = runTest {
+        // Given
+        monitor.isOnline.test {
+            awaitItem()
+            assertTrue(callbacks().isNotEmpty())
+
+            // When
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        // Then
+        assertTrue(callbacks().isEmpty())
+    }
+
+    private fun callbacks() = shadowOf(connectivityManager).networkCallbacks
+
+    private fun capabilities(validated: Boolean): NetworkCapabilities =
+        ShadowNetworkCapabilities.newInstance().also { capabilities ->
+            if (validated) {
+                shadowOf(capabilities).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            }
+        }
+
+    /** The state `ConnectivityManager` reports when queried (read once, for the first value). */
+    private fun setActiveNetworkValidated(validated: Boolean) {
+        shadowOf(connectivityManager)
+            .setNetworkCapabilities(connectivityManager.activeNetwork, capabilities(validated))
+    }
+
+    private companion object {
+        const val WIFI_ID = 100
+    }
+}

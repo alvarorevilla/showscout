@@ -5,6 +5,5 @@ plugins {
 }
 
 dependencies {
-    testImplementation(libs.junit)
     testImplementation(libs.konsist)
 }

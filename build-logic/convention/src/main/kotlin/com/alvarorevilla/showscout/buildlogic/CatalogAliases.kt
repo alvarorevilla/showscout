@@ -36,6 +36,8 @@ internal object KoverExclusion {
     const val COMPOSABLE = "androidx.compose.runtime.Composable"
     const val PREVIEW = "androidx.compose.ui.tooling.preview.Preview"
     const val DAGGER_MODULE = "dagger.Module"
+    const val DAGGER_GENERATED = "dagger.internal.DaggerGenerated"
+    const val FACTORY_INSTANCE_HOLDER = "*Factory\$InstanceHolder"
     const val FACTORY = "*_Factory"
     const val FACTORY_NESTED = "*_Factory$*"
     const val HILT_MODULES = "*_HiltModules*"
@@ -70,6 +72,8 @@ internal object CatalogLibrary {
     const val HILT_ANDROID = "hilt-android"
     const val HILT_COMPILER = "hilt-compiler"
     const val JUNIT = "junit"
+    const val KOTLIN_TEST = "kotlin-test"
+    const val COROUTINES_TEST = "kotlinx-coroutines-test"
     const val KOTLIN_METADATA_JVM = "kotlin-metadata-jvm"
     const val ROBOLECTRIC = "robolectric"
 

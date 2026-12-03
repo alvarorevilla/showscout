@@ -1,0 +1,230 @@
+package com.alvarorevilla.showscout.core.architecture.presentation
+
+import app.cash.turbine.test
+import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+/** Spec A1–A6, through a minimal counter ViewModel. */
+class BaseMviViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    /** Owned by the test, so a call made during the base constructor would also be counted. */
+    private var initializations = 0
+    private lateinit var viewModel: CounterViewModel
+
+    /** Created after the rule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
+    @Before
+    fun setUp() {
+        viewModel = CounterViewModel()
+    }
+
+    @Test
+    fun `GIVEN a ViewModel WHEN an event is sent THEN the state is reduced`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given
+            subscribe()
+
+            // When
+            viewModel.onEvent(CounterEvent.Increment)
+            runCurrent()
+
+            // Then
+            assertEquals(INITIAL + 1, viewModel.state.value)
+        }
+
+    @Test
+    fun `GIVEN a new ViewModel WHEN nothing observes it THEN onInitialize has not run`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // When
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(0, initializations)
+        }
+
+    @Test
+    fun `GIVEN a collected state WHEN collected again after the upstream stopped THEN onInitialize ran once`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given
+            val first = subscribe()
+            first.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+
+            // When
+            subscribe()
+
+            // Then
+            assertEquals(1, initializations)
+        }
+
+    @Test
+    fun `GIVEN no collector for less than 5 s WHEN an event is sent THEN state still follows it`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given: the upstream is kept alive for 5 s after the last collector leaves
+            subscribe().cancel()
+            advanceTimeBy(UPSTREAM_ALIVE_MS)
+
+            // When
+            viewModel.onEvent(CounterEvent.Increment)
+            runCurrent()
+
+            // Then
+            assertEquals(INITIAL + 1, viewModel.state.value)
+        }
+
+    @Test
+    fun `GIVEN no collector for more than 5 s WHEN an event is sent THEN state keeps its last value`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given: the upstream has stopped
+            subscribe().cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+
+            // When
+            viewModel.onEvent(CounterEvent.Increment)
+            runCurrent()
+
+            // Then: updated again only when someone collects
+            assertEquals(INITIAL, viewModel.state.value)
+            subscribe()
+            assertEquals(INITIAL + 1, viewModel.state.value)
+        }
+
+    @Test
+    fun `GIVEN two effects WHEN collected THEN each arrives once and in order`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given: the route collects effects
+            viewModel.effect.test {
+                // When
+                viewModel.onEvent(CounterEvent.Notify(FIRST_ID))
+                viewModel.onEvent(CounterEvent.Notify(SECOND_ID))
+
+                // Then
+                assertEquals(CounterEffect.Notified(FIRST_ID), awaitItem())
+                assertEquals(CounterEffect.Notified(SECOND_ID), awaitItem())
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `GIVEN an effect sent with no collector WHEN collection starts THEN it is delivered`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given
+            viewModel.onEvent(CounterEvent.Notify(FIRST_ID))
+            advanceUntilIdle()
+
+            // When: the route starts collecting later
+            viewModel.effect.test {
+                // Then
+                assertEquals(CounterEffect.Notified(FIRST_ID), awaitItem())
+            }
+        }
+
+    @Test
+    fun `GIVEN a reduced state WHEN a side effect reads currentState THEN it sees the latest state`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given
+            viewModel.onEvent(CounterEvent.Increment)
+
+            viewModel.effect.test {
+                // When
+                viewModel.onEvent(CounterEvent.ReportCount)
+
+                // Then
+                assertEquals(CounterEffect.Count(INITIAL + 1), awaitItem())
+            }
+        }
+
+    @Test
+    fun `GIVEN a ViewModel without onInitialize WHEN its state is collected THEN it exposes the initial state`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given
+            val silent = SilentViewModel()
+
+            // When
+            backgroundScope.launch { silent.state.collect {} }
+            runCurrent()
+
+            // Then
+            assertEquals(INITIAL, silent.state.value)
+        }
+
+    @Test
+    fun `GIVEN the exposed flows WHEN inspected THEN they are read-only`() {
+        // When
+        val state = viewModel.state
+        val effect = viewModel.effect
+
+        // Then
+        assertFalse(state is MutableStateFlow<*>)
+        assertFalse(effect is SendChannel<*>)
+    }
+
+    /** Collects `state` like the UI does and lets pending work run. */
+    private fun TestScope.subscribe() = backgroundScope.launch { viewModel.state.collect {} }
+        .also { runCurrent() }
+
+    private sealed interface CounterEvent {
+        data object Increment : CounterEvent
+
+        data class Notify(val id: Int) : CounterEvent
+
+        /** Side effect that reads `currentState`, as automatic retry does. */
+        data object ReportCount : CounterEvent
+    }
+
+    private sealed interface CounterEffect {
+        data class Notified(val id: Int) : CounterEffect
+
+        data class Count(val value: Int) : CounterEffect
+    }
+
+    /** Counts its initializations in the test so the tests can see when `onInitialize` runs. */
+    private inner class CounterViewModel :
+        BaseMviViewModel<Int, CounterEvent, CounterEffect>(INITIAL) {
+        override fun onInitialize() {
+            initializations++
+        }
+
+        override fun onEvent(event: CounterEvent) = when (event) {
+            CounterEvent.Increment -> dispatch(event)
+            is CounterEvent.Notify -> sendEffect(CounterEffect.Notified(event.id))
+            CounterEvent.ReportCount -> sendEffect(CounterEffect.Count(currentState))
+        }
+
+        override fun reduce(state: Int, event: CounterEvent): Int = when (event) {
+            CounterEvent.Increment -> state + 1
+            is CounterEvent.Notify, CounterEvent.ReportCount -> state
+        }
+    }
+
+    /** Relies on the default `onInitialize`. */
+    private class SilentViewModel : BaseMviViewModel<Int, CounterEvent, CounterEffect>(INITIAL) {
+        override fun onEvent(event: CounterEvent) = Unit
+
+        override fun reduce(state: Int, event: CounterEvent): Int = state
+    }
+
+    private companion object {
+        const val INITIAL = 0
+        const val FIRST_ID = 1
+        const val SECOND_ID = 2
+
+        /** Around the 5 s `WhileSubscribed` timeout of the base class (one second before / after it). */
+        const val UPSTREAM_ALIVE_MS = 4_000L
+        const val UPSTREAM_STOPPED_MS = 6_000L
+    }
+}
