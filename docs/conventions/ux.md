@@ -115,10 +115,6 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - The search field MUST update immediately on typing; only the request is debounced.
 
 ## Known limits
-- **Temporary host (until #14):** the detail ViewModels opened from search stay in the Activity's store until the app
-  closes; Navigation 3 clears each one when its entry leaves the back stack.
-- **Double tap on a result:** each tap sends its own navigation effect; opening a single detail is guaranteed by the
-  navigation layer (#14, `navigateToDetail` test).
 - **Automatic retry** reacts only to the device *going* back online (the monitor's first value, the current state, is
   ignored: it would repeat a request that just failed while online). If connectivity returns before the failed request
   answers, the error stays until the user retries (keyboard Search or Retry); retrying on every error while online
