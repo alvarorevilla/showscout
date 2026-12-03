@@ -39,7 +39,7 @@ Changing any row is an architectural change: update this table, the affected doc
 | Design system | `Scout*` prefix (`ScoutTheme`, `ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`); features use only `Scout*` components, never `material3` directly (enforced by Konsist) | One place for look and behaviour; own vs Material components distinguishable at a glance; consistent screens (same approach as Now in Android's `Nia*` components) | Features calling Material directly with only a custom theme (styling drifts per screen) |
 | Build | Convention plugins (`showscout.*`) + version catalog, latest stable versions | One place for SDK/JVM config; identical modules | Per-module duplicated build scripts |
 | Quality | Spotless + ktlint, detekt (+ Compose rules), Kover | Style, static analysis and coverage enforced locally | Review-only enforcement |
-| Tests | JUnit 4, MockK, Turbine, coroutines-test; fakes over mocks; E2E on emulator with MockWebServer | Fast deterministic units; real stack in E2E without the live API | Mock-heavy tests; E2E against the live TVMaze API (flaky) |
+| Tests | JUnit 4, MockK, Turbine, coroutines-test; fakes over mocks; E2E on the connected phone with MockWebServer | Fast deterministic units; real stack in E2E without the live API | Mock-heavy tests; E2E against the live TVMaze API (flaky) |
 | SDK levels | compileSdk 37 (minor API 2), targetSdk 37, minSdk 26 | Google recommends the latest API; current Compose requires compiling against 37.1+ | Staying on 36 |
 | Build JDK | Gradle daemon pinned to JDK 21 (daemon JVM criteria + Foojay resolver); bytecode JVM 17 | Same JDK for every clone, downloaded if missing; reproducible builds | Whatever JDK each machine has |
 | Gradle wrapper | 9.9.3 with `distributionSha256Sum` | The downloaded distribution is verified | Unverified wrapper |
@@ -58,6 +58,7 @@ Changing any row is an architectural change: update this table, the affected doc
 | Build scripts and strings | `*.gradle.kts` are outside the string-constant rule; their values appear once and are named by their property | Same style as Now in Android and the Gradle guides | Named `val`s for every script value |
 | Root build | `showscout.root` convention plugin: Spotless and detekt for build-logic, aggregated Kover | The root script holds no configuration; one source for the ktlint setup | Configuration duplicated in the root script |
 | Single test command | JVM modules alias `testDebugUnitTest` to `test` | One command runs every unit and architecture test | Separate commands per module type |
+| Device check | Every PR on the owner's phone (`device-check`), screen kept on, settings restored | Bugs that only show on a real device are caught per change, not at release | Device checks only before releases |
 | CI | None; local pre-push check | No paid CI available; the same command is run before every push | — |
 | Screenshot tests | Roborazzi + Robolectric on the JVM, references committed | Verifies every screen state and `Scout*` component in light/dark without an emulator; same tool as Now in Android | No visual tests; emulator-based screenshots (slow) |
 | Compose stability | Strong skipping (no `@Immutable` unless the compiler reports instability) | Less annotation noise; annotate only on evidence | `@Immutable` on every UI class |

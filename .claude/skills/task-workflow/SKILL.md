@@ -16,7 +16,7 @@ Repo `alvarorevilla/showscout`. Owner `alvarorevilla` authors everything; no co-
    3. `feat(<scope>): …` → code that makes them pass (green)
    4. `docs: …` → docs/templates if a convention changed
 4. **Check before pushing:** `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport`.
-   UI, navigation or network changes: also `./gradlew connectedDebugAndroidTest` on the connected phone.
+   Every PR: `device-check` on the connected phone; its result goes in the PR.
 5. **Review:** run the `pr-reviewer` agent on the branch; fix its findings before opening the PR.
 6. **PR:** `gh pr create --base develop --title "[ISSUE-<n>] <Description>" --assignee alvarorevilla --label <labels> --milestone <vX.Y.Z> --body-file <file>`.
    Body from `.github/pull_request_template.md`; tick a box only after verifying it. No `Closes #`: the branch is linked.
