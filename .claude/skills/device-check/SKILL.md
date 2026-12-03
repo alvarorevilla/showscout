@@ -14,7 +14,8 @@ description: Use for every ShowScout PR before offering it for merge, and for re
      landscape (`settings put system accelerometer_rotation 0` + `user_rotation 1`)
    - What the PR touches: offline (`cmd connectivity airplane-mode enable`),
      process death (`settings put global always_finish_activities 1`), the screens and flows it changes
-6. Crashes: `$ADB logcat -d | grep -E "FATAL|AndroidRuntime"` must be empty.
+6. Crashes: clear first (`$ADB logcat -b all -c`); at the end `$ADB logcat -d -b crash` must be empty
+   (the crash buffer holds only real crashes; grepping the main log matches other apps' normal exits).
 7. End: `device-settings.sh restore` (must say "identical to saved") and `keep-awake.sh stop`.
 8. Write the result in the PR, including the restore line.
 9. Releases: also the full checklist in `docs/conventions/testing.md` ("Verification on a physical device").
