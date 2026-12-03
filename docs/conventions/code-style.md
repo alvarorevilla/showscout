@@ -34,7 +34,8 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 | Mappers | `toDomain()`, `toUiModel()` | `ShowDto.toDomain()` |
 | Test doubles | `FakeX`, fixtures `aX(...)` | `FakeShowRepository`, `aShow()` |
 | Design system | `Scout` + Material name | `ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutTheme`, `ScoutIcons` |
-| Screen states (`:core:ui`) | `Scout` + state | `ScoutLoading`, `ScoutEmpty`, `ScoutError` |
+| Screen states (`:core:ui`) | `Scout` + state | `ScoutEmpty`, `ScoutError` |
+| Loading skeletons (feature) | composable + `Skeleton`, in the same file | `ShowRowSkeleton` next to `ShowRow` |
 
 ## Visibility
 - Implementations, mappers, DTO-facing APIs and stateless screens are `internal` unless another module needs them.

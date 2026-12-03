@@ -66,7 +66,7 @@ internal fun SearchScreen(
     // )
     // when (state.content) {
     //     Idle → hint R.string.search_idle_hint; TooShort → hint R.string.search_too_short_hint;
-    //     Loading → ScoutLoading(); Empty → ScoutEmpty();
+    //     Loading → repeat(n) { ShowRowSkeleton() }; Empty → ScoutEmpty();
     //     is Error → ScoutError(content.error, onRetry = { onEvent(Retry) }, onBack = null);
     //     is Success → LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id)) } } }
     // }
