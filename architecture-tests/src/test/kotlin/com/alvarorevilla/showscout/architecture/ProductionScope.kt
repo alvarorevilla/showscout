@@ -2,6 +2,7 @@ package com.alvarorevilla.showscout.architecture
 
 import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.container.KoScope
+import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 
 /** Root package of the app; rules only look at our own code, never at libraries. */
 internal const val ROOT_PACKAGE = "com.alvarorevilla.showscout"
@@ -66,3 +67,13 @@ internal fun String?.isInLayer(layer: String): Boolean = this?.split('.')?.conta
 /** True for imports of our own packages of the given layer. */
 internal fun String.isOwnLayerImport(layer: String): Boolean =
     startsWith(ROOT_PACKAGE) && isInLayer(layer)
+
+/** Start of the type arguments in a parent's name, e.g. `UseCase<String, Int>`. */
+private const val TYPE_ARGUMENTS_START = '<'
+
+/**
+ * True when the class extends or implements [name], ignoring type arguments: Konsist reports
+ * `UseCase<String, ShowOutcome<List<Show>>>` as the parent's name, not `UseCase`.
+ */
+internal fun KoClassDeclaration.hasParentNamed(name: String): Boolean =
+    parents().any { parent -> parent.name.substringBefore(TYPE_ARGUMENTS_START).trim() == name }
