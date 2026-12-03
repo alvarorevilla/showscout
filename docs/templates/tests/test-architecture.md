@@ -111,6 +111,7 @@ class InheritanceRulesTest {
 - Presentation does not import data.
 - `*RepositoryImpl` is `internal` and implements a `*Repository` interface from domain.
 - Use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
-- Cache data sources end with `CacheDataSource` and live in a `cache` package.
+- Cache data sources end with `CacheDataSource`, live in a `cache` package and are `@Singleton` (strict: the rule fails
+  if no cache exists, so it never passes by checking nothing).
 - Feature modules do not import `androidx.compose.material3` or Coil; they use `Scout*` components.
 - `State`, `Event` and `Effect` types each live in their own file.

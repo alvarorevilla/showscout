@@ -32,9 +32,12 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Retry re-runs the same query | `SearchViewModelTest` "retry" | presentation |
 | Empty / Error / Success states | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
 | Tap navigates to detail | `SearchViewModelTest` (effect) + E2E | presentation, app |
-| Valid cache entry → no network | `ShowRepositoryImplTest` "cached query within ttl" | data |
-| Entry expires after 5 min | `InMemoryCacheTest`, `ShowRepositoryImplTest` "expired cache" | core data, data |
-| Failures are not cached | `ShowRepositoryImplTest` "failure is not cached" | data |
+| Valid cache entry → no network (4:59) | `ShowRepositoryImplTest` "just before the TTL", "cached detail" | data |
+| Entry expires at 5 min and is replaced | `InMemoryCacheTest`, `ShowRepositoryImplTest` "exactly at the TTL", "expired detail" | core data, data |
+| Failures are not cached | `ShowRepositoryImplTest` "failed search", "failed detail" | data |
+| `"Girls"` and `" girls "` share one entry; queries cached independently; detail cache separate | `ShowRepositoryImplTest` | data |
+| A cancelled request reaches the caller as cancellation and caches nothing | `ShowRepositoryImplTest` "cancelled" | data |
+| App graph provides the repository (shared) and the Logger per build type | `AppGraphTest`, `LogcatLoggerTest` (Robolectric, Hilt) | app |
 | Exception → `DataError`; cancellation rethrown; cause logged | `BaseDataSource` unit tests | core data |
 | 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
 | Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |
