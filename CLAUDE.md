@@ -53,7 +53,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 ## Commands
 ```
 ./gradlew spotlessApply                   # format
-./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport
+./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
                                           # pre-push check (must be green)
 ./gradlew recordRoborazziDebug            # re-record screenshots after an intended visual change
 ./gradlew connectedDebugAndroidTest       # E2E on an emulator

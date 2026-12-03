@@ -55,4 +55,4 @@ They set `compileSdk 37` (minor API level 2, required by current Compose), `targ
   module template that matches its type.
 - Never set SDK levels, JVM target or plugin versions in a module's build file; change the convention plugin or
   the catalog instead.
-- Quality gate before every push: `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport`.
+- Quality gate before every push: `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport`.

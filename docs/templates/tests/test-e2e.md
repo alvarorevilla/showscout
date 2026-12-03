@@ -31,12 +31,16 @@ class MockWebServerRule : ExternalResource() {
 }
 
 private fun readAsset(name: String): String =
-    InstrumentationRegistry.getInstrumentation().context.assets.open(name).bufferedReader().use { it.readText() }
+    InstrumentationRegistry.getInstrumentation().context.assets.open(name)
+        .bufferedReader().use { it.readText() }
+
+private const val ROOT_PATH = "/"
 
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [BaseUrlModule::class])
 object TestBaseUrlModule {
-    @Provides @BaseUrl fun provideBaseUrl(): String = MockWebServerRule.current.server.url("/").toString()
+    @Provides @BaseUrl
+    fun provideBaseUrl(): String = MockWebServerRule.current.server.url(ROOT_PATH).toString()
 }
 
 @HiltAndroidTest
@@ -48,33 +52,44 @@ class SearchToDetailTest {
     @Test
     fun GIVEN_results_WHEN_user_searches_and_taps_THEN_detail_is_shown() {
         // Given
-        serverRule.enqueue(fixture = "search_shows.json")
-        serverRule.enqueue(fixture = "show_139.json")
+        serverRule.enqueue(fixture = SEARCH_FIXTURE)
+        serverRule.enqueue(fixture = DETAIL_FIXTURE)
         // When
-        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput("girls")
-        composeRule.waitUntilExactlyOneExists(hasText("Girls"), timeoutMillis = 5_000)
-        composeRule.onNodeWithText("Girls").performClick()
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(QUERY)
+        composeRule.waitUntilExactlyOneExists(hasText(SHOW_NAME), timeoutMillis = 5_000)
+        composeRule.onNodeWithText(SHOW_NAME).performClick()
         // Then
         composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE))
-        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals("Girls")
+        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(SHOW_NAME)
         val paths = List(2) { serverRule.server.takeRequest(1, SECONDS)?.path }
-        assertEquals("/shows/139", paths[1])
+        assertEquals(DETAIL_PATH, paths[1])
     }
 
     @Test
     fun GIVEN_server_error_WHEN_user_taps_retry_THEN_results_are_shown() {
         // Given
         serverRule.enqueue(code = 500)
-        serverRule.enqueue(fixture = "search_shows.json")
-        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput("girls")
-        composeRule.waitUntilExactlyOneExists(hasTestTag(SearchTestTags.RETRY), timeoutMillis = 5_000)
+        serverRule.enqueue(fixture = SEARCH_FIXTURE)
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(QUERY)
+        composeRule.waitUntilExactlyOneExists(
+            hasTestTag(SearchTestTags.RETRY),
+            timeoutMillis = 5_000,
+        )
         // When
         composeRule.onNodeWithTag(SearchTestTags.RETRY).performClick()
         // Then
-        composeRule.waitUntilExactlyOneExists(hasText("Girls"), timeoutMillis = 5_000)
+        composeRule.waitUntilExactlyOneExists(hasText(SHOW_NAME), timeoutMillis = 5_000)
         val paths = List(2) { serverRule.server.takeRequest(1, SECONDS)?.path }
         assertEquals(paths[0], paths[1])
         assertEquals(2, serverRule.server.requestCount)
+    }
+
+    private companion object {
+        const val SEARCH_FIXTURE = "search_shows.json"
+        const val DETAIL_FIXTURE = "show_139.json"
+        const val QUERY = "girls"
+        const val SHOW_NAME = "Girls" // name of show 139 in the fixtures
+        const val DETAIL_PATH = "/shows/139"
     }
 }
 ```

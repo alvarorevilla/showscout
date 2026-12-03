@@ -53,6 +53,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 - Keep `reduce` pure: no I/O, no `launch`, no effects. Map domain → UI model inside the reducer.
 - Runtime arguments via `@AssistedInject` + `@AssistedFactory`; user-entered UI state (the query) in `SavedStateHandle`; constants are named.
 - Errors become `ErrorUi` in the reducer; automatic retry only for `Recovery.RetryWhenOnline`.
+- No string literals: named constants (user text in `strings.xml`).
 
 ## Template
 ```kotlin
@@ -69,10 +70,10 @@ class SearchViewModel @Inject constructor(
     private val networkMonitor: NetworkMonitor,
 ) : BaseMviViewModel<SearchState, SearchEvent, SearchEffect>(
     // Restores the typed text after process death; the pipeline then searches it again.
-    SearchState(query = savedStateHandle[KEY_QUERY] ?: ""),
+    SearchState(query = savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY),
 ) {
     /** Raw text as typed, persisted in SavedStateHandle; the pipeline debounces and normalizes it. */
-    private val query = savedStateHandle.getMutableStateFlow(KEY_QUERY, "")
+    private val query = savedStateHandle.getMutableStateFlow(KEY_QUERY, EMPTY_QUERY)
 
     /** Keyboard Search action: emits the current query immediately, bypassing the debounce. */
     private val submitted = MutableSharedFlow<String>(extraBufferCapacity = 1)
@@ -97,7 +98,9 @@ class SearchViewModel @Inject constructor(
             .filter { online -> online }
             .onEach {
                 val content = currentState.content
-                if (content is SearchContent.Error && content.error.recovery == Recovery.RetryWhenOnline) {
+                val retryable = content is SearchContent.Error &&
+                    content.error.recovery == Recovery.RetryWhenOnline
+                if (retryable) {
                     onEvent(SearchEvent.Retry)
                 }
             }
@@ -106,7 +109,8 @@ class SearchViewModel @Inject constructor(
 
     /** Routes events: side effects here, state changes delegated to [reduce]. */
     override fun onEvent(event: SearchEvent) = when (event) {
-        // The text field updates immediately (capped at MAX_QUERY_LENGTH); the search waits for the debounce.
+        // The text field updates immediately (capped at MAX_QUERY_LENGTH);
+        // the search waits for the debounce.
         is SearchEvent.QueryChanged -> {
             val capped = event.query.take(MAX_QUERY_LENGTH)
             query.value = capped
@@ -115,7 +119,8 @@ class SearchViewModel @Inject constructor(
         SearchEvent.Submitted -> { submitted.tryEmit(query.value); Unit }
         SearchEvent.Retry -> retry.update { it + 1 }
         is SearchEvent.ShowClicked -> sendEffect(SearchEffect.NavigateToDetail(event.showId))
-        is SearchEvent.Cleared, SearchEvent.Loading, is SearchEvent.Loaded, is SearchEvent.Failed -> dispatch(event)
+        is SearchEvent.Cleared, SearchEvent.Loading, is SearchEvent.Loaded, is SearchEvent.Failed ->
+            dispatch(event)
     }
 
     /** Pure transition function; tested directly without coroutines. */
@@ -149,6 +154,7 @@ class SearchViewModel @Inject constructor(
 
     private companion object {
         const val KEY_QUERY = "query"
+        const val EMPTY_QUERY = ""
         const val DEBOUNCE_MS = 350L
         const val LOADING_DELAY_MS = 150L
         const val MIN_QUERY_LENGTH = 2
@@ -175,14 +181,18 @@ class DetailViewModel @AssistedInject constructor(
         load()
         // Same automatic recovery as search: retry a network error when back online.
         networkMonitor.isOnline.filter { it }
-            .onEach { if ((currentState.content as? DetailContent.Error)?.error?.recovery == Recovery.RetryWhenOnline) load() }
+            .onEach {
+                val error = (currentState.content as? DetailContent.Error)?.error
+                if (error?.recovery == Recovery.RetryWhenOnline) load()
+            }
             .launchIn(viewModelScope)
     }
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.Retry -> load()
-        DetailEvent.BackClicked -> sendEffect(DetailEffect.NavigateBack)          // also the NotFound recovery
-        DetailEvent.LinkFailed -> sendEffect(DetailEffect.ShowMessage(R.string.error_no_app_for_link))
+        DetailEvent.BackClicked -> sendEffect(DetailEffect.NavigateBack) // also the NotFound recovery
+        DetailEvent.LinkFailed ->
+            sendEffect(DetailEffect.ShowMessage(R.string.error_no_app_for_link))
         DetailEvent.Loading, is DetailEvent.Loaded, is DetailEvent.Failed -> dispatch(event)
     }
 

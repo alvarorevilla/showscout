@@ -14,6 +14,7 @@ description: Use before writing any ShowScout class, test or module. Every piece
 5. Always:
    - KDoc says *why*, not what.
    - Implementations `internal`; one public type per file.
+   - No string literals, tests included: named constants; user text in `strings.xml`.
    - Tests named `GIVEN … WHEN … THEN …`, with `// Given // When // Then`.
    - No `runCatching` in suspend code; rethrow `CancellationException`; errors as `Outcome`.
 6. If the code needs to differ from the template, ask the owner (`ask-decision`) and update the template in the same PR.

@@ -7,7 +7,7 @@ Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric
 ## Commands
 ```
 ./gradlew testDebugUnitTest                      # all unit tests
-./gradlew testDebugUnitTest koverHtmlReport      # unit tests + coverage report
+./gradlew testDebugUnitTest koverVerify koverHtmlReport   # unit tests + coverage rule (≥ 80 %) + report
 ./gradlew testDebugUnitTest -Proborazzi.test.verify=true   # also compare screenshots with the references
 ./gradlew recordRoborazziDebug                   # re-record references after an intended visual change
 ./gradlew connectedDebugAndroidTest              # E2E, needs an emulator
@@ -76,6 +76,9 @@ candidate installed (`./gradlew installDebug`), and the result is written in the
 | Images | Shows without poster show the placeholder |
 
 Nothing is released with a failing check.
+
+## Coverage
+Kover aggregates the logic modules (`:core:{common, network, ui}`, `:core:architecture:*`, `:feature:shows:{domain, data, presentation}`) and `koverVerify` fails below **80 % line coverage**. Excluded: generated code (Hilt, Dagger, Compose), `@Module` classes and `@Composable` / `@Preview` functions (covered by screenshot and UI tests). `:core:designsystem`, the `*:testing` modules and `:app` are not measured.
 
 ## Architecture tests
 The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:

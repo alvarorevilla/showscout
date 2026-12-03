@@ -10,53 +10,100 @@ That the architecture described in the docs is the architecture in the code: dep
 - **Runs with the unit tests.** No separate command to forget: `testDebugUnitTest` (the pre-push check) includes it.
 - **Complements Gradle.** Gradle already forbids undeclared module dependencies; Konsist checks what Gradle cannot see: imports inside a module, visibility, inheritance and naming.
 - **Readable failures.** Each test asserts one rule, with a GIVEN/WHEN/THEN name that says which rule was broken.
+- **Production code only.** `productionScope` (`Konsist.scopeFromProduction()`) excludes test sources: the rules describe the shipped architecture.
+- **Names and packages defined once.** `ProductionScope.kt` holds every suffix, base type and package the rules compare against as `internal const val`, plus the `isInLayer` / `isOwnLayerImport` helpers; the tests contain no string literals.
+- **`strict = false`.** Konsist fails a strict assertion on an empty list; with `strict = false` a rule passes while no class of that kind exists yet, so rules can be written before the first feature that they guard.
 
 ## Template
 ```kotlin
+// ProductionScope.kt — every name and package the rules compare against, defined once.
+internal const val ROOT_PACKAGE = "com.alvarorevilla.showscout"
+internal const val DOMAIN_LAYER = "domain"
+internal const val DATA_LAYER = "data"
+internal const val PRESENTATION_LAYER = "presentation"
+internal const val ANDROID_PACKAGE = "android."
+internal const val COMPOSE_PACKAGE = "androidx.compose"
+internal const val REPOSITORY_SUFFIX = "Repository"
+internal const val IMPL_SUFFIX = "Impl"
+internal const val REPOSITORY_IMPL_SUFFIX = "$REPOSITORY_SUFFIX$IMPL_SUFFIX"
+internal const val USE_CASE = "UseCase"
+internal const val VIEW_MODEL_SUFFIX = "ViewModel"
+internal const val BASE_MVI_VIEW_MODEL = "BaseMviViewModel"
+
+/** Production sources of every module; test sources are excluded on purpose. */
+internal val productionScope: KoScope
+    get() = Konsist.scopeFromProduction()
+
+/** True when the package belongs to the given layer, e.g. `….feature.shows.domain.usecase`. */
+internal fun String?.isInLayer(layer: String): Boolean = this?.split('.')?.contains(layer) == true
+
+/** True for imports of our own packages of the given layer. */
+internal fun String.isOwnLayerImport(layer: String): Boolean =
+    startsWith(ROOT_PACKAGE) && isInLayer(layer)
+
+// LayerRulesTest.kt
+/** Dependency direction `presentation → domain ← data`, checked import by import. */
 class LayerRulesTest {
 
     @Test
-    fun `GIVEN domain packages WHEN inspecting imports THEN nothing from data, presentation or Android UI`() {
+    fun `GIVEN domain files WHEN inspecting imports THEN nothing from data, presentation or Android`() {
         // Given
-        val domainFiles = Konsist.scopeFromProject().files.filter { it.packagee?.name?.contains(".domain") == true }
+        val domainFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DOMAIN_LAYER) }
 
         // Then
-        domainFiles.assertFalse { file ->
+        domainFiles.assertFalse(strict = false) { file ->
             file.imports.any { import ->
-                import.name.contains(".data.") || import.name.contains(".presentation.") ||
-                    import.name.startsWith("androidx.compose") || import.name.startsWith("android.")
+                val name = import.name
+                name.isOwnLayerImport(DATA_LAYER) ||
+                    name.isOwnLayerImport(PRESENTATION_LAYER) ||
+                    name.startsWith(ANDROID_PACKAGE) ||
+                    name.startsWith(COMPOSE_PACKAGE)
             }
         }
     }
 }
 
+// PortAndAdapterRulesTest.kt
+/** Domain defines the port (`XRepository`); data implements it with an `internal` adapter. */
 class PortAndAdapterRulesTest {
 
     @Test
-    fun `GIVEN repository implementations WHEN inspected THEN internal and implementing a domain interface`() {
-        Konsist.scopeFromProject().classes().withNameEndingWith("RepositoryImpl").assertTrue { impl ->
-            impl.hasInternalModifier && impl.parents().any { it.name.endsWith("Repository") }
+    fun `GIVEN repository implementations WHEN inspected THEN internal and implementing a domain port`() {
+        // Given
+        val implementations = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
+
+        // Then
+        implementations.assertTrue(strict = false) { impl ->
+            val portName = impl.name.removeSuffix(IMPL_SUFFIX)
+            impl.hasInternalModifier &&
+                impl.parents().any { parent ->
+                    parent.name == portName &&
+                        parent.sourceDeclaration?.asInterfaceDeclaration()?.packagee?.name
+                            .isInLayer(DOMAIN_LAYER)
+                }
         }
     }
 }
 
+// InheritanceRulesTest.kt
+/** Every class of a kind extends its archetype base, so all of them behave the same way. */
 class InheritanceRulesTest {
 
     @Test
     fun `GIVEN use cases WHEN inspected THEN they implement UseCase`() {
-        Konsist.scopeFromProject().classes().withNameEndingWith("UseCase")
-            .assertTrue { it.hasParentWithName("UseCase") }
+        productionScope.classes().withNameEndingWith(USE_CASE)
+            .assertTrue(strict = false) { it.hasParentWithName(USE_CASE) }
     }
 
     @Test
     fun `GIVEN view models WHEN inspected THEN they extend BaseMviViewModel`() {
-        Konsist.scopeFromProject().classes().withNameEndingWith("ViewModel")
-            .filterNot { it.name == "BaseMviViewModel" }
-            .assertTrue { it.hasParentWithName("BaseMviViewModel") }
+        productionScope.classes().withNameEndingWith(VIEW_MODEL_SUFFIX)
+            .filterNot { it.name == BASE_MVI_VIEW_MODEL }
+            .assertTrue(strict = false) { it.hasParentWithName(BASE_MVI_VIEW_MODEL) }
     }
 }
 ```
-Verify the exact Konsist API names against the resolved version on first sync.
+`NamingRulesTest` and `DesignSystemRulesTest` follow the same shape, with their constants in `ProductionScope.kt`. Verify the exact Konsist API names against the resolved version on first sync.
 
 ## Checklist of cases
 - Domain does not import data, presentation or Android UI.

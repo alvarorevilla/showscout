@@ -78,7 +78,7 @@ Releases: issue "release vx.y.z" → branch `release/x.y.z` from `develop` → P
 
 ## Pre-push check (no CI)
 ```
-./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport
+./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
 ```
 Run before every push and push only when green. For UI or navigation changes also run `./gradlew connectedDebugAndroidTest` on an emulator.
 

@@ -48,10 +48,17 @@ data class ShowUiModel(
 internal fun Show.toUiModel() = ShowUiModel(
     id = id,
     name = name,
-    subtitle = listOfNotNull(premiered?.take(4), genres.takeIf { it.isNotEmpty() }?.joinToString()).joinToString(" · "),
+    subtitle = listOfNotNull(
+        premiered?.take(YEAR_LENGTH),
+        genres.takeIf { it.isNotEmpty() }?.joinToString(),
+    ).joinToString(SUBTITLE_SEPARATOR),
     rating = rating?.toString(),
     posterUrl = posterSmallUrl,
 )
+
+/** `premiered` is `yyyy-MM-dd`; the row shows only the year. */
+private const val YEAR_LENGTH = 4
+private const val SUBTITLE_SEPARATOR = " · "
 ```
 
 ## How to test it

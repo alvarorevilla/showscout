@@ -33,7 +33,7 @@ Requirements: latest Android Studio and Android SDK 37. Gradle runs on JDK 21 an
     ./gradlew installDebug                                   # install the app
     ./gradlew testDebugUnitTest                              # unit tests
     ./gradlew connectedDebugAndroidTest                      # E2E (emulator)
-    ./gradlew spotlessCheck detekt koverHtmlReport           # quality and coverage
+    ./gradlew spotlessCheck detekt koverVerify koverHtmlReport  # quality and coverage (≥ 80 %)
     ./gradlew recordRoborazziDebug                           # re-record screenshot tests
 
 ## Future improvements
