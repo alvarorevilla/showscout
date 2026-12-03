@@ -29,7 +29,7 @@ internal val ScoutLightColorScheme = lightColorScheme(
     onSurface = Color(0xFF1B1B1F),
     surfaceVariant = Color(0xFFE3E1EC),
     onSurfaceVariant = Color(0xFF46464F),
-    outline = Color(0xFF767680),
+    outline = Color(0xFF767680)
 )
 
 /** Dark scheme: the same roles at dark-theme tones. */
@@ -52,5 +52,5 @@ internal val ScoutDarkColorScheme = darkColorScheme(
     onSurface = Color(0xFFE4E1E6),
     surfaceVariant = Color(0xFF46464F),
     onSurfaceVariant = Color(0xFFC7C5D0),
-    outline = Color(0xFF90909A),
+    outline = Color(0xFF90909A)
 )

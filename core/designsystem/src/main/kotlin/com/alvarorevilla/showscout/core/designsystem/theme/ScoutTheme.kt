@@ -21,11 +21,11 @@ import androidx.compose.ui.platform.LocalContext
 fun ScoutTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
-    content: @Composable () -> Unit,
+    content: @Composable () -> Unit
 ) {
     MaterialTheme(
         colorScheme = scoutColorScheme(darkTheme = darkTheme, dynamicColor = dynamicColor),
-        content = content,
+        content = content
     )
 }
 
@@ -36,6 +36,8 @@ private fun scoutColorScheme(darkTheme: Boolean, dynamicColor: Boolean): ColorSc
         val context = LocalContext.current
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     }
+
     darkTheme -> ScoutDarkColorScheme
+
     else -> ScoutLightColorScheme
 }
