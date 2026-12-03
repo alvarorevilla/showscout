@@ -18,10 +18,10 @@ it and of how the UI displays it. Repositories, use cases and caches all speak i
   tests and `distinctUntilChanged`.
 - **Domain naming, not wire naming:** `runtimeMinutes`, `imdbId`, `posterSmallUrl` / `posterLargeUrl` describe
   meaning; the API's nesting (`image.medium`, `externals.imdb`) stays in the data layer.
-- **No Android or serialization annotations.** The domain module depends only on `:core:architecture:domain`, so the
-  entity is pure Kotlin and reusable in any test.
-- **Raw values, not formatted text.** Dates stay ISO strings and the rating a `Double`; formatting is the
-  [UI model](ui-model.md)'s job.
+- **No Android or serialization annotations.** The domain module depends only on `:core:architecture:domain` and
+  `javax.inject` (for `@Inject` constructors), so the entity is pure Kotlin and reusable in any test.
+- **Typed values, not formatted text.** Dates are `java.time` types (`LocalDate`, `DayOfWeek`, `LocalTime`), validated
+  once by the mapper, and the rating a `Double`; formatting in the user's language is the [UI model](ui-model.md)'s job.
 
 ## Rules
 - `data class` in `domain.model`, only `val` properties, no behavior beyond trivial derived properties.
@@ -32,6 +32,11 @@ it and of how the UI displays it. Repositories, use cases and caches all speak i
 ## Template
 ```kotlin
 /**
+ * When a show airs. Typed so presentation renders days and time in the user's language.
+ */
+data class Schedule(val days: List<DayOfWeek>, val time: LocalTime?)
+
+/**
  * A TV show as understood by the app.
  *
  * [id] and [name] are guaranteed valid by the data-layer mapper; nullable fields mean the
@@ -41,9 +46,9 @@ data class Show(
     val id: Int,
     val name: String,
     val genres: List<String>,
-    /** ISO `yyyy-MM-dd`; kept raw so presentation decides the format. */
-    val premiered: String?,
-    val ended: String?,
+    /** Typed: an invalid date is dropped by the mapper; presentation formats it per locale. */
+    val premiered: LocalDate?,
+    val ended: LocalDate?,
     val status: String?,
     val language: String?,
     val runtimeMinutes: Int?,

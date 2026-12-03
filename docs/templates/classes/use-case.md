@@ -29,6 +29,9 @@ Holds one business operation and its rules. `SearchShowsUseCase` decides when a 
 
 ## Template
 ```kotlin
+/** Shortest query worth a request; shorter ones match almost everything. */
+private const val MIN_QUERY_LENGTH = 2
+
 /**
  * Searches shows by free text.
  *
@@ -46,7 +49,6 @@ class SearchShowsUseCase @Inject constructor(
         return repository.search(query)
     }
 
-    private companion object { const val MIN_QUERY_LENGTH = 2 }
 }
 ```
 `GetShowUseCase` follows the same shape: `UseCase<Int, ShowOutcome<Show>>` delegating to `repository.getById(params)`.

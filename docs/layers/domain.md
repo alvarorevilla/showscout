@@ -30,7 +30,7 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 - Use cases MUST NOT catch; they propagate the repository `Outcome`.
 - Every public function returning data MUST return `ShowOutcome<T>`.
 - Magic numbers MUST be named constants (`MIN_QUERY_LENGTH = 2`).
-- Depends only on `:core:architecture:domain`.
+- Depends only on `:core:architecture:domain` and `javax.inject`.
 
 ## Pitfalls
 - The module is an android-library for build uniformity; importing `android.*` still violates the layer.
