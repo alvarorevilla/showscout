@@ -31,6 +31,9 @@ case "$1" in
     put system font_scale "$font_scale"
     put system user_rotation "$user_rotation"
     put system accelerometer_rotation "$accelerometer_rotation"
+    # A rotation still animating can write its own user_rotation over ours: let it settle, re-apply.
+    sleep 2
+    put system user_rotation "$user_rotation"
     put global always_finish_activities "$always_finish_activities"
     # Airplane mode must switch the radios, not just the setting.
     if [ "$airplane" = "1" ]; then "$ADB" shell cmd connectivity airplane-mode enable
