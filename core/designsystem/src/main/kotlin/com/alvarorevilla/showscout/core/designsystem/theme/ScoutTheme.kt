@@ -4,9 +4,11 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -40,4 +42,21 @@ private fun scoutColorScheme(darkTheme: Boolean, dynamicColor: Boolean): ColorSc
     darkTheme -> ScoutDarkColorScheme
 
     else -> ScoutLightColorScheme
+}
+
+/**
+ * The theme values features read (`ScoutTheme.typography.titleMedium`, `ScoutTheme.colors.primary`).
+ * Features never import Material; through this object they still use the same roles, so text and
+ * color follow the theme, dynamic color and dark mode.
+ */
+object ScoutTheme {
+    val typography: Typography
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.typography
+
+    val colors: ColorScheme
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.colorScheme
 }
