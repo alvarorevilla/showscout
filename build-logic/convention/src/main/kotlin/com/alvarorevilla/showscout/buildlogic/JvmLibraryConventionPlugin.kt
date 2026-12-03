@@ -17,19 +17,20 @@ private const val UNIT_TEST_TASK_DESCRIPTION =
 
 /** Pure Kotlin/JVM modules (`:core:common`, `:core:architecture:domain`, `:architecture-tests`). */
 class JvmLibraryConventionPlugin : Plugin<Project> {
-    override fun apply(target: Project) = with(target) {
-        pluginManager.apply(libs.pluginId(CatalogPlugin.KOTLIN_JVM))
-        extensions.configure<JavaPluginExtension> {
-            sourceCompatibility = ShowScoutBuildConfig.JAVA_VERSION
-            targetCompatibility = ShowScoutBuildConfig.JAVA_VERSION
+    override fun apply(target: Project) {
+        with(target) {
+            pluginManager.apply(libs.pluginId(CatalogPlugin.KOTLIN_JVM))
+            extensions.configure<JavaPluginExtension> {
+                sourceCompatibility = ShowScoutBuildConfig.JAVA_VERSION
+                targetCompatibility = ShowScoutBuildConfig.JAVA_VERSION
+            }
+            configureKotlin()
+            configureQuality()
+            tasks.register(UNIT_TEST_TASK) {
+                group = VERIFICATION_GROUP
+                description = UNIT_TEST_TASK_DESCRIPTION
+                dependsOn(JVM_TEST_TASK)
+            }
         }
-        configureKotlin()
-        configureQuality()
-        tasks.register(UNIT_TEST_TASK) {
-            group = VERIFICATION_GROUP
-            description = UNIT_TEST_TASK_DESCRIPTION
-            dependsOn(JVM_TEST_TASK)
-        }
-        Unit
     }
 }

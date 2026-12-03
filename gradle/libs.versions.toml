@@ -88,3 +88,4 @@ showscout-android-library = { id = "showscout.android.library" }
 showscout-android-library-compose = { id = "showscout.android.library.compose" }
 showscout-hilt = { id = "showscout.hilt" }
 showscout-jvm-library = { id = "showscout.jvm.library" }
+showscout-root = { id = "showscout.root" }

@@ -16,6 +16,7 @@ private const val BUILD_SCRIPTS = "*.gradle.kts"
 
 /** Maven coordinates of the Compose rules for ktlint, without the version. */
 private const val COMPOSE_RULES_KTLINT = "io.nlopez.compose.rules:ktlint"
+private const val COORDINATE_SEPARATOR = ":"
 
 /**
  * ktlint rules shared by sources and build scripts. `android_studio` is the style of Android
@@ -23,9 +24,9 @@ private const val COMPOSE_RULES_KTLINT = "io.nlopez.compose.rules:ktlint"
  * PascalCase functions; test names are GIVEN/WHEN/THEN sentences in backticks.
  */
 internal val ktlintEditorConfig: Map<String, String> = mapOf(
-    "ktlint_code_style" to "android_studio",
-    "ktlint_function_naming_ignore_when_annotated_with" to "Composable",
-    "ktlint_ignore_back_ticked_identifier" to true.toString()
+    KtlintProperty.CODE_STYLE to KtlintProperty.CODE_STYLE_ANDROID_STUDIO,
+    KtlintProperty.FUNCTION_NAMING_IGNORED_ANNOTATIONS to KtlintProperty.COMPOSABLE_ANNOTATION,
+    KtlintProperty.IGNORE_BACK_TICKED_IDENTIFIER to true.toString()
 )
 
 /**
@@ -42,7 +43,8 @@ internal fun Project.configureQuality() {
 private fun Project.configureSpotless() {
     pluginManager.apply(libs.pluginId(CatalogPlugin.SPOTLESS))
     val ktlintVersion = libs.versionOf(CatalogVersion.KTLINT)
-    val composeRules = "$COMPOSE_RULES_KTLINT:${libs.versionOf(CatalogVersion.COMPOSE_RULES)}"
+    val composeRules = COMPOSE_RULES_KTLINT + COORDINATE_SEPARATOR +
+        libs.versionOf(CatalogVersion.COMPOSE_RULES)
     extensions.configure<SpotlessExtension> {
         kotlin {
             target(KOTLIN_SOURCES)
@@ -61,7 +63,7 @@ private fun Project.configureSpotless() {
  * Static analysis with detekt's default rules plus the project overrides in [DETEKT_CONFIG]
  * (Compose-aware). No baseline: the project starts clean, so any issue fails the build.
  */
-private fun Project.configureDetekt() {
+internal fun Project.configureDetekt() {
     pluginManager.apply(libs.pluginId(CatalogPlugin.DETEKT))
     extensions.configure<DetektExtension> {
         buildUponDefaultConfig = true

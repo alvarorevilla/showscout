@@ -64,6 +64,10 @@ gradlePlugin {
             id = libs.plugins.showscout.hilt.get().pluginId
             implementationClass = "com.alvarorevilla.showscout.buildlogic.HiltConventionPlugin"
         }
+        register("root") {
+            id = libs.plugins.showscout.root.get().pluginId
+            implementationClass = "com.alvarorevilla.showscout.buildlogic.RootConventionPlugin"
+        }
         register("jvmLibrary") {
             id = libs.plugins.showscout.jvm.library.get().pluginId
             implementationClass =

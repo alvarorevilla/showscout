@@ -10,8 +10,6 @@ complexity:
   LongParameterList:
     # Composables take many optional parameters (modifier, colors, callbacks) by design.
     ignoreAnnotated: ['Composable']
-  LongMethod:
-    ignoreAnnotated: ['Composable']
   StringLiteralDuplication:
     # Every string lives in a named constant, tests included (owner decision): duplicates fail the build.
     active: true

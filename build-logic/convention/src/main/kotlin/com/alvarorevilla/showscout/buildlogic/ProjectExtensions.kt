@@ -23,5 +23,7 @@ internal fun VersionCatalog.pluginId(alias: String): String =
 internal fun VersionCatalog.versionOf(alias: String): String =
     findVersion(alias).orElseThrow { missing(alias) }.requiredVersion
 
-private fun missing(alias: String) =
-    IllegalStateException("'$alias' not found in libs.versions.toml")
+/** Message when an alias is missing from the catalog; `%s` is the alias. */
+private const val MISSING_ALIAS_MESSAGE = "'%s' not found in libs.versions.toml"
+
+private fun missing(alias: String) = IllegalStateException(MISSING_ALIAS_MESSAGE.format(alias))
