@@ -38,7 +38,7 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 
 ## Pitfalls
 - A non-null DTO field turns one missing JSON key into a failed search; keep everything nullable.
-- Forgetting `stripHtml()` on `summary` shows raw `<p>` tags in Detail.
+- Forgetting `stripHtml()` (`HtmlCompat`) on `summary` shows raw `<p>` tags and entities in Detail.
 - `network?.name ?: webChannel?.name`: streaming shows have no `network`; keep the fallback.
 - `getById` uses `requireNotNull(...toDomain())`: an invalid DTO becomes `DataError.Unknown`, not a crash.
 - Forgetting the `@Singleton` on a cache data source silently disables caching.
