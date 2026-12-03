@@ -35,6 +35,7 @@ Convention plugins (`build-logic`, prefix `showscout.*`):
 | `android.feature` | [android-feature](android-feature.md) |
 | `android.application`, `android.application.compose` | [android-application](android-application.md) |
 | `hilt` | modules that declare Hilt modules, and `:app` |
+| `root` | the root `build.gradle.kts`: Spotless and detekt for build-logic, aggregated Kover with the 80 % rule |
 | `spotless`, `detekt`, `kover` | quality tooling, applied through the plugins above |
 
 They derive each module's `namespace` from its path (`:core:ui` → `com.alvarorevilla.showscout.core.ui`), so build scripts never declare it. They set `compileSdk 37` (minor API level 2, required by current Compose), `targetSdk 37`, `minSdk 26`, JVM 17 bytecode and Kotlin warnings as errors. Gradle itself runs on JDK 21 (`gradle/gradle-daemon-jvm.properties`, downloaded through the Foojay resolver if missing). Versions: `gradle/libs.versions.toml` (latest stable).

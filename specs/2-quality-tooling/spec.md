@@ -45,8 +45,9 @@ Screenshot tests themselves (#11–#13). CI.
 | A4 | **GIVEN** a domain file importing a data package **WHEN** `testDebugUnitTest` runs **THEN** `LayerRulesTest` fails | Temporary break, then reverted |
 | A5 | **GIVEN** a feature file importing `androidx.compose.material3` **WHEN** `testDebugUnitTest` runs **THEN** the design system rule fails | Temporary break, then reverted |
 | A6 | **GIVEN** a Compose module **WHEN** listing its tasks **THEN** `recordRoborazziDebug` exists | `./gradlew :core:designsystem:tasks` |
-| A7 | **GIVEN** a string literal in a test **WHEN** `testDebugUnitTest` runs **THEN** `StringLiteralRulesTest` fails naming file and line | Temporary break, then reverted |
+| A7 | **GIVEN** a string literal (also a URL containing `//`) in a test or in build-logic **WHEN** `testDebugUnitTest` runs **THEN** `StringLiteralRulesTest` fails naming file and line; a `'"'` char literal does not | Temporary break, then reverted |
 | A8 | **GIVEN** untested logic **WHEN** `koverVerify` runs **THEN** it fails below 80 % | Temporary break, then reverted |
+| A9 | **GIVEN** a detekt violation in build-logic **WHEN** `detekt` runs **THEN** the root task fails | Temporary break, then reverted |
 
 ## Decisions
 ktlint `android_studio` style; detekt strict without baseline; Kover 80 % on logic; Compose rules through ktlint
