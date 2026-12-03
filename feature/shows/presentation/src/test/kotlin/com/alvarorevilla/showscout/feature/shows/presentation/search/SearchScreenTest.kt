@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -89,9 +90,28 @@ class SearchScreenTest {
 
         // Then
         composeRule.onNodeWithContentDescription(
-            context.getString(R.string.search_rating, RATING_EN)
+            context.getString(DesignSystemR.string.scout_rating, RATING_EN)
         )
             .assertExists()
+    }
+
+    @Test
+    fun `GIVEN English WHEN a row is shown THEN year and genres, unknown ones as sent`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithText(SUBTITLE_EN, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = SPANISH)
+    fun `GIVEN Spanish WHEN a row is shown THEN genres in Spanish, unknown ones as sent`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithText(SUBTITLE_ES, useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -102,7 +122,7 @@ class SearchScreenTest {
 
         // Then
         composeRule.onNodeWithContentDescription(
-            context.getString(R.string.search_rating, RATING_ES)
+            context.getString(DesignSystemR.string.scout_rating, RATING_ES)
         )
             .assertExists()
     }
@@ -189,13 +209,19 @@ class SearchScreenTest {
         const val TVMAZE_URL = "https://www.tvmaze.com/"
         const val NO_ACTIVITY = "No activity"
         const val NAME = "Girls"
-        const val SUBTITLE = "2012 · Drama"
+        const val YEAR = 2012
+        const val DRAMA = "Drama"
+        const val COMEDY = "Comedy"
+        const val UNKNOWN_GENRE = "Telenovela"
+        const val SUBTITLE_EN = "2012 · Drama, Comedy, Telenovela"
+        const val SUBTITLE_ES = "2012 · Drama, Comedia, Telenovela"
         const val RATING = 8.0
         val ROW =
             ShowUiModel(
                 id = 139,
                 name = NAME,
-                subtitle = SUBTITLE,
+                year = YEAR,
+                genres = listOf(DRAMA, COMEDY, UNKNOWN_GENRE),
                 rating = RATING,
                 posterUrl = null
             )

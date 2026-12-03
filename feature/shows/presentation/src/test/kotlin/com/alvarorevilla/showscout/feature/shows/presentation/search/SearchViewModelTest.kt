@@ -335,6 +335,21 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
+        runTest {
+            // Given: the error happens before the monitor's first value (the current state) arrives
+            repository.searchResult = Outcome.Failure(DataError.Network)
+            viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
+
+            // When
+            subscribe()
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(listOf(QUERY), repository.searchedQueries)
+        }
+
+    @Test
     fun `GIVEN a server error WHEN the device is back online THEN no automatic retry`() = runTest {
         // Given
         repository.searchResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
