@@ -2,7 +2,7 @@
 
 ## Summary
 TDD with fast, deterministic unit tests at the base and one E2E flow on the connected phone at the top.
-Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks; virtual time over real waits.
+Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks; virtual time over real waits.
 
 ## Commands
 ```
@@ -92,8 +92,9 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
 
 ## Rules
+- Assertions come from `kotlin.test` (`assertEquals`, `assertIs<T>` with smart cast, `assertNull`, `assertSame`); never `org.junit.Assert`.
 - **TDD:** write the failing test first; commit `test(...)` before `feat(...)`.
-- **Names:** `` `GIVEN … WHEN … THEN …` `` (backticks in unit tests; `GIVEN_…_WHEN_…_THEN_…` in instrumented tests). Arrange / act / assert separated by blank lines.
+- Test bodies are split with `// Given`, `// When`, `// Then` comments, matching the test name.
 - **Coroutines:** `runTest` everywhere; `MainDispatcherRule(StandardTestDispatcher())` from `:core:testing` for ViewModels; advance with `advanceTimeBy` / `advanceUntilIdle`.
 - **Clock:** `TestTimeSource` for TTL tests (`timeSource += 5.minutes`); MUST NOT use `Thread.sleep` or real `delay`.
 - **Fakes over mocks** for stateful collaborators; MockK only to verify interactions.

@@ -54,7 +54,7 @@ inline fun <T, E, R> Outcome<T, E>.fold(onSuccess: (T) -> R, onFailure: (E) -> R
 }
 
 /**
- * Transforms the success value and passes a failure through untouched,
+ * Transforms the success value and passes a failure through untouched (same instance),
  * so mapping (e.g. to UI models) never has to re-handle errors.
  */
 inline fun <T, E, R> Outcome<T, E>.map(transform: (T) -> R): Outcome<R, E> = when (this) {

@@ -70,6 +70,7 @@ internal object CatalogLibrary {
     const val HILT_ANDROID = "hilt-android"
     const val HILT_COMPILER = "hilt-compiler"
     const val JUNIT = "junit"
+    const val KOTLIN_TEST = "kotlin-test"
     const val KOTLIN_METADATA_JVM = "kotlin-metadata-jvm"
     const val ROBOLECTRIC = "robolectric"
 

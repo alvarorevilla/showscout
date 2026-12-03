@@ -25,6 +25,11 @@ internal fun Project.configureAndroid(extension: CommonExtension) {
     }
     configureKotlin()
     configureQuality()
+    dependencies {
+        // Every Android module tests with JUnit 4 and kotlin.test assertions.
+        add(Configuration.TEST_IMPLEMENTATION, libs.library(CatalogLibrary.JUNIT))
+        add(Configuration.TEST_IMPLEMENTATION, libs.library(CatalogLibrary.KOTLIN_TEST))
+    }
 }
 
 /**
@@ -45,7 +50,6 @@ internal fun Project.configureCompose(extension: CommonExtension) {
 
         // Compose UI and screenshot tests on the JVM (Robolectric + Roborazzi).
         listOf(
-            CatalogLibrary.JUNIT,
             CatalogLibrary.ROBOLECTRIC,
             CatalogLibrary.TEST_EXT_JUNIT,
             CatalogLibrary.COMPOSE_UI_TEST_JUNIT4,
