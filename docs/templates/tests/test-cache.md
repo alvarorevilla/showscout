@@ -27,79 +27,88 @@ class InMemoryCacheTest {
     @Test
     fun `GIVEN stored value WHEN read before ttl THEN returns it`() = runTest {
         // Given
-        cache.put("k", 1)
+        cache.put(KEY, 1)
         timeSource += 4.minutes
         // When / Then
-        assertEquals(1, cache.get("k"))
+        assertEquals(1, cache.get(KEY))
     }
 
     @Test
     fun `GIVEN stored value WHEN read exactly at ttl THEN returns null`() = runTest {
         // Given
-        cache.put("k", 1)
+        cache.put(KEY, 1)
         timeSource += 5.minutes
         // When / Then
-        assertNull(cache.get("k"))
+        assertNull(cache.get(KEY))
     }
 
     @Test
     fun `GIVEN stored value WHEN read after ttl THEN returns null`() = runTest {
         // Given
-        cache.put("k", 1)
+        cache.put(KEY, 1)
         timeSource += 5.minutes + 1.seconds
         // When / Then
-        assertNull(cache.get("k"))
+        assertNull(cache.get(KEY))
     }
 
     @Test
     fun `GIVEN value rewritten WHEN read after original ttl THEN returns new value`() = runTest {
         // Given
-        cache.put("k", 1)
+        cache.put(KEY, 1)
         timeSource += 4.minutes
-        cache.put("k", 2)
+        cache.put(KEY, 2)
         // When
         timeSource += 4.minutes
         // Then
-        assertEquals(2, cache.get("k"))
+        assertEquals(2, cache.get(KEY))
     }
 
     @Test
     fun `GIVEN two keys WHEN one expires THEN the other is still valid`() = runTest {
         // Given
-        cache.put("old", 1)
+        cache.put(OLD_KEY, 1)
         timeSource += 3.minutes
-        cache.put("new", 2)
+        cache.put(NEW_KEY, 2)
         // When
         timeSource += 3.minutes
         // Then
-        assertNull(cache.get("old"))
-        assertEquals(2, cache.get("new"))
+        assertNull(cache.get(OLD_KEY))
+        assertEquals(2, cache.get(NEW_KEY))
     }
 
     @Test
     fun `GIVEN missing key WHEN read THEN returns null`() = runTest {
-        assertNull(cache.get("missing"))
+        assertNull(cache.get(MISSING_KEY))
     }
 
     @Test
     fun `GIVEN stored values WHEN clear THEN all are gone`() = runTest {
         // Given
-        cache.put("a", 1); cache.put("b", 2)
+        cache.put(KEY_A, 1); cache.put(KEY_B, 2)
         // When
         cache.clear()
         // Then
-        assertNull(cache.get("a"))
-        assertNull(cache.get("b"))
+        assertNull(cache.get(KEY_A))
+        assertNull(cache.get(KEY_B))
     }
 
     @Test
     fun `GIVEN many coroutines on several threads WHEN writing and reading THEN no write is lost`() = runTest {
         // When
         withContext(Dispatchers.Default) {
-            (1..1_000).map { i -> launch { cache.put("k$i", i); cache.get("k$i") } }.joinAll()
+            (1..1_000).map { i -> launch { cache.put("$KEY$i", i); cache.get("$KEY$i") } }.joinAll()
         }
         // Then
-        (1..1_000).forEach { i -> assertEquals(i, cache.get("k$i")) }
+        (1..1_000).forEach { i -> assertEquals(i, cache.get("$KEY$i")) }
+    }
+
+    private companion object {
+        const val KEY = "k"
+        const val OLD_KEY = "old"
+        const val NEW_KEY = "new"
+        const val MISSING_KEY = "missing"
+        const val KEY_A = "a"
+        const val KEY_B = "b"
     }
 }
 ```

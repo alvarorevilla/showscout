@@ -5,7 +5,7 @@ Used by `:core:designsystem` and `:core:ui`: shared Compose code that is not a f
 
 - **`:core:designsystem`** holds `ScoutTheme` (Material 3, dynamic color with a fallback palette, light/dark) and the `Scout*` wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`). It is the only module that uses `material3` and Coil directly.
   It is a separate module so every feature uses the same theme and it can be previewed in isolation.
-- **`:core:ui`** holds reusable composables (state views, skeleton rows) and `DataError.toMessageRes()`. Putting the
+- **`:core:ui`** holds reusable composables (state views, skeleton rows) and `DataError.toErrorUi()` ([error-ui](../archetype/error-ui.md)). Putting the
   error-to-message mapping here keeps strings out of domain while letting every feature reuse it.
 - Choose this type for Compose code shared by several features. Feature screens use
   [android-feature](android-feature.md), which also brings Hilt, ViewModel and navigation.
@@ -16,9 +16,6 @@ Used by `:core:designsystem` and `:core:ui`: shared Compose code that is not a f
 plugins {
     // Android library + Compose compiler, Compose BOM and tooling, configured once in build-logic.
     alias(libs.plugins.showscout.android.library.compose)
-}
-android {
-    namespace = "com.alvarorevilla.showscout.core.<designsystem|ui>"
 }
 dependencies {
     // ui: projects.core.designsystem, projects.core.architecture.domain (DataError → message), lifecycle-runtime-compose

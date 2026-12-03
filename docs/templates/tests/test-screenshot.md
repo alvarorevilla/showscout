@@ -14,6 +14,9 @@ That every design system component and every screen state looks as intended, in 
 
 ## Template
 ```kotlin
+/** Fixed device: deterministic output. */
+private const val DEVICE_QUALIFIERS = "w411dp-h891dp-xxhdpi"
+
 /**
  * Visual regression tests for [SearchScreen]: one reference image per content state and theme.
  *
@@ -22,7 +25,7 @@ That every design system component and every screen state looks as intended, in 
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi") // fixed device: deterministic output
+@Config(sdk = [34], qualifiers = DEVICE_QUALIFIERS)
 class SearchScreenScreenshotTest {
 
     @get:Rule val composeRule = createComposeRule()
@@ -30,7 +33,7 @@ class SearchScreenScreenshotTest {
     @Test
     fun `GIVEN error state WHEN rendered in dark theme THEN matches reference`() {
         // Given
-        val state = SearchState(query = "girls", content = SearchContent.Error(DataError.Network))
+        val state = SearchState(query = QUERY, content = SearchContent.Error(DataError.Network))
 
         // When
         composeRule.setContent {
@@ -40,7 +43,12 @@ class SearchScreenScreenshotTest {
         }
 
         // Then
-        composeRule.onRoot().captureRoboImage("src/test/screenshots/search_error_dark.png")
+        composeRule.onRoot().captureRoboImage(SEARCH_ERROR_DARK_PATH)
+    }
+
+    private companion object {
+        const val QUERY = "girls"
+        const val SEARCH_ERROR_DARK_PATH = "src/test/screenshots/search_error_dark.png"
     }
 }
 ```

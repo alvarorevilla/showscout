@@ -55,7 +55,8 @@ internal abstract class ShowDataModule {
 @InstallIn(SingletonComponent::class)
 object CoreDataModule {
     @Provides @Singleton fun provideDispatchers(): AppDispatchers = DefaultAppDispatchers()
-    @Provides @Singleton fun provideTimeSource(): TimeSource.WithComparableMarks = TimeSource.Monotonic
+    @Provides @Singleton
+    fun provideTimeSource(): TimeSource.WithComparableMarks = TimeSource.Monotonic
 }
 
 // :core:network · base URL is its own binding so E2E tests can replace it
@@ -63,8 +64,10 @@ object CoreDataModule {
 @Module
 @InstallIn(SingletonComponent::class)
 object BaseUrlModule {
-    @Provides @BaseUrl fun provideBaseUrl(): String = "https://api.tvmaze.com/"
+    @Provides @BaseUrl fun provideBaseUrl(): String = TVMAZE_BASE_URL
 }
+
+private const val TVMAZE_BASE_URL = "https://api.tvmaze.com/"
 ```
 
 ## How to test it

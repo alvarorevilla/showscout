@@ -9,12 +9,17 @@ Commits and PRs are authored by the repository owner only; no co-author trailers
 |---|---|---|---|
 | `main` | Released code, tagged `vx.y.z` | — | — |
 | `develop` | Integration | `main` | `release/*` |
-| `feature/<issue>-<slug>` | New functionality | `develop` | `develop` |
-| `bugfix/<issue>-<slug>` | Fix on `develop` | `develop` | `develop` |
+| `feature/issue-<n>-<slug>` | New functionality | `develop` | `develop` |
+| `bugfix/issue-<n>-<slug>` | Fix on `develop` | `develop` | `develop` |
+| `docs/issue-<n>-<slug>` | Documentation only | `develop` | `develop` |
 | `release/<version>` | Stabilize a release | `develop` | `main` (tag) and back into `develop` |
 
 Naming: `<issue>` is the issue number, `<slug>` is kebab-case, short and descriptive.
-Examples: `feature/12-show-search-cache`, `bugfix/27-stale-search-results`, `release/0.2.0`.
+Examples: `feature/issue-12-search-screen`, `bugfix/issue-27-stale-search-results`, `docs/issue-21-error-handling`, `release/0.2.0`.
+
+Branches are created **from the issue** (`gh issue develop <n> --name <branch> --base develop`), so GitHub lists them in the issue's *Development* section and links the PR automatically. `develop` is the default branch on GitHub, so merged PRs close their issue.
+
+**Every PR comes from an issue.** No issue, no branch, no PR. Releases too: each release has its own issue (e.g. "release v0.2.0").
 
 ## Commits — Conventional Commits
 Format: `type(scope): summary` — imperative, lower case, no trailing period, ≤ 72 chars. Body (optional) explains *why*.
@@ -55,24 +60,27 @@ build: add kover convention plugin
 | `v0.5.0` | UI: design system, search, detail, navigation, E2E | #11–#15 |
 | `v1.0.0` | Delivery: final README and release | #16 |
 
+- **Before releasing:** the device checklist in [testing](testing.md#verification-on-a-physical-device) is run on a real phone and its result written in the release PR.
 - **Release flow:** `release/x.y.z` from `develop` → version bump and release notes → merge into `main` and back into `develop` → tag `vx.y.z` on `main`.
 - Every tag is a stable point: it compiles and the pre-push check is green.
 
 ## Pull requests
-1. Create the issue; branch `feature/<issue>-<slug>` from an up-to-date `develop`.
-2. Commit in small steps: `test(...)` then `feat(...)` / `fix(...)`.
-3. Run the pre-push check (below); push only when green.
-4. Open one PR into `develop`. Title in Conventional Commit format; body: what, why, how it was tested, and `Closes #<issue>`.
-5. Update docs/templates in the same PR when a rule or decision changes.
-6. Merge after self-review; delete the branch.
+1. Create the issue with its SDD spec (requirements + GIVEN/WHEN/THEN scenarios); create the branch from the issue.
+2. **Spec first:** commit `specs/<n>-<slug>/spec.md` (`docs(spec): …`), from [the template](../templates/spec.md).
+3. **Test second:** commit the failing tests for the spec scenarios (`test(...)`, red).
+4. **Code third:** commit the implementation (`feat(...)` / `fix(...)`, green), in small steps.
+5. Run the pre-push check (below); push only when green. Every PR is also checked on the phone ([device-check](../../.claude/skills/device-check/SKILL.md)).
+6. Open one PR into `develop`, assigned to the repository owner. **Title: `[ISSUE-<number>] <description>`**; body from the PR template with every checkbox ticked only after it was verified. The issue is linked through its branch (no `Closes #`), and closes when the PR is merged.
+7. Update docs/templates in the same PR when a rule or decision changes.
+8. Merge after self-review; delete the branch.
 
-Releases: branch `release/x.y.z` from `develop`, merge into `main`, tag `vx.y.z`, merge back into `develop`.
+Releases: issue "release vx.y.z" → branch `release/x.y.z` from `develop` → PR `[ISSUE-<number>] Release vx.y.z` into `main` → tag `vx.y.z` → merge back into `develop`.
 
 ## Pre-push check (no CI)
 ```
-./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverHtmlReport
+./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
 ```
-Run before every push and push only when green. For UI or navigation changes also run `./gradlew connectedDebugAndroidTest` on an emulator.
+Run before every push and push only when green. Then check the PR on the connected phone with [device-check](../../.claude/skills/device-check/SKILL.md) (E2E tests included when the PR has them).
 
 ## Rules
 - MUST follow one issue → one branch → one PR into `develop`.

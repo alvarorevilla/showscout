@@ -52,7 +52,7 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 → [cancellation](../architecture/cancellation.md) · [cache](../architecture/cache.md)
 
 ## Errors
-Data **maps** errors, once: `safeCall` turns exceptions into `DataError` (HTTP 429 → `RateLimited`, 5xx → `Server(code)`, `IOException` → `Network`, else → `Unknown`). Failures are never cached. → [errors](../architecture/errors.md)
+Data **maps** errors, once: `safeCall` turns exceptions into `DataError` (HTTP 404 → `NotFound`, 429 → `RateLimited`, 5xx → `Server(code)`, `IOException` → `Network`, else → `Unknown`) and logs the original exception through `Logger` (debug builds only). Failures are never cached. → [errors](../architecture/errors.md)
 
 ## Enforced by architecture tests
 Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:

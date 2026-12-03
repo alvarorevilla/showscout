@@ -23,6 +23,8 @@ thread and classified.
   main-safe already, but mapping and any blocking code in `block` also stay off the main thread.
 - **Abstract class with a `protected` helper.** Subclasses inherit behaviour, not just a contract, and `safeCall`
   is not part of their public API.
+- **Logs the original exception (debug only).** The `DataError` tells the user what to do; the exception, sent to
+  the injected [Logger](logger.md), tells the developer what failed. Cancellation is never logged.
 - **Lives in the data module, not domain.** It needs Retrofit's `HttpException`; domain stays free of it.
 
 ## Rules
@@ -37,7 +39,10 @@ thread and classified.
  * Base for remote data sources: runs a call on the IO dispatcher and converts any exception into
  * `Outcome.Failure(DataError)`, except coroutine cancellation, which must keep propagating.
  */
-abstract class BaseDataSource(private val dispatchers: AppDispatchers) {
+abstract class BaseDataSource(
+    private val dispatchers: AppDispatchers,
+    private val logger: Logger,
+) {
 
     /**
      * Executes [block] on [AppDispatchers.io] and returns its result as an [Outcome].
@@ -52,7 +57,9 @@ abstract class BaseDataSource(private val dispatchers: AppDispatchers) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Outcome.Failure(e.toDataError())
+                val error = e.toDataError()
+                logger.warn(TAG, "$REMOTE_CALL_FAILED$error", e) // debug builds only
+                Outcome.Failure(error)
             }
         }
 }
@@ -60,6 +67,7 @@ abstract class BaseDataSource(private val dispatchers: AppDispatchers) {
 /** Single exception-to-error table. `internal` so it can be unit tested but not reused by features. */
 internal fun Throwable.toDataError(): DataError = when (this) {
     is HttpException -> when (code()) {
+        HTTP_NOT_FOUND -> DataError.NotFound
         HTTP_TOO_MANY_REQUESTS -> DataError.RateLimited
         in HTTP_SERVER_ERRORS -> DataError.Server(code())
         else -> DataError.Unknown
@@ -68,6 +76,9 @@ internal fun Throwable.toDataError(): DataError = when (this) {
     else -> DataError.Unknown
 }
 
+private const val TAG = "BaseDataSource"
+private const val REMOTE_CALL_FAILED = "Remote call failed as "
+private const val HTTP_NOT_FOUND = 404
 private const val HTTP_TOO_MANY_REQUESTS = 429
 private val HTTP_SERVER_ERRORS = 500..599
 ```
@@ -75,7 +86,8 @@ Implementations: [remote data source](../classes/remote-data-source.md).
 
 ## How to test it
 Test `toDataError()` with one case per row of the table, and check that a `CancellationException` thrown in
-`block` propagates instead of producing `Failure`. Repositories are tested against a fake remote data source
+`block` propagates instead of producing `Failure`. With a `RecordingLogger`, assert that a failure is logged with its
+cause and that cancellation is not logged. Repositories are tested against a fake remote data source
 (see [fake](../tests/fake.md), [test-repository](../tests/test-repository.md)).
 
 ## Common mistakes it prevents

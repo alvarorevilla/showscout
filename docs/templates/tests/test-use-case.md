@@ -28,7 +28,7 @@ class SearchShowsUseCaseTest {
         // Given
         repository.searchResult = Outcome.Success(listOf(aShow()))
         // When
-        val result = useCase("girls")
+        val result = useCase(QUERY)
         // Then
         assertEquals(Outcome.Success(listOf(aShow())), result)
     }
@@ -38,7 +38,7 @@ class SearchShowsUseCaseTest {
         // Given
         repository.searchResult = Outcome.Failure(DataError.RateLimited)
         // When
-        val result = useCase("girls")
+        val result = useCase(QUERY)
         // Then
         assertEquals(Outcome.Failure(DataError.RateLimited), result)
     }
@@ -46,7 +46,7 @@ class SearchShowsUseCaseTest {
     @Test
     fun `GIVEN query shorter than two chars WHEN invoke THEN empty without calling repository`() = runTest {
         // When
-        val result = useCase(" g ")
+        val result = useCase(ONE_CHAR_QUERY)
         // Then
         assertEquals(Outcome.Success(emptyList<Show>()), result)
         assertTrue(repository.searchedQueries.isEmpty())
@@ -55,9 +55,9 @@ class SearchShowsUseCaseTest {
     @Test
     fun `GIVEN padded query WHEN invoke THEN repository receives it trimmed`() = runTest {
         // When
-        useCase("  girls  ")
+        useCase(PADDED_QUERY)
         // Then
-        assertEquals(listOf("girls"), repository.searchedQueries)
+        assertEquals(listOf(QUERY), repository.searchedQueries)
     }
 
     @Test
@@ -66,9 +66,9 @@ class SearchShowsUseCaseTest {
         val repository = mockk<ShowRepository>()
         coEvery { repository.search(any()) } returns Outcome.Success(emptyList())
         // When
-        SearchShowsUseCase(repository)("  girls ")
+        SearchShowsUseCase(repository)(PADDED_QUERY)
         // Then
-        coVerify(exactly = 1) { repository.search("girls") }
+        coVerify(exactly = 1) { repository.search(QUERY) }
         confirmVerified(repository)
     }
 
@@ -76,9 +76,16 @@ class SearchShowsUseCaseTest {
     fun `GIVEN repository is cancelled WHEN invoke THEN CancellationException propagates`() = runTest {
         // Given
         val repository = mockk<ShowRepository>()
-        coEvery { repository.search(any()) } throws CancellationException("cancelled")
+        coEvery { repository.search(any()) } throws CancellationException(CANCELLED_MESSAGE)
         // When / Then
-        assertFailsWith<CancellationException> { SearchShowsUseCase(repository)("girls") }
+        assertFailsWith<CancellationException> { SearchShowsUseCase(repository)(QUERY) }
+    }
+
+    private companion object {
+        const val QUERY = "girls"
+        const val PADDED_QUERY = "  $QUERY  "
+        const val ONE_CHAR_QUERY = " g "
+        const val CANCELLED_MESSAGE = "cancelled"
     }
 }
 ```

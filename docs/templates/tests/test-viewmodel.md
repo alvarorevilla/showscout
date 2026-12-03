@@ -25,7 +25,9 @@ The search pipeline `debounce(350) → trim → distinctUntilChanged → combine
 class SearchViewModelTest {
     @get:Rule val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
     private val repository = FakeShowRepository()
-    private val viewModel = SearchViewModel(SearchShowsUseCase(repository))
+    private val networkMonitor = TestNetworkMonitor(online = true)
+    private val viewModel =
+        SearchViewModel(SavedStateHandle(), SearchShowsUseCase(repository), networkMonitor)
     private val content get() = viewModel.state.value.content
 
     private fun TestScope.subscribe() = backgroundScope.launch { viewModel.state.collect {} }
@@ -34,28 +36,28 @@ class SearchViewModelTest {
     fun `GIVEN fast typing WHEN debounce elapses THEN searches only the last query`() = runTest {
         // Given
         subscribe()
-        viewModel.onEvent(QueryChanged("gi")); advanceTimeBy(100)
+        viewModel.onEvent(QueryChanged(PARTIAL_QUERY)); advanceTimeBy(100)
         // When
-        viewModel.onEvent(QueryChanged("girls")); advanceTimeBy(349); runCurrent()
+        viewModel.onEvent(QueryChanged(QUERY)); advanceTimeBy(349); runCurrent()
         val beforeDebounce = repository.searchedQueries.toList()
         advanceUntilIdle()
         // Then
         assertTrue(beforeDebounce.isEmpty())
-        assertEquals(listOf("girls"), repository.searchedQueries)
+        assertEquals(listOf(QUERY), repository.searchedQueries)
     }
 
     @Test
     fun `GIVEN slow response WHEN query typed THEN Loading then Success`() = runTest {
         // Given
-        repository.searchDelayMs = mapOf("girls" to 1_000L)
-        repository.searchResult = Outcome.Success(listOf(aShow()))
+        repository.searchDelayMs = mapOf(QUERY to 1_000L)
+        repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
         subscribe()
         // When
-        viewModel.onEvent(QueryChanged("girls")); advanceTimeBy(351); runCurrent()
+        viewModel.onEvent(QueryChanged(QUERY)); advanceTimeBy(351); runCurrent()
         // Then
         assertEquals(SearchContent.Loading, content)
         advanceUntilIdle()
-        assertEquals("Girls", (content as SearchContent.Success).shows.single().name)
+        assertEquals(SHOW_NAME, (content as SearchContent.Success).shows.single().name)
     }
 
     @Test
@@ -63,9 +65,9 @@ class SearchViewModelTest {
         // Given
         repository.searchResult = Outcome.Success(listOf(aShow()))
         subscribe()
-        viewModel.onEvent(QueryChanged("girls")); advanceUntilIdle()
+        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
         // When
-        viewModel.onEvent(QueryChanged("  ")); advanceUntilIdle()
+        viewModel.onEvent(QueryChanged(BLANK_QUERY)); advanceUntilIdle()
         // Then
         assertEquals(SearchContent.Idle, content)
     }
@@ -76,7 +78,7 @@ class SearchViewModelTest {
         repository.searchResult = Outcome.Success(emptyList())
         subscribe()
         // When
-        viewModel.onEvent(QueryChanged("zzzz")); advanceUntilIdle()
+        viewModel.onEvent(QueryChanged(NO_RESULTS_QUERY)); advanceUntilIdle()
         // Then
         assertEquals(SearchContent.Empty, content)
     }
@@ -87,26 +89,26 @@ class SearchViewModelTest {
         repository.searchResult = Outcome.Failure(DataError.Network)
         subscribe()
         // When
-        viewModel.onEvent(QueryChanged("girls")); advanceUntilIdle()
+        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
         // Then
-        assertEquals(SearchContent.Error(DataError.Network.toMessageRes()), content)
+        assertEquals(SearchContent.Error(DataError.Network.toErrorUi()), content)
     }
 
     @Test
     fun `GIVEN slow previous search WHEN new query THEN only latest results shown`() = runTest {
         // Given
-        repository.searchDelayMs = mapOf("girls" to 2_000L)
+        repository.searchDelayMs = mapOf(QUERY to 2_000L)
         repository.searchResults = mapOf(
-            "girls" to Outcome.Success(listOf(aShow(name = "Girls"))),
-            "gossip" to Outcome.Success(listOf(aShow(name = "Gossip Girl"))),
+            QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
+            NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME))),
         )
         subscribe()
-        viewModel.onEvent(QueryChanged("girls")); advanceTimeBy(500)
+        viewModel.onEvent(QueryChanged(QUERY)); advanceTimeBy(500)
         // When
-        viewModel.onEvent(QueryChanged("gossip")); advanceUntilIdle()
+        viewModel.onEvent(QueryChanged(NEWER_QUERY)); advanceUntilIdle()
         // Then
-        assertEquals(listOf("girls", "gossip"), repository.searchedQueries)
-        assertEquals("Gossip Girl", (content as SearchContent.Success).shows.single().name)
+        assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
+        assertEquals(NEWER_SHOW_NAME, (content as SearchContent.Success).shows.single().name)
     }
 
     @Test
@@ -114,12 +116,26 @@ class SearchViewModelTest {
         // Given
         repository.searchResult = Outcome.Failure(DataError.Network)
         subscribe()
-        viewModel.onEvent(QueryChanged("girls")); advanceUntilIdle()
+        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
         repository.searchResult = Outcome.Success(listOf(aShow()))
         // When
         viewModel.onEvent(SearchEvent.Retry); advanceUntilIdle()
         // Then
-        assertEquals(listOf("girls", "girls"), repository.searchedQueries)
+        assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
+        assertTrue(content is SearchContent.Success)
+    }
+
+    @Test
+    fun `GIVEN network error WHEN device is back online THEN retries automatically`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
+        repository.searchResult = Outcome.Success(listOf(aShow()))
+        // When
+        networkMonitor.setOnline(false); networkMonitor.setOnline(true); advanceUntilIdle()
+        // Then
+        assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
         assertTrue(content is SearchContent.Success)
     }
 
@@ -133,6 +149,16 @@ class SearchViewModelTest {
             expectNoEvents()
         }
     }
+
+    private companion object {
+        const val QUERY = "girls"
+        const val PARTIAL_QUERY = "gi"
+        const val BLANK_QUERY = "  "
+        const val NO_RESULTS_QUERY = "zzzz"
+        const val NEWER_QUERY = "gossip"
+        const val SHOW_NAME = "Girls"
+        const val NEWER_SHOW_NAME = "Gossip Girl"
+    }
 }
 ```
 
@@ -140,9 +166,15 @@ class SearchViewModelTest {
 - Debounce: nothing searched before 350 ms; only the last query is searched.
 - Same query after trim (`"girls"` → `"girls "`) does not search again.
 - Loading is shown while the request is ongoing, then Success with mapped UI models.
-- Blank or one-character query → Idle, repository not called.
+- Blank query → Idle; one character → TooShort; repository not called in either case.
 - Empty result → Empty.
-- Failure → Error with `DataError.toMessageRes()`.
+- Failure → Error with `DataError.toErrorUi()` (message + recovery).
+- Network error + device back online → retried automatically; a non-network error is NOT retried on reconnection.
+- Keyboard Search (`Submitted`) → searched before 350 ms; the later debounce does not search it again.
+- Fast result (< 150 ms) → no Loading state emitted; slow result → Loading, then the result.
+- Query longer than 100 characters → capped in state and in the searched query.
+- Query restored from `SavedStateHandle` → searched again on initialization.
+- Retry tapped several times quickly → only the last attempt produces a state.
 - Slow previous search is cancelled and never overwrites the newer result.
 - Retry re-runs the same query and can recover to Success.
 - `ShowClicked` → exactly one `NavigateToDetail(id)` effect; state unchanged.

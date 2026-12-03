@@ -29,6 +29,7 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
 - Use `collectAsStateWithLifecycle`; collect effects with `ObserveEffects` and an exhaustive `when`.
 - Strings from resources; images with `ScoutAsyncImage` (Coil wrapper with placeholder/error); only `Scout*` components, never `material3` directly; meaningful `contentDescription`.
 - One `@Preview` per content state.
+- No string literals: named constants (user text in `strings.xml`).
 
 ## Template
 ```kotlin
@@ -50,10 +51,41 @@ fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltVie
  * action is reported as a [SearchEvent].
  */
 @Composable
-internal fun SearchScreen(state: SearchState, onEvent: (SearchEvent) -> Unit, modifier: Modifier = Modifier) {
-    // ScoutSearchField(state.query, onValueChange = { onEvent(SearchEvent.QueryChanged(it)) })
-    // when (state.content) { Idle → hint; Loading → ScoutLoading(); Empty → ScoutEmpty(); Error → ScoutError(onRetry); Success →
-    //   LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id)) } } } }
+internal fun SearchScreen(
+    state: SearchState,
+    onEvent: (SearchEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    // ScoutSearchField(
+    //     value = state.query,
+    //     onValueChange = { onEvent(SearchEvent.QueryChanged(it)) },
+    //     maxLength = MAX_QUERY_LENGTH,                         // the ViewModel caps it too (source of truth)
+    //     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    //     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onEvent(SearchEvent.Submitted) }),
+    // )
+    // when (state.content) {
+    //     Idle → hint R.string.search_idle_hint; TooShort → hint R.string.search_too_short_hint;
+    //     Loading → ScoutLoading(); Empty → ScoutEmpty();
+    //     is Error → ScoutError(content.error, onRetry = { onEvent(Retry) }, onBack = null);
+    //     is Success → LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id)) } } }
+    // }
+}
+
+/** Detail links: opening a URL can fail when no app handles it; report it instead of crashing. */
+@Composable
+private fun LinkButton(url: String, label: String, onEvent: (DetailEvent) -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    ScoutButton(
+        text = label,
+        onClick = {
+            try {
+                uriHandler.openUri(url)
+            } catch (e: IllegalArgumentException) { // thrown when no activity can open the URL
+                onEvent(DetailEvent.LinkFailed)      // → DetailEffect.ShowMessage → snackbar
+            }
+        },
+    )
 }
 ```
 `ObserveEffects` lives in `:core:ui` (collects with `repeatOnLifecycle(STARTED)`).
@@ -74,6 +106,13 @@ internal object DetailTestTags {
 }
 // usage: Modifier.testTag(SearchTestTags.FIELD)
 ```
+
+## Errors and edge cases handled here
+- Keyboard Search: hides the keyboard and sends `Submitted` (search now, no debounce).
+- `ScoutError` shows Retry, or Back when the recovery is `GoBack`; network errors also say the app will retry when
+  the connection returns.
+- External links: `openUri` failures become a snackbar message, never a crash.
+- `DetailRoute` hosts a `SnackbarHostState` and shows `DetailEffect.ShowMessage` once.
 
 ## How to test it
 `SearchScreen` is exercised with previews and Compose UI tests by passing states directly; the full Route with Hilt

@@ -27,21 +27,43 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 ### Search (`SearchContent`)
 | State | When | UI |
 |---|---|---|
-| `Idle` | Query empty or < 2 chars | Hint "Search for a show" |
-| `Loading` | Request ongoing | `ScoutLoading`: skeleton rows with shimmer (no external library) |
+| `Idle` | Query empty | Hint "Search for a show" |
+| `TooShort` | 1 character | Hint "Type at least 2 characters" |
+| `Loading` | Request ongoing for more than 150 ms | `ScoutLoading`: skeleton rows with shimmer (no external library) |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
-| `Error` | `Failure(DataError)` | `ScoutError`: message from `toMessageRes()` + Retry |
+| `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`) |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
 
 ### Detail
-Loading (skeleton) · Error (message + Retry) · Success.
+Loading (skeleton, after 150 ms) · Error (message + Retry, or Back when the show no longer exists) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.
 - **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links.
 - Missing optional fields are hidden, not shown as "null" or empty labels.
-- Posters use Coil `AsyncImage` with placeholder and error images.
+- Posters use `ScoutAsyncImage` with placeholder and error images; a missing poster shows the placeholder.
 - TVMaze is credited in the app (data licensed CC BY-SA).
+
+## Errors and edge cases by element
+| Element | Situation | Behaviour |
+|---|---|---|
+| Search field | Empty / 1 character | Idle hint / "Type at least 2 characters"; no request |
+| Search field | Only spaces | Trimmed → treated as empty |
+| Search field | More than 100 characters | Capped at 100 (ViewModel and field) |
+| Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
+| Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce) |
+| Search field | Process death | Query restored from `SavedStateHandle` and searched again |
+| Loading | Answer in < 150 ms (cache) | No skeleton; result shown directly |
+| Loading | New query while loading | Previous request cancelled; its result never shown |
+| Error | No connection | Message + Retry; **retries automatically when back online** |
+| Error | Rate limited (429), server (5xx), unknown | Message + Retry |
+| Error | Show not found (404) | Message + **Back** (no Retry that cannot succeed) |
+| Error | A new search fails after previous results | Error replaces the old results (they belonged to another query) |
+| Retry button | Tapped repeatedly | Only the last attempt counts (`flatMapLatest`) |
+| List row | Double tap / two rows quickly | Only one detail is opened |
+| Poster | Missing or fails to load | Placeholder / error image, never an empty box |
+| Detail link | No app can open it | Snackbar "No app can open this link"; no crash |
+| Any | Unexpected bug outside the data layer | Not caught on purpose: hiding bugs is worse than a crash in a test app |
 
 ## Accessibility checklist
 - [ ] `contentDescription` on meaningful images; `null` on decorative ones (row posters next to the name are decorative).

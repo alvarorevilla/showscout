@@ -1,21 +1,21 @@
 # Conventions — testing
 
 ## Summary
-TDD with fast, deterministic unit tests at the base and one E2E flow on an emulator at the top.
+TDD with fast, deterministic unit tests at the base and one E2E flow on the connected phone at the top.
 Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks; virtual time over real waits.
 
 ## Commands
 ```
 ./gradlew testDebugUnitTest                      # all unit tests
-./gradlew testDebugUnitTest koverHtmlReport      # unit tests + coverage report
+./gradlew testDebugUnitTest koverVerify koverHtmlReport   # unit tests + coverage rule (≥ 80 %) + report
 ./gradlew testDebugUnitTest -Proborazzi.test.verify=true   # also compare screenshots with the references
 ./gradlew recordRoborazziDebug                   # re-record references after an intended visual change
-./gradlew connectedDebugAndroidTest              # E2E, needs an emulator
+./gradlew connectedDebugAndroidTest              # E2E, on the connected phone
 ```
 
 ## Test pyramid
 ```
-            ▲  E2E (emulator + MockWebServer)       1 flow: search → list → detail
+            ▲  E2E (phone + MockWebServer)         1 flow: search → list → detail
            ▲▲  Screenshot tests (Roborazzi, JVM)    Scout* components, every screen state, light/dark
            ▲▲  ViewModel tests                      pipeline, reducer, effects
          ▲▲▲▲  Repository + cache tests             cache-first, TTL, failures
@@ -35,7 +35,12 @@ Stack: JUnit 4, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric
 | Valid cache entry → no network | `ShowRepositoryImplTest` "cached query within ttl" | data |
 | Entry expires after 5 min | `InMemoryCacheTest`, `ShowRepositoryImplTest` "expired cache" | core data, data |
 | Failures are not cached | `ShowRepositoryImplTest` "failure is not cached" | data |
-| Exception → `DataError`; cancellation rethrown | `BaseDataSource` unit tests | core data |
+| Exception → `DataError`; cancellation rethrown; cause logged | `BaseDataSource` unit tests | core data |
+| 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
+| Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |
+| No skeleton flash on fast answers; TooShort hint; 100-char cap; keyboard Search; query restored | `SearchViewModelTest` | presentation |
+| Double tap opens one detail | `navigateToDetail` test | presentation |
+| Every `DataError` has a message and a recovery | `ErrorUiTest` | core ui |
 | Invalid items dropped, HTML stripped | mapper tests | data |
 | Each screen state looks right (Idle, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
 | Design system components | `Scout*ScreenshotTest` | core designsystem |
@@ -48,6 +53,33 @@ Roborazzi (the tool Now in Android uses) renders composables on the JVM with Rob
 - **Determinism:** fixed device config and SDK, no network images (placeholder), always recorded on the same machine type.
 Template: [test-screenshot](../templates/tests/test-screenshot.md).
 
+## Verification on a physical device
+Automated tests prove the logic; the device proves the app. Both are required.
+
+**Every PR** is checked on the connected phone with the `device-check` skill (install, launch, light/dark, font 200 %, landscape, logcat, plus what the PR touches), keeping the screen on with a wake key event every 5 minutes and restoring every device setting it changes. PRs with E2E tests also run the instrumented tests:
+`./gradlew connectedDebugAndroidTest` (E2E search → list → detail with MockWebServer).
+
+**Before every release** (`release/x.y.z`), the full checklist below is run by hand on the phone with the release
+candidate installed (`./gradlew installDebug`), and the result is written in the release PR:
+
+| Area | Check on the device |
+|---|---|
+| Search | Typing, debounce, keyboard Search, 1 character hint, 100-character cap, spaces only, special characters and emoji |
+| Cancellation | Type a query, immediately type another: only the latest results appear |
+| Cache | Repeat a query within 5 min: instant, no skeleton; after 5 min: loads again |
+| Offline | Airplane mode → error with Retry; disable airplane mode → retries by itself |
+| Errors | Detail of a removed show (MockWebServer 404 in E2E) → Back; link with no browser → message, no crash |
+| Navigation | Double tap on a row opens one detail; back returns to the same scroll position and query |
+| Lifecycle | Rotation keeps state; "Don't keep activities" (developer options) restores the query |
+| Appearance | Light and dark, dynamic color on and off, font scale 200 %, small and large screen |
+| Accessibility | TalkBack reads rows as one item, errors are announced, every touch target ≥ 48 dp |
+| Images | Shows without poster show the placeholder |
+
+Nothing is released with a failing check.
+
+## Coverage
+Kover aggregates the logic modules (`:core:{common, network, ui}`, `:core:architecture:*`, `:feature:shows:{domain, data, presentation}`) and `koverVerify` fails below **80 % line coverage**. Excluded: generated code (Hilt, Dagger, Compose), `@Module` classes and `@Composable` / `@Preview` functions (covered by screenshot and UI tests). `:core:designsystem`, the `*:testing` modules and `:app` are not measured.
+
 ## Architecture tests
 The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:
 - Layers: domain imports nothing from data, presentation or Android UI; presentation never imports data.
@@ -55,6 +87,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Inheritance: use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
 - Naming and packages: classes live in the package of their kind (`usecase`, `repository`, `remote`, `cache`, `search`, `detail`…).
 - Design system: features never import `androidx.compose.material3`; they use `Scout*` components.
+- Strings: no string literal outside a `const val`, in production, tests and build-logic.
 
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
 
@@ -67,7 +100,7 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - **Where fakes live:** generic helpers in `:core:testing`; `FakeShowRepository` and `Show` fixtures (`aShow(...)`) in `:feature:shows:testing`; `FakeShowRemoteDataSource` in the data module's `src/test`.
 - **Assertions over `Outcome`** values and `State`, not over log output or message text.
 - **ViewModel state:** start collection with `backgroundScope.launch { viewModel.state.collect {} }` (state starts lazily); use Turbine for effects.
-- **E2E:** instrumented on an emulator; `@HiltAndroidTest` + `@TestInstallIn` replaces `BaseUrlModule` with a `MockWebServer`; JSON fixtures in `src/androidTest/assets`; nodes found by test tags (`SearchTestTags`, `DetailTestTags`); never call the live API.
+- **E2E:** instrumented on the connected phone; `@HiltAndroidTest` + `@TestInstallIn` replaces `BaseUrlModule` with a `MockWebServer`; JSON fixtures in `src/androidTest/assets`; nodes found by test tags (`SearchTestTags`, `DetailTestTags`); never call the live API.
 - **Coverage (Kover):** domain and data near 100%, overall ~80%. Coverage is a signal, not the goal: every requirement above must have a named test.
 
 ## Pitfalls

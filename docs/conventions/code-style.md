@@ -6,7 +6,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 
 ## Commands
 ```
-./gradlew spotlessApply                 # format in place
+./gradlew spotlessApply                 # format in place (ktlint android_studio style + Compose rules)
 ./gradlew spotlessCheck detekt          # verify style + static analysis (part of the pre-push check)
 ```
 
@@ -15,6 +15,11 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 - One public type per file; the file is named after the type (`SearchState.kt`, `SearchEvent.kt`, `SearchEffect.kt`).
 - Named constants for every magic number (`DEBOUNCE_MS = 350L`, `MIN_QUERY_LENGTH = 2`, `TTL = 5.minutes`), in a `private companion object` or as top-level `private const val`.
 - Exhaustive `when` over sealed types without a catch-all `else`.
+
+## Strings and constants
+- **No string literals in code, tests included:** every string is a named constant (`const val` in `SCREAMING_CASE`, private to the file or in a dedicated object). The name says what the value is; it is defined once.
+- **User-visible text** lives in `res/values/strings.xml` (and its translations), never in constants.
+- Enforced by `StringLiteralRulesTest` (Konsist, every `.kt` file including tests and build-logic): any literal outside a `const val` fails, with file and line. Pure templates of other values (`"$KEY$index"`) are allowed. detekt's `StringLiteralDuplication` also fails on duplicates.
 
 ## Naming
 | Kind | Pattern | Example |

@@ -17,11 +17,11 @@ plugins {
     // Library + compose + hilt + lifecycle/viewmodel/navigation3, configured in build-logic.
     alias(libs.plugins.showscout.android.feature)
 }
-android { namespace = "com.alvarorevilla.showscout.feature.shows.presentation" }
 dependencies {
     implementation(projects.feature.shows.domain)            // use cases and Show; never the data module
     implementation(projects.core.architecture.presentation)  // BaseMviViewModel
-    implementation(projects.core.ui)                         // state views, DataError -> message
+    implementation(projects.core.ui)                         // ScoutError/Loading/Empty, DataError -> ErrorUi
+    implementation(projects.core.common)                     // NetworkMonitor for automatic retry
     implementation(projects.core.designsystem)               // ScoutTheme for screens and previews
     // No material3 or Coil imports here: posters use ScoutAsyncImage from :core:designsystem
     testImplementation(projects.core.testing)                // MainDispatcherRule

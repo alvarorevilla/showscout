@@ -15,7 +15,6 @@ Used by `:core:testing` (generic helpers: `MainDispatcherRule`, clock helpers) a
 ```kotlin
 // build.gradle.kts
 plugins { alias(libs.plugins.showscout.android.library) }
-android { namespace = "com.alvarorevilla.showscout.<core|feature.shows>.testing" }
 dependencies {
     // `api` on purpose: a test that adds this module gets the whole test stack in one line.
     api(libs.junit); api(libs.kotlinx.coroutines.test); api(libs.turbine); api(libs.mockk)

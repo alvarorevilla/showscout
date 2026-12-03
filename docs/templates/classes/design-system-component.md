@@ -16,6 +16,7 @@ A thin wrapper around a Material 3 component that fixes the app's look and behav
 - Stateless: takes values and callbacks, plus `modifier: Modifier = Modifier` as the first optional parameter.
 - Accessibility built in: 48 dp minimum touch target, content descriptions, roles.
 - One preview per relevant variant, light and dark.
+- No string literals: named constants (user text in `strings.xml`).
 
 ## Template
 ```kotlin
@@ -46,7 +47,10 @@ private val MinTouchTarget = 48.dp
 
 @PreviewLightDark
 @Composable
-private fun ScoutButtonPreview() = ScoutTheme { ScoutButton(text = "Retry", onClick = {}) }
+private fun ScoutButtonPreview() = ScoutTheme { ScoutButton(text = PREVIEW_TEXT, onClick = {}) }
+
+/** Sample label for the preview only; screens pass text from `strings.xml`. */
+private const val PREVIEW_TEXT = "Retry"
 ```
 
 ## How to test it
