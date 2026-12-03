@@ -8,17 +8,6 @@ import org.junit.Test
 /** Kotlin sources only; Gradle scripts (`.kts`) declare build configuration, not code. */
 private const val KOTLIN_EXTENSION = ".kt"
 
-/**
- * Tokens scanned in a single pass, in this order: raw strings, strings, char literals, block
- * comments and line comments. Scanning them together means a comment marker written inside a
- * string (as in a URL) belongs to the string, and a quote char literal never opens a string.
- */
-private const val TOKEN_PATTERN = "\"\"\"[\\s\\S]*?\"\"\"" +
-    "|\"(?:[^\"\\\\\\n]|\\\\.)*\"" +
-    "|'(?:[^'\\\\\\n]|\\\\.)*'" +
-    "|/\\*[\\s\\S]*?\\*/" +
-    "|//[^\\n]*"
-
 /** String-template parts that only reference values: `$NAME` or `${expression}`. */
 private const val INTERPOLATION_PATTERN = "\\$\\{[^}]*\\}|\\$[A-Za-z_][A-Za-z0-9_]*"
 
@@ -29,7 +18,6 @@ private const val VIOLATIONS_MESSAGE = "String literals must be named constants 
 private const val VIOLATION_SEPARATOR = "\n"
 private const val LOCATION_FORMAT = "%s:%d  %s"
 
-private val token = Regex(TOKEN_PATTERN)
 private val interpolation = Regex(INTERPOLATION_PATTERN)
 
 /**
@@ -64,7 +52,7 @@ class StringLiteralRulesTest {
             .filter { it.hasConstModifier }
             .forEach { constant -> code = code.replace(constant.text, constant.text.blanked()) }
 
-        return token.findAll(code)
+        return kotlinToken.findAll(code)
             .filter { it.value.first() == QUOTE } // comments and char literals are not strings
             .filterNot { it.value.isPureTemplate() }
             .map { match ->

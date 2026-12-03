@@ -46,7 +46,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 ## Forbidden
 | Pattern | Why | Use instead |
 |---|---|---|
-| `!!` | Crashes on unexpected null | `?:`, `requireNotNull` inside `safeCall`, nullable types |
+| `!!` (anywhere, tests and scripts included; `NotNullAssertionRulesTest`) | Crashes on unexpected null; in tests, an NPE instead of a failure message | `?:`, `requireNotNull` inside `safeCall`, nullable types; in tests `checkNotNull` / `assertNotNull` / `assertIs` |
 | `GlobalScope` | Unstructured, never cancelled | `viewModelScope` |
 | `runBlocking` on main | Freezes the UI | `suspend` + coroutines |
 | Hardcoded dispatchers in tested classes | Breaks virtual time | `AppDispatchers` |
