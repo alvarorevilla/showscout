@@ -26,8 +26,13 @@ class SearchViewModelTest {
     @get:Rule val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
     private val repository = FakeShowRepository()
     private val networkMonitor = TestNetworkMonitor(online = true)
-    private val viewModel =
-        SearchViewModel(SavedStateHandle(), SearchShowsUseCase(repository), networkMonitor)
+    private lateinit var viewModel: SearchViewModel
+
+    /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
+    @Before
+    fun setUp() {
+        viewModel = SearchViewModel(SavedStateHandle(), SearchShowsUseCase(repository), networkMonitor)
+    }
     private val content get() = viewModel.state.value.content
 
     private fun TestScope.subscribe() = backgroundScope.launch { viewModel.state.collect {} }

@@ -92,6 +92,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
 
 ## Rules
+- ViewModels are created in `@Before`, after `MainDispatcherRule` replaced `Dispatchers.Main`; never in a property initializer.
 - Every module gets the base test stack from the convention plugins: JUnit 4, `kotlin.test`, `kotlinx-coroutines-test`. Test compilations opt in to the experimental coroutine test APIs once, in build-logic. `:core:testing` adds Turbine, MockK, `MainDispatcherRule`, `TestAppDispatchers`, `TestNetworkMonitor` and `RecordingLogger`.
 - Assertions come from `kotlin.test` (`assertEquals`, `assertIs<T>` with smart cast, `assertNull`, `assertSame`); never `org.junit.Assert`.
 - **TDD:** write the failing test first; commit `test(...)` before `feat(...)`.
