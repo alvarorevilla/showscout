@@ -59,6 +59,10 @@ internal object KtlintProperty {
     const val FUNCTION_NAMING_IGNORED_ANNOTATIONS =
         "ktlint_function_naming_ignore_when_annotated_with"
     const val COMPOSABLE_ANNOTATION = "Composable"
+
+    /** Instrumented test names use underscores (no spaces allowed there), so `@Test` is exempt. */
+    const val TEST_ANNOTATION = "Test"
+    const val ANNOTATION_SEPARATOR = ","
     const val IGNORE_BACK_TICKED_IDENTIFIER = "ktlint_ignore_back_ticked_identifier"
 }
 
