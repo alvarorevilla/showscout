@@ -34,6 +34,10 @@ internal const val BASE_DATA_SOURCE = "BaseDataSource"
 internal const val CACHE_DATA_SOURCE_SUFFIX = "CacheDataSource"
 internal const val CACHE_PACKAGE_PATTERN = "..cache.."
 
+/** Coroutine dispatchers: only the production `AppDispatchers` may reference them. */
+internal const val DISPATCHERS_IMPORT = "kotlinx.coroutines.Dispatchers"
+internal const val DEFAULT_APP_DISPATCHERS = "DefaultAppDispatchers"
+
 /** MVI types that must each live in their own file. */
 internal const val STATE_SUFFIX = "State"
 internal const val EVENT_SUFFIX = "Event"
