@@ -6,9 +6,47 @@ import com.lemonappdev.konsist.api.container.KoScope
 /** Root package of the app; rules only look at our own code, never at libraries. */
 internal const val ROOT_PACKAGE = "com.alvarorevilla.showscout"
 
+/** Package of every feature module. */
+internal const val FEATURE_PACKAGE = "$ROOT_PACKAGE.feature"
+
+/** Layer names as they appear as package segments (`feature.shows.domain`, `core.architecture.data`). */
+internal const val DOMAIN_LAYER = "domain"
+internal const val DATA_LAYER = "data"
+internal const val PRESENTATION_LAYER = "presentation"
+
+/** Android framework and Compose UI packages, forbidden in domain. */
+internal const val ANDROID_PACKAGE = "android."
+internal const val COMPOSE_PACKAGE = "androidx.compose"
+
+/** UI libraries that only `:core:designsystem` may use. */
+internal const val MATERIAL3_PACKAGE = "androidx.compose.material3"
+internal const val COIL_PACKAGE = "coil3"
+
+/** Name suffixes and base types of the archetype. */
+internal const val REPOSITORY_SUFFIX = "Repository"
+internal const val IMPL_SUFFIX = "Impl"
+internal const val REPOSITORY_IMPL_SUFFIX = "$REPOSITORY_SUFFIX$IMPL_SUFFIX"
+internal const val USE_CASE = "UseCase"
+internal const val VIEW_MODEL_SUFFIX = "ViewModel"
+internal const val BASE_MVI_VIEW_MODEL = "BaseMviViewModel"
+internal const val REMOTE_DATA_SOURCE_IMPL_SUFFIX = "RemoteDataSourceImpl"
+internal const val BASE_DATA_SOURCE = "BaseDataSource"
+internal const val CACHE_DATA_SOURCE_SUFFIX = "CacheDataSource"
+internal const val CACHE_PACKAGE_PATTERN = "..cache.."
+
+/** MVI types that must each live in their own file. */
+internal val MVI_TYPE_SUFFIXES = listOf("State", "Event", "Effect", "Content")
+
 /**
- * Production sources of every module. Test sources and build-logic are excluded on purpose:
+ * Production sources of every module. Test sources are excluded on purpose:
  * the rules describe the shipped architecture.
  */
 internal val productionScope: KoScope
     get() = Konsist.scopeFromProduction()
+
+/** True when the package belongs to the given layer, e.g. `….feature.shows.domain.usecase`. */
+internal fun String?.isInLayer(layer: String): Boolean = this?.split('.')?.contains(layer) == true
+
+/** True for imports of our own packages of the given layer. */
+internal fun String.isOwnLayerImport(layer: String): Boolean =
+    startsWith(ROOT_PACKAGE) && isInLayer(layer)

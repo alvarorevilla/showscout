@@ -9,15 +9,15 @@ class NamingRulesTest {
 
     @Test
     fun `GIVEN cache data sources WHEN inspected THEN they live in a cache package`() {
-        productionScope.classes().withNameEndingWith("CacheDataSource")
-            .assertTrue(strict = false) { it.resideInPackage("..cache..") }
+        productionScope.classes().withNameEndingWith(CACHE_DATA_SOURCE_SUFFIX)
+            .assertTrue(strict = false) { it.resideInPackage(CACHE_PACKAGE_PATTERN) }
     }
 
     @Test
     fun `GIVEN MVI State, Event and Effect types WHEN inspected THEN each lives in its own file`() {
         val mviTypes = productionScope.classesAndInterfacesAndObjects()
-            .filter { it.packagee?.name?.contains(".presentation") == true }
-            .filter { type -> listOf("State", "Event", "Effect", "Content").any { type.name.endsWith(it) } }
+            .filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
+            .filter { type -> MVI_TYPE_SUFFIXES.any { type.name.endsWith(it) } }
             .filter { it.isTopLevel }
 
         mviTypes.assertTrue(strict = false) { it.containingFile.name == it.name }

@@ -10,14 +10,16 @@ class PortAndAdapterRulesTest {
     @Test
     fun `GIVEN repository implementations WHEN inspected THEN internal and implementing a domain port`() {
         // Given
-        val implementations = productionScope.classes().withNameEndingWith("RepositoryImpl")
+        val implementations = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
 
         // Then
         implementations.assertTrue(strict = false) { impl ->
+            val portName = impl.name.removeSuffix(IMPL_SUFFIX)
             impl.hasInternalModifier &&
                 impl.parents().any { parent ->
-                    parent.name == impl.name.removeSuffix("Impl") &&
-                        parent.sourceDeclaration?.asInterfaceDeclaration()?.packagee?.name?.contains(".domain") == true
+                    parent.name == portName &&
+                        parent.sourceDeclaration?.asInterfaceDeclaration()?.packagee?.name
+                            .isInLayer(DOMAIN_LAYER)
                 }
         }
     }

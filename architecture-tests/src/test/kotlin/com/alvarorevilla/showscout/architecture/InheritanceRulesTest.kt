@@ -9,20 +9,20 @@ class InheritanceRulesTest {
 
     @Test
     fun `GIVEN use cases WHEN inspected THEN they implement UseCase`() {
-        productionScope.classes().withNameEndingWith("UseCase")
-            .assertTrue(strict = false) { it.hasParentWithName("UseCase") }
+        productionScope.classes().withNameEndingWith(USE_CASE)
+            .assertTrue(strict = false) { it.hasParentWithName(USE_CASE) }
     }
 
     @Test
     fun `GIVEN view models WHEN inspected THEN they extend BaseMviViewModel`() {
-        productionScope.classes().withNameEndingWith("ViewModel")
-            .filterNot { it.name == "BaseMviViewModel" }
-            .assertTrue(strict = false) { it.hasParentWithName("BaseMviViewModel") }
+        productionScope.classes().withNameEndingWith(VIEW_MODEL_SUFFIX)
+            .filterNot { it.name == BASE_MVI_VIEW_MODEL }
+            .assertTrue(strict = false) { it.hasParentWithName(BASE_MVI_VIEW_MODEL) }
     }
 
     @Test
     fun `GIVEN remote data source implementations WHEN inspected THEN they extend BaseDataSource`() {
-        productionScope.classes().withNameEndingWith("RemoteDataSourceImpl")
-            .assertTrue(strict = false) { it.hasParentWithName("BaseDataSource") }
+        productionScope.classes().withNameEndingWith(REMOTE_DATA_SOURCE_IMPL_SUFFIX)
+            .assertTrue(strict = false) { it.hasParentWithName(BASE_DATA_SOURCE) }
     }
 }

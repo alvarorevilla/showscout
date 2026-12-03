@@ -9,11 +9,15 @@ class DesignSystemRulesTest {
     @Test
     fun `GIVEN feature files WHEN inspecting imports THEN no Material 3 or Coil`() {
         // Given
-        val featureFiles = productionScope.files.filter { it.packagee?.name?.startsWith("$ROOT_PACKAGE.feature") == true }
+        val featureFiles = productionScope.files.filter {
+            it.packagee?.name?.startsWith(FEATURE_PACKAGE) == true
+        }
 
         // Then
         featureFiles.assertFalse(strict = false) { file ->
-            file.imports.any { it.name.startsWith("androidx.compose.material3") || it.name.startsWith("coil3") }
+            file.imports.any {
+                it.name.startsWith(MATERIAL3_PACKAGE) || it.name.startsWith(COIL_PACKAGE)
+            }
         }
     }
 }
