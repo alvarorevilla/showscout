@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.alvarorevilla.showscout.feature.shows.presentation.navigation.SearchKey
 import com.alvarorevilla.showscout.feature.shows.presentation.navigation.showsEntries
+import com.alvarorevilla.showscout.navigation.popUnlessRoot
 
 /**
  * App shell: hosts the features' navigation entries and knows nothing about their screens. The
@@ -18,7 +19,7 @@ internal fun ShowScoutApp() {
     val backStack = rememberNavBackStack(SearchKey)
     NavDisplay(
         backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
+        onBack = { backStack.popUnlessRoot() },
         // Per entry: its saveable UI state, and its own ViewModel store, cleared when it is popped.
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
