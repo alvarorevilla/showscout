@@ -25,7 +25,6 @@ androidxCore = "1.19.1"
 androidxCoreSplashscreen = "1.2.0"
 
 # Networking
-okhttp = "5.5.1"
 retrofit = "3.0.0"
 
 # Kotlin libraries
@@ -54,7 +53,6 @@ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = 
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "androidxCoreSplashscreen" }
 
 # Networking
-okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 
 # Kotlin libraries
