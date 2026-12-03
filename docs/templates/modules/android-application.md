@@ -18,9 +18,7 @@ plugins {
     alias(libs.plugins.showscout.hilt)                         // Hilt graph root
 }
 android {
-    namespace = "com.alvarorevilla.showscout"
     defaultConfig {
-        applicationId = "com.alvarorevilla.showscout"
         // versionName follows the release being prepared (first app build: 0.2.0); versionCode increments per release
         versionCode = 1; versionName = "0.2.0"
         // Custom runner that swaps the Application for HiltTestApplication in E2E tests.

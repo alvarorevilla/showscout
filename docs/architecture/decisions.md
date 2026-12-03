@@ -54,6 +54,8 @@ Changing any row is an architectural change: update this table, the affected doc
 | Static analysis | detekt 1.23.8, default rules + Compose overrides (`config/detekt/detekt.yml`), 0 issues, no baseline | The project starts clean; any issue fails the build | Baseline (only useful for legacy code) |
 | Coverage | Kover, ≥ 80 % lines on logic modules; generated code, DI and composables excluded | Measurable guarantee without pushing filler tests | Report only; 90 % |
 | Strings | Every string in a named constant, tests included; user text in `strings.xml`; enforced by a Konsist rule and `StringLiteralDuplication` | One name and one definition per value, checked automatically | Literals inline; rule checked only in review |
+| Module namespace | Derived from the module path by the convention plugins; `:app` uses the base package as namespace and application id | No repeated package strings; a module cannot get a wrong or clashing namespace | `namespace = "…"` in each build script |
+| Build scripts and strings | `*.gradle.kts` are outside the string-constant rule; their values appear once and are named by their property | Same style as Now in Android and the Gradle guides | Named `val`s for every script value |
 | Root build | `showscout.root` convention plugin: Spotless and detekt for build-logic, aggregated Kover | The root script holds no configuration; one source for the ktlint setup | Configuration duplicated in the root script |
 | Single test command | JVM modules alias `testDebugUnitTest` to `test` | One command runs every unit and architecture test | Separate commands per module type |
 | CI | None; local pre-push check | No paid CI available; the same command is run before every push | — |

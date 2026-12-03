@@ -17,9 +17,6 @@ plugins {
     // Android library + Compose compiler, Compose BOM and tooling, configured once in build-logic.
     alias(libs.plugins.showscout.android.library.compose)
 }
-android {
-    namespace = "com.alvarorevilla.showscout.core.<designsystem|ui>"
-}
 dependencies {
     // ui: projects.core.designsystem, projects.core.architecture.domain (DataError → message), lifecycle-runtime-compose
     // designsystem: no project dependencies (bottom of the UI stack); libs.coil.compose + libs.coil.network.okhttp for ScoutAsyncImage

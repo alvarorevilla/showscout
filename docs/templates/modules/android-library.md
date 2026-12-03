@@ -24,10 +24,6 @@ plugins {
     alias(libs.plugins.showscout.hilt)          // if it declares Hilt modules
     alias(libs.plugins.kotlin.serialization)    // data / network only (DTOs, Json converter)
 }
-android {
-    // Unique namespace per module: required by AGP to generate R and BuildConfig without clashes.
-    namespace = "com.alvarorevilla.showscout.<module.path>"
-}
 dependencies {
     // feature domain:  :core:architecture:domain
     // feature data:    feature domain, :core:architecture:data, :core:network, :core:common, retrofit, serialization
