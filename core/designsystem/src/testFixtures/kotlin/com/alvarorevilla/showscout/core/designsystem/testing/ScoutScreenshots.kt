@@ -41,7 +41,8 @@ enum class Capture { Component, Screen }
 
 /**
  * Renders [content] in `ScoutTheme` (dynamic color off: the output does not depend on the machine),
- * freezes animations half a shimmer sweep in (deterministic, and the highlight is visible), and
+ * freezes the clock half a shimmer sweep in for both capture modes (deterministic, and the highlight
+ * is visible; screens without animations are unaffected), and
  * saves `src/test/screenshots/<name>_<light|dark>.png`. Re-record with `recordRoborazziDebug` only
  * after an intended visual change.
  */

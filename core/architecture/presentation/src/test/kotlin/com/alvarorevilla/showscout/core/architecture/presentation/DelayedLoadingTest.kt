@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.core.architecture.presentation
 
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -64,7 +65,32 @@ class DelayedLoadingTest {
         assertEquals(0, loadings)
     }
 
+    @Test
+    fun `GIVEN the shared delay WHEN read THEN it is 150 ms`() {
+        // Then: pinned here, so changing it is a deliberate, reviewed decision (spec A3).
+        assertEquals(EXPECTED_DELAY_MS, LOADING_DELAY_MS)
+    }
+
+    @Test
+    fun `GIVEN a block that fails before 150 ms WHEN time passes THEN the error and no loading`() =
+        runTest {
+            // When
+            val error = assertFailsWith<IllegalStateException> {
+                withDelayedLoading(onLoading = { loadings++ }) {
+                    delay(LOADING_DELAY_MS / 2)
+                    error(FAILURE)
+                }
+            }
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(FAILURE, error.message)
+            assertEquals(0, loadings)
+        }
+
     private companion object {
+        const val EXPECTED_DELAY_MS = 150L
+        const val FAILURE = "boom"
         const val RESULT = "shows"
         const val SLOW_MS = 1_000L
     }
