@@ -49,6 +49,16 @@ class ScoutThemeTest {
     }
 
     @Test
+    fun `GIVEN light or dark WHEN themed THEN ScoutTheme isDark says which`() {
+        // When
+        var dark: Boolean? = null
+        composeRule.setContent { ScoutTheme(darkTheme = true) { dark = ScoutTheme.isDark } }
+
+        // Then
+        composeRule.runOnIdle { assertEquals(true, dark) }
+    }
+
+    @Test
     fun `GIVEN the typography WHEN read THEN titles in Manrope, body text in Roboto`() {
         // When
         render(darkTheme = false)
