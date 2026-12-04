@@ -18,7 +18,8 @@ the interface is the only description of the remote contract.
   error mapping or the cache.
 - **Relative paths, no base URL here.** The base URL is a separate `@BaseUrl` binding in `:core:network`
   ([di-module](di-module.md)), so E2E tests point the same interface at a MockWebServer.
-- **Only the endpoints the app uses:** `search/shows` (up to 10 results, no paging) and `shows/{id}`.
+- **Only the endpoints the app uses:** `search/shows` (up to 10 results, no paging), `shows?page=` (the index, for
+  the start screen) and `shows/{id}`.
 - **Created by Hilt from the shared `Retrofit`** in `ShowDataModule`, reusing the single OkHttp client and `Json`.
 
 ## Rules
@@ -30,28 +31,30 @@ the interface is the only description of the remote contract.
 
 ## Template
 ```kotlin
+private const val QUERY_PARAM = "q"
+private const val ID_PARAM = "id"
+private const val SEARCH_PATH = "search/shows"
+private const val SHOW_PATH = "shows/{$ID_PARAM}"
+private const val PAGE_PARAM = "page"
+private const val INDEX_PATH = "shows"
+
 /**
- * TVMaze endpoints used by the shows feature.
- *
- * Functions throw on failure (Retrofit semantics); callers must go through
- * `BaseDataSource.safeCall`, which turns exceptions into `DataError` and rethrows cancellation.
+ * TVMaze endpoints used by the app. Suspend functions: a cancelled search drops its HTTP request.
+ * Non-2xx responses throw `HttpException`, mapped once by `BaseDataSource.safeCall`. Relative paths:
+ * the base URL is `@BaseUrl` in `:core:network`.
  */
 internal interface TvMazeApi {
-
-    /** Full-text search. Returns at most 10 results and has no paging. */
-    @GET(SEARCH_SHOWS_PATH)
+    /** Up to 10 results, no paging. */
+    @GET(SEARCH_PATH)
     suspend fun searchShows(@Query(QUERY_PARAM) query: String): List<SearchResultDto>
 
-    /** Single show by TVMaze id; HTTP 404 surfaces as `DataError.NotFound`. */
+    /** One page of the index: about 250 shows ordered by id, the same shape as the detail. */
+    @GET(INDEX_PATH)
+    suspend fun getShowIndex(@Query(PAGE_PARAM) page: Int): List<ShowDto>
+
     @GET(SHOW_PATH)
     suspend fun getShow(@Path(ID_PARAM) id: Int): ShowDto
 }
-
-/** Relative paths and parameter names; annotation arguments accept compile-time constants. */
-private const val SEARCH_SHOWS_PATH = "search/shows"
-private const val QUERY_PARAM = "q"
-private const val ID_PARAM = "id"
-private const val SHOW_PATH = "shows/{$ID_PARAM}"
 ```
 
 ## How to test it

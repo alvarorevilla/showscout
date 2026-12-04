@@ -21,6 +21,7 @@ Jetpack Compose · Material 3 · multi-module (feature × layer + core) · MVI w
 ## API
 [TVMaze](https://www.tvmaze.com/api) — public, no API key.
 - Search: `GET https://api.tvmaze.com/search/shows?q={query}`
+- Start screen (top rated): `GET https://api.tvmaze.com/shows?page=0`
 - Detail: `GET https://api.tvmaze.com/shows/{id}`
 - Data licensed CC BY-SA; TVMaze is credited in the app.
 

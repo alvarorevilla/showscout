@@ -7,4 +7,5 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 object SearchTestTags {
     const val FIELD = "search_field"
     const val LIST = "search_list"
+    const val TOP_RATED_HEADING = "search_top_rated_heading"
 }

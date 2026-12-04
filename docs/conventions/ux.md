@@ -32,9 +32,9 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 ### Search (`SearchContent`)
 | State | When | UI |
 |---|---|---|
-| `Idle` | Query empty | Hint "Search for a show" |
+| `TopRated` | Query empty (first launch, cleared field) | "Top rated" heading, the top-rated shows of the TVMaze index, TVMaze credit at the end; the hint "Find any TV show by its name" if none has a rating |
 | `TooShort` | 1 character | Hint "Type at least 2 characters" |
-| `Loading` | Request ongoing for more than 150 ms | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
+| `Loading` | Request ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
 | `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`) |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
@@ -49,18 +49,18 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
 - **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links.
 - Missing optional fields are hidden, not shown as "null" or empty labels.
 - Posters use `ScoutAsyncImage` with placeholder and error images; a missing poster shows the placeholder.
-- TVMaze is credited in the app (data licensed CC BY-SA): a "Show data from TVMaze" link in the Idle footer of the
-  search screen (owner decision). A link no app can open shows a snackbar.
+- TVMaze is credited in the app (data licensed CC BY-SA): a "Show data from TVMaze" link at the end of the
+  top-rated list (owner decision). A link no app can open shows a snackbar.
 
 ## Errors and edge cases by element
 | Element | Situation | Behaviour |
 |---|---|---|
-| Search field | Empty / 1 character | Idle hint / "Type at least 2 characters"; no request |
+| Search field | Empty / 1 character | Top-rated list (cache-first) / "Type at least 2 characters", no request |
 | Search field | Only spaces | Trimmed → treated as empty |
 | Search field | More than 100 characters | Capped at 100 (ViewModel and field) |
 | Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
 | Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
-| Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the Idle hint over a typed query |
+| Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the top-rated list over a typed query |
 | Loading | Answer in < 150 ms (cache) | No skeleton; result shown directly |
 | Loading | New query while loading | Previous request cancelled; its result never shown |
 | Error | No connection | Message + Retry; **retries automatically when back online** |
@@ -124,7 +124,7 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.
-- Showing `Empty` for a query shorter than 2 chars: that is `Idle`.
+- Showing `Empty` for a query shorter than 2 chars: that is `TooShort` (or the top-rated list when blank).
 - A Retry button without a 48 dp target or label is unusable with TalkBack.
 - A hardcoded string in a preview leaks into production when the preview code is reused.
 

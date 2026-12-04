@@ -26,7 +26,12 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     val composeRule = createComposeRule()
 
     @Test
-    fun `GIVEN Idle WHEN rendered THEN matches the reference`() = capture(IDLE, SearchState())
+    fun `GIVEN no rated shows WHEN rendered THEN matches the reference`() =
+        capture(IDLE, SearchState(content = SearchContent.TopRated(emptyList())))
+
+    @Test
+    fun `GIVEN TopRated WHEN rendered THEN matches the reference`() =
+        capture(TOP_RATED, SearchState(content = SearchContent.TopRated(ROWS)))
 
     @Test
     fun `GIVEN TooShort WHEN rendered THEN matches the reference`() =
@@ -63,6 +68,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         fun themes() = ScoutScreenshots.THEMES
 
         private const val IDLE = "search_idle"
+        private const val TOP_RATED = "search_top_rated"
         private const val TOO_SHORT = "search_too_short"
         private const val LOADING = "search_loading"
         private const val EMPTY = "search_empty"

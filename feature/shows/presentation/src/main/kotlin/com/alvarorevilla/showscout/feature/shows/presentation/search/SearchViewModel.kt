@@ -11,7 +11,9 @@ import com.alvarorevilla.showscout.core.common.network.reconnections
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSearchFieldDefaults
 import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,7 +23,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -39,7 +40,8 @@ private const val EMPTY_QUERY = ""
 private const val DEBOUNCE_MS = 350L
 
 /**
- * Search screen. The query is a flow processed by one cancellable pipeline:
+ * Search screen, also the start screen: a blank query shows the top-rated shows. The query is a flow
+ * processed by one cancellable pipeline:
  *
  * `merge(restored, debounce(350), submitted) → trim → distinctUntilChanged → combine(retry) →
  * flatMapLatest`
@@ -52,6 +54,7 @@ private const val DEBOUNCE_MS = 350L
 class SearchViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val searchShows: SearchShowsUseCase,
+    private val getTopRatedShows: GetTopRatedShowsUseCase,
     private val networkMonitor: NetworkMonitor
 ) : BaseMviViewModel<SearchState, SearchEvent, SearchEffect>(
     // Restores the typed text after process death; the pipeline then searches it again.
@@ -70,8 +73,9 @@ class SearchViewModel @Inject constructor(
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
-        // A query restored after process death is searched at once, not after the debounce.
-        val restored = listOfNotNull(query.value.takeIf { it.isNotBlank() }).asFlow()
+        // The starting query (blank on first launch, or restored after process death) runs at once,
+        // not after the debounce; distinctUntilChanged drops it when the debounce repeats it.
+        val restored = flowOf(query.value)
         val normalized = merge(restored, query.debounce(DEBOUNCE_MS), submitted)
             .map { it.trim() }
             // A submitted query is not searched again when its debounce fires.
@@ -115,7 +119,12 @@ class SearchViewModel @Inject constructor(
         SearchEvent.LinkFailed ->
             sendEffect(SearchEffect.ShowMessage(R.string.error_no_app_for_link))
 
-        is SearchEvent.Cleared, SearchEvent.Loading, is SearchEvent.Loaded, is SearchEvent.Failed ->
+        SearchEvent.QueryTooShort,
+        is SearchEvent.TopRatedLoaded,
+        SearchEvent.Loading,
+        is SearchEvent.Loaded,
+        is SearchEvent.Failed
+        ->
             dispatch(event)
     }
 
@@ -123,9 +132,10 @@ class SearchViewModel @Inject constructor(
     override fun reduce(state: SearchState, event: SearchEvent): SearchState = when (event) {
         is SearchEvent.QueryChanged -> state.copy(query = event.query)
 
-        is SearchEvent.Cleared -> state.copy(
-            content = if (event.query.isEmpty()) SearchContent.Idle else SearchContent.TooShort
-        )
+        SearchEvent.QueryTooShort -> state.copy(content = SearchContent.TooShort)
+
+        is SearchEvent.TopRatedLoaded ->
+            state.copy(content = SearchContent.TopRated(event.shows.map(Show::toUiModel)))
 
         SearchEvent.Loading -> state.copy(content = SearchContent.Loading)
 
@@ -147,39 +157,39 @@ class SearchViewModel @Inject constructor(
     }
 
     /**
-     * One search as a cold flow, so `flatMapLatest` can cancel it. Loading is sent only if the
-     * answer takes longer than [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is
-     * caught here.
+     * One load as a cold flow, so `flatMapLatest` can cancel it: the top-rated shows for a blank
+     * query, nothing for one character, a search otherwise.
      */
-    private fun searchFlow(query: String): Flow<SearchEvent> =
-        if (query.length < SearchShowsUseCase.MIN_QUERY_LENGTH) {
-            flowOf(SearchEvent.Cleared(query))
-        } else {
-            channelFlow {
-                val result =
-                    withDelayedLoading(onLoading = {
-                        send(SearchEvent.Loading)
-                    }) { searchShows(query) }
-                send(
-                    result.fold(
-                        onSuccess = { shows -> SearchEvent.Loaded(query, shows) },
-                        onFailure = SearchEvent::Failed
-                    )
-                )
-            }
-        }
+    private fun searchFlow(query: String): Flow<SearchEvent> = when {
+        query.isEmpty() -> load({ getTopRatedShows(Unit) }, SearchEvent::TopRatedLoaded)
+        query.length < SearchShowsUseCase.MIN_QUERY_LENGTH -> flowOf(SearchEvent.QueryTooShort)
+        else -> load({ searchShows(query) }) { shows -> SearchEvent.Loaded(query, shows) }
+    }
+
+    /**
+     * Runs [request]; Loading is sent only if the answer takes longer than [LOADING_DELAY_MS].
+     * Errors arrive as `Outcome.Failure`: nothing is caught here.
+     */
+    private fun load(
+        request: suspend () -> ShowOutcome<List<Show>>,
+        loaded: (List<Show>) -> SearchEvent
+    ): Flow<SearchEvent> = channelFlow {
+        val result = withDelayedLoading(onLoading = { send(SearchEvent.Loading) }, block = request)
+        send(result.fold(onSuccess = loaded, onFailure = SearchEvent::Failed))
+    }
 }
 
 /**
- * First state, consistent with the (possibly restored) query: never the Idle hint over a typed
- * query. After process death the in-memory cache is gone, so a valid query always needs a
- * request: Loading at once.
+ * First state, consistent with the (possibly restored) query: never the top-rated list over a
+ * typed query. On first launch or after process death the in-memory cache is empty, so a blank or
+ * valid query always needs a request: Loading at once.
  */
 private fun initialState(query: String): SearchState {
     val trimmed = query.trim()
     val content = when {
-        trimmed.isEmpty() -> SearchContent.Idle
-        trimmed.length < SearchShowsUseCase.MIN_QUERY_LENGTH -> SearchContent.TooShort
+        trimmed.isNotEmpty() && trimmed.length < SearchShowsUseCase.MIN_QUERY_LENGTH ->
+            SearchContent.TooShort
+
         else -> SearchContent.Loading
     }
     return SearchState(query = query, content = content)

@@ -27,6 +27,11 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
         api.searchShows(query).mapNotNull { it.show?.toDomain() }
     }
 
+    /** Invalid items are dropped, as in [search]. */
+    override suspend fun getIndex(page: Int): ShowOutcome<List<Show>> = safeCall {
+        api.getShowIndex(page).mapNotNull { it.toDomain() }
+    }
+
     /** A single invalid show has nothing to fall back to: it becomes `DataError.Unknown`. */
     override suspend fun getById(id: Int): ShowOutcome<Show> = safeCall {
         requireNotNull(api.getShow(id).toDomain()) { INVALID_SHOW }

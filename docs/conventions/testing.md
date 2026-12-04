@@ -53,6 +53,8 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Detail years, genres and IMDb URL; missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
 | Detail dates, schedule and rating in English and Spanish; links open or report failure | `DetailScreenTest` | presentation |
 | Rating in the user's language with a label | `ScoutRatingTest` | design system |
+| Top rated: by rating, unrated out, ties in index order, at most 50 | `GetTopRatedShowsUseCaseTest` | domain |
+| Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing | `SearchViewModelTest` | presentation |
 | Reconnections: only a return to online counts | `NetworkMonitorTest` | core common |
 | Loading only after 150 ms, once, never after the work ends | `DelayedLoadingTest` | core presentation |
 | A link opens its URL or reports the failure, never crashes | `ScoutLinkButtonTest` | design system |
@@ -66,7 +68,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Back stack survives rotation and process death | `BackStackRestorationTest` (real saver) + device check | presentation |
 | Every `DataError` has a message and a recovery | `ErrorUiTest` | core ui |
 | Invalid items dropped, HTML stripped | mapper tests | data |
-| Each screen state looks right (Idle, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
+| Each screen state looks right (TopRated, TooShort, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
 | Design system components | `Scout*ScreenshotTest` | core designsystem |
 | Whole flow on a real device | `SearchToDetailTest` | app |
 

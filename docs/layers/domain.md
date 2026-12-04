@@ -37,7 +37,7 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 - Adding UI-formatted fields (e.g. `"2012 · Drama"`) to `Show`: formatting belongs in `ShowUiModel`.
 - Adding DTO-shaped fields (`image.medium`) instead of meaningful names (`posterSmallUrl`).
 - A use case that only forwards to the repository is fine; do not add logic just to justify it, and do not skip it from the ViewModel.
-- Applying the min-length rule only in the ViewModel: the use case is the source of truth (the ViewModel mirrors it only to emit `Cleared`).
+- Applying the min-length rule only in the ViewModel: the use case is the source of truth (the ViewModel mirrors it only to emit `QueryTooShort`).
 
 ## Concurrency and cancellation
 - Domain **lets cancellation pass through**: use cases are plain `suspend` functions, never catch, never create scopes and never switch dispatchers.
