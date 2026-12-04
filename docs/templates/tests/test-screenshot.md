@@ -79,7 +79,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 }
 ```
 Shared setup lives in the design system's test fixtures (`testImplementation(testFixtures(projects.core.designsystem))`):
-`captureScout` fixes the theme (dynamic color off), freezes the clock half a shimmer sweep in and saves
+`captureScout` fixes the theme (light or dark), freezes the clock half a shimmer sweep in and saves
 `src/test/screenshots/<name>_<light|dark>.png`; `ScoutScreenshots` holds the device, the theme parameter and the
 themes. `Capture.Component` crops to the component on a padded surface; `Capture.Screen` captures the whole root.
 
@@ -96,6 +96,6 @@ themes. `Capture.Component` crops to the component on a padded surface; `Capture
 - Components are captured on a tagged `Surface` (their own size); screen states with `onRoot()` (full screen).
 
 ## Pitfalls
-- Dynamic color enabled in tests: output depends on the machine. Always `dynamicColor = false`.
+- Theme following the machine: pass `darkTheme` explicitly so the output never depends on it.
 - Loading real images: use the placeholder; network is not available.
 - Re-recording to "make it pass" without looking at the diff.

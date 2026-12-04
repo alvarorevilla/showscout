@@ -3,7 +3,7 @@
 ## When to use
 Used by `:core:designsystem` and `:core:ui`: shared Compose code that is not a feature screen.
 
-- **`:core:designsystem`** holds `ScoutTheme` (Material 3, dynamic color with a fallback palette, light/dark) and the `Scout*` wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`). It is the only module that uses `material3` and Coil directly.
+- **`:core:designsystem`** holds `ScoutTheme` (Material 3, brand palette and Manrope titles, light/dark) and the `Scout*` wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`). It is the only module that uses `material3` and Coil directly.
   It is a separate module so every feature uses the same theme and it can be previewed in isolation.
 - **`:core:ui`** holds reusable composables (empty and error states) and `DataError.toErrorUi()` ([error-ui](../archetype/error-ui.md)). Putting the
   error-to-message mapping here keeps strings out of domain while letting every feature reuse it.

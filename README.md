@@ -13,7 +13,7 @@ _Coming with the v1.0.0 release._
 - **Cancellation**: a new query cancels the ongoing request; results from a previous search are never shown.
 - **Detail** with poster and full information (genres, dates, status, rating, network, language, runtime, schedule, summary, links).
 - **Cache**: search results and show details are cached in memory for 5 minutes; a valid entry is returned without network.
-- Retry on error, skeleton loading, light/dark theme with dynamic color, English and Spanish.
+- Retry on error, skeleton loading, light/dark theme in the ShowScout brand (amber on graphite), English and Spanish.
 
 ## Tech stack
 Jetpack Compose · Material 3 · multi-module (feature × layer + core) · MVI with reducer · Navigation 3 · Hilt · Kotlin Coroutines & Flow · Retrofit 3 + kotlinx.serialization · Coil · JUnit 4, MockK, Turbine, Compose UI Test, MockWebServer · Roborazzi screenshot tests · Spotless/ktlint, detekt, Kover · Konsist architecture tests.
@@ -42,4 +42,5 @@ Requirements: latest Android Studio and Android SDK 37. Gradle runs on JDK 21 an
 Cast in the detail screen · accessibility checks in UI tests · disk cache (offline) · request de-duplication for identical concurrent queries.
 
 ## License
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). The Manrope font is under the SIL Open Font License 1.1
+([core/designsystem/fonts/Manrope-OFL.txt](core/designsystem/fonts/Manrope-OFL.txt)).
