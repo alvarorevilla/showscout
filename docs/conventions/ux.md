@@ -34,7 +34,7 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 |---|---|---|
 | `TopRated` | Query empty (first launch, cleared field) | "Top rated" heading, the top-rated shows of the TVMaze index, TVMaze credit at the end; the hint "Find any TV show by its name" if none has a rating |
 | `TooShort` | 1 character | Hint "Type at least 2 characters" |
-| `Loading` | Request ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
+| `Loading` | Request (and the posters on screen, at most 3 s) ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
 | `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`) |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
@@ -42,7 +42,7 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 ### Detail
 Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
 the header ("2012–2017", "2012–") and full dates in the user's language under Details. Starting (nothing, first
-150 ms) · Loading (the detail's own skeleton, line for line) · Error (message + Retry, or Back when the show no longer exists) · Success.
+150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.

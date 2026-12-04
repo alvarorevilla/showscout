@@ -10,6 +10,7 @@ import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
@@ -39,6 +40,7 @@ class SearchViewModelTest {
 
     private val repository = FakeShowRepository()
     private val networkMonitor = TestNetworkMonitor(online = true)
+    private val imagePreloader = FakeImagePreloader()
     private lateinit var viewModel: SearchViewModel
 
     /**
@@ -53,7 +55,8 @@ class SearchViewModelTest {
         handle,
         SearchShowsUseCase(repository),
         GetTopRatedShowsUseCase(repository),
-        networkMonitor
+        networkMonitor,
+        imagePreloader
     )
 
     private val state get() = viewModel.state.value
@@ -643,6 +646,117 @@ class SearchViewModelTest {
         }
 
     @Test
+    fun `GIVEN results with posters WHEN they arrive THEN Loading until the posters are ready`() =
+        runTest {
+            // Given
+            repository.searchResult = Outcome.Success(listOf(aShow(posterSmallUrl = POSTER)))
+            subscribe()
+            advanceUntilIdle()
+            imagePreloader.batches.clear()
+            imagePreloader.delayMs = SLOW_MS
+
+            // When
+            type(QUERY)
+            advanceTimeBy(DEBOUNCE_MS + SLOW_MS - 1)
+            runCurrent()
+            val whilePreloading = content
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(SearchContent.Loading, whilePreloading)
+            assertIs<SearchContent.Success>(content)
+            assertEquals(listOf(listOf(POSTER)), imagePreloader.batches)
+        }
+
+    @Test
+    fun `GIVEN slow posters WHEN a newer query arrives THEN the wait is cancelled, only newer results`() =
+        runTest {
+            // Given
+            repository.searchResults = mapOf(
+                QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME, posterSmallUrl = POSTER))),
+                NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
+            )
+            val contents = subscribe()
+            advanceUntilIdle()
+            imagePreloader.delayMs = SLOW_MS
+            type(QUERY)
+            advanceTimeBy(DEBOUNCE_MS + FAST_MS)
+
+            // When
+            imagePreloader.delayMs = 0
+            type(NEWER_QUERY)
+            advanceUntilIdle()
+
+            // Then: the older results never reached the screen
+            assertEquals(
+                NEWER_SHOW_NAME,
+                assertIs<SearchContent.Success>(content).shows.single().name
+            )
+            assertTrue(
+                contents.filterIsInstance<SearchContent.Success>().none {
+                    it.shows.single().name ==
+                        SHOW_NAME
+                }
+            )
+        }
+
+    @Test
+    fun `GIVEN many results WHEN they arrive THEN only the posters of the first 8 rows`() =
+        runTest {
+            // Given: 10 rows, the second without a poster
+            val shows = (1..TEN).map { id ->
+                aShow(
+                    id = id,
+                    posterSmallUrl = (POSTER + id).takeIf {
+                        id !=
+                            2
+                    }
+                )
+            }
+            repository.searchResult = Outcome.Success(shows)
+            subscribe()
+            advanceUntilIdle()
+            imagePreloader.batches.clear()
+
+            // When
+            type(QUERY)
+            advanceUntilIdle()
+
+            // Then
+            val expected = (1..VISIBLE_ROWS).filter { it != 2 }.map { POSTER + it }
+            assertEquals(listOf(expected), imagePreloader.batches)
+        }
+
+    @Test
+    fun `GIVEN a failed search WHEN it arrives THEN nothing is preloaded`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        advanceUntilIdle()
+        imagePreloader.batches.clear()
+
+        // When
+        type(QUERY)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(emptyList(), imagePreloader.batches)
+    }
+
+    @Test
+    fun `GIVEN the top-rated list WHEN it arrives THEN its posters are preloaded too`() = runTest {
+        // Given
+        repository.indexResult = Outcome.Success(listOf(aShow(posterSmallUrl = POSTER)))
+
+        // When
+        subscribe()
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(listOf(listOf(POSTER)), imagePreloader.batches)
+    }
+
+    @Test
     fun `GIVEN 101 characters WHEN typed THEN 100 kept, also in saved state`() = runTest {
         // Given
         val handle = SavedStateHandle()
@@ -707,6 +821,9 @@ class SearchViewModelTest {
         const val SHOW_NAME = "Girls"
         const val NEWER_SHOW_NAME = "Gossip Girl"
         const val LETTER = "a"
+        const val POSTER = "https://static.tvmaze.com/poster"
+        const val TEN = 10
+        const val VISIBLE_ROWS = 8
         const val EMOJI = "\uD83D\uDE00"
         const val MAX_LENGTH = 100
         const val FIRST_ID = 139

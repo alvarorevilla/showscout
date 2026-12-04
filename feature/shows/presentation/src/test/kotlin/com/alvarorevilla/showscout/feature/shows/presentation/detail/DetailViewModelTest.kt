@@ -9,12 +9,14 @@ import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
+import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -34,12 +36,14 @@ class DetailViewModelTest {
 
     private val repository = FakeShowRepository()
     private val networkMonitor = TestNetworkMonitor(online = true)
+    private val imagePreloader = FakeImagePreloader()
     private lateinit var viewModel: DetailViewModel
 
     /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
     @Before
     fun setUp() {
-        viewModel = DetailViewModel(SHOW_ID, GetShowUseCase(repository), networkMonitor)
+        viewModel =
+            DetailViewModel(SHOW_ID, GetShowUseCase(repository), networkMonitor, imagePreloader)
     }
 
     private val content get() = viewModel.state.value.content
@@ -64,6 +68,63 @@ class DetailViewModelTest {
         // Then
         assertEquals(listOf(SHOW_ID), repository.requestedIds)
         assertEquals(NAME, assertIs<DetailContent.Success>(content).show.name)
+    }
+
+    @Test
+    fun `GIVEN a show with a poster WHEN loaded THEN Loading until the poster is ready`() =
+        runTest {
+            // Given
+            repository.detailResult = Outcome.Success(aShow(id = SHOW_ID, posterLargeUrl = POSTER))
+            imagePreloader.delayMs = SLOW_POSTER_MS
+
+            // When
+            subscribe()
+            advanceTimeBy(SLOW_POSTER_MS - 1)
+            runCurrent()
+            val whilePreloading = content
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(DetailContent.Loading, whilePreloading)
+            assertIs<DetailContent.Success>(content)
+            assertEquals(listOf(listOf(POSTER)), imagePreloader.batches)
+        }
+
+    @Test
+    fun `GIVEN a slow poster WHEN Retry THEN only the last load is shown`() = runTest {
+        // Given
+        repository.detailResult =
+            Outcome.Success(aShow(id = SHOW_ID, name = NAME, posterLargeUrl = POSTER))
+        imagePreloader.delayMs = SLOW_POSTER_MS
+        val contents = subscribe()
+        advanceTimeBy(FAST_MS)
+
+        // When
+        imagePreloader.delayMs = 0
+        repository.detailResult =
+            Outcome.Success(aShow(id = SHOW_ID, name = OTHER_NAME, posterLargeUrl = POSTER))
+        viewModel.onEvent(DetailEvent.Retry)
+        advanceUntilIdle()
+
+        // Then: the first load, still waiting for its poster, never reached the screen
+        assertEquals(OTHER_NAME, assertIs<DetailContent.Success>(content).show.name)
+        assertTrue(contents.filterIsInstance<DetailContent.Success>().none { it.show.name == NAME })
+    }
+
+    @Test
+    fun `GIVEN no poster or a failure WHEN loaded THEN nothing is preloaded`() = runTest {
+        // Given
+        repository.detailResult = Outcome.Success(aShow(id = SHOW_ID, posterLargeUrl = null))
+
+        // When
+        subscribe()
+        advanceUntilIdle()
+        repository.detailResult = Outcome.Failure(DataError.Network)
+        viewModel.onEvent(DetailEvent.Retry)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(emptyList(), imagePreloader.batches)
     }
 
     @Test
@@ -255,6 +316,9 @@ class DetailViewModelTest {
     }
 
     private companion object {
+        const val OTHER_NAME = "Girls (updated)"
+        const val POSTER = "https://static.tvmaze.com/poster_large.jpg"
+        const val SLOW_POSTER_MS = 1_000L
         const val SHOW_ID = 139
         const val NAME = "Girls"
         const val SERVER_ERROR = 503

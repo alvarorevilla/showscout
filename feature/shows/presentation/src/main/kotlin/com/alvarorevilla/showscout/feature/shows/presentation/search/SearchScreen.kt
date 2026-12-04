@@ -42,7 +42,6 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 
 /** TVMaze asks for a link back (data under CC BY-SA). */
 private const val TVMAZE_URL = "https://www.tvmaze.com/"
-private const val SKELETON_ROWS = 8
 private const val PREVIEW_QUERY = "girls"
 private val ScreenPadding = 16.dp
 private val HeadingPadding = 8.dp
@@ -211,7 +210,7 @@ private fun LoadingContent() {
             .clearAndSetSemantics { contentDescription = description }
     ) {
         // No spacing of its own: the real list has none, so rows land where the skeleton was.
-        repeat(SKELETON_ROWS) { ShowRowSkeleton() }
+        repeat(VISIBLE_ROWS) { ShowRowSkeleton() }
     }
 }
 

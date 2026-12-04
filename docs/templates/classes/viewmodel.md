@@ -33,6 +33,8 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 - **A blank query loads the top-rated shows** (`GetTopRatedShowsUseCase`) through the same `flatMapLatest`, so typing
   cancels it and clearing the field cancels the search. One character emits `QueryTooShort` without `Loading`
   ("type at least 2 characters", no skeleton flash). The use case enforces the same rule for the domain.
+- **The skeleton stays until the posters on screen are loaded** (`ImagePreloader`, at most 3 s), so the screen
+  appears complete.
 - **Loading only after 150 ms.** `withDelayedLoading` (`:core:architecture:presentation`) sends `Loading` only if the
   work is still running after `LOADING_DELAY_MS`, and cancels it when the result arrives, so cache hits render the
   result directly, without a one-frame skeleton. Verified with virtual time.
@@ -69,6 +71,9 @@ private const val KEY_QUERY = "query"
 private const val EMPTY_QUERY = ""
 private const val DEBOUNCE_MS = 350L
 
+/** Rows on screen without scrolling (and skeleton rows): their posters are loaded before showing. */
+internal const val VISIBLE_ROWS = 8
+
 /**
  * Search screen, also the start screen: a blank query shows the top-rated shows. The query is a flow
  * processed by one cancellable pipeline:
@@ -85,7 +90,8 @@ class SearchViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val searchShows: SearchShowsUseCase,
     private val getTopRatedShows: GetTopRatedShowsUseCase,
-    private val networkMonitor: NetworkMonitor
+    private val networkMonitor: NetworkMonitor,
+    private val imagePreloader: ImagePreloader
 ) : BaseMviViewModel<SearchState, SearchEvent, SearchEffect>(
     // Restores the typed text after process death; the pipeline then searches it again.
     initialState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
@@ -197,14 +203,23 @@ class SearchViewModel @Inject constructor(
     }
 
     /**
-     * Runs [request]; Loading is sent only if the answer takes longer than [LOADING_DELAY_MS].
-     * Errors arrive as `Outcome.Failure`: nothing is caught here.
+     * Runs [request] and, if it succeeds, preloads the posters of the rows on screen, so the
+     * skeleton gives way to a complete list. Loading is sent only if both take longer than
+     * [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is caught here.
      */
     private fun load(
         request: suspend () -> ShowOutcome<List<Show>>,
         loaded: (List<Show>) -> SearchEvent
     ): Flow<SearchEvent> = channelFlow {
-        val result = withDelayedLoading(onLoading = { send(SearchEvent.Loading) }, block = request)
+        val result = withDelayedLoading(onLoading = { send(SearchEvent.Loading) }) {
+            request().also { outcome ->
+                if (outcome is Outcome.Success) {
+                    imagePreloader.preload(
+                        outcome.value.take(VISIBLE_ROWS).mapNotNull(Show::posterSmallUrl)
+                    )
+                }
+            }
+        }
         send(result.fold(onSuccess = loaded, onFailure = SearchEvent::Failed))
     }
 }
@@ -236,7 +251,8 @@ private fun initialState(query: String): SearchState {
 class DetailViewModel @AssistedInject constructor(
     @Assisted private val showId: Int,
     private val getShow: GetShowUseCase,
-    private val networkMonitor: NetworkMonitor
+    private val networkMonitor: NetworkMonitor,
+    private val imagePreloader: ImagePreloader
 ) : BaseMviViewModel<DetailState, DetailEvent, DetailEffect>(DetailState()) {
 
     /** The load in flight; a Retry cancels it, so only the last attempt can update the screen. */
@@ -279,14 +295,22 @@ class DetailViewModel @AssistedInject constructor(
     }
 
     /**
-     * Cancels the previous load and starts a new one. Loading is shown only if the answer takes
-     * longer than [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is caught here.
+     * Cancels the previous load and starts a new one. Loading is shown only if the answer and the
+     * poster take longer than [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is caught here.
      */
     private fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val result =
-                withDelayedLoading(onLoading = { onEvent(DetailEvent.Loading) }) { getShow(showId) }
+            val result = withDelayedLoading(onLoading = { onEvent(DetailEvent.Loading) }) {
+                getShow(showId).also { outcome ->
+                    // The skeleton stays until the poster is ready too (at most 3 s).
+                    if (outcome is Outcome.Success) {
+                        imagePreloader.preload(
+                            listOfNotNull(outcome.value.posterLargeUrl)
+                        )
+                    }
+                }
+            }
             // A cancelled load (a newer Retry) never reaches the screen.
             ensureActive()
             onEvent(result.fold(onSuccess = DetailEvent::Loaded, onFailure = DetailEvent::Failed))
@@ -300,7 +324,7 @@ class DetailViewModel @AssistedInject constructor(
     }
 }
 ```
-Shared pieces: `withDelayedLoading` / `LOADING_DELAY_MS` (`:core:architecture:presentation`) and
+Shared pieces: `withDelayedLoading` / `LOADING_DELAY_MS` and `ImagePreloader` (`:core:architecture:presentation`) and
 `NetworkMonitor.reconnections()` (`:core:common`).
 
 ## How to test it

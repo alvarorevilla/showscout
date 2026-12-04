@@ -2,8 +2,10 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.domain.result.fold
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
+import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
@@ -39,6 +41,9 @@ private const val KEY_QUERY = "query"
 private const val EMPTY_QUERY = ""
 private const val DEBOUNCE_MS = 350L
 
+/** Rows on screen without scrolling (and skeleton rows): their posters are loaded before showing. */
+internal const val VISIBLE_ROWS = 8
+
 /**
  * Search screen, also the start screen: a blank query shows the top-rated shows. The query is a flow
  * processed by one cancellable pipeline:
@@ -55,7 +60,8 @@ class SearchViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val searchShows: SearchShowsUseCase,
     private val getTopRatedShows: GetTopRatedShowsUseCase,
-    private val networkMonitor: NetworkMonitor
+    private val networkMonitor: NetworkMonitor,
+    private val imagePreloader: ImagePreloader
 ) : BaseMviViewModel<SearchState, SearchEvent, SearchEffect>(
     // Restores the typed text after process death; the pipeline then searches it again.
     initialState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
@@ -167,14 +173,23 @@ class SearchViewModel @Inject constructor(
     }
 
     /**
-     * Runs [request]; Loading is sent only if the answer takes longer than [LOADING_DELAY_MS].
-     * Errors arrive as `Outcome.Failure`: nothing is caught here.
+     * Runs [request] and, if it succeeds, preloads the posters of the rows on screen, so the
+     * skeleton gives way to a complete list. Loading is sent only if both take longer than
+     * [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is caught here.
      */
     private fun load(
         request: suspend () -> ShowOutcome<List<Show>>,
         loaded: (List<Show>) -> SearchEvent
     ): Flow<SearchEvent> = channelFlow {
-        val result = withDelayedLoading(onLoading = { send(SearchEvent.Loading) }, block = request)
+        val result = withDelayedLoading(onLoading = { send(SearchEvent.Loading) }) {
+            request().also { outcome ->
+                if (outcome is Outcome.Success) {
+                    imagePreloader.preload(
+                        outcome.value.take(VISIBLE_ROWS).mapNotNull(Show::posterSmallUrl)
+                    )
+                }
+            }
+        }
         send(result.fold(onSuccess = loaded, onFailure = SearchEvent::Failed))
     }
 }
