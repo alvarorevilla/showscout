@@ -55,6 +55,8 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Rating in the user's language with a label | `ScoutRatingTest` | design system |
 | Top rated: by rating, unrated out, ties in index order, at most 50 | `GetTopRatedShowsUseCaseTest` | domain |
 | Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing | `SearchViewModelTest` | presentation |
+| Image preloading: parallel, once per URL, at most 3 s | `PreloadImagesTest` | core presentation |
+| Skeleton until the posters on screen are ready (search, top rated, detail) | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
 | Reconnections: only a return to online counts | `NetworkMonitorTest` | core common |
 | Loading only after 150 ms, once, never after the work ends | `DelayedLoadingTest` | core presentation |
 | A link opens its URL or reports the failure, never crashes | `ScoutLinkButtonTest` | design system |
