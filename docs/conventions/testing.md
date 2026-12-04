@@ -98,7 +98,7 @@ candidate installed (`./gradlew installDebug`), and the result is written in the
 | Errors | Detail of a removed show (MockWebServer 404 in E2E) → Back; link with no browser → message, no crash |
 | Navigation | Double tap on a row opens one detail; back returns to the same scroll position and query |
 | Lifecycle | Rotation keeps state; "Don't keep activities" (developer options) restores the query |
-| Appearance | Light and dark, dynamic color on and off, font scale 200 %, small and large screen |
+| Appearance | Light and dark, font scale 200 %, small and large screen |
 | Accessibility | TalkBack reads rows as one item, errors are announced, every touch target ≥ 48 dp |
 | Images | Shows without poster show the placeholder |
 

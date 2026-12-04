@@ -87,7 +87,7 @@ fun ScoutSearchField(
 
 @PreviewLightDark
 @Composable
-private fun ScoutSearchFieldPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutSearchFieldPreview() = ScoutTheme {
     ScoutSearchField(query = PREVIEW_QUERY, onQueryChange = {
     }, onSearch = {}, placeholder = PREVIEW_HINT)
 }

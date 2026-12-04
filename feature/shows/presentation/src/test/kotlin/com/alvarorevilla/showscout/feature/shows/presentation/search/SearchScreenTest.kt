@@ -41,7 +41,7 @@ class SearchScreenTest {
     private fun render(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) =
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                ScoutTheme(dynamicColor = false) {
+                ScoutTheme {
                     SearchScreen(state = state, onEvent = {
                         events +=
                             it

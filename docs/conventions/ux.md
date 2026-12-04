@@ -1,11 +1,11 @@
 # Conventions — UX
 
 ## Summary
-Material 3 with dynamic color, light and dark; every screen renders explicit states; accessible by default; English and Spanish with no hardcoded text.
+Material 3 with the ShowScout brand (amber on graphite), light and dark; every screen renders explicit states; accessible by default; English and Spanish with no hardcoded text.
 Screens are stateless functions of `State`, so each state below has a preview and a test.
 
 ## Theme
-- Material 3, dynamic color on Android 12+ with a fallback palette; light and dark (`ScoutTheme`, `:core:designsystem`).
+- Material 3 with the brand palette on every Android version (no dynamic color), Manrope titles; light and dark (`ScoutTheme`, `:core:designsystem`).
 - Colors and typography come only from `MaterialTheme`; no hardcoded colors or text sizes in features.
 
 ## Design system
@@ -13,7 +13,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 
 | Component | Module | Wraps |
 |---|---|---|
-| `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with dynamic color + fallback palette, light/dark |
+| `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with the brand palette and type scale, light/dark |
 | `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
 | `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, 100-character cap, IME search, clear button); width and test tag come from the caller's modifier |
 | `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |

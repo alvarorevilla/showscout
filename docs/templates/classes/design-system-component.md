@@ -34,7 +34,12 @@ private const val PREVIEW_TEXT = "Retry"
 fun ScoutButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier,
+        // The bright amber with dark text in both themes; light `primary` is a darker amber for text.
+        colors = ButtonDefaults.buttonColors(
+            containerColor = ScoutTheme.colors.primaryContainer,
+            contentColor = ScoutTheme.colors.onPrimaryContainer
+        )
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
@@ -42,7 +47,7 @@ fun ScoutButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 
 @PreviewLightDark
 @Composable
-private fun ScoutButtonPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutButtonPreview() = ScoutTheme {
     ScoutButton(text = PREVIEW_TEXT, onClick = {})
 }
 ```

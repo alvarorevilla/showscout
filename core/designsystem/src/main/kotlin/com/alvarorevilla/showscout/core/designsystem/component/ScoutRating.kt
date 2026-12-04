@@ -52,4 +52,4 @@ fun ScoutRating(
 
 @PreviewLightDark
 @Composable
-private fun ScoutRatingPreview() = ScoutTheme(dynamicColor = false) { ScoutRating(PREVIEW_RATING) }
+private fun ScoutRatingPreview() = ScoutTheme { ScoutRating(PREVIEW_RATING) }

@@ -31,6 +31,6 @@ fun ScoutIcon(
 
 @PreviewLightDark
 @Composable
-private fun ScoutIconPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutIconPreview() = ScoutTheme {
     ScoutIcon(ScoutIcons.Star, contentDescription = null, tint = ScoutTheme.colors.primary)
 }

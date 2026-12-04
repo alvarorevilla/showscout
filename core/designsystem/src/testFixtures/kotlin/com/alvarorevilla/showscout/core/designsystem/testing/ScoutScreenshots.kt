@@ -40,7 +40,7 @@ object ScoutScreenshots {
 enum class Capture { Component, Screen }
 
 /**
- * Renders [content] in `ScoutTheme` (dynamic color off: the output does not depend on the machine),
+ * Renders [content] in `ScoutTheme` (light or dark, fixed by [darkTheme]: never the machine's setting),
  * freezes the clock half a shimmer sweep in for both capture modes (deterministic, and the highlight
  * is visible; screens without animations are unaffected), and
  * saves `src/test/screenshots/<name>_<light|dark>.png`. Re-record with `recordRoborazziDebug` only
@@ -54,7 +54,7 @@ fun ComposeContentTestRule.captureScout(
 ) {
     mainClock.autoAdvance = false
     setContent {
-        ScoutTheme(darkTheme = darkTheme, dynamicColor = false) {
+        ScoutTheme(darkTheme = darkTheme) {
             when (capture) {
                 Capture.Component -> Surface(Modifier.testTag(CAPTURED)) {
                     Column(Modifier.padding(ComponentPadding)) { content() }

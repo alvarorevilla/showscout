@@ -30,7 +30,7 @@ class ScoutAsyncImageTest {
     val folder = TemporaryFolder()
 
     private fun render(url: String?) = composeRule.setContent {
-        ScoutTheme(dynamicColor = false) {
+        ScoutTheme {
             ScoutAsyncImage(url = url, contentDescription = null, modifier = Modifier.size(SIZE))
         }
     }

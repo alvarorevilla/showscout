@@ -21,6 +21,6 @@ fun ScoutSectionTitle(text: String, modifier: Modifier = Modifier) {
 
 @PreviewLightDark
 @Composable
-private fun ScoutSectionTitlePreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutSectionTitlePreview() = ScoutTheme {
     ScoutSectionTitle(PREVIEW_TITLE)
 }

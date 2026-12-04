@@ -22,7 +22,7 @@ class ScoutSectionTitleTest {
     fun `GIVEN a section title WHEN rendered THEN it is a heading`() {
         // When
         composeRule.setContent {
-            ScoutTheme(dynamicColor = false) { ScoutSectionTitle(text = TITLE) }
+            ScoutTheme { ScoutSectionTitle(text = TITLE) }
         }
 
         // Then

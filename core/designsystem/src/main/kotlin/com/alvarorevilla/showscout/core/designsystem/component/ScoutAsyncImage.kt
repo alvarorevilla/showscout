@@ -95,6 +95,6 @@ fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifie
 
 @PreviewLightDark
 @Composable
-private fun ScoutAsyncImagePreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutAsyncImagePreview() = ScoutTheme {
     ScoutAsyncImage(url = null, contentDescription = null, modifier = Modifier.size(PreviewSize))
 }

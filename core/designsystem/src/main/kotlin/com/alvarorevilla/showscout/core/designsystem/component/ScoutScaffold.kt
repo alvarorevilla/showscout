@@ -60,6 +60,6 @@ fun ScoutScaffold(
 
 @PreviewLightDark
 @Composable
-private fun ScoutScaffoldPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutScaffoldPreview() = ScoutTheme {
     ScoutScaffold(topBar = { ScoutTopAppBar(title = PREVIEW_TITLE) }) { ScoutText(PREVIEW_BODY) }
 }
