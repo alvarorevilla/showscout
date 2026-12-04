@@ -32,7 +32,7 @@ A DTO is a transport shape only: it carries no logic and never leaves `:feature:
 ## Template
 ```kotlin
 /**
- * Wire model of a TVMaze show (`GET shows/{id}` and the `show` field of a search result).
+ * Wire model of a TVMaze show (`GET shows/{id}`, each item of `GET shows?page=`, and the `show` field of a search result).
  *
  * All fields are nullable on purpose: the API is external and partial records are common.
  * Deciding whether a record is usable is the job of [toDomain], not of the decoder.

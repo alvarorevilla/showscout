@@ -18,7 +18,7 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
   [navigation entries](navigation-entries.md) decide what a click means.
 - **A single `onEvent: (SearchEvent) -> Unit`** instead of one lambda per action: the signature stays stable as
   events are added, and it mirrors the ViewModel's single entry point.
-- **Exhaustive `when (state.content)`** renders exactly one of Idle / Loading / Empty / Error / Success
+- **Exhaustive `when (state.content)`** renders exactly one of TopRated / TooShort / Loading / Empty / Error / Success
   ([ux](../../conventions/ux.md)).
 - **`LazyColumn` items keyed by id:** Compose keeps item state and animations correct when results change.
 - **`SearchScreen` is `internal`;** only the Route is the module's public entry point.
@@ -65,7 +65,7 @@ internal fun SearchScreen(
     //     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onEvent(SearchEvent.Submitted) }),
     // )
     // when (state.content) {
-    //     Idle → hint R.string.search_idle_hint + TVMaze credit; TooShort → plural R.plurals.search_too_short;
+    //     TopRated → heading + rows + TVMaze credit (hint if empty); TooShort → plural R.plurals.search_too_short;
     //     Loading → repeat(n) { ShowRowSkeleton() }; Empty → ScoutEmpty();
     //     is Error → ScoutError(content.error, onRetry = { onEvent(Retry) }); // no onBack: start screen
     //     is Success → LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id)) } } }

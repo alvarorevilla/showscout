@@ -10,7 +10,7 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 - **Immutable `data class` with defaults.** The reducer returns `state.copy(...)`; there is no mutation, so every
   emission is a consistent snapshot and `StateFlow` can skip equal values. The defaults define the initial screen
   (`SearchState()`), so no separate "initial" factory is needed.
-- **Mutually exclusive content as a sealed type.** `SearchContent` is exactly one of Idle / TooShort / Loading /
+- **Mutually exclusive content as a sealed type.** `SearchContent` is exactly one of TopRated / TooShort / Loading /
   Empty / Success / Error. *Rejected:* flags such as `isLoading`, `error`, `shows` side by side — they allow impossible
   combinations (loading and error at once) and every composable would need to reconcile them. An exhaustive `when`
   over `SearchContent` forces each UX state to be handled ([ux](../../conventions/ux.md)).
@@ -33,47 +33,44 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 
 ## Template
 ```kotlin
-// SearchState.kt
+private const val EMPTY_QUERY = ""
+
 /**
- * Render model for the search screen. Produced only by `SearchViewModel.reduce`.
- * [query] is independent of [content] so the text field never flickers during loading.
+ * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is
+ * separate from [content] so the text field never flickers while results load.
  */
 data class SearchState(
     val query: String = EMPTY_QUERY,
-    val content: SearchContent = SearchContent.Idle,
+    val content: SearchContent = SearchContent.Loading
 )
 
-private const val EMPTY_QUERY = ""
-
-// SearchContent.kt
 /**
- * The single visible body of the search screen. Exactly one case at a time, which makes
- * contradictory states (loading + error) unrepresentable.
+ * The single visible body of the search screen. Exactly one case at a time, so contradictory
+ * states (loading and error at once) cannot be represented.
  */
 sealed interface SearchContent {
-    /** Empty query: shows "Search for a show". */
-    data object Idle : SearchContent
-    /** 1 character: shows "Type at least 2 characters", so the user knows why nothing is searched. */
+    /**
+     * Blank query: the top-rated shows, so the app shows what it does from the start. Empty only if
+     * no show has a rating: then the hint and the TVMaze credit.
+     */
+    data class TopRated(val shows: List<ShowUiModel>) : SearchContent
+
+    /** One character: tells the user why nothing is searched yet. */
     data object TooShort : SearchContent
-    /** Shown only if the request takes longer than 150 ms (no skeleton flash on cache hits). */
+
+    /** Only if the answer takes longer than 150 ms, so cache hits never flash the skeleton. */
     data object Loading : SearchContent
-    /** The search succeeded with zero results; distinct from [Idle]. */
-    data object Empty : SearchContent
+
+    /**
+     * The search for [query] succeeded with no results. Carries the searched
+     * text, not the field's: the user may have kept typing.
+     */
+    data class Empty(val query: String) : SearchContent
+
     data class Success(val shows: List<ShowUiModel>) : SearchContent
-    /** Message and recovery (Retry / retry when online / Back) resolved from `DataError`. */
+
+    /** Message and recovery (Retry, retry when online) resolved from the `DataError`. */
     data class Error(val error: ErrorUi) : SearchContent
-}
-
-// DetailState.kt / DetailContent.kt — same shape for the detail screen
-data class DetailState(val content: DetailContent = DetailContent.Starting)
-
-sealed interface DetailContent {
-    /** First 150 ms of a load: nothing drawn, so a cached show never flashes the skeleton. */
-    data object Starting : DetailContent
-    data object Loading : DetailContent
-    data class Success(val show: ShowDetailUiModel) : DetailContent
-    /** `NotFound` maps to `Recovery.GoBack`: the screen offers Back instead of Retry. */
-    data class Error(val error: ErrorUi) : DetailContent
 }
 ```
 

@@ -9,7 +9,7 @@ the search pipeline. It is the input type of `onEvent(event)` and of the pure `r
 ## Why it is designed this way
 - **One sealed type for user intents and internal results.** Both kinds go through the same reducer, so every
   state change is traceable to one event and testable as `reduce(state, event)`. Internal results (`Loading`,
-  `Loaded`, `Failed`, `Cleared`) are emitted by the search flow and applied with `dispatch`.
+  `Loaded`, `TopRatedLoaded`, `Failed`, `QueryTooShort`) are emitted by the search flow and applied with `dispatch`.
   *Rejected:* mutating state directly from the coroutine that receives the result — it splits state logic across
   callbacks and makes the reducer incomplete.
 - **Sealed, so `when` is exhaustive without `else`.** Adding an event forces both `onEvent` and `reduce` to handle it
@@ -22,7 +22,8 @@ the search pipeline. It is the input type of `onEvent(event)` and of the pure `r
   independent of resources.
 - **`Submitted` is separate from `QueryChanged`.** The keyboard's Search action means "I finished typing": it skips the
   debounce and searches at once.
-- **`Cleared` carries the query** so the reducer can tell an empty field (Idle) from a too-short one (TooShort).
+- **A blank query is not "cleared": it loads the top-rated shows** (`TopRatedLoaded`); only one character is
+  `QueryTooShort`.
 - **Separate from State and Effect, one type per file:** each answers a different question (what happened / what is
   shown / what to do once).
 
@@ -34,42 +35,39 @@ the search pipeline. It is the input type of `onEvent(event)` and of the pure `r
 
 ## Template
 ```kotlin
-// SearchEvent.kt
 /**
- * Everything that can change the search screen. Every case is handled by `onEvent` and
- * reduced by `reduce`; the compiler enforces it through exhaustive `when`.
+ * Everything that can happen on the search screen. User events come from the UI; internal ones
+ * come from the search pipeline, never from the UI. Every case is handled by an exhaustive `when`.
  */
 sealed interface SearchEvent {
-    // user
+    // User
     data class QueryChanged(val query: String) : SearchEvent
+
     /** Keyboard Search action: search the current query now, skipping the debounce. */
     data object Submitted : SearchEvent
+
     /** Re-runs the current query even if it has not changed. */
     data object Retry : SearchEvent
-    /** Does not change state; translated into a navigation effect. */
+
+    /** Translated into a navigation effect; state does not change. */
     data class ShowClicked(val showId: Int) : SearchEvent
 
-    // internal results (dispatched by the search pipeline, never by the UI)
-    /** Query below the minimum length: Idle if blank, TooShort otherwise. */
-    data class Cleared(val query: String) : SearchEvent
+    /** No app could open a link (the TVMaze credit); reported instead of crashing. */
+    data object LinkFailed : SearchEvent
+
+    // Internal results of the pipeline
+
+    /** One character: below the minimum length, nothing is searched. */
+    data object QueryTooShort : SearchEvent
+
+    /** The blank query's list: the top-rated shows. */
+    data class TopRatedLoaded(val shows: List<Show>) : SearchEvent
+
     data object Loading : SearchEvent
-    data class Loaded(val shows: List<Show>) : SearchEvent
+
+    data class Loaded(val query: String, val shows: List<Show>) : SearchEvent
+
     data class Failed(val error: DataError) : SearchEvent
-}
-
-// DetailEvent.kt
-sealed interface DetailEvent {
-    // user
-    data object Retry : DetailEvent
-    /** Toolbar back, or the Back action of a `NotFound` error. */
-    data object BackClicked : DetailEvent
-    /** No app could open an external link; reported by the screen instead of crashing. */
-    data object LinkFailed : DetailEvent
-
-    // internal results
-    data object Loading : DetailEvent
-    data class Loaded(val show: Show) : DetailEvent
-    data class Failed(val error: DataError) : DetailEvent
 }
 ```
 

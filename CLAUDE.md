@@ -40,7 +40,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 | Error mapping | HTTP 404 → `NotFound` · 429 → `RateLimited` · 5xx → `Server(code)` · `IOException` → `Network` · else → `Unknown` |
 | Error recovery | `Network` → Retry + automatic retry when online · `NotFound` → Back · others → Retry |
 | Query limits · loading delay | 2–100 chars · skeleton only after 150 ms |
-| Endpoints | `GET search/shows?q=` (≤ 10 results, no paging) · `GET shows/{id}` |
+| Endpoints | `GET search/shows?q=` (≤ 10 results, no paging) · `GET shows?page=0` (start screen) · `GET shows/{id}` |
 | SDK | min 26 · compile 37 (minor 2) · target 37 · JVM 17 bytecode · Gradle on JDK 21 |
 
 ## Workflow

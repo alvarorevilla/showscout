@@ -6,7 +6,7 @@ Location: `:feature:shows:presentation/src/test` · tools: JUnit4, coroutines-te
 The search pipeline `debounce(350) → trim → distinctUntilChanged → combine(retry) → flatMapLatest` and the reducer ([viewmodel](../classes/viewmodel.md), [cancellation](../../architecture/cancellation.md)):
 - **Debounce**: fast typing triggers one search, for the last query only, and not before 350 ms.
 - **Loading → Success**: content goes through `SearchContent.Loading` before `SearchContent.Success`.
-- **Blank or too short → Idle**, **empty result → Empty**, **failure → Error** with the message of the `DataError`.
+- **Blank → the top-rated list, too short → TooShort**, **empty result → Empty**, **failure → Error** with the message of the `DataError`.
 - **A slow previous search never overwrites a newer one** (`flatMapLatest` cancels it).
 - **Retry re-runs the same query**, bypassing `distinctUntilChanged`.
 - **Click → `SearchEffect.NavigateToDetail`**, delivered once as an effect, not as state.
@@ -73,15 +73,16 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `GIVEN results shown WHEN query becomes blank THEN Idle`() = runTest {
+    fun `GIVEN results shown WHEN query becomes blank THEN the top-rated list`() = runTest {
         // Given
         repository.searchResult = Outcome.Success(listOf(aShow()))
+        repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
         subscribe()
         viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
         // When
         viewModel.onEvent(QueryChanged(BLANK_QUERY)); advanceUntilIdle()
         // Then
-        assertEquals(SearchContent.Idle, content)
+        assertEquals(listOf(SECOND_ID), assertIs<SearchContent.TopRated>(content).shows.map { it.id })
     }
 
     @Test
@@ -178,7 +179,7 @@ class SearchViewModelTest {
 - Debounce: nothing searched before 350 ms; only the last query is searched.
 - Same query after trim (`"girls"` → `"girls "`) does not search again.
 - Loading is shown while the request is ongoing, then Success with mapped UI models.
-- Blank query → Idle; one character → TooShort; repository not called in either case.
+- Blank query → the top-rated list, at once on first launch; one character → TooShort, no request.
 - Empty result → Empty.
 - Failure → Error with `DataError.toErrorUi()` (message + recovery).
 - Network error + device back online → retried automatically; a non-network error is NOT retried on reconnection.
