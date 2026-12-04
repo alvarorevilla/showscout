@@ -1,17 +1,24 @@
 package com.alvarorevilla.showscout
 
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.presentation.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
+
+/** Navigation bar scrims (3-button navigation), off-white and graphite, as in Now in Android. */
+private const val LIGHT_SCRIM = 0xE6FAFAF8.toInt()
+private const val DARK_SCRIM = 0x80121212.toInt()
 
 /**
  * Single activity. It only hosts Compose; screens and navigation live in the features. An
@@ -23,17 +30,38 @@ class MainActivity : AppCompatActivity() {
     /** The app's language and theme: the theme of the whole app comes from here. */
     private val settings: SettingsViewModel by viewModels()
 
+    /** Set once the stored theme is applied to the window and the system bars. */
+    private var themeApplied = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate: swaps the splash theme for the app theme once the first frame is ready.
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        // The splash stays until the stored theme is read, so the app never flashes the other one.
-        splash.setKeepOnScreenCondition { settings.state.value.settings == null }
+        // The splash stays until the stored theme is applied, so the app never shows the other one.
+        splash.setKeepOnScreenCondition { !themeApplied }
         // Draw behind the system bars (the default look from targetSdk 35); the UI handles the insets.
         enableEdgeToEdge()
         setContent {
             val state by settings.state.collectAsStateWithLifecycle()
-            ScoutTheme(darkTheme = state.settings?.darkTheme ?: isSystemInDarkTheme()) {
+            // Nothing is drawn before the settings are read: the splash covers those few ms.
+            val stored = state.settings ?: return@setContent
+            val darkTheme = stored.darkTheme ?: isSystemInDarkTheme()
+            // The system bars' icons and the window behind Compose follow the app's theme, which can
+            // differ from the system's: dark icons on graphite, or a light window during the splash exit.
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) {
+                        darkTheme
+                    },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { darkTheme }
+                )
+                window.setBackgroundDrawableResource(
+                    if (darkTheme) R.color.brand_graphite else R.color.brand_off_white
+                )
+                themeApplied = true
+                onDispose {}
+            }
+            ScoutTheme(darkTheme = darkTheme) {
                 ShowScoutApp()
             }
         }
