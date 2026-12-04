@@ -22,7 +22,7 @@ SearchScreen ◄── state (collectAsStateWithLifecycle)
 Step by step:
 1. `SearchScreen` calls `onEvent(SearchEvent.QueryChanged(text))`. The ViewModel writes the text to the `query` flow and reduces it into `state.query` immediately, so the text field never lags.
 2. The pipeline waits 350 ms of silence, trims, drops duplicates and combines with the `retry` counter.
-3. `flatMapLatest` starts `searchFlow(q)`: a blank query loads the top-rated shows (`TopRatedLoaded`), one character emits `QueryTooShort`; otherwise it emits `Loading`, then `Loaded` or `Failed`.
+3. `flatMapLatest` starts `searchFlow(q)`: one character emits `QueryTooShort`; a blank query loads the top-rated shows and a longer one searches: both emit `Loading` (only after 150 ms), then `TopRatedLoaded` / `Loaded` or `Failed`.
 4. The use case applies the business rule and delegates to `ShowRepository`.
 5. `ShowRepositoryImpl.search` uses key `query.trim().lowercase()`. A valid cache entry returns without network; otherwise `ShowRemoteDataSource.search` calls TVMaze, maps `SearchResultDto` → `Show` (invalid items dropped), and only a `Success` is saved.
 6. Each event goes through `dispatch` → `reduce`. `Loaded` with an empty list becomes `SearchContent.Empty`; a non-empty list is mapped to `ShowUiModel`; `Failed` becomes `SearchContent.Error(messageRes)`.

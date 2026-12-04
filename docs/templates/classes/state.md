@@ -8,8 +8,9 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 
 ## Why it is designed this way
 - **Immutable `data class` with defaults.** The reducer returns `state.copy(...)`; there is no mutation, so every
-  emission is a consistent snapshot and `StateFlow` can skip equal values. The defaults define the initial screen
-  (`SearchState()`), so no separate "initial" factory is needed.
+  emission is a consistent snapshot and `StateFlow` can skip equal values. The ViewModel builds the first state
+  from the (possibly restored) query with `initialState(query)`; the defaults (`SearchState()`: blank query, Loading)
+  are what first launch looks like, and serve tests and previews.
 - **Mutually exclusive content as a sealed type.** `SearchContent` is exactly one of TopRated / TooShort / Loading /
   Empty / Success / Error. *Rejected:* flags such as `isLoading`, `error`, `shows` side by side — they allow impossible
   combinations (loading and error at once) and every composable would need to reconcile them. An exhaustive `when`
