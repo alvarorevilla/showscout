@@ -25,8 +25,11 @@ sealed interface SearchEvent {
 
     // Internal results of the pipeline
 
-    /** Query below the minimum length: Idle if blank, TooShort otherwise. */
-    data class Cleared(val query: String) : SearchEvent
+    /** One character: below the minimum length, nothing is searched. */
+    data object QueryTooShort : SearchEvent
+
+    /** The blank query's list: the top-rated shows. */
+    data class TopRatedLoaded(val shows: List<Show>) : SearchEvent
 
     data object Loading : SearchEvent
 

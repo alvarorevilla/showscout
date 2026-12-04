@@ -11,4 +11,6 @@ interface ShowRemoteDataSource {
     suspend fun search(query: String): ShowOutcome<List<Show>>
 
     suspend fun getById(id: Int): ShowOutcome<Show>
+
+    suspend fun getIndex(page: Int): ShowOutcome<List<Show>>
 }

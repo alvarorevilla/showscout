@@ -10,6 +10,8 @@ private const val QUERY_PARAM = "q"
 private const val ID_PARAM = "id"
 private const val SEARCH_PATH = "search/shows"
 private const val SHOW_PATH = "shows/{$ID_PARAM}"
+private const val PAGE_PARAM = "page"
+private const val INDEX_PATH = "shows"
 
 /**
  * TVMaze endpoints used by the app. Suspend functions: a cancelled search drops its HTTP request.
@@ -20,6 +22,10 @@ internal interface TvMazeApi {
     /** Up to 10 results, no paging. */
     @GET(SEARCH_PATH)
     suspend fun searchShows(@Query(QUERY_PARAM) query: String): List<SearchResultDto>
+
+    /** One page of the index: about 250 shows ordered by id, the same shape as the detail. */
+    @GET(INDEX_PATH)
+    suspend fun getShowIndex(@Query(PAGE_PARAM) page: Int): List<ShowDto>
 
     @GET(SHOW_PATH)
     suspend fun getShow(@Path(ID_PARAM) id: Int): ShowDto

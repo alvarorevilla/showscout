@@ -8,5 +8,5 @@ private const val EMPTY_QUERY = ""
  */
 data class SearchState(
     val query: String = EMPTY_QUERY,
-    val content: SearchContent = SearchContent.Idle
+    val content: SearchContent = SearchContent.Loading
 )

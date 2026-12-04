@@ -27,6 +27,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutScaffold
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSearchField
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
@@ -44,6 +45,9 @@ private const val TVMAZE_URL = "https://www.tvmaze.com/"
 private const val SKELETON_ROWS = 8
 private const val PREVIEW_QUERY = "girls"
 private val ScreenPadding = 16.dp
+private val HeadingPadding = 8.dp
+private const val HEADING_KEY = "top_rated_heading"
+private const val CREDIT_KEY = "tvmaze_credit"
 
 /**
  * Stateful entry point: gets the ViewModel, collects state with the lifecycle and turns effects
@@ -98,7 +102,11 @@ internal fun SearchScreen(
 @Composable
 private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
     when (val content = state.content) {
-        SearchContent.Idle -> IdleContent(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+        is SearchContent.TopRated -> if (content.shows.isEmpty()) {
+            IdleContent(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+        } else {
+            ShowList(content.shows, onEvent, isTopRated = true)
+        }
 
         SearchContent.TooShort -> Hint(
             pluralStringResource(
@@ -120,17 +128,55 @@ private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
 
-        is SearchContent.Success -> LazyColumn(
-            Modifier.fillMaxSize().testTag(SearchTestTags.LIST)
-        ) {
-            items(content.shows, key = ShowUiModel::id) { show ->
-                ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id)) })
+        is SearchContent.Success -> ShowList(content.shows, onEvent, isTopRated = false)
+    }
+}
+
+/**
+ * Rows of shows. The top-rated list (start screen) adds a heading that says what it is and, at
+ * its end, the TVMaze credit (link required by its license).
+ */
+@Composable
+private fun ShowList(
+    shows: List<ShowUiModel>,
+    onEvent: (SearchEvent) -> Unit,
+    isTopRated: Boolean
+) {
+    LazyColumn(Modifier.fillMaxSize().testTag(SearchTestTags.LIST)) {
+        if (isTopRated) {
+            item(key = HEADING_KEY) {
+                ScoutSectionTitle(
+                    text = stringResource(R.string.search_top_rated),
+                    modifier = Modifier
+                        .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
+                        .testTag(SearchTestTags.TOP_RATED_HEADING)
+                )
+            }
+        }
+        items(shows, key = ShowUiModel::id) { show ->
+            ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id)) })
+        }
+        if (isTopRated) {
+            item(key = CREDIT_KEY) {
+                Box(
+                    Modifier.fillMaxWidth().padding(ScreenPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+                }
             }
         }
     }
 }
 
-/** Start state: what to do, and the TVMaze credit (link required by its license). */
+@Composable
+private fun Credit(onLinkError: () -> Unit) = ScoutLinkButton(
+    text = stringResource(R.string.search_credit),
+    url = TVMAZE_URL,
+    onLinkError = onLinkError
+)
+
+/** No rated show to list: what to do, and the TVMaze credit. */
 @Composable
 private fun IdleContent(onLinkError: () -> Unit) {
     Column(
@@ -139,11 +185,7 @@ private fun IdleContent(onLinkError: () -> Unit) {
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Hint(stringResource(R.string.search_idle_hint))
-        ScoutLinkButton(
-            text = stringResource(R.string.search_credit),
-            url = TVMAZE_URL,
-            onLinkError = onLinkError
-        )
+        Credit(onLinkError)
     }
 }
 
@@ -175,8 +217,14 @@ private fun LoadingContent() {
 
 @PreviewLightDark
 @Composable
-private fun SearchIdlePreview() = ScoutTheme(dynamicColor = false) {
-    SearchScreen(SearchState(), onEvent = {})
+private fun SearchTopRatedPreview() = ScoutTheme(dynamicColor = false) {
+    SearchScreen(SearchState(content = SearchContent.TopRated(PreviewRows)), onEvent = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun SearchNoRatedShowsPreview() = ScoutTheme(dynamicColor = false) {
+    SearchScreen(SearchState(content = SearchContent.TopRated(emptyList())), onEvent = {})
 }
 
 @PreviewLightDark
