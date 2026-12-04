@@ -2,6 +2,10 @@ package com.alvarorevilla.showscout.core.designsystem.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,7 +40,7 @@ class ScoutThemeTest {
         render(darkTheme = false)
 
         // Then
-        composeRule.runOnIdle { assertEquals(ScoutLightColorScheme, colors) }
+        composeRule.runOnIdle { assertSameColors(ScoutLightColorScheme, colors) }
     }
 
     @Test
@@ -45,7 +49,7 @@ class ScoutThemeTest {
         render(darkTheme = true)
 
         // Then
-        composeRule.runOnIdle { assertEquals(ScoutDarkColorScheme, colors) }
+        composeRule.runOnIdle { assertSameColors(ScoutDarkColorScheme, colors) }
     }
 
     @Test
@@ -56,6 +60,31 @@ class ScoutThemeTest {
 
         // Then
         composeRule.runOnIdle { assertEquals(true, dark) }
+    }
+
+    @Test
+    fun `GIVEN light WHEN switched to dark THEN the colors fade over 300 ms, not at once`() {
+        // Given
+        var dark by mutableStateOf(false)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent { ScoutTheme(darkTheme = dark) { colors = ScoutTheme.colors } }
+
+        // When
+        dark = true
+        // A state written from the test with the clock paused reaches Compose on the next apply.
+        Snapshot.sendApplyNotifications()
+        composeRule.mainClock.advanceTimeBy(HALF_FADE_MS)
+
+        // Then: half-way, neither light nor dark
+        val halfWay = colors.background
+        assertNotEquals(ScoutLightColorScheme.background, halfWay)
+        assertNotEquals(ScoutDarkColorScheme.background, halfWay)
+
+        // When
+        composeRule.mainClock.advanceTimeBy(HALF_FADE_MS * 2)
+
+        // Then
+        assertSameColors(ScoutDarkColorScheme, colors)
     }
 
     @Test
@@ -87,3 +116,11 @@ class ScoutThemeTest {
 }
 
 private const val ANDROID_14 = 34
+
+/**
+ * Every role equal. `ColorScheme` has no value equality and the theme hands out an animated copy,
+ * so its description, which lists every role, is compared.
+ */
+private fun assertSameColors(expected: ColorScheme, actual: ColorScheme) =
+    assertEquals(expected.toString(), actual.toString())
+private const val HALF_FADE_MS = 150L
