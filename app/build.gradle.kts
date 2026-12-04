@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Version of the release being prepared. versionCode is derived so it always grows with it. */
-val appVersionName = "0.4.0"
+val appVersionName = "0.5.0"
 
 android {
     defaultConfig {
@@ -15,7 +15,8 @@ android {
         versionCode = appVersionName.split(".").map(String::toInt).let { (major, minor, patch) ->
             major * 10_000 + minor * 100 + patch
         }
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Swaps the application for HiltTestApplication in the E2E tests.
+        testInstrumentationRunner = "com.alvarorevilla.showscout.HiltTestRunner"
     }
     buildFeatures {
         // BuildConfig.DEBUG chooses the Logger: Logcat in debug, nothing in release.
@@ -31,6 +32,12 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
+    implementation(libs.coil) // singleton ImageLoader
+    implementation(libs.androidx.navigation3.ui) // NavDisplay
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3) // one ViewModel store per entry
+    implementation(libs.coil.network.okhttp) // images share the app's OkHttpClient
+    implementation(libs.okhttp)
     implementation(projects.core.common) // Logger port bound here
 
     // Robolectric Hilt tests: the real app graph (AppGraphTest) on the JVM.
@@ -40,5 +47,18 @@ dependencies {
     // Only here: kspTest without a processor fails in modules that have no Hilt tests.
     kspTest(libs.kotlin.metadata.jvm)
     testImplementation(projects.feature.shows.domain) // ShowRepository, injected by AppGraphTest
+    testImplementation(libs.okhttp.mockwebserver) // ImageLoaderTest
+
+    // E2E on the connected phone: the real app graph, MockWebServer as the only fake.
+    androidTestImplementation(libs.hilt.android.testing)
+    kspAndroidTest(libs.hilt.compiler)
+    kspAndroidTest(libs.kotlin.metadata.jvm) // same Kotlin metadata fix as the main path
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.kotlin.test)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(projects.core.network) // BaseUrlModule, replaced by TestBaseUrlModule
+    androidTestImplementation(projects.core.ui) // Retry label
     // Test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose convention plugin.
 }

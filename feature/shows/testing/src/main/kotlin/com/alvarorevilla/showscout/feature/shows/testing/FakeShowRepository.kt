@@ -21,6 +21,9 @@ class FakeShowRepository : ShowRepository {
     /** A failure by default, so a test that forgets to set it notices. */
     var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
 
+    /** Virtual delay of every detail request, in milliseconds (Loading and cancellation tests). */
+    var detailDelayMs: Long = NO_DELAY
+
     /** Virtual delay per query, in milliseconds. */
     var searchDelayMs: Map<String, Long> = emptyMap()
 
@@ -38,6 +41,7 @@ class FakeShowRepository : ShowRepository {
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
         requestedIds += id
+        delay(detailDelayMs)
         return detailResult
     }
 

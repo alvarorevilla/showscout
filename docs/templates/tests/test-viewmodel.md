@@ -35,7 +35,14 @@ class SearchViewModelTest {
     }
     private val content get() = viewModel.state.value.content
 
-    private fun TestScope.subscribe() = backgroundScope.launch { viewModel.state.collect {} }
+    /**
+     * Starts the pipeline (it begins on first observation) and runs the collector at once, so it is
+     * listening before the test sends events: a keyboard Search sent with nobody listening is dropped.
+     */
+    private fun TestScope.subscribe() {
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+    }
 
     @Test
     fun `GIVEN fast typing WHEN debounce elapses THEN searches only the last query`() = runTest {

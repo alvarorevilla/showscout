@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scout_cd_back">Atrás</string>
+    <string name="scout_rating">Valoración %1$s</string>
+    <string name="scout_cd_clear_search">Borrar búsqueda</string>
+</resources>

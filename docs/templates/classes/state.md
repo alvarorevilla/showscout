@@ -65,9 +65,11 @@ sealed interface SearchContent {
 }
 
 // DetailState.kt / DetailContent.kt — same shape for the detail screen
-data class DetailState(val content: DetailContent = DetailContent.Loading)
+data class DetailState(val content: DetailContent = DetailContent.Starting)
 
 sealed interface DetailContent {
+    /** First 150 ms of a load: nothing drawn, so a cached show never flashes the skeleton. */
+    data object Starting : DetailContent
     data object Loading : DetailContent
     data class Success(val show: ShowDetailUiModel) : DetailContent
     /** `NotFound` maps to `Recovery.GoBack`: the screen offers Back instead of Retry. */

@@ -4,11 +4,11 @@
 
 ## Purpose
 Declares the feature's destinations (`SearchKey`, `DetailKey`) and how each one is rendered. `:app` only hosts these
-entries in a `NavDisplay` with a back stack. Verify exact Navigation 3 API names on first sync.
+entries in a `NavDisplay` with a back stack. Navigation 3 1.2.2 API names are verified (the code compiles against them).
 
 ## Why it is designed this way
 - **Navigation 3: the back stack is plain state** (`rememberNavBackStack(SearchKey)`), a list the app adds to and
-  removes from. Navigating is `backStack.add(key)`; going back is `removeLastOrNull()`. No graph DSL or string
+  removes from. Navigating is adding a key; going back is removing it, through guards (`navigateToDetail`, `navigateBack`). No graph DSL or string
   routes ([navigation](../../architecture/navigation.md)).
 - **Feature-owned entries.** The feature knows its screens, keys and how to build their ViewModels, so it exposes
   `showsEntries(backStack)`. `:app` composes features without knowing their internals, and adding a screen does not
@@ -29,55 +29,77 @@ entries in a `NavDisplay` with a back stack. Verify exact Navigation 3 API names
 ## Rules
 - One `@Serializable` `NavKey` per destination; arguments are primitives/ids only.
 - Expose one `fun EntryProviderScope<NavKey>.<feature>Entries(backStack)` per feature.
-- Each `entry<Key>` builds its Route and wires callbacks to `backStack.add` / `removeLastOrNull`.
+- Each `entry<Key>` builds its Route and wires callbacks to the guarded `navigateToDetail` / `navigateBack`.
 - ViewModels with arguments use assisted injection via `creationCallback`; never pass domain objects in keys.
 
 ## Template
 ```kotlin
+// :feature:shows:presentation · presentation.navigation
 /** Start destination. An object: it has no arguments. */
-@Serializable data object SearchKey : NavKey
-
-/** Carries only the id; the detail screen loads the show through its use case. */
-@Serializable data class DetailKey(val showId: Int) : NavKey
+@Serializable
+data object SearchKey : NavKey
 
 /**
- * Entries owned by the shows feature. `:app` calls this inside its `entryProvider`;
- * it is the only place that mutates the back stack for this feature.
+ * Carries only the id: the detail loads the show (usually from cache). Small and serializable, so
+ * the saved back stack restores it after process death.
+ */
+@Serializable
+data class DetailKey(val showId: Int) : NavKey
+
+/**
+ * Entries owned by the shows feature: `:app` calls this inside its `entryProvider` and knows
+ * nothing about the screens. The only place that changes the back stack for this feature.
  */
 fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
     entry<SearchKey> {
         SearchRoute(onShowClick = { showId -> backStack.navigateToDetail(showId) })
     }
     entry<DetailKey> { key ->
-        // Assisted injection: the runtime id goes to the factory, Hilt provides the rest.
-        val viewModel = hiltViewModel<DetailViewModel, DetailViewModel.Factory>(
-            creationCallback = { factory -> factory.create(key.showId) },
-        )
-        DetailRoute(viewModel = viewModel, onBack = { backStack.removeLastOrNull() })
+        DetailRoute(showId = key.showId, onBack = { backStack.navigateBack() })
     }
 }
 
 /**
- * Opens the detail only from the search screen. A double tap (or two rows tapped quickly) would
- * otherwise push several detail entries before the first transition finishes.
+ * Opens a detail only from search. A double tap, or two rows tapped before the transition ends,
+ * would otherwise push several details; the first one wins.
  */
 internal fun NavBackStack<NavKey>.navigateToDetail(showId: Int) {
     if (lastOrNull() is SearchKey) add(DetailKey(showId))
 }
 
+/**
+ * Leaves a detail. Back is a queued effect and the detail stays tappable during its exit
+ * transition, so two quick backs (top bar twice, or after the system back) must not pop search
+ * too: Navigation 3 cannot show an empty back stack.
+ */
+internal fun NavBackStack<NavKey>.navigateBack() {
+    if (lastOrNull() is DetailKey) removeLastOrNull()
+}
+
 // :app — host only; no feature knowledge beyond the start key and the entries function.
-val backStack = rememberNavBackStack(SearchKey)
-NavDisplay(
-    backStack = backStack,
-    onBack = { backStack.removeLastOrNull() },
-    // Per-entry saveable state and per-entry ViewModel store (cleared on pop).
-    entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-    entryProvider = entryProvider { showsEntries(backStack) },
-)
+/**
+ * App shell: hosts the features' navigation entries and knows nothing about their screens. The
+ * back stack is saved state (serializable keys), so it survives rotation and process death.
+ */
+@Composable
+internal fun ShowScoutApp() {
+    val backStack = rememberNavBackStack(SearchKey)
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        // Per entry: its saveable UI state, and its own ViewModel store, cleared when it is popped.
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
+        entryProvider = entryProvider { showsEntries(backStack) }
+    )
+}
 ```
 
 ## How to test it
-Unit test `navigateToDetail`: GIVEN the search key on top WHEN called twice THEN exactly one `DetailKey` is pushed.
+Unit tests for the guards: `navigateToDetail` twice pushes one `DetailKey`; `navigateBack` twice keeps `SearchKey`.
+The saved back stack is tested through `rememberNavBackStack`'s real saver with `StateRestorationTester`.
 Navigation is verified end to end: search, tap a result, assert the detail screen for that id, press back
 ([test-e2e](../tests/test-e2e.md)). The effect that triggers it is covered in [test-viewmodel](../tests/test-viewmodel.md).
 

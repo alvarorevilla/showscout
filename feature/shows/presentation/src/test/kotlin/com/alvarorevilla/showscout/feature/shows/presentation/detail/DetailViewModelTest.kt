@@ -1,0 +1,264 @@
+package com.alvarorevilla.showscout.feature.shows.presentation.detail
+
+import app.cash.turbine.test
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
+import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
+import com.alvarorevilla.showscout.core.ui.error.Recovery
+import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
+import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
+import com.alvarorevilla.showscout.feature.shows.testing.aShow
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+/** Spec A1–A5: loading by id with virtual time; the repository is a fake with a configurable delay. */
+class DetailViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
+
+    private val repository = FakeShowRepository()
+    private val networkMonitor = TestNetworkMonitor(online = true)
+    private lateinit var viewModel: DetailViewModel
+
+    /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
+    @Before
+    fun setUp() {
+        viewModel = DetailViewModel(SHOW_ID, GetShowUseCase(repository), networkMonitor)
+    }
+
+    private val content get() = viewModel.state.value.content
+
+    /** Starts the screen (it loads on first observation) and records every content. */
+    private fun TestScope.subscribe(): List<DetailContent> {
+        val contents = mutableListOf<DetailContent>()
+        backgroundScope.launch { viewModel.state.collect { contents += it.content } }
+        runCurrent()
+        return contents
+    }
+
+    @Test
+    fun `GIVEN an id WHEN the screen is observed THEN that show is loaded and shown`() = runTest {
+        // Given
+        repository.detailResult = Outcome.Success(aShow(id = SHOW_ID, name = NAME))
+
+        // When
+        subscribe()
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(listOf(SHOW_ID), repository.requestedIds)
+        assertEquals(NAME, assertIs<DetailContent.Success>(content).show.name)
+    }
+
+    @Test
+    fun `GIVEN nobody observes WHEN created THEN nothing is loaded`() = runTest {
+        // When
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(emptyList(), repository.requestedIds)
+        assertEquals(DetailContent.Starting, content)
+    }
+
+    @Test
+    fun `GIVEN a fast answer WHEN loading THEN Loading is never shown`() = runTest {
+        // Given
+        repository.detailDelayMs = FAST_MS
+        repository.detailResult = Outcome.Success(aShow())
+
+        // When
+        val contents = subscribe()
+        advanceUntilIdle()
+
+        // Then
+        assertFalse(DetailContent.Loading in contents)
+        assertIs<DetailContent.Success>(content)
+    }
+
+    @Test
+    fun `GIVEN a slow answer WHEN loading THEN Starting, Loading after 150 ms, then Success`() =
+        runTest {
+            // Given
+            repository.detailDelayMs = SLOW_MS
+            repository.detailResult = Outcome.Success(aShow())
+            subscribe()
+
+            // When
+            advanceTimeBy(LOADING_DELAY_MS - 1)
+            runCurrent()
+            val justBefore = content
+            advanceTimeBy(2)
+            runCurrent()
+            val justAfter = content
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(DetailContent.Starting, justBefore)
+            assertEquals(DetailContent.Loading, justAfter)
+            assertIs<DetailContent.Success>(content)
+        }
+
+    @Test
+    fun `GIVEN a failure WHEN loading THEN Error with message and recovery`() = runTest {
+        // Given
+        repository.detailResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
+
+        // When
+        subscribe()
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(DetailContent.Error(DataError.Server(SERVER_ERROR).toErrorUi()), content)
+    }
+
+    @Test
+    fun `GIVEN a failure WHEN Retry THEN it loads again`() = runTest {
+        // Given
+        repository.detailResult = Outcome.Failure(DataError.Unknown)
+        subscribe()
+        advanceUntilIdle()
+        repository.detailResult = Outcome.Success(aShow())
+
+        // When
+        viewModel.onEvent(DetailEvent.Retry)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+        assertIs<DetailContent.Success>(content)
+    }
+
+    @Test
+    fun `GIVEN a slow retry WHEN Retry again THEN the first is cancelled and the last wins`() =
+        runTest {
+            // Given
+            repository.detailResult = Outcome.Failure(DataError.Unknown)
+            subscribe()
+            advanceUntilIdle()
+            repository.detailDelayMs = SLOW_MS
+            repository.detailResult = Outcome.Success(aShow())
+            viewModel.onEvent(DetailEvent.Retry)
+            advanceTimeBy(FAST_MS)
+
+            // When
+            viewModel.onEvent(DetailEvent.Retry)
+            advanceTimeBy(SLOW_MS - 1)
+            runCurrent()
+            val whileSecondRuns = content
+            advanceUntilIdle()
+
+            // Then: the first retry would have answered by now if it had not been cancelled
+            assertEquals(DetailContent.Loading, whileSecondRuns)
+            assertIs<DetailContent.Success>(content)
+        }
+
+    @Test
+    fun `GIVEN the show no longer exists WHEN loading THEN Error offering Back`() = runTest {
+        // Given
+        repository.detailResult = Outcome.Failure(DataError.NotFound)
+
+        // When
+        subscribe()
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(Recovery.GoBack, assertIs<DetailContent.Error>(content).error.recovery)
+    }
+
+    @Test
+    fun `GIVEN a network error WHEN back online THEN it reloads by itself`() = runTest {
+        // Given
+        repository.detailResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        advanceUntilIdle()
+        repository.detailResult = Outcome.Success(aShow())
+
+        // When
+        networkMonitor.setOnline(false)
+        runCurrent()
+        networkMonitor.setOnline(true)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+        assertIs<DetailContent.Success>(content)
+    }
+
+    @Test
+    fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
+        runTest {
+            // Given
+            repository.detailResult = Outcome.Failure(DataError.Network)
+
+            // When: the monitor's first value is the current state, not a reconnection
+            subscribe()
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(listOf(SHOW_ID), repository.requestedIds)
+        }
+
+    @Test
+    fun `GIVEN a server error WHEN back online THEN no automatic reload`() = runTest {
+        // Given
+        repository.detailResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
+        subscribe()
+        advanceUntilIdle()
+
+        // When
+        networkMonitor.setOnline(false)
+        runCurrent()
+        networkMonitor.setOnline(true)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(listOf(SHOW_ID), repository.requestedIds)
+    }
+
+    @Test
+    fun `GIVEN Back WHEN clicked THEN one NavigateBack effect`() = runTest {
+        viewModel.effect.test {
+            // When
+            viewModel.onEvent(DetailEvent.BackClicked)
+
+            // Then
+            assertEquals(DetailEffect.NavigateBack, awaitItem())
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `GIVEN a link no app can open WHEN reported THEN a message effect`() = runTest {
+        viewModel.effect.test {
+            // When
+            viewModel.onEvent(DetailEvent.LinkFailed)
+
+            // Then
+            assertEquals(DetailEffect.ShowMessage(R.string.error_no_app_for_link), awaitItem())
+        }
+    }
+
+    private companion object {
+        const val SHOW_ID = 139
+        const val NAME = "Girls"
+        const val SERVER_ERROR = 503
+        const val LOADING_DELAY_MS = 150L
+        const val FAST_MS = 100L
+        const val SLOW_MS = 2_000L
+    }
+}

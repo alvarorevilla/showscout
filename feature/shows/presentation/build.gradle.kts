@@ -1,6 +1,7 @@
 // Shows presentation: search and detail screens (MVI), navigation entries.
 plugins {
     alias(libs.plugins.showscout.android.feature)
+    alias(libs.plugins.kotlin.serialization) // @Serializable navigation keys
 }
 
 dependencies {
@@ -10,7 +11,9 @@ dependencies {
     implementation(projects.core.ui) // ScoutError/Loading/Empty, DataError -> ErrorUi
     implementation(projects.core.common) // NetworkMonitor for automatic retry
     implementation(projects.core.designsystem) // ScoutTheme and Scout* components
+    implementation(libs.androidx.navigation3.runtime) // NavKey, NavBackStack, entry DSL
 
     testImplementation(projects.core.testing) // MainDispatcherRule, TestNetworkMonitor
     testImplementation(projects.feature.shows.testing) // FakeShowRepository, Show fixtures
+    testImplementation(libs.kotlinx.serialization.json) // key round trip in ShowsNavigationTest
 }

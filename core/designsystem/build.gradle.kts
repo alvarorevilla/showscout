@@ -7,4 +7,5 @@ dependencies {
     // api: modules that render UI receive the Compose UI and Material types used by ScoutTheme's API.
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.ui)
+    implementation(libs.coil.compose) // ScoutAsyncImage
 }

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_placeholder">Busca una serie</string>
+    <string name="search_idle_hint">Encuentra cualquier serie por su nombre.</string>
+    <plurals name="search_too_short">
+        <item quantity="one">Escribe al menos %d carácter</item>
+        <item quantity="many">Escribe al menos %d caracteres</item>
+        <item quantity="other">Escribe al menos %d caracteres</item>
+    </plurals>
+    <string name="search_empty">No hay series para «%1$s»</string>
+    <string name="search_loading">Cargando resultados</string>
+    <string name="search_credit">Datos de series de TVMaze</string>
+
+    <string name="error_no_app_for_link">Ninguna app puede abrir este enlace</string>
+    <string name="detail_summary">Resumen</string>
+    <string name="detail_details">Datos</string>
+    <string name="detail_status">Estado</string>
+    <string name="detail_premiered">Estreno</string>
+    <string name="detail_ended">Final</string>
+    <string name="detail_language">Idioma</string>
+    <string name="detail_runtime">Duración</string>
+    <plurals name="detail_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minutos</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <string name="detail_schedule">Emisión</string>
+    <string name="detail_official_site">Web oficial</string>
+    <string name="detail_loading">Cargando serie</string>
+
+    <string name="genre_action">Acción</string>
+    <string name="genre_adult">Adultos</string>
+    <string name="genre_adventure">Aventura</string>
+    <string name="genre_anime">Anime</string>
+    <string name="genre_children">Infantil</string>
+    <string name="genre_comedy">Comedia</string>
+    <string name="genre_crime">Crimen</string>
+    <string name="genre_diy">Bricolaje</string>
+    <string name="genre_drama">Drama</string>
+    <string name="genre_espionage">Espionaje</string>
+    <string name="genre_family">Familiar</string>
+    <string name="genre_fantasy">Fantasía</string>
+    <string name="genre_food">Cocina</string>
+    <string name="genre_history">Historia</string>
+    <string name="genre_horror">Terror</string>
+    <string name="genre_legal">Judicial</string>
+    <string name="genre_medical">Médica</string>
+    <string name="genre_music">Música</string>
+    <string name="genre_mystery">Misterio</string>
+    <string name="genre_nature">Naturaleza</string>
+    <string name="genre_romance">Romance</string>
+    <string name="genre_science_fiction">Ciencia ficción</string>
+    <string name="genre_sports">Deportes</string>
+    <string name="genre_supernatural">Sobrenatural</string>
+    <string name="genre_thriller">Suspense</string>
+    <string name="genre_travel">Viajes</string>
+    <string name="genre_war">Bélica</string>
+    <string name="genre_western">Western</string>
+    <string name="status_running">En emisión</string>
+    <string name="status_ended">Finalizada</string>
+    <string name="status_to_be_determined">Por determinar</string>
+    <string name="status_in_development">En desarrollo</string>
+</resources>

@@ -25,7 +25,10 @@ private const val COORDINATE_SEPARATOR = ":"
  */
 internal val ktlintEditorConfig: Map<String, String> = mapOf(
     KtlintProperty.CODE_STYLE to KtlintProperty.CODE_STYLE_ANDROID_STUDIO,
-    KtlintProperty.FUNCTION_NAMING_IGNORED_ANNOTATIONS to KtlintProperty.COMPOSABLE_ANNOTATION,
+    KtlintProperty.FUNCTION_NAMING_IGNORED_ANNOTATIONS to listOf(
+        KtlintProperty.COMPOSABLE_ANNOTATION,
+        KtlintProperty.TEST_ANNOTATION
+    ).joinToString(KtlintProperty.ANNOTATION_SEPARATOR),
     KtlintProperty.IGNORE_BACK_TICKED_IDENTIFIER to true.toString()
 )
 

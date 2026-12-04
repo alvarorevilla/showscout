@@ -65,9 +65,9 @@ internal fun SearchScreen(
     //     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onEvent(SearchEvent.Submitted) }),
     // )
     // when (state.content) {
-    //     Idle → hint R.string.search_idle_hint; TooShort → hint R.string.search_too_short_hint;
-    //     Loading → ScoutLoading(); Empty → ScoutEmpty();
-    //     is Error → ScoutError(content.error, onRetry = { onEvent(Retry) }, onBack = null);
+    //     Idle → hint R.string.search_idle_hint + TVMaze credit; TooShort → plural R.plurals.search_too_short;
+    //     Loading → repeat(n) { ShowRowSkeleton() }; Empty → ScoutEmpty();
+    //     is Error → ScoutError(content.error, onRetry = { onEvent(Retry) }); // no onBack: start screen
     //     is Success → LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id)) } } }
     // }
 }

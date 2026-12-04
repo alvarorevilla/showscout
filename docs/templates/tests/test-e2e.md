@@ -16,80 +16,239 @@ The whole app, wired by Hilt exactly as in production, behaves correctly end to 
 - **`waitUntil…` instead of sleeps**: Compose waits for the UI condition, which absorbs debounce and network latency without fixed delays.
 - **Request assertions** (`takeRequest().path`) prove that Retry really hit the network again with the same query.
 - **Names** use underscores (`GIVEN_…_WHEN_…_THEN_…`) because instrumented test names cannot contain spaces on older Android runtimes; bodies use `// Given // When // Then`.
-- See [testing conventions](../../conventions/testing.md). Verify the exact MockWebServer API against the OkHttp version in the catalog.
+- **A `Dispatcher` answers by request** (query, id, attempt number), so the order in which the app calls the server
+  does not matter and slow answers can be simulated on purpose.
+- **Cancellation is proven with a latch, not by the end state:** the server holds the old search until the new
+  results are on screen, then releases it and checks that its results never appear. Checking only the final screen
+  passed with cancellation broken (`flatMapConcat`); a sleep-based version depended on the phone's speed. The wait for
+  the new results (5 s) must stay below OkHttp's 10 s read timeout, or a held request that times out would free a
+  non-cancelling pipeline in time and the test would pass (found by mutation). Both `flatMapConcat` and
+  `flatMapMerge` fail it.
+- **Fixtures without posters:** real TVMaze responses with `image` removed, so the test never reaches the internet.
+- **Cleartext to localhost only, debug builds only** (`src/debug` network security config): MockWebServer speaks
+  plain http on the phone; release stays HTTPS only (owner decision).
+- **`junit4.v2.createAndroidComposeRule`** (the v1 rule is deprecated and the build treats warnings as errors).
+- See [testing conventions](../../conventions/testing.md).
 
 ## Template
 ```kotlin
+// MockWebServerRule.kt
+/**
+ * A fresh MockWebServer per test, started before the activity triggers injection (rule order)
+ * and closed afterwards, so responses and recorded requests never leak between tests.
+ */
 class MockWebServerRule : ExternalResource() {
-    lateinit var server: MockWebServer; private set
-    override fun before() { server = MockWebServer().apply { start() }; current = this }
-    override fun after() = server.shutdown()
-    fun enqueue(code: Int = 200, fixture: String? = null) = server.enqueue(
-        MockResponse().setResponseCode(code).apply { fixture?.let { setBody(readAsset(it)) } },
-    )
-    companion object { lateinit var current: MockWebServerRule }
+    val server = MockWebServer()
+
+    override fun before() {
+        server.start()
+        current = this
+    }
+
+    override fun after() {
+        server.close()
+        // Fails fast if a later test ever reads it before its own server starts.
+        current = null
+    }
+
+    companion object {
+        /** Read by [TestBaseUrlModule] when Hilt builds the graph for the running test. */
+        var current: MockWebServerRule? = null
+    }
 }
 
-private fun readAsset(name: String): String =
-    InstrumentationRegistry.getInstrumentation().context.assets.open(name)
-        .bufferedReader().use { it.readText() }
+/** Reads a real TVMaze response stored in `src/androidTest/assets`. */
+internal fun fixture(name: String): String =
+    InstrumentationRegistry.getInstrumentation().context.assets.open(name).bufferedReader().use {
+        it.readText()
+    }
 
+// TestBaseUrlModule.kt
 private const val ROOT_PATH = "/"
+private const val NO_SERVER = "MockWebServerRule must run before the activity (rule order 1)"
 
+/** Replaces only the base URL: every other binding of the app stays real. */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [BaseUrlModule::class])
 object TestBaseUrlModule {
-    @Provides @BaseUrl
-    fun provideBaseUrl(): String = MockWebServerRule.current.server.url(ROOT_PATH).toString()
+    @Provides
+    @BaseUrl
+    fun provideBaseUrl(): String = checkNotNull(MockWebServerRule.current) {
+        NO_SERVER
+    }.server.url(ROOT_PATH).toString()
 }
 
+// SearchToDetailTest.kt
+/**
+ * Spec A1–A3 on the connected phone: the app as in production (Hilt graph, Retrofit, DTOs, mappers,
+ * cache, ViewModels, navigation, Compose), with MockWebServer serving real TVMaze responses as the
+ * only fake. Not covered: the app's image loader (HiltTestApplication replaces ShowScoutApplication;
+ * the fixtures have no posters). Names use underscores: instrumented test names cannot have spaces.
+ */
+@OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
 class SearchToDetailTest {
-    @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
-    @get:Rule(order = 1) val serverRule = MockWebServerRule()
-    @get:Rule(order = 2) val composeRule = createAndroidComposeRule<MainActivity>()
 
-    @Test
-    fun GIVEN_results_WHEN_user_searches_and_taps_THEN_detail_is_shown() {
-        // Given
-        serverRule.enqueue(fixture = SEARCH_FIXTURE)
-        serverRule.enqueue(fixture = DETAIL_FIXTURE)
-        // When
-        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(QUERY)
-        composeRule.waitUntilExactlyOneExists(hasText(SHOW_NAME), timeoutMillis = 5_000)
-        composeRule.onNodeWithText(SHOW_NAME).performClick()
-        // Then
-        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE))
-        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(SHOW_NAME)
-        val paths = List(2) { serverRule.server.takeRequest(1, SECONDS)?.path }
-        assertEquals(DETAIL_PATH, paths[1])
+    @get:Rule(order = 0)
+    val hiltRule = HiltAndroidRule(this)
+
+    // Before the activity: injection reads the server's URL.
+    @get:Rule(order = 1)
+    val serverRule = MockWebServerRule()
+
+    @get:Rule(order = 2)
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    private val requests = mutableListOf<String>()
+
+    /** Answers by request: search by query, detail by id; unknown requests are a 404. */
+    private fun serve(answer: (String) -> MockResponse) {
+        serverRule.server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val target = request.target
+                synchronized(requests) { requests += target }
+                return answer(target)
+            }
+        }
     }
 
+    private fun ok(fixtureName: String) = MockResponse.Builder().body(fixture(fixtureName)).build()
+
+    /** Replaces the whole query in one step, so no intermediate empty query is searched. */
+    private fun search(query: String) =
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(query)
+
     @Test
-    fun GIVEN_server_error_WHEN_user_taps_retry_THEN_results_are_shown() {
+    fun GIVEN_results_WHEN_a_show_is_tapped_THEN_its_detail_and_back_to_the_list() {
         // Given
-        serverRule.enqueue(code = 500)
-        serverRule.enqueue(fixture = SEARCH_FIXTURE)
-        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(QUERY)
-        composeRule.waitUntilExactlyOneExists(
-            hasTestTag(SearchTestTags.RETRY),
-            timeoutMillis = 5_000,
-        )
+        serve { target ->
+            when (target) {
+                GIRLS_TARGET -> ok(GIRLS_FIXTURE)
+                DETAIL_TARGET -> ok(DETAIL_FIXTURE)
+                else -> NOT_FOUND
+            }
+        }
+
         // When
-        composeRule.onNodeWithTag(SearchTestTags.RETRY).performClick()
+        search(GIRLS_QUERY)
+        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
+        composeRule.onNodeWithText(GIRLS).performClick()
+
         // Then
-        composeRule.waitUntilExactlyOneExists(hasText(SHOW_NAME), timeoutMillis = 5_000)
-        val paths = List(2) { serverRule.server.takeRequest(1, SECONDS)?.path }
-        assertEquals(paths[0], paths[1])
+        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
+        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(GIRLS)
+        assertEquals(
+            listOf(GIRLS_TARGET, DETAIL_TARGET),
+            synchronized(requests) {
+                requests.toList()
+            }
+        )
+
+        // When: back
+        composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+        // Then: the results are still there, without a new request
+        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
         assertEquals(2, serverRule.server.requestCount)
     }
 
+    @Test
+    fun GIVEN_a_server_error_WHEN_Retry_THEN_the_same_request_and_the_results() {
+        // Given
+        val attempts = AtomicInteger()
+        serve { target ->
+            if (target == GIRLS_TARGET &&
+                attempts.getAndIncrement() == 0
+            ) {
+                SERVER_ERROR
+            } else {
+                ok(GIRLS_FIXTURE)
+            }
+        }
+        search(GIRLS_QUERY)
+        val retry = composeRule.activity.getString(CoreUiR.string.action_retry)
+        composeRule.waitUntilExactlyOneExists(hasText(retry), TIMEOUT_MS)
+
+        // When
+        composeRule.onNodeWithText(retry).performClick()
+
+        // Then
+        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
+        assertEquals(
+            listOf(GIRLS_TARGET, GIRLS_TARGET),
+            synchronized(requests) {
+                requests.toList()
+            }
+        )
+    }
+
+    @Test
+    fun GIVEN_a_slow_search_WHEN_a_new_query_THEN_only_its_results_ever_show() {
+        // Given: "girls" is held by the server until the test releases it; "lost" answers at once.
+        // A latch, not a sleep: deterministic on any phone, however slow.
+        val releaseGirls = CountDownLatch(1)
+        serve { target ->
+            when (target) {
+                GIRLS_TARGET -> {
+                    releaseGirls.await(HELD_ANSWER_MAX_S, TimeUnit.SECONDS)
+                    ok(GIRLS_FIXTURE)
+                }
+
+                LOST_TARGET -> ok(LOST_FIXTURE)
+
+                else -> NOT_FOUND
+            }
+        }
+        search(GIRLS_QUERY)
+        composeRule.waitUntil(TIMEOUT_MS) { serverRule.server.requestCount == 1 }
+
+        try {
+            // When
+            search(LOST_QUERY)
+
+            // Then: the new results appear while "girls" is still held, so it was not waited for
+            composeRule.waitUntilExactlyOneExists(hasText(PARADISE_LOST), NEW_RESULTS_TIMEOUT_MS)
+        } finally {
+            releaseGirls.countDown()
+        }
+
+        // Then: once "girls" is answered, its results never replace the new ones (the request
+        // was cancelled, not just overtaken)
+        assertFails {
+            composeRule.waitUntilAtLeastOneExists(hasText(GILMORE_GIRLS), STALE_WINDOW_MS)
+        }
+        composeRule.onNodeWithText(PARADISE_LOST).assertExists()
+    }
+
     private companion object {
-        const val SEARCH_FIXTURE = "search_shows.json"
+        const val GIRLS_FIXTURE = "search_girls.json"
+        const val LOST_FIXTURE = "search_lost.json"
         const val DETAIL_FIXTURE = "show_139.json"
-        const val QUERY = "girls"
-        const val SHOW_NAME = "Girls" // name of show 139 in the fixtures
-        const val DETAIL_PATH = "/shows/139"
+        const val GIRLS_QUERY = "girls"
+        const val LOST_QUERY = "lost"
+        const val GIRLS_TARGET = "/search/shows?q=girls"
+        const val LOST_TARGET = "/search/shows?q=lost"
+        const val DETAIL_TARGET = "/shows/139"
+        const val GIRLS = "Girls"
+        const val GILMORE_GIRLS = "Gilmore Girls"
+        const val PARADISE_LOST = "Paradise Lost"
+        const val TIMEOUT_MS = 10_000L
+
+        /**
+         * Must stay well below OkHttp's 10 s read timeout: a held "girls" request that is not cancelled
+         * fails at 10 s and frees the queue, so waiting longer would let a non-cancelling pipeline pass.
+         */
+        const val NEW_RESULTS_TIMEOUT_MS = 5_000L
+
+        /** Upper bound for a held answer, so a failing test never blocks a server thread forever. */
+        const val HELD_ANSWER_MAX_S = 30L
+
+        /** How long a stale result would need to show up after "girls" is released. */
+        const val STALE_WINDOW_MS = 3_000L
+        const val SERVER_ERROR_CODE = 500
+        const val NOT_FOUND_CODE = 404
+        val SERVER_ERROR: MockResponse = MockResponse.Builder().code(SERVER_ERROR_CODE).build()
+        val NOT_FOUND: MockResponse = MockResponse.Builder().code(NOT_FOUND_CODE).build()
     }
 }
 ```

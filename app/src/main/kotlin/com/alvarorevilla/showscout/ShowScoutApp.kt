@@ -1,43 +1,30 @@
 package com.alvarorevilla.showscout
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import com.alvarorevilla.showscout.feature.shows.presentation.navigation.SearchKey
+import com.alvarorevilla.showscout.feature.shows.presentation.navigation.showsEntries
+import com.alvarorevilla.showscout.navigation.popUnlessRoot
 
 /**
- * App shell. Until the Navigation 3 host arrives (#14) it shows a placeholder with the app name,
- * which proves that the theme, resources and Hilt graph are wired.
+ * App shell: hosts the features' navigation entries and knows nothing about their screens. The
+ * back stack is saved state (serializable keys), so it survives rotation and process death.
  */
 @Composable
-internal fun ShowScoutApp(modifier: Modifier = Modifier) {
-    Surface(modifier = modifier.fillMaxSize()) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-        ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium
-            )
-        }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun ShowScoutAppPreview() {
-    ScoutTheme(dynamicColor = false) {
-        ShowScoutApp()
-    }
+internal fun ShowScoutApp() {
+    val backStack = rememberNavBackStack(SearchKey)
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.popUnlessRoot() },
+        // Per entry: its saveable UI state, and its own ViewModel store, cleared when it is popped.
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
+        entryProvider = entryProvider { showsEntries(backStack) }
+    )
 }

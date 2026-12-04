@@ -59,6 +59,13 @@ Verify the exact Roborazzi/Robolectric API names against the resolved versions o
 - Detail: Loading, Error, Success with all fields — light and dark.
 - Each `Scout*` component: default and disabled/variant states — light and dark.
 
+## Notes
+- Light and dark come from one test class run twice with `ParameterizedRobolectricTestRunner` (`dark={0}`), so every
+  case is written once.
+- Infinite animations (the skeleton shimmer): set `composeRule.mainClock.autoAdvance = false` before `setContent`, so
+  the capture is the first frame and never flaky.
+- Components are captured on a tagged `Surface` (their own size); screen states with `onRoot()` (full screen).
+
 ## Pitfalls
 - Dynamic color enabled in tests: output depends on the machine. Always `dynamicColor = false`.
 - Loading real images: use the placeholder; network is not available.

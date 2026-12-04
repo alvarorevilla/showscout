@@ -11,22 +11,21 @@ Navigation uses Navigation 3: the back stack is plain state, routes are serializ
 @Serializable data class DetailKey(val showId: Int) : NavKey
 
 fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
-    entry<SearchKey> { SearchRoute(onShowClick = { backStack.add(DetailKey(it)) }) }
+    entry<SearchKey> { SearchRoute(onShowClick = { backStack.navigateToDetail(it) }) }
     entry<DetailKey> { key ->
-        val vm = hiltViewModel<DetailViewModel, DetailViewModel.Factory>(
-            creationCallback = { it.create(key.showId) },
-        )
-        DetailRoute(viewModel = vm, onBack = { backStack.removeLastOrNull() })
+        // DetailRoute obtains its ViewModel with assisted injection: hiltViewModel<DetailViewModel,
+        // DetailViewModel.Factory>(creationCallback = { it.create(showId) }), one per entry.
+        DetailRoute(showId = key.showId, onBack = { backStack.navigateBack() })
     }
 }
 
 // :app
 val backStack = rememberNavBackStack(SearchKey)
-NavDisplay(backStack, onBack = { backStack.removeLastOrNull() },
+NavDisplay(backStack, onBack = { backStack.popUnlessRoot() },
     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
     entryProvider = entryProvider { showsEntries(backStack) })
 ```
-Flow: row tap → `SearchEvent.ShowClicked(id)` → `SearchEffect.NavigateToDetail(id)` → `SearchRoute` calls `onShowClick(id)` → `backStack.add(DetailKey(id))`.
+Flow: row tap → `SearchEvent.ShowClicked(id)` → `SearchEffect.NavigateToDetail(id)` → `SearchRoute` calls `onShowClick(id)` → `backStack.navigateToDetail(id)`.
 - Only the id is passed. Detail loads the `Show` through `GetShowUseCase` (cache-first by id).
 - The ViewModel-store entry decorator scopes one ViewModel per back-stack entry, so popping Detail clears its ViewModel.
 - `DetailViewModel` is `@HiltViewModel(assistedFactory = DetailViewModel.Factory::class)` with `@AssistedInject constructor(@Assisted showId: Int, getShow: GetShowUseCase)`.
@@ -38,6 +37,14 @@ Flow: row tap → `SearchEvent.ShowClicked(id)` → `SearchEffect.NavigateToDeta
 - **Pass only the id**: keys stay small and serializable for saved state; data is not duplicated or stale.
 - **Assisted injection vs `SavedStateHandle`.** `SavedStateHandle["showId"]` is an untyped string lookup coupled to navigation args. An assisted `showId: Int` is a typed constructor parameter, so the test is simply `DetailViewModel(showId = 1, getShow)`.
 
+## Guards
+- `navigateToDetail` pushes only when `SearchKey` is on top: a double tap or two quick rows open one detail.
+- `navigateBack` pops only when a `DetailKey` is on top: two quick backs (top bar twice, or after the system back)
+  never pop search, because Navigation 3 cannot show an empty back stack.
+- `popUnlessRoot` (the host's system Back) never pops the last screen: during an exit transition the system back
+  handler can still fire after the detail's own back already popped it (found on the phone: it crashed with
+  "NavDisplay backstack cannot be empty").
+
 ## Rules
 - Each feature MUST own its `NavKey`s and expose `EntryProviderScope<NavKey>.xEntries(backStack)` in `presentation.navigation`.
 - `NavKey`s MUST be `@Serializable` and carry only ids/primitive arguments, never domain objects.
@@ -48,7 +55,11 @@ Flow: row tap → `SearchEvent.ShowClicked(id)` → `SearchEffect.NavigateToDeta
 ## Pitfalls
 - Omitting `rememberViewModelStoreNavEntryDecorator()` scopes ViewModels to the Activity: two detail entries would share one ViewModel.
 - Pushing a `DetailKey` from the screen on every recomposition instead of from an effect handler creates duplicate entries.
-- Navigation 3 API names are still evolving; verify them against the version in the catalog on first sync.
+- Navigation 3 1.2.2 API names are verified (the code compiles against them); recheck them when updating the version.
+- Single pane on every device (owner decision); a list-detail layout for large screens (Material 3 adaptive with
+  Navigation 3) is a future improvement.
+- An effect still queued when its entry is disposed would be delivered when the entry returns; the collector
+  delivers immediately while composed, so in practice the window is a frame.
 - Effects are fire-once: collect them with `ObserveEffects` (`repeatOnLifecycle(STARTED)`), not in a bare `LaunchedEffect` that may miss them.
 
 ## Related

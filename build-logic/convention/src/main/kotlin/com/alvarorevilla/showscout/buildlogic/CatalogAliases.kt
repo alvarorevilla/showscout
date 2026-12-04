@@ -59,6 +59,10 @@ internal object KtlintProperty {
     const val FUNCTION_NAMING_IGNORED_ANNOTATIONS =
         "ktlint_function_naming_ignore_when_annotated_with"
     const val COMPOSABLE_ANNOTATION = "Composable"
+
+    /** Instrumented test names use underscores (no spaces allowed there), so `@Test` is exempt. */
+    const val TEST_ANNOTATION = "Test"
+    const val ANNOTATION_SEPARATOR = ","
     const val IGNORE_BACK_TICKED_IDENTIFIER = "ktlint_ignore_back_ticked_identifier"
 }
 
@@ -70,6 +74,10 @@ internal object CatalogLibrary {
     const val COMPOSE_UI_TOOLING = "androidx-compose-ui-tooling"
     const val COMPOSE_UI_TOOLING_PREVIEW = "androidx-compose-ui-tooling-preview"
     const val HILT_ANDROID = "hilt-android"
+    const val HILT_LIFECYCLE_VIEWMODEL_COMPOSE = "androidx-hilt-lifecycle-viewmodel-compose"
+    const val LIFECYCLE_RUNTIME_COMPOSE = "androidx-lifecycle-runtime-compose"
+    const val LIFECYCLE_VIEWMODEL_SAVEDSTATE = "androidx-lifecycle-viewmodel-savedstate"
+    const val TURBINE = "turbine"
     const val HILT_COMPILER = "hilt-compiler"
     const val JUNIT = "junit"
     const val KOTLIN_TEST = "kotlin-test"

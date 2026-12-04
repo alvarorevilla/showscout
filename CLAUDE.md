@@ -29,7 +29,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 - **Errors in the UI:** `DataError.toErrorUi()` gives message + recovery; `NetworkMonitor` retries network errors automatically; every edge case per element is listed in [ux](docs/conventions/ux.md#errors-and-edge-cases-by-element).
 - **Cache:** `ShowSearchCacheDataSource` and `ShowDetailCacheDataSource` over `InMemoryCache` (TTL 5 min, `Mutex`, injected `TimeSource`); the repository combines sources with `cacheFirst`; only `Success` is stored. → [cache](docs/architecture/cache.md)
 - **Navigation 3:** feature-owned entries (`showsEntries`), only the id travels, assisted injection for `DetailViewModel`. → [navigation](docs/architecture/navigation.md)
-- **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`; states `ScoutLoading`/`ScoutEmpty`/`ScoutError`). Features never import `material3` directly. → [ux](docs/conventions/ux.md)
+- **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutText`, `ScoutIcon`, `ScoutButton`, `ScoutTextButton`, `ScoutTopAppBar`, `ScoutScaffold`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutRating`, `ScoutIcons`; states `ScoutEmpty`/`ScoutError`; loading skeletons are per screen, built from `ScoutSkeleton`). Features never import `material3` directly; **a component used in two places moves to the design system**. → [ux](docs/conventions/ux.md)
 - Every decision with its reason and rejected alternative: [decisions](docs/architecture/decisions.md).
 
 ## Key values
@@ -80,6 +80,5 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 
 ## Verify on first Gradle sync
 Some API names in the templates were written before the project compiled; confirm them against the resolved library versions and fix the templates in the same PR if they differ:
-- Navigation 3: `rememberNavBackStack`, `NavDisplay`, `entryProvider`, entry decorators.
-- Hilt assisted ViewModels: `hiltViewModel<VM, Factory>(creationCallback = …)`.
-- MockWebServer (OkHttp 5 `mockwebserver3`) API used in E2E and data source tests.
+Already verified: MockWebServer (OkHttp 5 `mockwebserver3`) in data source and E2E tests, Navigation 3 1.2.2 (`rememberNavBackStack`, `NavDisplay`, `entryProvider`, entry decorators) and
+Hilt assisted ViewModels (`hiltViewModel<VM, Factory>(creationCallback = …)`).

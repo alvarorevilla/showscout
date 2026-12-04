@@ -9,17 +9,22 @@ Screens are stateless functions of `State`, so each state below has a preview an
 - Colors and typography come only from `MaterialTheme`; no hardcoded colors or text sizes in features.
 
 ## Design system
-Every visual building block comes from the design system, prefixed `Scout` (as Now in Android prefixes its components with `Nia`):
+Every visual building block comes from the design system, prefixed `Scout` (as Now in Android prefixes its components with `Nia`). **A component used in two places moves to the design system** (owner rule):
 
 | Component | Module | Wraps |
 |---|---|---|
 | `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with dynamic color + fallback palette, light/dark |
 | `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
-| `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, IME search, clear button, test tag) |
-| `ScoutButton` | `:core:designsystem` | `Button` with 48 dp minimum touch target |
+| `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, 100-character cap, IME search, clear button); width and test tag come from the caller's modifier |
+| `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |
 | `ScoutAsyncImage` | `:core:designsystem` | Coil `AsyncImage` with placeholder, error and content description |
-| `ScoutIcons` | `:core:designsystem` | The icon set used by the app |
-| `ScoutLoading` / `ScoutEmpty` / `ScoutError` | `:core:ui` | Skeleton list, empty and error-with-Retry screen states |
+| `ScoutIcons` / `ScoutIcon` | `:core:designsystem` | The icon set used by the app, and the icon composable |
+| `ScoutText` / `ScoutTheme.typography` / `ScoutTheme.colors` | `:core:designsystem` | Text and the theme's text styles and color roles, without importing Material |
+| `ScoutTextButton` | `:core:designsystem` | Low-emphasis action with a 48 dp target, for links |
+| `ScoutRating` | `:core:designsystem` | Star + rating in the user's language, read as "Rating 8.0" (search row and detail) |
+| `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
+| `ScoutSkeleton` | `:core:designsystem` | Grey block with shimmer: the building block of every loading skeleton |
+| `ScoutEmpty` / `ScoutError` | `:core:ui` | Empty and error-with-Retry screen states |
 
 Why: one place for look and behaviour, own components distinguishable from Material at a glance, and consistent screens. Features never import `androidx.compose.material3` directly; the architecture tests enforce it. Only wrap what the app uses.
 
@@ -29,20 +34,23 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 |---|---|---|
 | `Idle` | Query empty | Hint "Search for a show" |
 | `TooShort` | 1 character | Hint "Type at least 2 characters" |
-| `Loading` | Request ongoing for more than 150 ms | `ScoutLoading`: skeleton rows with shimmer (no external library) |
+| `Loading` | Request ongoing for more than 150 ms | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
 | `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`) |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
 
 ### Detail
-Loading (skeleton, after 150 ms) · Error (message + Retry, or Back when the show no longer exists) · Success.
+Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
+the header ("2012–2017", "2012–") and full dates in the user's language under Details. Starting (nothing, first
+150 ms) · Loading (the detail's own skeleton, line for line) · Error (message + Retry, or Back when the show no longer exists) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.
 - **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links.
 - Missing optional fields are hidden, not shown as "null" or empty labels.
 - Posters use `ScoutAsyncImage` with placeholder and error images; a missing poster shows the placeholder.
-- TVMaze is credited in the app (data licensed CC BY-SA).
+- TVMaze is credited in the app (data licensed CC BY-SA): a "Show data from TVMaze" link in the Idle footer of the
+  search screen (owner decision). A link no app can open shows a snackbar.
 
 ## Errors and edge cases by element
 | Element | Situation | Behaviour |
@@ -51,13 +59,13 @@ Loading (skeleton, after 150 ms) · Error (message + Retry, or Back when the sho
 | Search field | Only spaces | Trimmed → treated as empty |
 | Search field | More than 100 characters | Capped at 100 (ViewModel and field) |
 | Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
-| Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce) |
-| Search field | Process death | Query restored from `SavedStateHandle` and searched again |
+| Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
+| Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the Idle hint over a typed query |
 | Loading | Answer in < 150 ms (cache) | No skeleton; result shown directly |
 | Loading | New query while loading | Previous request cancelled; its result never shown |
 | Error | No connection | Message + Retry; **retries automatically when back online** |
 | Error | Rate limited (429), server (5xx), unknown | Message + Retry |
-| Error | Show not found (404) | Message + **Back** (no Retry that cannot succeed) |
+| Error | Show not found (404) | Message + **Back** (no Retry that cannot succeed); on the start screen, with nowhere to go back, Retry |
 | Error | A new search fails after previous results | Error replaces the old results (they belonged to another query) |
 | Retry button | Tapped repeatedly | Only the last attempt counts (`flatMapLatest`) |
 | List row | Double tap / two rows quickly | Only one detail is opened |
@@ -67,28 +75,52 @@ Loading (skeleton, after 150 ms) · Error (message + Retry, or Back when the sho
 
 ## Accessibility checklist
 - [ ] `contentDescription` on meaningful images; `null` on decorative ones (row posters next to the name are decorative).
-- [ ] Touch targets ≥ 48 dp (rows, Retry, links, back).
+- [ ] Touch targets ≥ 48 dp (rows, Retry, links, back), measured on the touch bounds: Material draws icon buttons at
+  40 dp and extends their touch area.
 - [ ] Headings marked with `semantics { heading() }` (detail title, section titles).
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
-- [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping.
+- [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping or broken words (detail rows put the
+  label above the value from 1.5×; checked by a 200 % screenshot).
+- [ ] Visual separators ("·") are hidden from TalkBack; related lines are one merged item.
 - [ ] Contrast from Material 3 color roles only; never encode meaning in color alone.
 - [ ] Rows are a single merged, clickable node with a clear label (`Modifier.semantics(mergeDescendants = true)`).
 - [ ] Focus order follows reading order; TalkBack reads the list row as one item.
 
 ## i18n
 - English (`values/`) and Spanish (`values-es/`). No hardcoded user-facing text.
-- Every new string MUST be added to both files in the same PR.
+- Every new string MUST be added to both files in the same PR (enforced by `StringsParityTest`).
 - Use placeholders (`%1$s`, `%1$d`) for dynamic values; never concatenate translated fragments.
 - Use `<plurals>` for counts (e.g. runtime minutes).
 - State stores `@StringRes`, not resolved strings, so text follows the current locale.
 - `contentDescription` strings are translated too.
-- Data from TVMaze (names, genres, summary) is shown as received; it is not translated.
+- Names and summaries from TVMaze are shown as received. **Genres, statuses and languages are translated** (owner
+  decision): they are closed sets of values, not content. Genres and statuses through strings (`genre_*`,
+  `status_*`), languages through the platform's names ("English" → "Inglés"). An unknown value is shown as received.
+- Numbers are formatted in the user's language by the UI (rating "8.0" / "8,0"); UI models keep the raw value.
+
+## Loading skeletons
+Each screen has its own skeleton, shaped like its content (owner decision). The common skeleton guidance of design
+systems is that a skeleton imitates the real layout; when it cannot, a progress indicator is used instead.
+- A content composable that can be loading gets a `<Name>Skeleton` **in the same file** (`ShowRowSkeleton` next to
+  `ShowRow`), drawing a grey `ScoutSkeleton` block where each real component goes.
+- Both share the same size constants (poster size, paddings, spacing), so they cannot drift apart.
+- The screen's loading state repeats the row skeleton (lists) or composes section skeletons (detail).
+- The whole skeleton is one accessibility node with a "Loading" description (`clearAndSetSemantics`).
+- Every skeleton has a screenshot test next to its real counterpart's.
 
 ## Rules
 - Every screen MUST handle all of its states explicitly; no blank screens.
 - Every state MUST have a `@Preview` (light and dark where colors matter).
 - Interactive nodes used by tests MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
 - The search field MUST update immediately on typing; only the request is debounced.
+
+## Known limits
+- **Automatic retry** reacts only to the device *going* back online (the monitor's first value, the current state, is
+  ignored: it would repeat a request that just failed while online). If connectivity returns before the failed request
+  answers, the error stays until the user retries (keyboard Search or Retry); retrying on every error while online
+  could loop.
+- **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centred on screen (an
+  error's Retry) stays above the keyboard. Found on the device check of #12.
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.

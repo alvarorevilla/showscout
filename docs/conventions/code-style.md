@@ -34,7 +34,8 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 | Mappers | `toDomain()`, `toUiModel()` | `ShowDto.toDomain()` |
 | Test doubles | `FakeX`, fixtures `aX(...)` | `FakeShowRepository`, `aShow()` |
 | Design system | `Scout` + Material name | `ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutTheme`, `ScoutIcons` |
-| Screen states (`:core:ui`) | `Scout` + state | `ScoutLoading`, `ScoutEmpty`, `ScoutError` |
+| Screen states (`:core:ui`) | `Scout` + state | `ScoutEmpty`, `ScoutError` |
+| Loading skeletons (feature) | composable + `Skeleton`, in the same file | `ShowRowSkeleton` next to `ShowRow` |
 
 ## Visibility
 - Implementations, mappers, DTO-facing APIs and stateless screens are `internal` unless another module needs them.
@@ -45,7 +46,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 ## Forbidden
 | Pattern | Why | Use instead |
 |---|---|---|
-| `!!` | Crashes on unexpected null | `?:`, `requireNotNull` inside `safeCall`, nullable types |
+| `!!` (anywhere, tests and scripts included; `NotNullAssertionRulesTest`) | Crashes on unexpected null; in tests, an NPE instead of a failure message | `?:`, `requireNotNull` inside `safeCall`, nullable types; in tests `checkNotNull` / `assertNotNull` / `assertIs` |
 | `GlobalScope` | Unstructured, never cancelled | `viewModelScope` |
 | `runBlocking` on main | Freezes the UI | `suspend` + coroutines |
 | Hardcoded dispatchers in tested classes | Breaks virtual time | `AppDispatchers` |

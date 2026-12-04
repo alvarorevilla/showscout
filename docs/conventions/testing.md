@@ -28,21 +28,39 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Search returns results | `SearchShowsUseCaseTest`, `SearchViewModelTest` | domain, presentation |
 | Query < 2 chars does not call the API | `SearchShowsUseCaseTest` | domain |
 | Debounce: only the last typed query is searched | `SearchViewModelTest` "fast typing" | presentation |
-| New query cancels the previous; stale results never shown | `SearchViewModelTest` "slow previous search" | presentation |
+| New query cancels the previous; stale results never shown | `SearchViewModelTest` "slow previous search"; `SearchToDetailTest` (E2E: new results before the slow answer) | presentation, app |
 | Retry re-runs the same query | `SearchViewModelTest` "retry" | presentation |
 | Empty / Error / Success states | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
-| Tap navigates to detail | `SearchViewModelTest` (effect) + E2E | presentation, app |
+| Tap navigates to detail; Back returns to the list | `SearchViewModelTest` (effect), `SearchToDetailTest` (E2E on the phone) | presentation, app |
 | Valid cache entry → no network (4:59) | `ShowRepositoryImplTest` "just before the TTL", "cached detail" | data |
 | Entry expires at 5 min and is replaced | `InMemoryCacheTest`, `ShowRepositoryImplTest` "exactly at the TTL", "expired detail" | core data, data |
 | Failures are not cached | `ShowRepositoryImplTest` "failed search", "failed detail" | data |
 | `"Girls"` and `" girls "` share one entry; queries cached independently; detail cache separate | `ShowRepositoryImplTest` | data |
 | A cancelled request reaches the caller as cancellation and caches nothing | `ShowRepositoryImplTest` "cancelled" | data |
 | App graph provides the repository (shared) and the Logger per build type | `AppGraphTest`, `LogcatLoggerTest` (Robolectric, Hilt) | app |
+| Each `DataError` → one message and the only recovery that works (Back for `NotFound`, auto-retry for `Network`) | `ErrorUiTest`, `ScoutErrorTest` | core ui |
+| Search field: 100-character cap, keyboard Search, clear button | `ScoutSearchFieldTest` | design system |
+| Touch targets ≥ 48 dp, headings, live region, loading description | `ScoutButtonTest`, `ScoutTopAppBarTest`, `ScoutErrorTest` | design system, core ui |
+| Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
+| Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |
+| English and Spanish strings match | `StringsParityTest` | architecture tests |
+| Keyboard Search searches at once and only once; Loading never shown on fast answers | `SearchViewModelTest` | presentation |
+| Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
+| Row subtitle omits missing year or genres; rating with one decimal | `ShowUiModelTest` | presentation |
+| Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
+| Every search state in light and dark; skeleton aligned with the rows | `SearchScreenScreenshotTest` | presentation |
+| Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load; NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest` | presentation |
+| Detail years, genres and IMDb URL; missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
+| Detail dates, schedule and rating in English and Spanish; links open or report failure | `DetailScreenTest` | presentation |
+| Rating in the user's language with a label | `ScoutRatingTest` | design system |
+| Genres, status and language in Spanish; unknown genre as received | `SearchScreenTest`, `DetailScreenTest` | presentation |
+| 200 % font: no broken words; header read as one item without "·"; section headings | `DetailScreenScreenshotTest`, `DetailScreenTest` | presentation |
 | Exception → `DataError`; cancellation rethrown; cause logged | `BaseDataSource` unit tests | core data |
 | 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
 | Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |
 | No skeleton flash on fast answers; TooShort hint; 100-char cap; keyboard Search; query restored | `SearchViewModelTest` | presentation |
-| Double tap opens one detail | `navigateToDetail` test | presentation |
+| Double tap opens one detail; two quick backs never empty the stack | `ShowsNavigationTest`, `BackStackTest` | presentation, app |
+| Back stack survives rotation and process death | `BackStackRestorationTest` (real saver) + device check | presentation |
 | Every `DataError` has a message and a recovery | `ErrorUiTest` | core ui |
 | Invalid items dropped, HTML stripped | mapper tests | data |
 | Each screen state looks right (Idle, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
@@ -59,8 +77,9 @@ Template: [test-screenshot](../templates/tests/test-screenshot.md).
 ## Verification on a physical device
 Automated tests prove the logic; the device proves the app. Both are required.
 
-**Every PR** is checked on the connected phone with the `device-check` skill (install, launch, light/dark, font 200 %, landscape, logcat, plus what the PR touches), keeping the screen on with a wake key event every 5 minutes and restoring every device setting it changes. PRs with E2E tests also run the instrumented tests:
-`./gradlew connectedDebugAndroidTest` (E2E search → list → detail with MockWebServer).
+**Every PR** is checked on the connected phone with the `device-check` skill (install, launch, light/dark, font 200 %, landscape, logcat, plus what the PR touches), keeping the screen on with a wake key event every 5 minutes and restoring every device setting it changes. Every PR that touches app, data or presentation code
+also runs the instrumented tests, since any of them can break the flow:
+`./gradlew connectedDebugAndroidTest` (E2E search → detail, error + Retry, cancellation, with MockWebServer).
 
 **Before every release** (`release/x.y.z`), the full checklist below is run by hand on the phone with the release
 candidate installed (`./gradlew installDebug`), and the result is written in the release PR:
