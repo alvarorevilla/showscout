@@ -16,6 +16,7 @@ import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -90,21 +91,41 @@ class DetailViewModelTest {
         }
 
     @Test
-    fun `GIVEN a show without a poster or a failure WHEN loaded THEN nothing is preloaded`() =
-        runTest {
-            // Given
-            repository.detailResult = Outcome.Success(aShow(id = SHOW_ID, posterLargeUrl = null))
+    fun `GIVEN a slow poster WHEN Retry THEN only the last load is shown`() = runTest {
+        // Given
+        repository.detailResult =
+            Outcome.Success(aShow(id = SHOW_ID, name = NAME, posterLargeUrl = POSTER))
+        imagePreloader.delayMs = SLOW_POSTER_MS
+        val contents = subscribe()
+        advanceTimeBy(FAST_MS)
 
-            // When
-            subscribe()
-            advanceUntilIdle()
-            repository.detailResult = Outcome.Failure(DataError.Network)
-            viewModel.onEvent(DetailEvent.Retry)
-            advanceUntilIdle()
+        // When
+        imagePreloader.delayMs = 0
+        repository.detailResult =
+            Outcome.Success(aShow(id = SHOW_ID, name = OTHER_NAME, posterLargeUrl = POSTER))
+        viewModel.onEvent(DetailEvent.Retry)
+        advanceUntilIdle()
 
-            // Then
-            assertEquals(listOf(emptyList<String>()), imagePreloader.batches)
-        }
+        // Then: the first load, still waiting for its poster, never reached the screen
+        assertEquals(OTHER_NAME, assertIs<DetailContent.Success>(content).show.name)
+        assertTrue(contents.filterIsInstance<DetailContent.Success>().none { it.show.name == NAME })
+    }
+
+    @Test
+    fun `GIVEN no poster or a failure WHEN loaded THEN nothing is preloaded`() = runTest {
+        // Given
+        repository.detailResult = Outcome.Success(aShow(id = SHOW_ID, posterLargeUrl = null))
+
+        // When
+        subscribe()
+        advanceUntilIdle()
+        repository.detailResult = Outcome.Failure(DataError.Network)
+        viewModel.onEvent(DetailEvent.Retry)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(emptyList(), imagePreloader.batches)
+    }
 
     @Test
     fun `GIVEN nobody observes WHEN created THEN nothing is loaded`() = runTest {
@@ -295,6 +316,7 @@ class DetailViewModelTest {
     }
 
     private companion object {
+        const val OTHER_NAME = "Girls (updated)"
         const val POSTER = "https://static.tvmaze.com/poster_large.jpg"
         const val SLOW_POSTER_MS = 1_000L
         const val SHOW_ID = 139

@@ -669,6 +669,38 @@ class SearchViewModelTest {
         }
 
     @Test
+    fun `GIVEN slow posters WHEN a newer query arrives THEN the wait is cancelled, only newer results`() =
+        runTest {
+            // Given
+            repository.searchResults = mapOf(
+                QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME, posterSmallUrl = POSTER))),
+                NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
+            )
+            val contents = subscribe()
+            advanceUntilIdle()
+            imagePreloader.delayMs = SLOW_MS
+            type(QUERY)
+            advanceTimeBy(DEBOUNCE_MS + FAST_MS)
+
+            // When
+            imagePreloader.delayMs = 0
+            type(NEWER_QUERY)
+            advanceUntilIdle()
+
+            // Then: the older results never reached the screen
+            assertEquals(
+                NEWER_SHOW_NAME,
+                assertIs<SearchContent.Success>(content).shows.single().name
+            )
+            assertTrue(
+                contents.filterIsInstance<SearchContent.Success>().none {
+                    it.shows.single().name ==
+                        SHOW_NAME
+                }
+            )
+        }
+
+    @Test
     fun `GIVEN many results WHEN they arrive THEN only the posters of the first 8 rows`() =
         runTest {
             // Given: 10 rows, the second without a poster
