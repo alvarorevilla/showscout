@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.core.designsystem.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -54,13 +55,21 @@ class ScoutThemeTest {
 
         // Then
         composeRule.runOnIdle {
+            // The only bundled weight: any other would be synthesized from it.
             listOf(
                 typography.displayLarge,
+                typography.displayMedium,
+                typography.displaySmall,
+                typography.headlineLarge,
                 typography.headlineMedium,
+                typography.headlineSmall,
                 typography.titleLarge,
                 typography.titleMedium,
                 typography.titleSmall
-            ).forEach { assertEquals(Manrope, it.fontFamily) }
+            ).forEach { style ->
+                assertEquals(Manrope, style.fontFamily)
+                assertEquals(FontWeight.SemiBold, style.fontWeight)
+            }
             listOf(typography.bodyLarge, typography.bodyMedium, typography.labelLarge)
                 .forEach { assertNotEquals(Manrope, it.fontFamily) }
         }

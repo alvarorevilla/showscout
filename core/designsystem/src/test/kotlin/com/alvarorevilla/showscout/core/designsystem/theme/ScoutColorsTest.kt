@@ -110,7 +110,10 @@ class ScoutColorsTest {
             { it.surfaceContainerLowest }
         )
 
-        /** Every role except error and scrim, which keep Material's values on purpose. */
+        /**
+         * Every role except error and scrim, which keep Material's values on purpose. A role equal
+         * to the baseline only fails if tinted: enough because Material's neutrals are all lilac.
+         */
         val BRANDED_ROLES: List<(ColorScheme) -> Color> = NEUTRAL_ROLES + listOf(
             { it.primary },
             { it.onPrimary },
@@ -130,7 +133,7 @@ class ScoutColorsTest {
 
         /**
          * Foreground on background, in order: body, secondary text, links and star, button, text on
-         * primary, snackbar text and action (failures report the index).
+         * primary, snackbar text and action, placeholder icon, scrolled top bar (failures report the index).
          */
         val TEXT_PAIRS: List<(ColorScheme) -> Pair<Color, Color>> = listOf(
             { it.onSurface to it.surface },
@@ -139,7 +142,9 @@ class ScoutColorsTest {
             { it.onPrimaryContainer to it.primaryContainer },
             { it.onPrimary to it.primary },
             { it.inverseOnSurface to it.inverseSurface },
-            { it.inversePrimary to it.inverseSurface }
+            { it.inversePrimary to it.inverseSurface },
+            { it.onSurfaceVariant to it.surfaceVariant },
+            { it.onSurface to it.surfaceContainer }
         )
     }
 }
