@@ -39,6 +39,9 @@ Preloading rows below the fold; image sizes or a CDN.
 | A2 | **GIVEN** results with posters **WHEN** they arrive **THEN** Loading until the first 8 posters are preloaded, then Success | `SearchViewModelTest` |
 | A3 | **GIVEN** a show **WHEN** loaded **THEN** Loading until its large poster is preloaded | `DetailViewModelTest` |
 | A4 | **GIVEN** fast data and images **WHEN** loading **THEN** no skeleton; **GIVEN** a failure **THEN** no preload | ViewModel tests |
+| A4b | **GIVEN** slow posters **WHEN** a newer query or a Retry arrives **THEN** the wait is cancelled and only the newer result shows (R5) | `SearchViewModelTest`, `DetailViewModelTest` |
+| A4c | **GIVEN** a huge poster and a missing one **WHEN** preloaded by the app **THEN** cached at a reduced size, the failure does not block (R3, R6) | `CoilImagePreloaderTest` |
+| A4d | **GIVEN** a poster already in memory **WHEN** first drawn **THEN** no placeholder over it (R6) | `ScoutAsyncImageTest` |
 | A5 | **GIVEN** the phone **WHEN** searching and opening a detail **THEN** the screen appears complete, with no poster popping in | device check |
 
 ## Decisions

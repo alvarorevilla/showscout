@@ -42,7 +42,7 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 ### Detail
 Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
 the header ("2012–2017", "2012–") and full dates in the user's language under Details. Starting (nothing, first
-150 ms) · Loading (the detail's own skeleton, line for line) · Error (message + Retry, or Back when the show no longer exists) · Success.
+150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.
