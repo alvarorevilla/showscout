@@ -14,7 +14,7 @@ fun EntryProviderScope<NavKey>.showsEntries(
     backStack: NavBackStack<NavKey>,
     searchActions: @Composable RowScope.() -> Unit = {} // top-right actions given by :app (#64)
 ) {
-    entry<SearchKey> { SearchRoute(onShowClick = { backStack.navigateToDetail(it) }) }
+    entry<SearchKey> { // SearchRoute(onShowClick = …, actions = searchActions) SearchRoute(onShowClick = { backStack.navigateToDetail(it) }) }
     entry<DetailKey> { key ->
         // DetailRoute obtains its ViewModel with assisted injection: hiltViewModel<DetailViewModel,
         // DetailViewModel.Factory>(creationCallback = { it.create(showId) }), one per entry.

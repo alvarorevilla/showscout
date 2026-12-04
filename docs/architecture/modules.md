@@ -32,6 +32,9 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 :feature:shows:presentation ──► domain, :core:architecture:presentation, :core:ui, :core:designsystem, :core:common
 :feature:shows:data ─────────► domain, :core:architecture:data, :core:network, :core:common
 :feature:shows:domain ───────► :core:architecture:domain
+:feature:settings:presentation ► domain, :core:architecture:presentation, :core:designsystem
+:feature:settings:data ──────► domain (AppCompat, DataStore)
+:feature:settings:domain ────► :core:architecture:domain
 :core:architecture:data ─────► :core:architecture:domain, :core:common
 *:testing ───────────────────► consumed only from test source sets
 ```

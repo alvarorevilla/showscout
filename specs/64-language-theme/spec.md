@@ -43,12 +43,15 @@ More languages; a settings screen; "follow system" as a third state.
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
 |---|---|---|
-| A1 | **GIVEN** a language **WHEN** toggled **THEN** the other one is set | `ToggleLanguageUseCaseTest` |
-| A2 | **GIVEN** what is shown (light or dark) **WHEN** toggled **THEN** the opposite is stored | `ToggleThemeUseCaseTest` |
-| A3 | **GIVEN** no stored theme **WHEN** read **THEN** `null` (follow the system); **WHEN** stored **THEN** it survives a new instance | `DataStoreThemeSourceTest` |
+| A1 | **GIVEN** a language **WHEN** toggled **THEN** the other one is set | `ToggleUseCasesTest` |
+| A2 | **GIVEN** what is shown (light or dark) **WHEN** toggled **THEN** the opposite is stored | `ToggleUseCasesTest` |
+| A3 | **GIVEN** no stored theme **WHEN** read **THEN** `null` (follow the system); **WHEN** stored **THEN** it survives a new instance; **GIVEN** a corrupt file **THEN** `null`, no crash | `DataStoreThemeSourceTest` |
+| A3b | **GIVEN** the app following the phone **WHEN** the language changes outside the switch **THEN** the new language is emitted | `AppCompatLanguageSourceTest` |
 | A4 | **GIVEN** locale tags (none, `es`, `es-MX`, `en`, `fr`) and a phone language **WHEN** resolved **THEN** the right `AppLanguage` | `AppLanguageTest` |
 | A5 | **GIVEN** the ViewModel **WHEN** settings arrive or actions are tapped **THEN** state and use cases as expected | `SettingsViewModelTest` |
 | A6 | **GIVEN** the actions **WHEN** rendered **THEN** the right flag and icon with their labels; taps send the events; 48 dp | `SettingsActionsTest`, screenshots |
+| A6b | **GIVEN** English and a query **WHEN** the flag is tapped **THEN** Spanish texts, same activity (Android 13+), query kept (R7) | `SettingsSwitchesTest` (E2E) |
+| A6c | **GIVEN** light **WHEN** switched to dark **THEN** colors fade over 300 ms | `ScoutThemeTest` |
 | A7 | **GIVEN** the phone **WHEN** switching language and theme, then restarting **THEN** both kept, query kept, no flash | device check |
 
 ## Decisions
