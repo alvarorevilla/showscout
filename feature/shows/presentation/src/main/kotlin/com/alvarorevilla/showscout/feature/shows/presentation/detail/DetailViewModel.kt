@@ -1,8 +1,10 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import androidx.lifecycle.viewModelScope
+import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.domain.result.fold
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
+import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
@@ -30,7 +32,8 @@ import kotlinx.coroutines.launch
 class DetailViewModel @AssistedInject constructor(
     @Assisted private val showId: Int,
     private val getShow: GetShowUseCase,
-    private val networkMonitor: NetworkMonitor
+    private val networkMonitor: NetworkMonitor,
+    private val imagePreloader: ImagePreloader
 ) : BaseMviViewModel<DetailState, DetailEvent, DetailEffect>(DetailState()) {
 
     /** The load in flight; a Retry cancels it, so only the last attempt can update the screen. */
@@ -73,14 +76,22 @@ class DetailViewModel @AssistedInject constructor(
     }
 
     /**
-     * Cancels the previous load and starts a new one. Loading is shown only if the answer takes
-     * longer than [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is caught here.
+     * Cancels the previous load and starts a new one. Loading is shown only if the answer and the
+     * poster take longer than [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is caught here.
      */
     private fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val result =
-                withDelayedLoading(onLoading = { onEvent(DetailEvent.Loading) }) { getShow(showId) }
+            val result = withDelayedLoading(onLoading = { onEvent(DetailEvent.Loading) }) {
+                getShow(showId).also { outcome ->
+                    // The skeleton stays until the poster is ready too (at most 3 s).
+                    if (outcome is Outcome.Success) {
+                        imagePreloader.preload(
+                            listOfNotNull(outcome.value.posterLargeUrl)
+                        )
+                    }
+                }
+            }
             // A cancelled load (a newer Retry) never reaches the screen.
             ensureActive()
             onEvent(result.fold(onSuccess = DetailEvent::Loaded, onFailure = DetailEvent::Failed))

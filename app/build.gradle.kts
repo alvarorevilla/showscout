@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.coil.network.okhttp) // images share the app's OkHttpClient
     implementation(libs.okhttp)
     implementation(projects.core.common) // Logger port bound here
+    implementation(projects.core.architecture.presentation) // ImagePreloader port bound here (Coil)
 
     // Robolectric Hilt tests: the real app graph (AppGraphTest) on the JVM.
     testImplementation(libs.hilt.android.testing)
