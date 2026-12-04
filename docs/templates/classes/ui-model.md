@@ -28,8 +28,7 @@ images. It is built from the domain `Show` by the `internal` extension `Show.toU
 
 ## Template
 ```kotlin
-private const val SUBTITLE_SEPARATOR = " · "
-private const val GENRE_SEPARATOR = ", "
+// PART_SEPARATOR (" · ") and LIST_SEPARATOR (", ") are defined once in presentation/common/ShowTexts.kt.
 
 /**
  * One search-result row, already formatted. Nullable fields mean "do not show this element",
@@ -52,8 +51,8 @@ internal fun Show.toUiModel() = ShowUiModel(
     name = name,
     subtitle = listOfNotNull(
         premiered?.year?.toString(),
-        genres.takeIf { it.isNotEmpty() }?.joinToString(GENRE_SEPARATOR)
-    ).takeIf { it.isNotEmpty() }?.joinToString(SUBTITLE_SEPARATOR),
+        genres.takeIf { it.isNotEmpty() }?.joinToString(LIST_SEPARATOR)
+    ).takeIf { it.isNotEmpty() }?.joinToString(PART_SEPARATOR),
     rating = rating?.toString(),
     posterUrl = posterSmallUrl
 )

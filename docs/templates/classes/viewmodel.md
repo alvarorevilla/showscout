@@ -13,8 +13,9 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   transitions become scattered and hard to test exhaustively.
 - **`onEvent` routes, `reduce` computes.** `onEvent` decides side effects (update the query flow, bump retry, send
   an effect); `reduce` never launches work. Both use exhaustive `when` without `else`.
-- **Search pipeline: `merge(debounce, submitted) → map(trim) → distinctUntilChanged → combine(retry) → flatMapLatest`**
+- **Search pipeline: `merge(restored, debounce, submitted) → map(trim) → distinctUntilChanged → combine(retry) → flatMapLatest`**
   ([cancellation](../../architecture/cancellation.md)):
+  - `restored`: the query saved before process death is searched at once, without waiting for the debounce.
   - `debounce(350)` waits until the user pauses typing, so one request is made per pause, not per keystroke.
   - `merge(submitted)`: the keyboard's Search action emits the query at once, skipping the wait; when the debounce
     later emits the same text, `distinctUntilChanged` drops it, so it is never searched twice.
@@ -30,12 +31,15 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   tests control exactly when work starts and no coroutine runs for an unobserved ViewModel.
 - **Short queries emit `Cleared(query)` without `Loading`,** so the screen shows the hint (Idle) or "type at least 2
   characters" (TooShort) without a skeleton flash. The use case enforces the same rule for the domain.
-- **Loading only after 150 ms.** `channelFlow` starts a delayed `Loading` and cancels it when the result arrives, so
-  cache hits render the result directly, without a one-frame skeleton. Verified with virtual time.
-- **Query capped at 100 characters** in `onEvent`, so neither the state nor the URL can grow without bound.
+- **Loading only after 150 ms.** `withDelayedLoading` (`:core:architecture:presentation`) sends `Loading` only if the
+  work is still running after `LOADING_DELAY_MS`, and cancels it when the result arrives, so cache hits render the
+  result directly, without a one-frame skeleton. Verified with virtual time.
+- **Query capped at 100 characters** in `onEvent` with `ScoutSearchFieldDefaults.cap` (the same function as the field,
+  never splitting an emoji), so neither the state nor the URL can grow without bound.
 - **Query persisted in `SavedStateHandle`.** After process death the text comes back and the pipeline searches it
   again. The in-memory cache does not survive process death, so that search goes to the network.
-- **Automatic retry when back online.** The ViewModel observes `NetworkMonitor.isOnline` and sends `Retry` only if
+- **Automatic retry when back online.** The ViewModel observes `NetworkMonitor.reconnections()` (only a return to online,
+  never the initial value) and sends `Retry` only if
   the visible error's recovery is `RetryWhenOnline` ([network-monitor](../archetype/network-monitor.md)). The retry
   goes through the same cancellable pipeline as a manual one.
 - **Repeated Retry taps are harmless.** Each tap bumps the counter; `flatMapLatest` cancels the previous attempt, so
@@ -47,7 +51,8 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 - **Depends on use cases only**, never on repositories, and uses no hardcoded dispatcher.
 
 ## Rules
-- `@HiltViewModel`, extend `BaseMviViewModel<XState, XEvent, XEffect>(XState())`.
+- `@HiltViewModel`, extend `BaseMviViewModel<XState, XEvent, XEffect>(initialState)`; search derives it from the
+  restored query (`initialState(savedQuery)`), so a restored query never shows the Idle hint.
 - Public API is `state`, `effect` and `onEvent` only; inputs that drive flows are private `MutableStateFlow`s.
 - Start long-lived work in `onInitialize()`; launch it in `viewModelScope`.
 - Keep `reduce` pure: no I/O, no `launch`, no effects. Map domain → UI model inside the reducer.
