@@ -29,6 +29,12 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 Why: one place for look and behaviour, own components distinguishable from Material at a glance, and consistent screens. Features never import `androidx.compose.material3` directly; the architecture tests enforce it. Only wrap what the app uses.
 
 ## States
+### Top bar of the search screen
+Two actions at the top right (`SettingsActions`, #64): the flag of the current language (Spanish ↔ English) and the
+icon of the current theme (sun/moon, light ↔ dark). Each label says the state and what a tap does ("Language: Spanish.
+Switch to English"); 48 dp touch targets. Both choices survive restarts; the query and results survive the change. Switching the language redraws only the
+texts (the screen is not recreated); switching the theme fades the colors over 300 ms.
+
 ### Search (`SearchContent`)
 | State | When | UI |
 |---|---|---|
