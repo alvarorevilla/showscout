@@ -1,6 +1,8 @@
 package com.alvarorevilla.showscout
 
+import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -64,6 +66,21 @@ class MainActivity : AppCompatActivity() {
             ScoutTheme(darkTheme = darkTheme) {
                 ShowScoutApp()
             }
+        }
+    }
+
+    /**
+     * The manifest handles locale changes so Android 13+ redraws only the texts. Before 13, AppCompat
+     * switches the language inside the app and Compose would not see it: the screen is recreated, as
+     * it always was there.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        val previous = resources.configuration.locales
+        super.onConfigurationChanged(newConfig)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+            newConfig.locales != previous
+        ) {
+            recreate()
         }
     }
 }

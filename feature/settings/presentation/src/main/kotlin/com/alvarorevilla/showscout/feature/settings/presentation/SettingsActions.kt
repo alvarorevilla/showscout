@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.feature.settings.presentation
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
@@ -21,7 +22,14 @@ import com.alvarorevilla.showscout.feature.settings.domain.model.AppLanguage
 fun SettingsActions(viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     state.settings?.let { settings ->
-        SettingsActionsContent(language = settings.language, onEvent = viewModel::onEvent)
+        // The theme applied (the same rule as MainActivity), not the animated colors: the icon must
+        // not flip half-way through the fade.
+        val darkTheme = settings.darkTheme ?: isSystemInDarkTheme()
+        SettingsActionsContent(
+            language = settings.language,
+            darkTheme = darkTheme,
+            onEvent = viewModel::onEvent
+        )
     }
 }
 
@@ -30,7 +38,11 @@ fun SettingsActions(viewModel: SettingsViewModel = hiltViewModel()) {
  * is active). Each label says the state and what the tap does.
  */
 @Composable
-internal fun SettingsActionsContent(language: AppLanguage, onEvent: (SettingsEvent) -> Unit) {
+internal fun SettingsActionsContent(
+    language: AppLanguage,
+    darkTheme: Boolean,
+    onEvent: (SettingsEvent) -> Unit
+) {
     val current = stringResource(language.nameRes)
     val other = stringResource(language.other().nameRes)
     ScoutFlagButton(
@@ -38,7 +50,7 @@ internal fun SettingsActionsContent(language: AppLanguage, onEvent: (SettingsEve
         contentDescription = stringResource(R.string.settings_cd_language, current, other),
         onClick = { onEvent(SettingsEvent.ToggleLanguage) }
     )
-    val dark = ScoutTheme.isDark
+    val dark = darkTheme
     val shownTheme =
         stringResource(if (dark) R.string.settings_theme_dark else R.string.settings_theme_light)
     val otherTheme =
@@ -65,5 +77,5 @@ private val AppLanguage.nameRes: Int
 @PreviewLightDark
 @Composable
 private fun SettingsActionsPreview() = ScoutTheme {
-    SettingsActionsContent(language = AppLanguage.Spanish, onEvent = {})
+    SettingsActionsContent(language = AppLanguage.Spanish, darkTheme = false, onEvent = {})
 }
