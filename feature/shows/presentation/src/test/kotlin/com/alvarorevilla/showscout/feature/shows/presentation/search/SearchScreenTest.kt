@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -155,10 +156,45 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN Idle WHEN the credit is tapped THEN TVMaze opens`() {
+    fun `GIVEN the top-rated list WHEN rendered THEN heading, rows and the credit`() {
+        // When
+        render(TOP_RATED)
+
+        // Then
+        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING)
+            .assertTextEquals(context.getString(R.string.search_top_rated))
+        composeRule.onNodeWithText(ROW.name).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
+    }
+
+    @Test
+    fun `GIVEN the top-rated list WHEN a row is tapped THEN ShowClicked with its id`() {
+        // Given
+        render(TOP_RATED)
+
+        // When
+        composeRule.onNodeWithText(ROW.name).performClick()
+
+        // Then
+        assertEquals(listOf<SearchEvent>(SearchEvent.ShowClicked(ROW.id)), events)
+    }
+
+    @Test
+    fun `GIVEN no rated shows WHEN rendered THEN the hint and the credit, no heading`() {
+        // When
+        render(SearchState(content = SearchContent.TopRated(emptyList())))
+
+        // Then
+        composeRule.onNodeWithText(context.getString(R.string.search_idle_hint)).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
+        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN the top-rated list WHEN the credit is tapped THEN TVMaze opens`() {
         // Given
         val uriHandler = RecordingUriHandler()
-        render(SearchState(), uriHandler)
+        render(TOP_RATED, uriHandler)
 
         // When
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).performClick()
@@ -171,7 +207,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN no app for links WHEN the credit is tapped THEN LinkFailed, no crash`() {
         // Given
-        render(SearchState(), uriHandler = FailingUriHandler)
+        render(TOP_RATED, uriHandler = FailingUriHandler)
 
         // When
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).performClick()
@@ -213,5 +249,6 @@ class SearchScreenTest {
                 rating = RATING,
                 posterUrl = null
             )
+        val TOP_RATED = SearchState(content = SearchContent.TopRated(listOf(ROW)))
     }
 }

@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.data.repository
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowDetailCacheDataSource
+import com.alvarorevilla.showscout.feature.shows.data.cache.ShowIndexCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowSearchCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.remote.FakeShowRemoteDataSource
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
@@ -29,7 +30,8 @@ class ShowRepositoryImplTest {
     private val repository = ShowRepositoryImpl(
         remote = remote,
         searchCache = ShowSearchCacheDataSource(timeSource),
-        detailCache = ShowDetailCacheDataSource(timeSource)
+        detailCache = ShowDetailCacheDataSource(timeSource),
+        indexCache = ShowIndexCacheDataSource(timeSource)
     )
 
     @Test
@@ -176,6 +178,52 @@ class ShowRepositoryImplTest {
         }
 
     @Test
+    fun `GIVEN a cached index just before the TTL WHEN loading it THEN cached value, no network`() =
+        runTest {
+            // Given
+            remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+            repository.getIndex()
+            remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+            timeSource += 5.minutes - 1.seconds
+
+            // When
+            val result = repository.getIndex()
+
+            // Then
+            assertEquals(Outcome.Success(listOf(aShow(name = OLD_NAME))), result)
+            assertEquals(listOf(FIRST_PAGE), remote.requestedPages)
+        }
+
+    @Test
+    fun `GIVEN a cached index at the TTL WHEN loading it THEN fetched again`() = runTest {
+        // Given
+        remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+        repository.getIndex()
+        remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+        timeSource += 5.minutes
+
+        // When
+        val result = repository.getIndex()
+
+        // Then
+        assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), result)
+        assertEquals(listOf(FIRST_PAGE, FIRST_PAGE), remote.requestedPages)
+    }
+
+    @Test
+    fun `GIVEN a failed index WHEN loading it again THEN the remote is called again`() = runTest {
+        // Given
+        remote.indexResult = Outcome.Failure(DataError.Network)
+        repository.getIndex()
+
+        // When
+        repository.getIndex()
+
+        // Then
+        assertEquals(listOf(FIRST_PAGE, FIRST_PAGE), remote.requestedPages)
+    }
+
+    @Test
     fun `GIVEN a slow search WHEN it is cancelled THEN the cancellation reaches the caller`() =
         runTest {
             // Given
@@ -228,6 +276,7 @@ class ShowRepositoryImplTest {
         const val NEW_NAME = "New"
         const val FIRST_ID = 1
         const val SECOND_ID = 2
+        const val FIRST_PAGE = 0
         const val SLOW_MS = 2_000L
     }
 }

@@ -204,6 +204,33 @@ class ShowRemoteDataSourceImplTest {
         assertEquals(Outcome.Failure(DataError.Unknown), result)
     }
 
+    @Test
+    fun `GIVEN the real index page WHEN loading it THEN its shows and the expected request`() =
+        runTest {
+            // Given
+            server.enqueue(ok(fixture(TvMazeFixtures.SHOWS_PAGE_0)))
+
+            // When
+            val result = dataSource.getIndex(FIRST_PAGE)
+
+            // Then
+            val shows = assertIs<Outcome.Success<List<Show>>>(result).value
+            assertEquals(INDEX_IDS, shows.map(Show::id))
+            assertEquals(INDEX_TARGET, server.takeRequest().target)
+        }
+
+    @Test
+    fun `GIVEN HTTP 503 WHEN loading the index THEN Server`() = runTest {
+        // Given
+        server.enqueue(MockResponse.Builder().code(SERVICE_UNAVAILABLE).build())
+
+        // When
+        val result = dataSource.getIndex(FIRST_PAGE)
+
+        // Then
+        assertEquals(Outcome.Failure(DataError.Server(SERVICE_UNAVAILABLE)), result)
+    }
+
     private fun ok(body: String) = MockResponse.Builder().body(body).build()
 
     private companion object {
@@ -226,5 +253,9 @@ class ShowRemoteDataSourceImplTest {
         const val DETAIL_WITHOUT_NAME = """{"id":139}"""
         const val TOO_MANY_REQUESTS = 429
         const val NOT_FOUND = 404
+        const val SERVICE_UNAVAILABLE = 503
+        const val FIRST_PAGE = 0
+        const val INDEX_TARGET = "/shows?page=0"
+        val INDEX_IDS = listOf(1, 82, 139, 153, 169)
     }
 }

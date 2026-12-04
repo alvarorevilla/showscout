@@ -21,6 +21,16 @@ class FakeShowRepository : ShowRepository {
     /** A failure by default, so a test that forgets to set it notices. */
     var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
 
+    /** Result of [getIndex]. Empty success by default. */
+    var indexResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+
+    /** Virtual delay of every index request, in milliseconds (Loading and cancellation tests). */
+    var indexDelayMs: Long = NO_DELAY
+
+    /** How many times [getIndex] was called. */
+    var indexRequests = 0
+        private set
+
     /** Virtual delay of every detail request, in milliseconds (Loading and cancellation tests). */
     var detailDelayMs: Long = NO_DELAY
 
@@ -43,6 +53,12 @@ class FakeShowRepository : ShowRepository {
         requestedIds += id
         delay(detailDelayMs)
         return detailResult
+    }
+
+    override suspend fun getIndex(): ShowOutcome<List<Show>> {
+        indexRequests++
+        delay(indexDelayMs)
+        return indexResult
     }
 
     private companion object {
