@@ -10,13 +10,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.presentation.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.launch
 
 /** Navigation bar scrims (3-button navigation), off-white and graphite, as in Now in Android. */
 private const val LIGHT_SCRIM = 0xE6FAFAF8.toInt()
@@ -43,31 +45,42 @@ class MainActivity : AppCompatActivity() {
         splash.setKeepOnScreenCondition { !themeApplied }
         // Draw behind the system bars (the default look from targetSdk 35); the UI handles the insets.
         enableEdgeToEdge()
+        // Applied by the activity, not from Compose: the splash must not wait for a frame it is holding back.
+        lifecycleScope.launch {
+            settings.state.mapNotNull {
+                it.settings
+            }.collect { stored -> applyTheme(stored.darkTheme) }
+        }
         setContent {
             val state by settings.state.collectAsStateWithLifecycle()
             // Nothing is drawn before the settings are read: the splash covers those few ms.
             val stored = state.settings ?: return@setContent
-            val darkTheme = stored.darkTheme ?: isSystemInDarkTheme()
-            // The system bars' icons and the window behind Compose follow the app's theme, which can
-            // differ from the system's: dark icons on graphite, or a light window during the splash exit.
-            DisposableEffect(darkTheme) {
-                enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) {
-                        darkTheme
-                    },
-                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { darkTheme }
-                )
-                window.setBackgroundDrawableResource(
-                    if (darkTheme) R.color.brand_graphite else R.color.brand_off_white
-                )
-                themeApplied = true
-                onDispose {}
-            }
-            ScoutTheme(darkTheme = darkTheme) {
+            ScoutTheme(darkTheme = stored.darkTheme ?: isSystemInDarkTheme()) {
                 ShowScoutApp()
             }
         }
     }
+
+    /**
+     * The system bars' icons and the window behind Compose follow the app's theme, which can differ
+     * from the system's: otherwise dark icons on graphite, or a light window during the splash exit.
+     * [storedDark] is `null` while the app follows the system.
+     */
+    private fun applyTheme(storedDark: Boolean?) {
+        val dark = storedDark ?: isSystemDark()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+            navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark }
+        )
+        window.setBackgroundDrawableResource(
+            if (dark) R.color.brand_graphite else R.color.brand_off_white
+        )
+        themeApplied = true
+    }
+
+    private fun isSystemDark() =
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
 
     /**
      * The manifest handles locale changes so Android 13+ redraws only the texts. Before 13, AppCompat
@@ -77,6 +90,8 @@ class MainActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         val previous = resources.configuration.locales
         super.onConfigurationChanged(newConfig)
+        // The system theme may have changed (uiMode is handled here too).
+        settings.state.value.settings?.let { applyTheme(it.darkTheme) }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
             newConfig.locales != previous
         ) {

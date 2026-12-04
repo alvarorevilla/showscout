@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.settings.data.source
 
-import com.alvarorevilla.showscout.feature.settings.data.di.settingsDataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.alvarorevilla.showscout.feature.settings.data.di.settingsCorruptionHandler
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -21,8 +22,13 @@ class DataStoreThemeSourceTest {
 
     private val file by lazy { File(folder.root, FILE_NAME) }
 
-    private fun TestScope.source(scope: CoroutineScope = backgroundScope) =
-        DataStoreThemeSource(settingsDataStore(produceFile = { file }, scope = scope))
+    private fun TestScope.source(scope: CoroutineScope = backgroundScope) = DataStoreThemeSource(
+        PreferenceDataStoreFactory.create(
+            corruptionHandler = settingsCorruptionHandler(),
+            scope = scope,
+            produceFile = { file }
+        )
+    )
 
     @Test
     fun `GIVEN nothing stored WHEN read THEN null, follow the system`() = runTest {
