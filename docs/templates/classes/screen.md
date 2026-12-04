@@ -59,8 +59,8 @@ internal fun SearchScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     // ScoutSearchField(
     //     value = state.query,
-    //     onValueChange = { onEvent(SearchEvent.QueryChanged(it)) },
-    //     maxLength = MAX_QUERY_LENGTH,                         // the ViewModel caps it too (source of truth)
+    //     onValueChange = { onEvent(SearchEvent.QueryChanged(it)) }, // capped with ScoutSearchFieldDefaults.cap,
+    //                                                                // here and in the ViewModel (source of truth)
     //     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     //     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onEvent(SearchEvent.Submitted) }),
     // )
@@ -72,20 +72,14 @@ internal fun SearchScreen(
     // }
 }
 
-/** Detail links: opening a URL can fail when no app handles it; report it instead of crashing. */
+/** Detail links: `ScoutLinkButton` opens the URL and reports a failure (no app for it) instead of crashing. */
 @Composable
-private fun LinkButton(url: String, label: String, onEvent: (DetailEvent) -> Unit) {
-    val uriHandler = LocalUriHandler.current
-    ScoutButton(
-        text = label,
-        onClick = {
-            try {
-                uriHandler.openUri(url)
-            } catch (e: IllegalArgumentException) { // thrown when no activity can open the URL
-                onEvent(DetailEvent.LinkFailed)      // → DetailEffect.ShowMessage → snackbar
-            }
-        },
-    )
+private fun Links(links: List<Pair<String, String>>, onEvent: (DetailEvent) -> Unit) {
+    FlowRow {
+        links.forEach { (label, url) ->
+            ScoutLinkButton(text = label, url = url, onLinkError = { onEvent(DetailEvent.LinkFailed) }) // → snackbar
+        }
+    }
 }
 ```
 `ObserveEffects` lives in `:core:ui` (collects with `repeatOnLifecycle(STARTED)`).
@@ -111,7 +105,7 @@ internal object DetailTestTags {
 - Keyboard Search: hides the keyboard and sends `Submitted` (search now, no debounce).
 - `ScoutError` shows Retry, or Back when the recovery is `GoBack`; network errors also say the app will retry when
   the connection returns.
-- External links: `openUri` failures become a snackbar message, never a crash.
+- External links: `ScoutLinkButton` turns `openUri` failures into a snackbar message, never a crash.
 - `DetailRoute` hosts a `SnackbarHostState` and shows `DetailEffect.ShowMessage` once.
 
 ## How to test it

@@ -37,6 +37,9 @@ exceptions:
       - '**/core/architecture/data/datasource/BaseDataSource.kt'
 
 style:
+  UnusedImports:
+    # Off by default in detekt; ktlint 1.8 no longer checks it. Leftover imports hide what a file really uses.
+    active: true
   MagicNumber:
     # Color tokens are data, not magic numbers; tests use literal fixtures.
     excludes: ['**/test/**', '**/androidTest/**', '**/testing/src/main/**', '**/designsystem/theme/**']

@@ -23,6 +23,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutRating
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
 import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGenres
 
 // Shared by ShowRow and ShowRowSkeleton, so the skeleton always has the row's shape.
@@ -37,7 +38,6 @@ private val TitleHeight = 18.dp
 private val LineHeight = 14.dp
 private val RatingWidth = 40.dp
 private const val TITLE_MAX_LINES = 2
-private const val SUBTITLE_SEPARATOR = " · "
 private const val TITLE_WIDTH = 0.7f
 private const val SUBTITLE_WIDTH = 0.5f
 
@@ -120,4 +120,4 @@ private fun ShowRowPreview() = ScoutTheme(dynamicColor = false) {
 private fun subtitle(show: ShowUiModel): String? =
     listOfNotNull(show.year?.toString(), localizedGenres(show.genres))
         .takeIf { it.isNotEmpty() }
-        ?.joinToString(SUBTITLE_SEPARATOR)
+        ?.joinToString(PART_SEPARATOR)

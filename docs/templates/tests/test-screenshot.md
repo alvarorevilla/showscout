@@ -14,45 +14,68 @@ That every design system component and every screen state looks as intended, in 
 
 ## Template
 ```kotlin
-/** Fixed device: deterministic output. */
-private const val DEVICE_QUALIFIERS = "w411dp-h891dp-xxhdpi"
-
-/**
- * Visual regression tests for [SearchScreen]: one reference image per content state and theme.
- *
- * Re-record with `./gradlew recordRoborazziDebug` only after an intended visual change, and review
- * the image diff in the PR.
- */
-@RunWith(RobolectricTestRunner::class)
+@RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = DEVICE_QUALIFIERS)
-class SearchScreenScreenshotTest {
+@Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
+class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
-    @get:Rule val composeRule = createComposeRule()
+    @get:Rule
+    val composeRule = createComposeRule()
 
     @Test
-    fun `GIVEN error state WHEN rendered in dark theme THEN matches reference`() {
-        // Given
-        val state = SearchState(query = QUERY, content = SearchContent.Error(DataError.Network))
+    fun `GIVEN Idle WHEN rendered THEN matches the reference`() = capture(IDLE, SearchState())
 
-        // When
-        composeRule.setContent {
-            ScoutTheme(darkTheme = true, dynamicColor = false) { // fixed palette: no device colors
-                SearchScreen(state = state, onEvent = {})
-            }
+    @Test
+    fun `GIVEN TooShort WHEN rendered THEN matches the reference`() =
+        capture(TOO_SHORT, SearchState(query = ONE_CHARACTER, content = SearchContent.TooShort))
+
+    @Test
+    fun `GIVEN Loading WHEN rendered THEN matches the reference`() =
+        capture(LOADING, SearchState(query = QUERY, content = SearchContent.Loading))
+
+    @Test
+    fun `GIVEN Empty WHEN rendered THEN matches the reference`() = capture(
+        EMPTY,
+        SearchState(query = NO_RESULTS_QUERY, content = SearchContent.Empty(NO_RESULTS_QUERY))
+    )
+
+    @Test
+    fun `GIVEN Error WHEN rendered THEN matches the reference`() = capture(
+        ERROR,
+        SearchState(query = QUERY, content = SearchContent.Error(DataError.Network.toErrorUi()))
+    )
+
+    @Test
+    fun `GIVEN Success WHEN rendered THEN matches the reference`() =
+        capture(SUCCESS, SearchState(query = QUERY, content = SearchContent.Success(ROWS)))
+
+    private fun capture(name: String, state: SearchState) =
+        composeRule.captureScout(name, darkTheme, Capture.Screen) {
+            SearchScreen(state = state, onEvent = {})
         }
 
-        // Then
-        composeRule.onRoot().captureRoboImage(SEARCH_ERROR_DARK_PATH)
-    }
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
+        fun themes() = ScoutScreenshots.THEMES
 
-    private companion object {
-        const val QUERY = "girls"
-        const val SEARCH_ERROR_DARK_PATH = "src/test/screenshots/search_error_dark.png"
+        private const val IDLE = "search_idle"
+        private const val TOO_SHORT = "search_too_short"
+        private const val LOADING = "search_loading"
+        private const val EMPTY = "search_empty"
+        private const val ERROR = "search_error"
+        private const val SUCCESS = "search_success"
+        private const val QUERY = "girls"
+        private const val ONE_CHARACTER = "g"
+        private const val NO_RESULTS_QUERY = "zzzz"
+        // … row fixtures
     }
 }
 ```
-Verify the exact Roborazzi/Robolectric API names against the resolved versions on first sync.
+Shared setup lives in the design system's test fixtures (`testImplementation(testFixtures(projects.core.designsystem))`):
+`captureScout` fixes the theme (dynamic color off), freezes the clock half a shimmer sweep in and saves
+`src/test/screenshots/<name>_<light|dark>.png`; `ScoutScreenshots` holds the device, the theme parameter and the
+themes. `Capture.Component` crops to the component on a padded surface; `Capture.Screen` captures the whole root.
 
 ## Checklist of cases
 - Search: Idle, Loading (skeleton), Empty, Error, Success — light and dark.

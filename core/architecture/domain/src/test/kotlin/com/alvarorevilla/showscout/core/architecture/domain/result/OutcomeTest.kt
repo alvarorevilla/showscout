@@ -2,12 +2,10 @@ package com.alvarorevilla.showscout.core.architecture.domain.result
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.fail
 import org.junit.Test
 
-/** Spec A1–A5: `fold`, `map` and `getOrNull` of [Outcome]. */
+/** Spec A1–A5: `fold` of [Outcome]. */
 class OutcomeTest {
 
     @Test
@@ -34,54 +32,6 @@ class OutcomeTest {
 
         // Then
         assertEquals(DataError.Network, result)
-    }
-
-    @Test
-    fun `GIVEN a Success WHEN map THEN the value is transformed`() {
-        // Given
-        val outcome: Outcome<Int, DataError> = Outcome.Success(VALUE)
-
-        // When
-        val result = outcome.map { it * FACTOR }
-
-        // Then
-        assertEquals(Outcome.Success(VALUE * FACTOR), result)
-    }
-
-    @Test
-    fun `GIVEN a Failure WHEN map THEN the same failure is returned and transform never runs`() {
-        // Given
-        val outcome: Outcome<Int, DataError> = Outcome.Failure(DataError.Server(SERVER_ERROR_CODE))
-
-        // When
-        val result = outcome.map<Int, DataError, Int> { fail(UNEXPECTED_BRANCH) }
-
-        // Then
-        assertSame(outcome, result)
-    }
-
-    @Test
-    fun `GIVEN a Success WHEN getOrNull THEN the value`() {
-        // Given
-        val outcome: Outcome<Int, DataError> = Outcome.Success(VALUE)
-
-        // When
-        val result = outcome.getOrNull()
-
-        // Then
-        assertEquals(VALUE, result)
-    }
-
-    @Test
-    fun `GIVEN a Failure WHEN getOrNull THEN null`() {
-        // Given
-        val outcome: Outcome<Int, DataError> = Outcome.Failure(DataError.Unknown)
-
-        // When
-        val result = outcome.getOrNull()
-
-        // Then
-        assertNull(result)
     }
 
     private companion object {

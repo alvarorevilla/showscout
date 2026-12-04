@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -420,6 +421,20 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun `GIVEN an emoji across the limit WHEN typed THEN dropped whole, never cut in half`() =
+        runTest {
+            // Given
+            subscribe()
+
+            // When: 99 letters plus a two-char emoji is 101 characters.
+            type(LETTER.repeat(MAX_LENGTH - 1) + EMOJI)
+            runCurrent()
+
+            // Then
+            assertEquals(LETTER.repeat(MAX_LENGTH - 1), state.query)
+        }
+
+    @Test
     fun `GIVEN results WHEN a show is clicked THEN one NavigateToDetail effect`() = runTest {
         viewModel.effect.test {
             // When
@@ -453,12 +468,12 @@ class SearchViewModelTest {
         const val SHOW_NAME = "Girls"
         const val NEWER_SHOW_NAME = "Gossip Girl"
         const val LETTER = "a"
+        const val EMOJI = "\uD83D\uDE00"
         const val MAX_LENGTH = 100
         const val FIRST_ID = 139
         const val SECOND_ID = 525
         const val SERVER_ERROR = 503
         const val DEBOUNCE_MS = 350L
-        const val LOADING_DELAY_MS = 150L
         const val TYPING_GAP_MS = 100L
         const val FAST_MS = 100L
         const val SLOW_MS = 2_000L

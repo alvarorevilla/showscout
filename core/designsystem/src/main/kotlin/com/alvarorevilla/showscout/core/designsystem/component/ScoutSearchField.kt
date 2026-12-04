@@ -22,8 +22,23 @@ private const val PREVIEW_HINT = "Search for a show"
 
 /** Limits shared with the screens that use the field. */
 object ScoutSearchFieldDefaults {
-    /** Longest query accepted: keeps requests bounded (the ViewModel caps it too). */
+    /** Longest query accepted: keeps requests bounded. */
     const val MAX_LENGTH = 100
+
+    /**
+     * [query] cut to [MAX_LENGTH] characters, never splitting an emoji (a surrogate pair) at the
+     * limit. The field applies it, and so does the ViewModel, the source of truth of the query.
+     */
+    fun cap(query: String): String {
+        val capped = query.take(MAX_LENGTH)
+        return if (capped.length < query.length &&
+            capped.last().isHighSurrogate()
+        ) {
+            capped.dropLast(1)
+        } else {
+            capped
+        }
+    }
 }
 
 /**
@@ -43,7 +58,7 @@ fun ScoutSearchField(
     val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(
         value = query,
-        onValueChange = { onQueryChange(it.capped()) },
+        onValueChange = { onQueryChange(ScoutSearchFieldDefaults.cap(it)) },
         modifier = modifier,
         placeholder = { Text(placeholder) },
         leadingIcon = { Icon(ScoutIcons.Search, contentDescription = null) },
@@ -75,19 +90,4 @@ fun ScoutSearchField(
 private fun ScoutSearchFieldPreview() = ScoutTheme(dynamicColor = false) {
     ScoutSearchField(query = PREVIEW_QUERY, onQueryChange = {
     }, onSearch = {}, placeholder = PREVIEW_HINT)
-}
-
-/**
- * At most [ScoutSearchFieldDefaults.MAX_LENGTH] characters, never cutting an emoji (a surrogate
- * pair) in half at the limit.
- */
-internal fun String.capped(): String {
-    val capped = take(ScoutSearchFieldDefaults.MAX_LENGTH)
-    return if (capped.length < length &&
-        capped.last().isHighSurrogate()
-    ) {
-        capped.dropLast(1)
-    } else {
-        capped
-    }
 }

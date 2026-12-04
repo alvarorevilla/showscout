@@ -8,18 +8,14 @@ import org.junit.Test
 class DefaultAppDispatchersTest {
 
     @Test
-    fun `GIVEN default dispatchers WHEN read THEN they are Dispatchers IO, Default and Main`() {
+    fun `GIVEN default dispatchers WHEN read THEN io is Dispatchers IO`() {
         // Given
         val dispatchers = DefaultAppDispatchers()
 
         // When
         val io = dispatchers.io
-        val default = dispatchers.default
-        val main = dispatchers.main
 
         // Then
         assertSame(Dispatchers.IO, io)
-        assertSame(Dispatchers.Default, default)
-        assertSame(Dispatchers.Main, main)
     }
 }

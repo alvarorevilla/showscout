@@ -8,7 +8,6 @@ The generic engine behind every cache data source ([in-memory cache](../archetyp
 - A value read **at or after the TTL** is gone (expiry is checked on read; the boundary is exclusive: `elapsed < ttl`).
 - Writing again **refreshes** the timestamp, so the TTL counts from the last write.
 - **Keys are independent**: expiry or overwrite of one key never affects another.
-- `clear()` empties the cache.
 - **Concurrent access** from many coroutines on several threads loses no writes and never throws (the `Mutex` guards the map).
 
 ## Why it is written this way
@@ -81,16 +80,6 @@ class InMemoryCacheTest {
         assertNull(cache.get(MISSING_KEY))
     }
 
-    @Test
-    fun `GIVEN stored values WHEN clear THEN all are gone`() = runTest {
-        // Given
-        cache.put(KEY_A, 1); cache.put(KEY_B, 2)
-        // When
-        cache.clear()
-        // Then
-        assertNull(cache.get(KEY_A))
-        assertNull(cache.get(KEY_B))
-    }
 
     @Test
     fun `GIVEN many coroutines on several threads WHEN writing and reading THEN no write is lost`() = runTest {
@@ -120,5 +109,4 @@ class InMemoryCacheTest {
 - Rewriting a key returns the new value and restarts its TTL.
 - Keys expire independently.
 - Missing key returns `null`.
-- `clear()` removes every entry.
 - Concurrent writes and reads from many threads lose nothing and do not throw.

@@ -18,16 +18,10 @@ private const val PREVIEW_TEXT = "Retry"
  * by `ScoutButtonTest`; forcing a 48 dp height would only make the button taller than the spec.
  */
 @Composable
-fun ScoutButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
+fun ScoutButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick,
-        modifier = modifier,
-        enabled = enabled
+        modifier = modifier
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
     }

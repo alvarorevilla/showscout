@@ -1,13 +1,13 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
-import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.core.designsystem.testing.Capture
+import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
+import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
-import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -18,13 +18,10 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Fixed device: deterministic output. */
-private const val DEVICE_QUALIFIERS = "w411dp-h891dp-xxhdpi"
-
 /** Spec A9: one reference per detail state, light and dark. The poster uses the placeholder. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = DEVICE_QUALIFIERS)
+@Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
 class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @get:Rule
@@ -51,34 +48,20 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
         capture(MINIMAL, DetailState(DetailContent.Success(MINIMAL_SHOW)))
 
     @Test
-    @Config(qualifiers = DEVICE_QUALIFIERS, fontScale = LARGE_FONT)
+    @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS, fontScale = LARGE_FONT)
     fun `GIVEN a full show at 200 percent font WHEN rendered THEN no word is broken`() =
         capture(FULL_LARGE_FONT, DetailState(DetailContent.Success(FULL_SHOW)))
 
-    private fun capture(name: String, state: DetailState) {
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            ScoutTheme(darkTheme = darkTheme, dynamicColor = false) {
-                DetailScreen(state = state, onEvent = {})
-            }
+    private fun capture(name: String, state: DetailState) =
+        composeRule.captureScout(name, darkTheme, Capture.Screen) {
+            DetailScreen(state = state, onEvent = {})
         }
-        // Frozen clock moved half a shimmer sweep: deterministic, and the highlight is visible.
-        composeRule.mainClock.advanceTimeBy(SHIMMER_HALF_SWEEP_MS)
-        val theme = if (darkTheme) DARK else LIGHT
-        composeRule.onRoot().captureRoboImage("$DIR$name$theme$PNG")
-    }
 
     companion object {
         @JvmStatic
-        @ParameterizedRobolectricTestRunner.Parameters(name = PARAMETER_NAME)
-        fun themes() = listOf(arrayOf<Any>(false), arrayOf<Any>(true))
+        @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
+        fun themes() = ScoutScreenshots.THEMES
 
-        private const val PARAMETER_NAME = "dark={0}"
-        private const val DIR = "src/test/screenshots/"
-        private const val PNG = ".png"
-        private const val LIGHT = "_light"
-        private const val DARK = "_dark"
-        private const val SHIMMER_HALF_SWEEP_MS = 600L
         private const val LOADING = "detail_loading"
         private const val ERROR = "detail_error"
         private const val NOT_FOUND = "detail_not_found"

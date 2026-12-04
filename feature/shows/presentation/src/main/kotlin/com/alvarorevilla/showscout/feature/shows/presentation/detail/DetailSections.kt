@@ -5,53 +5,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutAsyncImage
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutRating
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutScaffold
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutTextButton
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
-import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
-import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
-import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
-import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGenres
 import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedLanguage
 import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedStatus
 
@@ -89,7 +59,6 @@ internal fun DetailsSection(show: ShowDetailUiModel) {
 
 @Composable
 internal fun Links(show: ShowDetailUiModel, onLinkError: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
     val links = listOfNotNull(
         show.officialSite?.let { stringResource(R.string.detail_official_site) to it },
         show.imdbUrl?.let { stringResource(R.string.detail_imdb) to it }
@@ -98,17 +67,7 @@ internal fun Links(show: ShowDetailUiModel, onLinkError: () -> Unit) {
     // Wraps to a second line when the labels do not fit (large text, long translations).
     FlowRow {
         links.forEach { (label, url) ->
-            ScoutTextButton(
-                text = label,
-                onClick = {
-                    // openUri throws when no app can open the link: report it instead of crashing.
-                    try {
-                        uriHandler.openUri(url)
-                    } catch (_: IllegalArgumentException) {
-                        onLinkError()
-                    }
-                }
-            )
+            ScoutLinkButton(text = label, url = url, onLinkError = onLinkError)
         }
     }
 }

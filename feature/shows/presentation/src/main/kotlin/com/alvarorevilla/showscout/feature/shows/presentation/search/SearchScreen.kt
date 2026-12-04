@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -25,11 +24,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutScaffold
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSearchField
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutTextButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
@@ -134,23 +133,16 @@ private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
 /** Start state: what to do, and the TVMaze credit (link required by its license). */
 @Composable
 private fun IdleContent(onLinkError: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier.fillMaxSize().padding(ScreenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Hint(stringResource(R.string.search_idle_hint))
-        ScoutTextButton(
+        ScoutLinkButton(
             text = stringResource(R.string.search_credit),
-            onClick = {
-                // openUri throws when no app can open the link: report it instead of crashing.
-                try {
-                    uriHandler.openUri(TVMAZE_URL)
-                } catch (_: IllegalArgumentException) {
-                    onLinkError()
-                }
-            }
+            url = TVMAZE_URL,
+            onLinkError = onLinkError
         )
     }
 }

@@ -41,12 +41,7 @@ internal object ScoutAsyncImageTestTags {
  * @param contentDescription `null` for decorative images (a row poster next to the show name).
  */
 @Composable
-fun ScoutAsyncImage(
-    url: String?,
-    contentDescription: String?,
-    modifier: Modifier = Modifier,
-    contentScale: ContentScale = ContentScale.Crop
-) {
+fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier) {
     var state by remember(url) {
         mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
     }
@@ -69,7 +64,7 @@ fun ScoutAsyncImage(
                 model = url,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),
-                contentScale = contentScale,
+                contentScale = ContentScale.Crop,
                 onState = { state = it }
             )
         }

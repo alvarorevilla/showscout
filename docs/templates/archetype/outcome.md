@@ -16,17 +16,16 @@ throws for control flow (see [errors](../../architecture/errors.md)).
   a message without knowing about Retrofit. `Result` is also built around `runCatching`, which swallows
   `CancellationException` and is forbidden in suspend code here.
 - **Covariant `out T, out E` with `Nothing`.** `Success` is an `Outcome<T, Nothing>` and `Failure` an
-  `Outcome<Nothing, E>`, so both are assignable to any `Outcome<T, E>` without casts, and `map` can return the
+  `Outcome<Nothing, E>`, so both are assignable to any `Outcome<T, E>` without casts, and an operator can return the
   same `Failure` instance unchanged.
-- **Minimal operators.** Only `fold`, `map` and `getOrNull`: enough for use cases and ViewModels. Adding a full
-  monad library would hide control flow that is clearer as a `when`.
+- **Minimal operators.** Only `fold`, the one the app uses. `map` and `getOrNull` existed and were removed in #57
+  because no production code called them; add an operator when a caller needs it.
 - **Pure Kotlin.** It lives in a JVM module so every layer, including domain, can use it without Android.
 
 ## Rules
 - Repositories and use cases return `Outcome<T, DataError>` (features alias it, e.g. `ShowOutcome<T>`).
 - Consume it with an exhaustive `when` or `fold`; never add an `else` branch.
 - Do not throw from code that returns `Outcome`; the only exception allowed to escape is `CancellationException`.
-- `getOrNull()` is for tests and places where the error is truly irrelevant; it discards the error.
 
 ## Template
 ```kotlin
@@ -40,7 +39,7 @@ sealed interface Outcome<out T, out E> {
     /** The operation completed; [value] is the result. `E = Nothing` makes it fit any error type. */
     data class Success<out T>(val value: T) : Outcome<T, Nothing>
 
-    /** The operation failed with a typed, expected [error]. `T = Nothing` makes it fit any value type. */
+    /** The operation failed with a typed, expected [error]. `T = Nothing` fits any value type. */
     data class Failure<out E>(val error: E) : Outcome<Nothing, E>
 }
 
@@ -52,18 +51,6 @@ inline fun <T, E, R> Outcome<T, E>.fold(onSuccess: (T) -> R, onFailure: (E) -> R
     is Outcome.Success -> onSuccess(value)
     is Outcome.Failure -> onFailure(error)
 }
-
-/**
- * Transforms the success value and passes a failure through untouched (same instance),
- * so mapping (e.g. to UI models) never has to re-handle errors.
- */
-inline fun <T, E, R> Outcome<T, E>.map(transform: (T) -> R): Outcome<R, E> = when (this) {
-    is Outcome.Success -> Outcome.Success(transform(value))
-    is Outcome.Failure -> this
-}
-
-/** Success value or `null`. Discards the error: use only where the reason for failure does not matter. */
-fun <T, E> Outcome<T, E>.getOrNull(): T? = (this as? Outcome.Success)?.value
 ```
 
 ## How to test it

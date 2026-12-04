@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
 import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.error.Recovery
@@ -257,7 +258,6 @@ class DetailViewModelTest {
         const val SHOW_ID = 139
         const val NAME = "Girls"
         const val SERVER_ERROR = 503
-        const val LOADING_DELAY_MS = 150L
         const val FAST_MS = 100L
         const val SLOW_MS = 2_000L
     }
