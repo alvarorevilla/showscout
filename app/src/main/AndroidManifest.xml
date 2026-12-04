@@ -11,8 +11,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ShowScout.Starting">
 
+        <!-- configChanges: a language or system theme change only redraws what changes (Compose reads the new
+             configuration); the screen is not recreated, so nothing flickers and it keeps its state. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="locale|layoutDirection|uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

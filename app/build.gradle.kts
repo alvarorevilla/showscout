@@ -34,6 +34,7 @@ dependencies {
     // Language and theme switches, and the theme of the whole app.
     implementation(projects.feature.settings.presentation)
     implementation(projects.feature.settings.data) // Hilt module binding SettingsRepository
+    implementation(projects.feature.settings.domain) // AppSettings, read by MainActivity
     implementation(libs.androidx.appcompat) // AppCompatActivity: per-app language before Android 13
     implementation(libs.androidx.lifecycle.runtime.compose) // collectAsStateWithLifecycle
     implementation(projects.core.designsystem) // ScoutTheme
