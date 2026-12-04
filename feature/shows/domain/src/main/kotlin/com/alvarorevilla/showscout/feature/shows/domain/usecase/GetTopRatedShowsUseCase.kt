@@ -29,13 +29,7 @@ class GetTopRatedShowsUseCase @Inject constructor(private val repository: ShowRe
         }
 
     // sortedByDescending is stable: equal ratings keep the index order.
-    private fun List<Show>.topRated(): List<Show> = mapNotNull { show ->
-        show.rating?.let {
-            show to
-                it
-        }
-    }
-        .sortedByDescending { (_, rating) -> rating }
+    private fun List<Show>.topRated(): List<Show> = filter { it.rating != null }
+        .sortedByDescending { it.rating }
         .take(MAX_SHOWS)
-        .map { (show, _) -> show }
 }
