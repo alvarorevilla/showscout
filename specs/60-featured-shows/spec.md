@@ -45,7 +45,8 @@ More pages of the index (infinite scroll), today's schedule, filters.
 | A4 | **GIVEN** first launch **WHEN** the ViewModel starts **THEN** Loading, then TopRated without waiting for the debounce | `SearchViewModelTest` |
 | A5 | **GIVEN** search results **WHEN** the field is cleared **THEN** TopRated again | `SearchViewModelTest` |
 | A6 | **GIVEN** a failed load **WHEN** Retry or back online **THEN** loaded again | `SearchViewModelTest` |
-| A7 | **GIVEN** a slow load **WHEN** a query is typed **THEN** the load is cancelled and only search results show | `SearchViewModelTest` |
+| A7 | **GIVEN** a slow load **WHEN** a query is typed **THEN** the load is cancelled and only search results show; **GIVEN** a slow search **WHEN** the field is cleared **THEN** only the top-rated list shows | `SearchViewModelTest` |
+| A7b | **GIVEN** the field cleared **WHEN** the list loads fast / slowly **THEN** no skeleton / skeleton after 150 ms | `SearchViewModelTest` |
 | A8 | **GIVEN** TopRated **WHEN** rendered **THEN** heading, rows, credit; a tap opens the detail; an empty list shows the hint | `SearchScreenTest`, `SearchScreenScreenshotTest` |
 | A9 | **GIVEN** the app on the phone **WHEN** launched **THEN** the top-rated list from the (mock) index, then search and detail as before | `SearchToDetailTest` (E2E), device check |
 

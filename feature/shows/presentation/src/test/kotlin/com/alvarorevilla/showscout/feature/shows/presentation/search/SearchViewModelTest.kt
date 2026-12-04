@@ -532,6 +532,117 @@ class SearchViewModelTest {
         }
 
     @Test
+    fun `GIVEN a slow search WHEN the field is cleared THEN only the top-rated list shows`() =
+        runTest {
+            // Given
+            repository.searchDelayMs = mapOf(QUERY to SLOW_MS)
+            repository.searchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+            repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
+            val contents = subscribe()
+            type(QUERY)
+            advanceTimeBy(DEBOUNCE_MS + LOADING_DELAY_MS + 1)
+
+            // When
+            type(EMPTY_QUERY)
+            advanceUntilIdle()
+
+            // Then: the search was cancelled; its results never reached the screen
+            assertEquals(
+                listOf(SECOND_ID),
+                assertIs<SearchContent.TopRated>(content).shows.map {
+                    it.id
+                }
+            )
+            assertTrue(contents.none { it is SearchContent.Success })
+        }
+
+    @Test
+    fun `GIVEN a fast top-rated load WHEN the field is cleared THEN Loading is never shown`() =
+        runTest {
+            // Given
+            repository.searchResult = Outcome.Success(listOf(aShow()))
+            repository.indexDelayMs = FAST_MS
+            val contents = subscribe()
+            advanceUntilIdle()
+            type(QUERY)
+            advanceUntilIdle()
+            val beforeClearing = contents.size
+
+            // When
+            type(EMPTY_QUERY)
+            advanceUntilIdle()
+
+            // Then
+            assertFalse(SearchContent.Loading in contents.drop(beforeClearing))
+            assertIs<SearchContent.TopRated>(content)
+        }
+
+    @Test
+    fun `GIVEN a slow top-rated load WHEN the field is cleared THEN Loading after 150 ms`() =
+        runTest {
+            // Given
+            repository.searchResult = Outcome.Success(listOf(aShow()))
+            subscribe()
+            advanceUntilIdle()
+            type(QUERY)
+            advanceUntilIdle()
+            repository.indexDelayMs = SLOW_MS
+
+            // When
+            type(EMPTY_QUERY)
+            advanceTimeBy(DEBOUNCE_MS + LOADING_DELAY_MS - 1)
+            runCurrent()
+            val justBefore = content
+            advanceTimeBy(2)
+            runCurrent()
+            val justAfter = content
+            advanceUntilIdle()
+
+            // Then
+            assertIs<SearchContent.Success>(justBefore)
+            assertEquals(SearchContent.Loading, justAfter)
+            assertIs<SearchContent.TopRated>(content)
+        }
+
+    @Test
+    fun `GIVEN a top-rated error WHEN keyboard Search THEN it retries`() = runTest {
+        // Given
+        repository.indexResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        advanceUntilIdle()
+        repository.indexResult = Outcome.Success(listOf(aShow()))
+
+        // When
+        viewModel.onEvent(SearchEvent.Submitted)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(2, repository.indexRequests)
+        assertIs<SearchContent.TopRated>(content)
+    }
+
+    @Test
+    fun `GIVEN a saved blank query WHEN recreated THEN Loading, then the top-rated list`() =
+        runTest {
+            // Given
+            repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
+            viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to BLANK_QUERY)))
+            assertEquals(SearchContent.Loading, content)
+
+            // When
+            subscribe()
+
+            // Then
+            assertEquals(
+                listOf(SECOND_ID),
+                assertIs<SearchContent.TopRated>(content).shows.map {
+                    it.id
+                }
+            )
+            assertEquals(emptyList(), repository.searchedQueries)
+        }
+
+    @Test
     fun `GIVEN 101 characters WHEN typed THEN 100 kept, also in saved state`() = runTest {
         // Given
         val handle = SavedStateHandle()
