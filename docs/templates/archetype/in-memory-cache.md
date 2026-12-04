@@ -40,7 +40,7 @@ thread safety and clock handling are written and tested once (see [cache](../../
  */
 class InMemoryCache<K : Any, V : Any>(
     private val ttl: Duration,
-    private val timeSource: TimeSource.WithComparableMarks,
+    private val timeSource: TimeSource.WithComparableMarks
 ) {
     /** Value plus the instant it was stored, used to compute its age. */
     private data class Entry<V>(val value: V, val storedAt: ComparableTimeMark)
@@ -59,9 +59,6 @@ class InMemoryCache<K : Any, V : Any>(
     suspend fun put(key: K, value: V) = mutex.withLock {
         entries[key] = Entry(value, timeSource.markNow())
     }
-
-    /** Removes every entry. */
-    suspend fun clear() = mutex.withLock { entries.clear() }
 }
 ```
 `TimeSource.WithComparableMarks` is bound to `TimeSource.Monotonic` in `CoreDataModule`; tests use `TestTimeSource`.

@@ -27,28 +27,31 @@ constructor instead of referencing `Dispatchers.IO` directly, so tests can run t
   `viewModelScope` and use cases never switch dispatchers.
 - Never reference `Dispatchers.*` outside `DefaultAppDispatchers`.
 
+- **Only `io`.** It is the app's only dispatcher switch (`safeCall`); `default` and `main` were removed in #57 because
+  nothing used them (the UI runs on `viewModelScope`'s Main).
+
 ## Template
 ```kotlin
 /**
  * Dispatchers used by the app, injected so tests can replace them with a `TestDispatcher`.
- * Production binding: [DefaultAppDispatchers] in `CoreDataModule`.
+ * Production implementation: [DefaultAppDispatchers], bound with Hilt in `:core:architecture:data`.
  */
 interface AppDispatchers {
     /** Blocking I/O (network, disk). Used by `BaseDataSource.safeCall`. */
     val io: CoroutineDispatcher
-
-    /** CPU-bound work (large mapping, sorting). */
-    val default: CoroutineDispatcher
-
-    /** UI thread. Rarely needed explicitly: `viewModelScope` already runs on main. */
-    val main: CoroutineDispatcher
 }
 
-/** The only place allowed to reference `Dispatchers.*` directly (enforced by `DispatchersRulesTest`). */
+/** The only place allowed to reference `Dispatchers.*` directly. */
 class DefaultAppDispatchers @Inject constructor() : AppDispatchers {
     override val io: CoroutineDispatcher = Dispatchers.IO
-    override val default: CoroutineDispatcher = Dispatchers.Default
-    override val main: CoroutineDispatcher = Dispatchers.Main
+}
+
+/**
+ * [AppDispatchers] for tests: every dispatcher is [testDispatcher], so work moved to `io` (e.g. by
+ * `BaseDataSource.safeCall`) runs on the test scheduler and virtual time controls it.
+ */
+class TestAppDispatchers(testDispatcher: TestDispatcher) : AppDispatchers {
+    override val io: CoroutineDispatcher = testDispatcher
 }
 ```
 Bound in `CoreDataModule` (`:core:architecture:data`). Tests pass a `TestDispatcher` for all three.

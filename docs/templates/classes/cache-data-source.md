@@ -14,7 +14,7 @@ network. There is one cache data source per responsibility: `ShowSearchCacheData
   *Rejected:* injecting a raw `InMemoryCache<Any, Any>` or one shared cache keyed by strings — it loses type safety,
   mixes invalidation of unrelated data and cannot be tested per responsibility.
 - **Composition, not inheritance.** The data source owns a private cache instance and exposes only `get` / `save`;
-  consumers cannot call `clear()` or depend on engine details.
+  consumers cannot depend on engine details.
 - **`@Singleton`.** The cache lives in the app scope, so it survives configuration changes and navigation between
   search and detail.
 - **Injected `TimeSource.WithComparableMarks`.** Production binds `TimeSource.Monotonic` (immune to wall-clock

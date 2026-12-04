@@ -53,6 +53,9 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Detail years, genres and IMDb URL; missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
 | Detail dates, schedule and rating in English and Spanish; links open or report failure | `DetailScreenTest` | presentation |
 | Rating in the user's language with a label | `ScoutRatingTest` | design system |
+| Reconnections: only a return to online counts | `NetworkMonitorTest` | core common |
+| Loading only after 150 ms, once, never after the work ends | `DelayedLoadingTest` | core presentation |
+| A link opens its URL or reports the failure, never crashes | `ScoutLinkButtonTest` | design system |
 | Genres, status and language in Spanish; unknown genre as received | `SearchScreenTest`, `DetailScreenTest` | presentation |
 | 200 % font: no broken words; header read as one item without "·"; section headings | `DetailScreenScreenshotTest`, `DetailScreenTest` | presentation |
 | Exception → `DataError`; cancellation rethrown; cause logged | `BaseDataSource` unit tests | core data |
