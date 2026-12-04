@@ -1,0 +1,70 @@
+package com.alvarorevilla.showscout.core.designsystem.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Typography
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Spec A2 and A4: the brand applies on Android 12+ too, and titles use Manrope. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [ANDROID_14])
+class ScoutThemeTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private lateinit var colors: ColorScheme
+    private lateinit var typography: Typography
+
+    private fun render(darkTheme: Boolean) = composeRule.setContent {
+        ScoutTheme(darkTheme = darkTheme) {
+            colors = ScoutTheme.colors
+            typography = ScoutTheme.typography
+        }
+    }
+
+    @Test
+    fun `GIVEN Android 14 in light WHEN themed THEN the brand palette, not wallpaper colors`() {
+        // When
+        render(darkTheme = false)
+
+        // Then
+        composeRule.runOnIdle { assertEquals(ScoutLightColorScheme, colors) }
+    }
+
+    @Test
+    fun `GIVEN Android 14 in dark WHEN themed THEN the brand palette, not wallpaper colors`() {
+        // When
+        render(darkTheme = true)
+
+        // Then
+        composeRule.runOnIdle { assertEquals(ScoutDarkColorScheme, colors) }
+    }
+
+    @Test
+    fun `GIVEN the typography WHEN read THEN titles in Manrope, body text in Roboto`() {
+        // When
+        render(darkTheme = false)
+
+        // Then
+        composeRule.runOnIdle {
+            listOf(
+                typography.displayLarge,
+                typography.headlineMedium,
+                typography.titleLarge,
+                typography.titleMedium,
+                typography.titleSmall
+            ).forEach { assertEquals(Manrope, it.fontFamily) }
+            listOf(typography.bodyLarge, typography.bodyMedium, typography.labelLarge)
+                .forEach { assertNotEquals(Manrope, it.fontFamily) }
+        }
+    }
+}
+
+private const val ANDROID_14 = 34
