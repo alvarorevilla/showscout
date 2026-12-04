@@ -4,7 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.domain.result.fold
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
+import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
+import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
+import com.alvarorevilla.showscout.core.common.network.reconnections
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSearchFieldDefaults
 import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -15,7 +18,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,8 +26,6 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
@@ -33,12 +33,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 private const val KEY_QUERY = "query"
 private const val EMPTY_QUERY = ""
 private const val DEBOUNCE_MS = 350L
-private const val LOADING_DELAY_MS = 150L
 
 /**
  * Search screen. The query is a flow processed by one cancellable pipeline:
@@ -84,11 +82,7 @@ class SearchViewModel @Inject constructor(
             .launchIn(viewModelScope)
 
         // Automatic recovery: back online after a network error → retry once.
-        // drop(1): the first value is the current state, not a reconnection; reacting to it would
-        // repeat a request that just failed while the device was already online.
-        networkMonitor.isOnline
-            .drop(1)
-            .filter { online -> online }
+        networkMonitor.reconnections()
             .onEach {
                 val error = (currentState.content as? SearchContent.Error)?.error
                 if (error?.recovery == Recovery.RetryWhenOnline) onEvent(SearchEvent.Retry)
@@ -100,7 +94,7 @@ class SearchViewModel @Inject constructor(
     override fun onEvent(event: SearchEvent) = when (event) {
         is SearchEvent.QueryChanged -> {
             // The field updates at once (capped); only the search waits for the debounce.
-            val capped = event.query.take(ScoutSearchFieldDefaults.MAX_LENGTH)
+            val capped = ScoutSearchFieldDefaults.cap(event.query)
             query.value = capped
             dispatch(SearchEvent.QueryChanged(capped))
         }
@@ -162,12 +156,10 @@ class SearchViewModel @Inject constructor(
             flowOf(SearchEvent.Cleared(query))
         } else {
             channelFlow {
-                val loading = launch {
-                    delay(LOADING_DELAY_MS)
-                    send(SearchEvent.Loading)
-                }
-                val result = searchShows(query)
-                loading.cancel()
+                val result =
+                    withDelayedLoading(onLoading = {
+                        send(SearchEvent.Loading)
+                    }) { searchShows(query) }
                 send(
                     result.fold(
                         onSuccess = { shows -> SearchEvent.Loaded(query, shows) },

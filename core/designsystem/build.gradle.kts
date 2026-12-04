@@ -3,9 +3,20 @@ plugins {
     alias(libs.plugins.showscout.android.library.compose)
 }
 
+android {
+    // Test helpers shared by every module's UI tests: screenshot capture and UriHandler fakes.
+    testFixtures.enable = true
+}
+
 dependencies {
     // api: modules that render UI receive the Compose UI and Material types used by ScoutTheme's API.
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.ui)
     implementation(libs.coil.compose) // ScoutAsyncImage
+
+    testFixturesApi(platform(libs.androidx.compose.bom))
+    // ComposeContentTestRule is part of the helpers' API.
+    testFixturesApi(libs.androidx.compose.ui.test.junit4)
+    testFixturesImplementation(libs.roborazzi)
+    testFixturesImplementation(libs.roborazzi.compose)
 }

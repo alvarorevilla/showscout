@@ -15,6 +15,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
+import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
+import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -187,19 +189,6 @@ class SearchScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.search_empty, QUERY)).assertExists()
     }
 
-    /** Behaves like Android when no app can open the link. */
-    private object FailingUriHandler : UriHandler {
-        override fun openUri(uri: String) = throw IllegalArgumentException(NO_ACTIVITY)
-    }
-
-    /** Records the URLs it is asked to open. */
-    private class RecordingUriHandler : UriHandler {
-        val opened = mutableListOf<String>()
-        override fun openUri(uri: String) {
-            opened += uri
-        }
-    }
-
     private companion object {
         const val QUERY = "girls"
         const val MORE_TEXT = " and"
@@ -207,7 +196,6 @@ class SearchScreenTest {
         const val RATING_EN = "8.0"
         const val RATING_ES = "8,0"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
-        const val NO_ACTIVITY = "No activity"
         const val NAME = "Girls"
         const val YEAR = 2012
         const val DRAMA = "Drama"

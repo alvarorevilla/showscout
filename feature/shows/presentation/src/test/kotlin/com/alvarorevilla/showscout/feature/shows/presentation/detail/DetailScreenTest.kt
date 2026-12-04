@@ -17,6 +17,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
+import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
+import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -225,19 +227,6 @@ class DetailScreenTest {
             .assertExists()
     }
 
-    /** Records the URLs it is asked to open. */
-    private class RecordingUriHandler : UriHandler {
-        val opened = mutableListOf<String>()
-        override fun openUri(uri: String) {
-            opened += uri
-        }
-    }
-
-    /** Behaves like Android when no app can open the link. */
-    private object FailingUriHandler : UriHandler {
-        override fun openUri(uri: String) = throw IllegalArgumentException(NO_ACTIVITY)
-    }
-
     private companion object {
         const val NAME = "Girls"
         const val YEARS = "2012–2017"
@@ -261,7 +250,6 @@ class DetailScreenTest {
         const val SCHEDULE_EN = "Sunday"
         const val SCHEDULE_ES = "domingo"
         const val SPANISH = "es"
-        const val NO_ACTIVITY = "No activity"
         val PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
         val ENDED: LocalDate = LocalDate.of(2017, 4, 16)
     }

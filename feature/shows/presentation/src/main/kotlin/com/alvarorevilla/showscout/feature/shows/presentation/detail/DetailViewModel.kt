@@ -3,7 +3,10 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.domain.result.fold
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
+import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
+import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
+import com.alvarorevilla.showscout.core.common.network.reconnections
 import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
@@ -13,15 +16,10 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-
-private const val LOADING_DELAY_MS = 150L
 
 /**
  * Detail screen. [showId] comes from navigation at runtime, so it is assisted: typed, non-null and
@@ -41,11 +39,7 @@ class DetailViewModel @AssistedInject constructor(
     override fun onInitialize() {
         load()
         // Automatic recovery: back online after a network error → reload once.
-        // drop(1): the first value is the current state, not a reconnection; reacting to it would
-        // repeat a request that just failed while the device was already online.
-        networkMonitor.isOnline
-            .drop(1)
-            .filter { online -> online }
+        networkMonitor.reconnections()
             .onEach {
                 val error = (currentState.content as? DetailContent.Error)?.error
                 if (error?.recovery == Recovery.RetryWhenOnline) load()
@@ -85,12 +79,8 @@ class DetailViewModel @AssistedInject constructor(
     private fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val loading = launch {
-                delay(LOADING_DELAY_MS)
-                onEvent(DetailEvent.Loading)
-            }
-            val result = getShow(showId)
-            loading.cancel()
+            val result =
+                withDelayedLoading(onLoading = { onEvent(DetailEvent.Loading) }) { getShow(showId) }
             // A cancelled load (a newer Retry) never reaches the screen.
             ensureActive()
             onEvent(result.fold(onSuccess = DetailEvent::Loaded, onFailure = DetailEvent::Failed))

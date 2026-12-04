@@ -1,15 +1,14 @@
 package com.alvarorevilla.showscout.core.ui
 
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
-import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.core.designsystem.testing.Capture
+import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
+import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.core.ui.state.ScoutEmpty
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,13 +16,10 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Fixed device: deterministic output. */
-private const val DEVICE_QUALIFIERS = "w411dp-h891dp-xxhdpi"
-
 /** Spec A8: each screen state, full screen, light and dark. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = DEVICE_QUALIFIERS)
+@Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
 class CoreUiScreenshotTest(private val darkTheme: Boolean) {
 
     @get:Rule
@@ -45,24 +41,14 @@ class CoreUiScreenshotTest(private val darkTheme: Boolean) {
         ScoutError(error = DataError.NotFound.toErrorUi(), onRetry = {}, onBack = {})
     }
 
-    private fun capture(name: String, content: @Composable () -> Unit) {
-        composeRule.setContent {
-            ScoutTheme(darkTheme = darkTheme, dynamicColor = false) { Surface { content() } }
-        }
-        val theme = if (darkTheme) DARK else LIGHT
-        composeRule.onRoot().captureRoboImage("$DIR$name$theme$PNG")
-    }
+    private fun capture(name: String, content: @Composable () -> Unit) =
+        composeRule.captureScout(name, darkTheme, Capture.Screen, content)
 
     companion object {
         @JvmStatic
-        @ParameterizedRobolectricTestRunner.Parameters(name = PARAMETER_NAME)
-        fun themes() = listOf(arrayOf<Any>(false), arrayOf<Any>(true))
+        @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
+        fun themes() = ScoutScreenshots.THEMES
 
-        private const val PARAMETER_NAME = "dark={0}"
-        private const val DIR = "src/test/screenshots/"
-        private const val PNG = ".png"
-        private const val LIGHT = "_light"
-        private const val DARK = "_dark"
         private const val EMPTY = "scout_empty"
         private const val ERROR_NETWORK = "scout_error_network"
         private const val ERROR_NOT_FOUND = "scout_error_not_found"

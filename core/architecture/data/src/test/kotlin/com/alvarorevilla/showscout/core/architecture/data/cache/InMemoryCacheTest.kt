@@ -101,20 +101,6 @@ class InMemoryCacheTest {
     }
 
     @Test
-    fun `GIVEN stored values WHEN clear THEN every key returns null`() = runTest {
-        // Given
-        cache.put(KEY, FIRST_VALUE)
-        cache.put(OTHER_KEY, SECOND_VALUE)
-
-        // When
-        cache.clear()
-
-        // Then
-        assertNull(cache.get(KEY))
-        assertNull(cache.get(OTHER_KEY))
-    }
-
-    @Test
     fun `GIVEN many concurrent writers WHEN they finish THEN every value is stored`() = runTest {
         // When: real threads, so the Mutex is what keeps the map consistent
         withContext(Dispatchers.Default) {

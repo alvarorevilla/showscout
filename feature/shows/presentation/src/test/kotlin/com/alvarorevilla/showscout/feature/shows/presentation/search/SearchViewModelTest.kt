@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -458,7 +459,6 @@ class SearchViewModelTest {
         const val SECOND_ID = 525
         const val SERVER_ERROR = 503
         const val DEBOUNCE_MS = 350L
-        const val LOADING_DELAY_MS = 150L
         const val TYPING_GAP_MS = 100L
         const val FAST_MS = 100L
         const val SLOW_MS = 2_000L

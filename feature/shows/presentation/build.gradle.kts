@@ -8,7 +8,7 @@ dependencies {
     implementation(projects.feature.shows.domain) // use cases and Show; never the data module
     implementation(projects.core.architecture.presentation) // BaseMviViewModel
     implementation(projects.core.architecture.domain) // Outcome, DataError
-    implementation(projects.core.ui) // ScoutError/Loading/Empty, DataError -> ErrorUi
+    implementation(projects.core.ui) // ScoutError/ScoutEmpty, DataError -> ErrorUi
     implementation(projects.core.common) // NetworkMonitor for automatic retry
     implementation(projects.core.designsystem) // ScoutTheme and Scout* components
     implementation(libs.androidx.navigation3.runtime) // NavKey, NavBackStack, entry DSL
@@ -16,4 +16,7 @@ dependencies {
     testImplementation(projects.core.testing) // MainDispatcherRule, TestNetworkMonitor
     testImplementation(projects.feature.shows.testing) // FakeShowRepository, Show fixtures
     testImplementation(libs.kotlinx.serialization.json) // key round trip in ShowsNavigationTest
+
+    // Shared test helpers of the design system: screenshot capture and UriHandler fakes.
+    testImplementation(testFixtures(projects.core.designsystem))
 }

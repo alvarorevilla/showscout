@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.common
 
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.alvarorevilla.showscout.feature.shows.presentation.R
@@ -44,7 +43,6 @@ private const val STATUS_RUNNING = "Running"
 private const val STATUS_ENDED = "Ended"
 private const val STATUS_TO_BE_DETERMINED = "To Be Determined"
 private const val STATUS_IN_DEVELOPMENT = "In Development"
-private const val GENRE_SEPARATOR = ", "
 
 private val genreNames = mapOf(
     GENRE_ACTION to R.string.genre_action,
@@ -84,20 +82,26 @@ private val statusNames = mapOf(
     STATUS_IN_DEVELOPMENT to R.string.status_in_development
 )
 
+/** Between the parts of a line: "2012 · Drama", "Sunday · 22:00". */
+internal const val PART_SEPARATOR = " · "
+
+/** The same mark on its own, between two separate texts ("★ 6.4 · HBO"). */
+internal const val PART_MARK = "·"
+
+/** Between the items of a list: "Drama, Comedy". */
+internal const val LIST_SEPARATOR = ", "
+
 /** "Drama, Comedia" in Spanish; `null` when there are no genres (the element is hidden). */
 @Composable
 internal fun localizedGenres(genres: List<String>): String? = genres
     .map { genre -> genreNames[genre]?.let { stringResource(it) } ?: genre }
     .takeIf { it.isNotEmpty() }
-    ?.joinToString(GENRE_SEPARATOR)
+    ?.joinToString(LIST_SEPARATOR)
 
 /** "Finalizada" for "Ended" in Spanish. */
 @Composable
 internal fun localizedStatus(status: String): String =
-    statusName(status)?.let { stringResource(it) } ?: status
-
-@StringRes
-private fun statusName(status: String): Int? = statusNames[status]
+    statusNames[status]?.let { stringResource(it) } ?: status
 
 /**
  * "Inglés" for "English" in Spanish, using the platform's language names: no strings to maintain.

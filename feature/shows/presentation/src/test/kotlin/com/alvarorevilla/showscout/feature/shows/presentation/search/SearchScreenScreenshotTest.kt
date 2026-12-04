@@ -1,11 +1,11 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
-import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.core.designsystem.testing.Capture
+import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
+import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,16 +13,13 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Fixed device: deterministic output. */
-private const val DEVICE_QUALIFIERS = "w411dp-h891dp-xxhdpi"
-
 /**
  * Spec A10: one reference per search state, light and dark. Posters use the placeholder (no
  * network).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = DEVICE_QUALIFIERS)
+@Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
 class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @get:Rule
@@ -55,30 +52,16 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     fun `GIVEN Success WHEN rendered THEN matches the reference`() =
         capture(SUCCESS, SearchState(query = QUERY, content = SearchContent.Success(ROWS)))
 
-    private fun capture(name: String, state: SearchState) {
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            ScoutTheme(darkTheme = darkTheme, dynamicColor = false) {
-                SearchScreen(state = state, onEvent = {})
-            }
+    private fun capture(name: String, state: SearchState) =
+        composeRule.captureScout(name, darkTheme, Capture.Screen) {
+            SearchScreen(state = state, onEvent = {})
         }
-        // Frozen clock moved half a shimmer sweep: deterministic, and the highlight is visible.
-        composeRule.mainClock.advanceTimeBy(SHIMMER_HALF_SWEEP_MS)
-        val theme = if (darkTheme) DARK else LIGHT
-        composeRule.onRoot().captureRoboImage("$DIR$name$theme$PNG")
-    }
 
     companion object {
         @JvmStatic
-        @ParameterizedRobolectricTestRunner.Parameters(name = PARAMETER_NAME)
-        fun themes() = listOf(arrayOf<Any>(false), arrayOf<Any>(true))
+        @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
+        fun themes() = ScoutScreenshots.THEMES
 
-        private const val PARAMETER_NAME = "dark={0}"
-        private const val DIR = "src/test/screenshots/"
-        private const val PNG = ".png"
-        private const val LIGHT = "_light"
-        private const val DARK = "_dark"
-        private const val SHIMMER_HALF_SWEEP_MS = 600L
         private const val IDLE = "search_idle"
         private const val TOO_SHORT = "search_too_short"
         private const val LOADING = "search_loading"
