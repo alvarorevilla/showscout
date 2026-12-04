@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand "Cine" (ScoutTheme): amber accent on graphite. Launcher icon, splash and window backgrounds. -->
+    <!-- Brand "Cine": the same values as core/designsystem theme/Color.kt (Amber, Graphite, OffWhite); keep them in sync.
+         Launcher icon, splash and window backgrounds. -->
     <color name="brand_amber">#FFF5A524</color>
     <color name="brand_graphite">#FF121212</color>
     <!-- Light window background: ScoutTheme's light background, so no flash before Compose draws. -->

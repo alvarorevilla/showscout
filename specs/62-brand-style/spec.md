@@ -14,7 +14,8 @@ The app looked like any Material 3 sample: an indigo palette (`#4355B9`), dynami
   filled buttons use the amber container in both themes.
 - No dynamic color (`ScoutTheme` loses its `dynamicColor` parameter).
 - Splash: wordmark "ShowScout" (Manrope Bold as vector paths) in amber, centred on graphite.
-- Manrope SemiBold/Bold (static instances, Latin subset) for display, headline and title styles.
+- Manrope SemiBold (static instance, Latin subset) for display, headline and title styles; Bold only as the
+  splash outlines.
 - New launcher icon colors; window background per theme.
 
 ## Out of scope
