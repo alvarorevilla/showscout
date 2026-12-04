@@ -25,6 +25,6 @@ fun ScoutEmpty(message: String, modifier: Modifier = Modifier) {
 
 @PreviewLightDark
 @Composable
-private fun ScoutEmptyPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutEmptyPreview() = ScoutTheme {
     ScoutEmpty(message = PREVIEW_MESSAGE)
 }

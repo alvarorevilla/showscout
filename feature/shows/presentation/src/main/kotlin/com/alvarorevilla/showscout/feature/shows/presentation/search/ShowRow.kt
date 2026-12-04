@@ -108,7 +108,7 @@ internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
 
 @PreviewLightDark
 @Composable
-private fun ShowRowPreview() = ScoutTheme(dynamicColor = false) {
+private fun ShowRowPreview() = ScoutTheme {
     Column {
         ShowRow(show = PreviewRows.first(), onClick = {})
         ShowRowSkeleton()

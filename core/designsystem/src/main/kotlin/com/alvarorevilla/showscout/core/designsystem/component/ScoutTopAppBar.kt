@@ -51,6 +51,6 @@ fun ScoutTopAppBar(title: String, modifier: Modifier = Modifier, onBack: (() -> 
 
 @PreviewLightDark
 @Composable
-private fun ScoutTopAppBarPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutTopAppBarPreview() = ScoutTheme {
     ScoutTopAppBar(title = PREVIEW_TITLE, onBack = {})
 }

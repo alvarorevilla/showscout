@@ -217,31 +217,31 @@ private fun LoadingContent() {
 
 @PreviewLightDark
 @Composable
-private fun SearchTopRatedPreview() = ScoutTheme(dynamicColor = false) {
+private fun SearchTopRatedPreview() = ScoutTheme {
     SearchScreen(SearchState(content = SearchContent.TopRated(PreviewRows)), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun SearchNoRatedShowsPreview() = ScoutTheme(dynamicColor = false) {
+private fun SearchNoRatedShowsPreview() = ScoutTheme {
     SearchScreen(SearchState(content = SearchContent.TopRated(emptyList())), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun SearchLoadingPreview() = ScoutTheme(dynamicColor = false) {
+private fun SearchLoadingPreview() = ScoutTheme {
     SearchScreen(SearchState(PREVIEW_QUERY, SearchContent.Loading), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun SearchEmptyPreview() = ScoutTheme(dynamicColor = false) {
+private fun SearchEmptyPreview() = ScoutTheme {
     SearchScreen(SearchState(PREVIEW_QUERY, SearchContent.Empty(PREVIEW_QUERY)), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun SearchErrorPreview() = ScoutTheme(dynamicColor = false) {
+private fun SearchErrorPreview() = ScoutTheme {
     SearchScreen(
         SearchState(
             PREVIEW_QUERY,
@@ -254,6 +254,6 @@ private fun SearchErrorPreview() = ScoutTheme(dynamicColor = false) {
 
 @PreviewLightDark
 @Composable
-private fun SearchSuccessPreview() = ScoutTheme(dynamicColor = false) {
+private fun SearchSuccessPreview() = ScoutTheme {
     SearchScreen(SearchState(PREVIEW_QUERY, SearchContent.Success(PreviewRows)), onEvent = {})
 }

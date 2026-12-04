@@ -22,7 +22,7 @@ class ScoutRatingTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     private fun render() = composeRule.setContent {
-        ScoutTheme(dynamicColor = false) { ScoutRating(RATING) }
+        ScoutTheme { ScoutRating(RATING) }
     }
 
     @Test

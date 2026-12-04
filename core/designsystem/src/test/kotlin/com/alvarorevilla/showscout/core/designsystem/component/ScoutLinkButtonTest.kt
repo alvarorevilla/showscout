@@ -27,7 +27,7 @@ class ScoutLinkButtonTest {
 
     private fun render(uriHandler: UriHandler) = composeRule.setContent {
         CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-            ScoutTheme(dynamicColor = false) {
+            ScoutTheme {
                 ScoutLinkButton(text = LABEL, url = URL, onLinkError = { failures++ })
             }
         }

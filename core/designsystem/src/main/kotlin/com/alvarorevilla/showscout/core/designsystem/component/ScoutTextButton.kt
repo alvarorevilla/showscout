@@ -20,6 +20,6 @@ fun ScoutTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
 
 @PreviewLightDark
 @Composable
-private fun ScoutTextButtonPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutTextButtonPreview() = ScoutTheme {
     ScoutTextButton(text = PREVIEW_TEXT, onClick = {})
 }

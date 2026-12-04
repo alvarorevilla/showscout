@@ -39,7 +39,7 @@ class ScoutErrorTest {
         ApplicationProvider.getApplicationContext<Context>().getString(id)
 
     private fun render(error: DataError) = composeRule.setContent {
-        ScoutTheme(dynamicColor = false) {
+        ScoutTheme {
             ScoutError(error = error.toErrorUi(), onRetry = { retries++ }, onBack = { backs++ })
         }
     }
@@ -75,7 +75,7 @@ class ScoutErrorTest {
     fun `GIVEN not found on a screen with nowhere to go back WHEN rendered THEN Retry instead`() {
         // When
         composeRule.setContent {
-            ScoutTheme(dynamicColor = false) {
+            ScoutTheme {
                 ScoutError(error = DataError.NotFound.toErrorUi(), onRetry = { retries++ })
             }
         }

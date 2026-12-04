@@ -37,6 +37,6 @@ fun ScoutLinkButton(
 
 @PreviewLightDark
 @Composable
-private fun ScoutLinkButtonPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutLinkButtonPreview() = ScoutTheme {
     ScoutLinkButton(text = PREVIEW_TEXT, url = PREVIEW_URL, onLinkError = {})
 }

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand indigo (ScoutTheme primary): launcher icon and splash background. -->
-    <color name="brand_indigo">#FF4355B9</color>
+    <!-- Brand "Cine" (ScoutTheme): amber accent on graphite. Launcher icon, splash and window backgrounds. -->
+    <color name="brand_amber">#FFF5A524</color>
+    <color name="brand_graphite">#FF121212</color>
+    <!-- Light window background: ScoutTheme's light background, so no flash before Compose draws. -->
+    <color name="brand_off_white">#FFFAFAF8</color>
 </resources>

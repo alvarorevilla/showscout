@@ -22,7 +22,7 @@ class ScoutScaffoldTest {
     fun `GIVEN a scaffold WHEN a message is shown THEN the snackbar displays it`() {
         // When
         composeRule.setContent {
-            ScoutTheme(dynamicColor = false) {
+            ScoutTheme {
                 val snackbar = rememberScoutSnackbarState()
                 LaunchedEffect(Unit) { snackbar.show(MESSAGE) }
                 ScoutScaffold(snackbarState = snackbar) { ScoutText(BODY) }
@@ -39,7 +39,7 @@ class ScoutScaffoldTest {
         // Given
         var clicks = 0
         composeRule.setContent {
-            ScoutTheme(dynamicColor = false) {
+            ScoutTheme {
                 ScoutTextButton(text = LINK, onClick = { clicks++ })
             }
         }

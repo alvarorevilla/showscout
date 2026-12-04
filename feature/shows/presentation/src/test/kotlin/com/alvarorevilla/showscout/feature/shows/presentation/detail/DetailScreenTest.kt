@@ -62,7 +62,7 @@ class DetailScreenTest {
     private fun render(state: DetailState, uriHandler: UriHandler = RecordingUriHandler()) =
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                ScoutTheme(dynamicColor = false) {
+                ScoutTheme {
                     DetailScreen(state = state, onEvent = {
                         events +=
                             it

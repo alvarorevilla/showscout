@@ -37,7 +37,7 @@ class ScoutSearchFieldTest {
     private var searches = 0
 
     private fun setField() = composeRule.setContent {
-        ScoutTheme(dynamicColor = false) {
+        ScoutTheme {
             var text by remember { mutableStateOf(EMPTY) }
             ScoutSearchField(
                 query = text,

@@ -5,52 +5,89 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /*
- * Brand palette (indigo seed #4355B9), generated with Material 3 tonal roles. It is used below
- * Android 12 and whenever dynamic color is disabled (previews, screenshot tests).
+ * Brand palette "Cine" (owner decision): an amber accent on graphite and off-white, with pure
+ * neutral greys, so nothing looks like Material's default indigo or lilac. Every role is set:
+ * a role left out would fall back to Material's baseline purple. Error roles keep Material's red.
+ * Contrast (text ≥ 4.5:1, borders ≥ 3:1) is checked by ScoutColorsTest.
  */
 
-/** Light scheme: indigo primary, neutral secondary, mauve tertiary. */
+private val Amber = Color(0xFFF5A524)
+
+/** Amber dark enough for text and the star on off-white (the bright amber is ~2:1 there). */
+private val AmberDark = Color(0xFF8A5A00)
+private val OnAmber = Color(0xFF221600)
+private val Graphite = Color(0xFF121212)
+private val OffWhite = Color(0xFFFAFAF8)
+
+/**
+ * Light: off-white surfaces, near-black text, dark amber for text accents (links, star, cursor);
+ * filled buttons use the bright amber container with dark text.
+ */
 internal val ScoutLightColorScheme = lightColorScheme(
-    primary = Color(0xFF4355B9),
+    primary = AmberDark,
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFDEE0FF),
-    onPrimaryContainer = Color(0xFF00105C),
-    secondary = Color(0xFF5B5D72),
+    primaryContainer = Amber,
+    onPrimaryContainer = OnAmber,
+    inversePrimary = Amber,
+    secondary = Color(0xFF5C5C5C),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE0E1F9),
-    onSecondaryContainer = Color(0xFF181A2C),
-    tertiary = Color(0xFF77536D),
+    secondaryContainer = Color(0xFFE5E5E5),
+    onSecondaryContainer = Color(0xFF1C1C1C),
+    tertiary = Color(0xFF7A5C2E),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFD7F1),
-    onTertiaryContainer = Color(0xFF2D1228),
-    background = Color(0xFFFEFBFF),
-    onBackground = Color(0xFF1B1B1F),
-    surface = Color(0xFFFEFBFF),
-    onSurface = Color(0xFF1B1B1F),
-    surfaceVariant = Color(0xFFE3E1EC),
-    onSurfaceVariant = Color(0xFF46464F),
-    outline = Color(0xFF767680)
+    tertiaryContainer = Color(0xFFFFE2B8),
+    onTertiaryContainer = Color(0xFF2A1800),
+    background = OffWhite,
+    onBackground = Color(0xFF1A1A1A),
+    surface = OffWhite,
+    onSurface = Color(0xFF1A1A1A),
+    surfaceVariant = Color(0xFFE8E8E8),
+    onSurfaceVariant = Color(0xFF595959),
+    surfaceTint = AmberDark,
+    inverseSurface = Color(0xFF2E2E2E),
+    inverseOnSurface = Color(0xFFF2F2F2),
+    outline = Color(0xFF858585),
+    outlineVariant = Color(0xFFD6D6D6),
+    surfaceBright = OffWhite,
+    surfaceDim = Color(0xFFDADADA),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF4F4F2),
+    surfaceContainer = Color(0xFFEEEEEC),
+    surfaceContainerHigh = Color(0xFFE8E8E6),
+    surfaceContainerHighest = Color(0xFFE2E2E0)
 )
 
-/** Dark scheme: the same roles at dark-theme tones. */
+/** Dark: graphite surfaces, light grey text, the bright amber for accents and buttons. */
 internal val ScoutDarkColorScheme = darkColorScheme(
-    primary = Color(0xFFBAC3FF),
-    onPrimary = Color(0xFF08218A),
-    primaryContainer = Color(0xFF293CA0),
-    onPrimaryContainer = Color(0xFFDEE0FF),
-    secondary = Color(0xFFC3C5DD),
-    onSecondary = Color(0xFF2D2F42),
-    secondaryContainer = Color(0xFF434659),
-    onSecondaryContainer = Color(0xFFE0E1F9),
-    tertiary = Color(0xFFE6BAD7),
-    onTertiary = Color(0xFF44263D),
-    tertiaryContainer = Color(0xFF5D3C55),
-    onTertiaryContainer = Color(0xFFFFD7F1),
-    background = Color(0xFF1B1B1F),
-    onBackground = Color(0xFFE4E1E6),
-    surface = Color(0xFF1B1B1F),
-    onSurface = Color(0xFFE4E1E6),
-    surfaceVariant = Color(0xFF46464F),
-    onSurfaceVariant = Color(0xFFC7C5D0),
-    outline = Color(0xFF90909A)
+    primary = Amber,
+    onPrimary = OnAmber,
+    primaryContainer = Amber,
+    onPrimaryContainer = OnAmber,
+    inversePrimary = AmberDark,
+    secondary = Color(0xFFC4C4C4),
+    onSecondary = Color(0xFF2E2E2E),
+    secondaryContainer = Color(0xFF3A3A3A),
+    onSecondaryContainer = Color(0xFFE6E6E6),
+    tertiary = Color(0xFFE8C38A),
+    onTertiary = Color(0xFF3A2A00),
+    tertiaryContainer = Color(0xFF5A4310),
+    onTertiaryContainer = Color(0xFFFFE2B8),
+    background = Graphite,
+    onBackground = Color(0xFFEDEDED),
+    surface = Graphite,
+    onSurface = Color(0xFFEDEDED),
+    surfaceVariant = Color(0xFF2A2A2A),
+    onSurfaceVariant = Color(0xFFB3B3B3),
+    surfaceTint = Amber,
+    inverseSurface = Color(0xFFE6E6E6),
+    inverseOnSurface = Color(0xFF1F1F1F),
+    outline = Color(0xFF7C7C7C),
+    outlineVariant = Color(0xFF3A3A3A),
+    surfaceBright = Color(0xFF383838),
+    surfaceDim = Graphite,
+    surfaceContainerLowest = Color(0xFF0D0D0D),
+    surfaceContainerLow = Color(0xFF1A1A1A),
+    surfaceContainer = Color(0xFF1E1E1E),
+    surfaceContainerHigh = Color(0xFF282828),
+    surfaceContainerHighest = Color(0xFF333333)
 )

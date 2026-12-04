@@ -27,7 +27,7 @@ class ScoutButtonTest {
         // Given
         var clicks = 0
         composeRule.setContent {
-            ScoutTheme(dynamicColor = false) { ScoutButton(text = LABEL, onClick = { clicks++ }) }
+            ScoutTheme { ScoutButton(text = LABEL, onClick = { clicks++ }) }
         }
 
         // When

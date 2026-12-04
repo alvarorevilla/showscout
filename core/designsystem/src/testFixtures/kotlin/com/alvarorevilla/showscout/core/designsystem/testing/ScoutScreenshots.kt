@@ -54,7 +54,7 @@ fun ComposeContentTestRule.captureScout(
 ) {
     mainClock.autoAdvance = false
     setContent {
-        ScoutTheme(darkTheme = darkTheme, dynamicColor = false) {
+        ScoutTheme(darkTheme = darkTheme) {
             when (capture) {
                 Capture.Component -> Surface(Modifier.testTag(CAPTURED)) {
                     Column(Modifier.padding(ComponentPadding)) { content() }

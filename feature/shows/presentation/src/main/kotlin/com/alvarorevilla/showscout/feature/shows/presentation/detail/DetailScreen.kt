@@ -269,18 +269,18 @@ private fun SkeletonLine(
 
 @PreviewLightDark
 @Composable
-private fun DetailLoadingPreview() = ScoutTheme(dynamicColor = false) {
+private fun DetailLoadingPreview() = ScoutTheme {
     DetailScreen(DetailState(DetailContent.Loading), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun DetailErrorPreview() = ScoutTheme(dynamicColor = false) {
+private fun DetailErrorPreview() = ScoutTheme {
     DetailScreen(DetailState(DetailContent.Error(DataError.NotFound.toErrorUi())), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun DetailContentPreview() = ScoutTheme(dynamicColor = false) {
+private fun DetailContentPreview() = ScoutTheme {
     DetailScreen(DetailState(DetailContent.Success(PreviewShow)), onEvent = {})
 }

@@ -34,7 +34,7 @@ class ScoutTopAppBarTest {
         // Given
         var backs = 0
         composeRule.setContent {
-            ScoutTheme(dynamicColor = false) { ScoutTopAppBar(title = TITLE, onBack = { backs++ }) }
+            ScoutTheme { ScoutTopAppBar(title = TITLE, onBack = { backs++ }) }
         }
 
         // When
@@ -53,7 +53,7 @@ class ScoutTopAppBarTest {
     fun `GIVEN a top bar without back WHEN rendered THEN no back button and the title is a heading`() {
         // When
         composeRule.setContent {
-            ScoutTheme(dynamicColor = false) { ScoutTopAppBar(title = TITLE) }
+            ScoutTheme { ScoutTopAppBar(title = TITLE) }
         }
 
         // Then

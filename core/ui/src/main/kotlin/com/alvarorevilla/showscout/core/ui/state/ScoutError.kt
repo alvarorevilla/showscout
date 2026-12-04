@@ -81,6 +81,6 @@ fun ScoutError(
 
 @PreviewLightDark
 @Composable
-private fun ScoutErrorPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutErrorPreview() = ScoutTheme {
     ScoutError(error = DataError.Network.toErrorUi(), onRetry = {}, onBack = {})
 }
