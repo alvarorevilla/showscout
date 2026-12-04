@@ -28,7 +28,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Search returns results | `SearchShowsUseCaseTest`, `SearchViewModelTest` | domain, presentation |
 | Query < 2 chars does not call the API | `SearchShowsUseCaseTest` | domain |
 | Debounce: only the last typed query is searched | `SearchViewModelTest` "fast typing" | presentation |
-| New query cancels the previous; stale results never shown | `SearchViewModelTest` "slow previous search"; `SearchToDetailTest` (E2E: new results before the slow answer) | presentation, app |
+| New query cancels the previous; stale results never shown | `SearchViewModelTest` "slow previous search"; `ShowRemoteDataSourceImplTest` (the OkHttp call itself is cancelled); `SearchToDetailTest` (E2E: new results before the slow answer) | presentation, data, app |
 | Retry re-runs the same query | `SearchViewModelTest` "retry" | presentation |
 | Empty / Error / Success states | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
 | Tap navigates to detail; Back returns to the list | `SearchViewModelTest` (effect), `SearchToDetailTest` (E2E on the phone) | presentation, app |

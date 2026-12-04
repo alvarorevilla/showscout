@@ -44,6 +44,13 @@ t=500   "gossip" → searchFlow("girls") CANCELLED, request dropped
 - MUST NOT use `GlobalScope` or a custom scope for screen work; use `viewModelScope`.
 - Dispatchers MUST come from `AppDispatchers` so tests run on a `TestDispatcher`.
 
+## Proven at every level
+- ViewModel: a newer query cancels the older search; its result never reaches the state (`SearchViewModelTest`).
+- Network: cancelling the search coroutine cancels the **OkHttp call** itself, observed with an `EventListener`
+  (`ShowRemoteDataSourceImplTest`); making the call non-cancellable fails that test.
+- Phone: the E2E holds the old answer on the server and checks the new results appear first and the old ones never
+  do (`SearchToDetailTest`).
+
 ## Pitfalls
 - Putting `retry` before `distinctUntilChanged` makes retry a no-op for the same query.
 - `catch (e: Exception)` without the preceding `catch (e: CancellationException) { throw e }` silently breaks cancellation.
