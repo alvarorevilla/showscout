@@ -1,18 +1,19 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -20,8 +21,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.imageLoader
+import coil3.memory.MemoryCache
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
@@ -42,8 +45,13 @@ internal object ScoutAsyncImageTestTags {
  */
 @Composable
 fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier) {
-    var state by remember(url) {
-        mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+    val painter = rememberAsyncImagePainter(model = url)
+    val state by painter.state.collectAsState()
+    // A poster already in memory (preloaded before the screen showed) needs no placeholder: the
+    // painter only reports Success a frame later, which would flash the icon over the poster.
+    val context = LocalContext.current
+    val inMemory = remember(url) {
+        url != null && context.imageLoader.memoryCache?.get(MemoryCache.Key(url)) != null
     }
     val described = if (contentDescription == null) {
         Modifier
@@ -60,16 +68,16 @@ fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifie
         contentAlignment = Alignment.Center
     ) {
         if (url != null) {
-            AsyncImage(
-                model = url,
+            Image(
+                painter = painter,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
-                onState = { state = it }
+                contentScale = ContentScale.Crop
             )
         }
         val icon = when {
             url == null -> ScoutIcons.Poster
+            inMemory -> null
             state is AsyncImagePainter.State.Success -> null
             state is AsyncImagePainter.State.Error -> ScoutIcons.BrokenImage
             else -> ScoutIcons.Poster

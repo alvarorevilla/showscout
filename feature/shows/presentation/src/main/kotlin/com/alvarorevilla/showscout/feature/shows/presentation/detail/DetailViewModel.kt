@@ -85,10 +85,8 @@ class DetailViewModel @AssistedInject constructor(
             val result = withDelayedLoading(onLoading = { onEvent(DetailEvent.Loading) }) {
                 getShow(showId).also { outcome ->
                     // The skeleton stays until the poster is ready too (at most 3 s).
-                    if (outcome is Outcome.Success) {
-                        imagePreloader.preload(
-                            listOfNotNull(outcome.value.posterLargeUrl)
-                        )
+                    (outcome as? Outcome.Success)?.value?.posterLargeUrl?.let { poster ->
+                        imagePreloader.preload(listOf(poster))
                     }
                 }
             }

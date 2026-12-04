@@ -1,13 +1,14 @@
-package com.alvarorevilla.showscout.core.testing
+package com.alvarorevilla.showscout.feature.shows.presentation
 
 import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
 import kotlinx.coroutines.delay
 
 /**
- * [ImagePreloader] for ViewModel tests: records every batch of URLs and takes [delayMs] of virtual
- * time, so "Loading until the images are ready" is observable without real downloads.
+ * [ImagePreloader] for this feature's ViewModel tests (its only users, so it lives here): records
+ * every batch of URLs and takes [delayMs] of virtual time, so "Loading until the images are
+ * ready" is observable without real downloads.
  */
-class FakeImagePreloader(var delayMs: Long = NO_DELAY) : ImagePreloader {
+internal class FakeImagePreloader(var delayMs: Long = NO_DELAY) : ImagePreloader {
     /** Each call's URLs, in order. */
     val batches = mutableListOf<List<String>>()
 
