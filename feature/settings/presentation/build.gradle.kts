@@ -4,7 +4,7 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.feature.settings.domain)
+    api(projects.feature.settings.domain) // AppSettings in SettingsState, read by :app
     implementation(projects.core.architecture.presentation) // BaseMviViewModel
     implementation(projects.core.designsystem) // ScoutTheme and Scout* components
     testImplementation(projects.core.testing) // MainDispatcherRule

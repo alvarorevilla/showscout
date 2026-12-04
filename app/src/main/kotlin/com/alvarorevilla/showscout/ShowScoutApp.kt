@@ -6,6 +6,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.alvarorevilla.showscout.feature.settings.presentation.SettingsActions
 import com.alvarorevilla.showscout.feature.shows.presentation.navigation.SearchKey
 import com.alvarorevilla.showscout.feature.shows.presentation.navigation.showsEntries
 import com.alvarorevilla.showscout.navigation.popUnlessRoot
@@ -25,6 +26,9 @@ internal fun ShowScoutApp() {
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator()
         ),
-        entryProvider = entryProvider { showsEntries(backStack) }
+        // The language and theme switches at the top right of the main screen.
+        entryProvider = entryProvider {
+            showsEntries(backStack, searchActions = { SettingsActions() })
+        }
     )
 }

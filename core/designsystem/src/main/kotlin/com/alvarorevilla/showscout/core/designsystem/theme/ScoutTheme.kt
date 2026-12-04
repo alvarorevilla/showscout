@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.luminance
 
 /**
  * The app theme. Every screen and preview is wrapped in it; features never use `MaterialTheme`
@@ -23,12 +24,24 @@ fun ScoutTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable 
     )
 }
 
+/** Below it, a background is dark: graphite is ~0.006, off-white ~0.95. */
+private const val DARK_LUMINANCE = 0.5f
+
 /**
  * The theme values features read (`ScoutTheme.typography.titleMedium`, `ScoutTheme.colors.primary`).
  * Features never import Material; through this object they still use the same roles, so text and
  * color follow the theme and dark mode.
  */
 object ScoutTheme {
+    /**
+     * `true` when the dark theme is the one applied (the app's choice may differ from the system's),
+     * read from the background: the theme switch shows and toggles it.
+     */
+    val isDark: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.colorScheme.background.luminance() < DARK_LUMINANCE
+
     val typography: Typography
         @Composable
         @ReadOnlyComposable

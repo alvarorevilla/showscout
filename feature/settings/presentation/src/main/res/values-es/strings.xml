@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_language_english">inglés</string>
+    <string name="settings_language_spanish">español</string>
+    <string name="settings_cd_language">Idioma: %1$s. Cambiar a %2$s</string>
+    <string name="settings_theme_light">claro</string>
+    <string name="settings_theme_dark">oscuro</string>
+    <string name="settings_cd_theme">Tema: %1$s. Cambiar a %2$s</string>
+</resources>

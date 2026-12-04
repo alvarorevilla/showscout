@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,11 +22,17 @@ private const val PREVIEW_TITLE = "ShowScout"
 
 /**
  * Top bar of every screen. The title is a heading for TalkBack; the back button (48 dp, labelled)
- * appears only when [onBack] is given, so the start screen cannot show a dead back arrow.
+ * appears only when [onBack] is given, so the start screen cannot show a dead back arrow. [actions]
+ * sit at the top right (the search screen's language and theme switches).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScoutTopAppBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
+fun ScoutTopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
     TopAppBar(
         title = {
             Text(
@@ -36,6 +43,7 @@ fun ScoutTopAppBar(title: String, modifier: Modifier = Modifier, onBack: (() -> 
             )
         },
         modifier = modifier,
+        actions = actions,
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {

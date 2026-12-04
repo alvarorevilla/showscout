@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Window theme behind Compose. Colors come from ScoutTheme; the window background matches it. -->
-    <style name="Theme.ShowScout" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Window theme behind Compose (AppCompat: MainActivity is an AppCompatActivity). Colors come from
+         ScoutTheme; the window background matches it. -->
+    <style name="Theme.ShowScout" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/brand_off_white</item>
     </style>
 

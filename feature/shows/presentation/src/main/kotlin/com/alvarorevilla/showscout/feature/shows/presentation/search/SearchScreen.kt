@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,7 +54,11 @@ private const val CREDIT_KEY = "tvmaze_credit"
  * into navigation and snackbars. No rendering logic.
  */
 @Composable
-fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
+fun SearchRoute(
+    onShowClick: (Int) -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    viewModel: SearchViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberScoutSnackbarState()
     val resources = LocalResources.current
@@ -63,7 +68,12 @@ fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltVie
             is SearchEffect.ShowMessage -> snackbar.show(resources.getString(effect.messageRes))
         }
     }
-    SearchScreen(state = state, onEvent = viewModel::onEvent, snackbarState = snackbar)
+    SearchScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        snackbarState = snackbar,
+        actions = actions
+    )
 }
 
 /**
@@ -75,11 +85,14 @@ internal fun SearchScreen(
     state: SearchState,
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarState: ScoutSnackbarState? = null
+    snackbarState: ScoutSnackbarState? = null,
+    actions: @Composable RowScope.() -> Unit = {}
 ) {
     ScoutScaffold(
         modifier = modifier,
-        topBar = { ScoutTopAppBar(title = stringResource(R.string.search_title)) },
+        topBar = {
+            ScoutTopAppBar(title = stringResource(R.string.search_title), actions = actions)
+        },
         snackbarState = snackbarState
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {

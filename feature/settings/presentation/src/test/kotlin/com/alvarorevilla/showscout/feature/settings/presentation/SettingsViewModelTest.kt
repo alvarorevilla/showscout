@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -25,11 +26,17 @@ class SettingsViewModelTest {
 
     private val repository =
         FakeSettingsRepository(AppSettings(AppLanguage.Spanish, darkTheme = null))
-    private val viewModel = SettingsViewModel(
-        ObserveSettingsUseCase(repository),
-        ToggleLanguageUseCase(repository),
-        ToggleThemeUseCase(repository)
-    )
+    private lateinit var viewModel: SettingsViewModel
+
+    /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
+    @Before
+    fun setUp() {
+        viewModel = SettingsViewModel(
+            ObserveSettingsUseCase(repository),
+            ToggleLanguageUseCase(repository),
+            ToggleThemeUseCase(repository)
+        )
+    }
 
     private val settings get() = viewModel.state.value.settings
 
