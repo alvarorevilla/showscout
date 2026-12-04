@@ -53,16 +53,6 @@ class ScoutThemeTest {
     }
 
     @Test
-    fun `GIVEN light or dark WHEN themed THEN ScoutTheme isDark says which`() {
-        // When
-        var dark: Boolean? = null
-        composeRule.setContent { ScoutTheme(darkTheme = true) { dark = ScoutTheme.isDark } }
-
-        // Then
-        composeRule.runOnIdle { assertEquals(true, dark) }
-    }
-
-    @Test
     fun `GIVEN light WHEN switched to dark THEN the colors fade over 300 ms, not at once`() {
         // Given
         var dark by mutableStateOf(false)

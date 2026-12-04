@@ -25,8 +25,11 @@ class SettingsActionsScreenshotTest(private val darkTheme: Boolean) {
     @Test
     fun `GIVEN Spanish and English WHEN rendered THEN match the reference`() =
         composeRule.captureScout(ACTIONS, darkTheme, Capture.Component) {
-            Row { SettingsActionsContent(language = AppLanguage.Spanish, onEvent = {}) }
-            Row { SettingsActionsContent(language = AppLanguage.English, onEvent = {}) }
+            listOf(AppLanguage.Spanish, AppLanguage.English).forEach { language ->
+                Row {
+                    SettingsActionsContent(language = language, darkTheme = darkTheme, onEvent = {})
+                }
+            }
         }
 
     companion object {

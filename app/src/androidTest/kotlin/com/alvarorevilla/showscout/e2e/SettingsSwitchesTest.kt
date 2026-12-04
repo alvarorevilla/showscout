@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.e2e
 
+import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
@@ -70,7 +71,12 @@ class SettingsSwitchesTest {
         // Then
         composeRule.waitUntilExactlyOneExists(hasContentDescription(SPANISH_FLAG), TIMEOUT_MS)
         composeRule.waitUntilExactlyOneExists(hasText(QUERY), TIMEOUT_MS)
-        assertSame(before, composeRule.activity)
+        // Android 13+ switches in place; before, AppCompat's in-app switch needs a new activity.
+        if (Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.TIRAMISU
+        ) {
+            assertSame(before, composeRule.activity)
+        }
     }
 
     private companion object {

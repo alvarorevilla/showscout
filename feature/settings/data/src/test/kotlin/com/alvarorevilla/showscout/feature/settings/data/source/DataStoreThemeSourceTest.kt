@@ -1,10 +1,11 @@
 package com.alvarorevilla.showscout.feature.settings.data.source
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.alvarorevilla.showscout.feature.settings.data.di.settingsDataStore
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -20,11 +21,8 @@ class DataStoreThemeSourceTest {
 
     private val file by lazy { File(folder.root, FILE_NAME) }
 
-    private fun TestScope.source(scope: CoroutineScope = backgroundScope) = DataStoreThemeSource(
-        PreferenceDataStoreFactory.create(scope = scope, produceFile = {
-            file
-        })
-    )
+    private fun TestScope.source(scope: CoroutineScope = backgroundScope) =
+        DataStoreThemeSource(settingsDataStore(produceFile = { file }, scope = scope))
 
     @Test
     fun `GIVEN nothing stored WHEN read THEN null, follow the system`() = runTest {
@@ -46,9 +44,9 @@ class DataStoreThemeSourceTest {
     @Test
     fun `GIVEN light stored WHEN a new instance reads the same file THEN light`() = runTest {
         // Given: the first instance's scope ends, as when the app is closed
-        val firstScope = CoroutineScope(coroutineContext + kotlinx.coroutines.Job())
+        val firstScope = CoroutineScope(coroutineContext + Job())
         source(firstScope).setDarkTheme(false)
-        firstScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        firstScope.coroutineContext[Job]?.cancel()
 
         // When
         val darkTheme = source().darkTheme.first()
@@ -57,7 +55,17 @@ class DataStoreThemeSourceTest {
         assertEquals(false, darkTheme)
     }
 
+    @Test
+    fun `GIVEN a corrupt file WHEN read THEN null, follow the system, no crash`() = runTest {
+        // Given
+        file.writeText(GARBAGE)
+
+        // When / Then
+        assertNull(source().darkTheme.first())
+    }
+
     private companion object {
+        const val GARBAGE = "not a preferences file"
         const val FILE_NAME = "settings.preferences_pb"
     }
 }

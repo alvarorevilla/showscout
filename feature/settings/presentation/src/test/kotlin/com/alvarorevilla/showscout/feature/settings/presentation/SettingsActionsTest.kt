@@ -31,7 +31,12 @@ class SettingsActionsTest {
     private fun render(language: AppLanguage, darkTheme: Boolean) = composeRule.setContent {
         ScoutTheme(darkTheme = darkTheme) {
             // In a row, as in the top bar's actions.
-            Row { SettingsActionsContent(language = language, onEvent = { events += it }) }
+            Row {
+                SettingsActionsContent(language = language, darkTheme = darkTheme, onEvent = {
+                    events +=
+                        it
+                })
+            }
         }
     }
 

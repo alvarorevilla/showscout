@@ -9,4 +9,6 @@ dependencies {
     implementation(libs.androidx.appcompat) // AppCompatDelegate.setApplicationLocales
     implementation(libs.androidx.datastore.preferences)
     testImplementation(projects.core.testing)
+    testImplementation(libs.robolectric) // configuration changes on a real Application
+    testImplementation(libs.androidx.test.ext.junit)
 }
