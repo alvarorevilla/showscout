@@ -108,7 +108,7 @@ class SearchToDetailTest {
 
         // When
         search(GIRLS_QUERY)
-        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
         composeRule.onNodeWithText(GIRLS).performClick()
 
         // Then
@@ -120,7 +120,7 @@ class SearchToDetailTest {
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
         // Then: the results are still there, without a new request
-        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
         assertEquals(3, serverRule.server.requestCount)
     }
 
@@ -145,7 +145,7 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(retry).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
         assertEquals(listOf(INDEX_TARGET, GIRLS_TARGET, GIRLS_TARGET), recorded())
     }
 
@@ -183,7 +183,7 @@ class SearchToDetailTest {
         // Then: once "girls" is answered, its results never replace the new ones (the request
         // was cancelled, not just overtaken)
         assertFails {
-            composeRule.waitUntilAtLeastOneExists(hasText(GILMORE_GIRLS), STALE_WINDOW_MS)
+            composeRule.waitUntilAtLeastOneExists(hasText(GIRLS_RESULT), STALE_WINDOW_MS)
         }
         composeRule.onAllNodesWithText(LOST).onFirst().assertExists()
     }
@@ -202,7 +202,12 @@ class SearchToDetailTest {
         const val LOST_TARGET = "/search/shows?q=lost"
         const val DETAIL_TARGET = "/shows/139"
         const val GIRLS = "Girls"
-        const val GILMORE_GIRLS = "Gilmore Girls"
+
+        /**
+         * Second "girls" result, a different show titled in capitals: on screen whatever its size, and
+         * only in those results ("Girls" is also on the start screen).
+         */
+        const val GIRLS_RESULT = "GIRLS"
 
         /** Title of the first "lost" result (three shows share it). */
         const val LOST = "Lost"
