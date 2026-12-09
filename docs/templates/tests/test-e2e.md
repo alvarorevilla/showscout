@@ -14,6 +14,7 @@ The whole app, wired by Hilt exactly as in production, behaves correctly end to 
 - **Rule order**: Hilt (0) → server (1) → Compose (2). The server must exist before the activity triggers injection.
 - **JSON fixtures in `src/androidTest/assets`**: real TVMaze payloads (`search_shows.json`, `show_139.json`) keep the test deterministic and offline, and also verify DTO parsing against real data.
 - **`waitUntil…` instead of sleeps**: Compose waits for the UI condition, which absorbs debounce and network latency without fixed delays.
+- **Wait for the first rows**: a lazy list composes only the rows on screen, so a row further down is missing on a small screen. Check the first rows of a result, or scroll to the row.
 - **Request assertions** (`takeRequest().path`) prove that Retry really hit the network again with the same query.
 - **Names** use underscores (`GIVEN_…_WHEN_…_THEN_…`) because instrumented test names cannot contain spaces on older Android runtimes; bodies use `// Given // When // Then`.
 - **A `Dispatcher` answers by request** (query, id, attempt number), so the order in which the app calls the server
@@ -206,8 +207,9 @@ class SearchToDetailTest {
             // When
             search(LOST_QUERY)
 
-            // Then: the new results appear while "girls" is still held, so it was not waited for
-            composeRule.waitUntilExactlyOneExists(hasText(PARADISE_LOST), NEW_RESULTS_TIMEOUT_MS)
+            // Then: the new results appear while "girls" is still held, so it was not waited for.
+            // Their first row: lower rows are not composed on a small screen.
+            composeRule.waitUntilAtLeastOneExists(hasText(LOST), NEW_RESULTS_TIMEOUT_MS)
         } finally {
             releaseGirls.countDown()
         }
@@ -217,7 +219,7 @@ class SearchToDetailTest {
         assertFails {
             composeRule.waitUntilAtLeastOneExists(hasText(GILMORE_GIRLS), STALE_WINDOW_MS)
         }
-        composeRule.onNodeWithText(PARADISE_LOST).assertExists()
+        composeRule.onAllNodesWithText(LOST).onFirst().assertExists()
     }
 
     private companion object {
@@ -231,7 +233,9 @@ class SearchToDetailTest {
         const val DETAIL_TARGET = "/shows/139"
         const val GIRLS = "Girls"
         const val GILMORE_GIRLS = "Gilmore Girls"
-        const val PARADISE_LOST = "Paradise Lost"
+
+        /** Title of the first "lost" result (three shows share it). */
+        const val LOST = "Lost"
         const val TIMEOUT_MS = 10_000L
 
         /**
