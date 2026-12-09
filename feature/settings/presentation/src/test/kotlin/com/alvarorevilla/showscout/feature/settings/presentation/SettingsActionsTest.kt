@@ -28,7 +28,7 @@ class SettingsActionsTest {
 
     private fun render(darkTheme: Boolean) = composeRule.setContent {
         ScoutTheme(darkTheme = darkTheme) {
-            SettingsActionsContent(darkTheme = darkTheme, onEvent = { events += it })
+            SettingsActions(darkTheme = darkTheme, onEvent = { events += it })
         }
     }
 
@@ -39,7 +39,7 @@ class SettingsActionsTest {
     )
 
     @Test
-    fun `GIVEN light shown WHEN the theme is tapped THEN its label and ToggleTheme from light`() {
+    fun `GIVEN light shown WHEN the theme is tapped THEN its label and SetDarkTheme(dark)`() {
         // Given
         render(darkTheme = false)
 
@@ -50,11 +50,11 @@ class SettingsActionsTest {
             .assertTouchSizeIsAtLeast(MIN_TOUCH).performClick()
 
         // Then
-        assertEquals(listOf<SettingsEvent>(SettingsEvent.ToggleTheme(shownDark = false)), events)
+        assertEquals(listOf<SettingsEvent>(SettingsEvent.SetDarkTheme(dark = true)), events)
     }
 
     @Test
-    fun `GIVEN dark shown WHEN the theme is tapped THEN ToggleTheme from dark`() {
+    fun `GIVEN dark shown WHEN the theme is tapped THEN SetDarkTheme(light)`() {
         // Given
         render(darkTheme = true)
 
@@ -65,7 +65,7 @@ class SettingsActionsTest {
             .performClick()
 
         // Then
-        assertEquals(listOf<SettingsEvent>(SettingsEvent.ToggleTheme(shownDark = true)), events)
+        assertEquals(listOf<SettingsEvent>(SettingsEvent.SetDarkTheme(dark = false)), events)
     }
 
     /** Touch area (what a finger can hit), which Material extends beyond the drawn 40 dp. */

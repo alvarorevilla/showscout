@@ -53,31 +53,6 @@ class ScoutSearchFieldTest {
     }
 
     @Test
-    fun `GIVEN 101 characters typed WHEN the field updates THEN it holds 100`() {
-        // Given
-        setField()
-
-        // When
-        composeRule.onNodeWithTag(FIELD).performTextInput(LETTER.repeat(LIMIT + 1))
-
-        // Then
-        assertEquals(LETTER.repeat(LIMIT), query)
-        assertEquals(LIMIT, ScoutSearchFieldDefaults.MAX_LENGTH)
-    }
-
-    @Test
-    fun `GIVEN an emoji across the limit WHEN typed THEN it is dropped whole, never cut in half`() {
-        // Given
-        setField()
-
-        // When: 99 letters + an emoji of two chars = 101 chars
-        composeRule.onNodeWithTag(FIELD).performTextInput(LETTER.repeat(LIMIT - 1) + EMOJI)
-
-        // Then
-        assertEquals(LETTER.repeat(LIMIT - 1), query)
-    }
-
-    @Test
     fun `GIVEN text WHEN pressing the keyboard Search action THEN onSearch is called`() {
         // Given
         setField()

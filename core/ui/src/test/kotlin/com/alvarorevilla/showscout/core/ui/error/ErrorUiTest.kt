@@ -3,10 +3,20 @@ package com.alvarorevilla.showscout.core.ui.error
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.ui.R
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Test
 
 /** Spec A1: each error has one message and the only recovery that can work. */
 class ErrorUiTest {
+
+    @Test
+    fun `GIVEN each recovery WHEN asked about coming back online THEN only RetryWhenOnline retries`() {
+        // The one retry-when-online rule both ViewModels use.
+        assertTrue(ErrorUi(R.string.error_network, Recovery.RetryWhenOnline).retriesWhenOnline)
+        assertFalse(ErrorUi(R.string.error_server, Recovery.Retry).retriesWhenOnline)
+        assertFalse(ErrorUi(R.string.error_not_found, Recovery.GoBack).retriesWhenOnline)
+    }
 
     @Test
     fun `GIVEN a network error WHEN mapped THEN retry, also when back online`() {

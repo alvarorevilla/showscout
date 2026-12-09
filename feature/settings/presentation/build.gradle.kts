@@ -8,7 +8,7 @@ dependencies {
     implementation(projects.core.architecture.presentation) // BaseMviViewModel
     implementation(projects.core.designsystem) // ScoutTheme and Scout* components
     testImplementation(projects.core.testing) // MainDispatcherRule
-    testImplementation(testFixtures(projects.feature.settings.domain)) // FakeSettingsRepository
+    testImplementation(projects.feature.settings.testing) // FakeSettingsRepository
     // Shared test helpers of the design system: screenshot capture.
     testImplementation(testFixtures(projects.core.designsystem))
 }

@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 
 /**
  * Smoke test for the app shell (spec A2, issue #1): the real `MainActivity`, with the real Hilt
- * application, starts on the JVM through Robolectric and renders the placeholder screen.
+ * application, starts on the JVM through Robolectric and renders the start screen.
  */
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
