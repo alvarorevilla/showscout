@@ -32,6 +32,11 @@ private val EXTERNAL = Regex(SCHEME_PATTERN, RegexOption.IGNORE_CASE)
 private const val LINK_PATTERN = """\]\(([^)\s]+)"""
 private val LINK = Regex(LINK_PATTERN)
 private const val ARROW = " → "
+private const val TEMP_PREFIX = "doc"
+private const val TEMP_SUFFIX = ".md"
+private const val HTML_IMAGE_SOURCE = "docs/images/demo.gif"
+private const val HTML_IMAGE = "<p><img src=\"" + HTML_IMAGE_SOURCE + "\" width=\"300\"></p>"
+private const val HTML_IMAGE_NOT_READ = "An <img src> was not read as a link: "
 
 /** Folders that are not part of the docs: build output, tool state, agent worktrees. */
 private val SKIPPED_DIRS = setOf(BUILD_DIR, GRADLE_DIR, KOTLIN_DIR, GIT_DIR, IDEA_DIR, CLAUDE_DIR)
@@ -78,6 +83,21 @@ class DocsLinksTest {
 
         // Then
         assertTrue(missing.isEmpty(), MISSING_SCREENSHOTS + missing)
+    }
+
+    @Test
+    fun `GIVEN an HTML image in a document WHEN its links are read THEN its source is one of them`() {
+        // Given
+        val document = File.createTempFile(TEMP_PREFIX, TEMP_SUFFIX).apply {
+            deleteOnExit()
+            writeText(HTML_IMAGE)
+        }
+
+        // When
+        val links = relativeLinks(document)
+
+        // Then
+        assertTrue(HTML_IMAGE_SOURCE in links, HTML_IMAGE_NOT_READ + links)
     }
 
     /** Relative targets only (no URLs, no in-page anchors), without their `#fragment`. */
