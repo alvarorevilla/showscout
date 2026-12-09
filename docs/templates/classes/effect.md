@@ -19,7 +19,8 @@ by `BaseMviViewModel`.
   resumes. *Rejected:* `SharedFlow` without replay — effects emitted while no collector is active are lost.
 - **Collected with the lifecycle** by `ObserveEffects` (`repeatOnLifecycle(STARTED)`) in the [screen](screen.md),
   so effects are not handled while the UI is in the background.
-- **Carries only the id.** The detail screen loads its own data; see [navigation](../../architecture/navigation.md).
+- **Carries the id and the known name.** The detail screen loads its own data by id; the name only fills its top
+  bar meanwhile; see [navigation](../../architecture/navigation.md).
 - **Separate file and type from State and Event**, keeping the three MVI roles distinct.
 
 ## Rules
@@ -36,8 +37,8 @@ by `BaseMviViewModel`.
  * Not stored in state, so they are never replayed after recomposition or rotation.
  */
 sealed interface SearchEffect {
-    /** Only the id is passed; the detail screen fetches (or reads from cache) the full show. */
-    data class NavigateToDetail(val showId: Int) : SearchEffect
+    /** The id and the known name; the detail screen fetches (or reads from cache) the full show. */
+    data class NavigateToDetail(val showId: Int, val name: String) : SearchEffect
 }
 
 // DetailEffect.kt

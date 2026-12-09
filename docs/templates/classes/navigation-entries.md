@@ -16,7 +16,7 @@ entries in a `NavDisplay` with a back stack. Navigation 3 1.2.2 API names are ve
   with each feature.
 - **Typed, `@Serializable` keys.** `DetailKey(showId: Int)` is checked at compile time and can be saved and restored
   across process death. *Rejected:* string routes with path arguments.
-- **Only the id is passed.** The key must be small and serializable, and the source of truth for a show is the
+- **The id, plus the known name for the top bar, is passed.** The key must be small and serializable, and the source of truth for a show is the
   repository (usually answering from the 5-minute cache). Passing the whole `Show` would bloat saved state and could
   show outdated data.
 - **Assisted injection bridges key → ViewModel.** `hiltViewModel<DetailViewModel, DetailViewModel.Factory>` with a
@@ -34,28 +34,33 @@ entries in a `NavDisplay` with a back stack. Navigation 3 1.2.2 API names are ve
 
 ## Template
 ```kotlin
-// :feature:shows:presentation · presentation.navigation
 /** Start destination. An object: it has no arguments. */
 @Serializable
 data object SearchKey : NavKey
 
 /**
- * Carries only the id: the detail loads the show (usually from cache). Small and serializable, so
- * the saved back stack restores it after process death.
+ * The id, which the detail loads the show by (usually from cache), and the [name] already known from
+ * the tapped row, so the top bar shows it from the first frame. Small and serializable, so the saved
+ * back stack restores both after process death.
  */
 @Serializable
-data class DetailKey(val showId: Int) : NavKey
+data class DetailKey(val showId: Int, val name: String) : NavKey
 
 /**
  * Entries owned by the shows feature: `:app` calls this inside its `entryProvider` and knows
  * nothing about the screens. The only place that changes the back stack for this feature.
+ * [searchActions] go at the top right of the search screen; the app gives them (the theme switch),
+ * so this feature knows nothing about settings.
  */
-fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
+fun EntryProviderScope<NavKey>.showsEntries(
+    backStack: NavBackStack<NavKey>,
+    searchActions: @Composable RowScope.() -> Unit = {}
+) {
     entry<SearchKey> {
-        SearchRoute(onShowClick = { showId -> backStack.navigateToDetail(showId) })
+        SearchRoute(onShowClick = backStack::navigateToDetail, actions = searchActions)
     }
     entry<DetailKey> { key ->
-        DetailRoute(showId = key.showId, onBack = { backStack.navigateBack() })
+        DetailRoute(showId = key.showId, title = key.name, onBack = { backStack.navigateBack() })
     }
 }
 
@@ -63,8 +68,8 @@ fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
  * Opens a detail only from search. A double tap, or two rows tapped before the transition ends,
  * would otherwise push several details; the first one wins.
  */
-internal fun NavBackStack<NavKey>.navigateToDetail(showId: Int) {
-    if (lastOrNull() is SearchKey) add(DetailKey(showId))
+internal fun NavBackStack<NavKey>.navigateToDetail(showId: Int, name: String) {
+    if (lastOrNull() is SearchKey) add(DetailKey(showId, name))
 }
 
 /**
@@ -74,26 +79,6 @@ internal fun NavBackStack<NavKey>.navigateToDetail(showId: Int) {
  */
 internal fun NavBackStack<NavKey>.navigateBack() {
     if (lastOrNull() is DetailKey) removeLastOrNull()
-}
-
-// :app — host only; no feature knowledge beyond the start key and the entries function.
-/**
- * App shell: hosts the features' navigation entries and knows nothing about their screens. The
- * back stack is saved state (serializable keys), so it survives rotation and process death.
- */
-@Composable
-internal fun ShowScoutApp() {
-    val backStack = rememberNavBackStack(SearchKey)
-    NavDisplay(
-        backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
-        // Per entry: its saveable UI state, and its own ViewModel store, cleared when it is popped.
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator()
-        ),
-        entryProvider = entryProvider { showsEntries(backStack) }
-    )
 }
 ```
 

@@ -245,7 +245,7 @@ private fun initialState(query: String): SearchState {
 ```kotlin
 /**
  * Detail screen. [showId] comes from navigation at runtime, so it is assisted: typed, non-null and
- * impossible to forget; the use case and the monitor come from Hilt. Only the id travels: the show
+ * impossible to forget; the use case and the monitor come from Hilt. The id travels (the name too, for the top bar): the show
  * is read from the repository (cached for 5 minutes), so the screen also works after process death.
  */
 @HiltViewModel(assistedFactory = DetailViewModel.Factory::class)

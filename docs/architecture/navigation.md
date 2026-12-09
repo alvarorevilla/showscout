@@ -29,7 +29,8 @@ NavDisplay(backStack, onBack = { backStack.popUnlessRoot() },
     entryProvider = entryProvider { showsEntries(backStack, searchActions = { SettingsActions() }) })
 ```
 Flow: row tap → `SearchEvent.ShowClicked(id)` → `SearchEffect.NavigateToDetail(id)` → `SearchRoute` calls `onShowClick(id)` → `backStack.navigateToDetail(id)`.
-- Only the id is passed. Detail loads the `Show` through `GetShowUseCase` (cache-first by id).
+- The id and the name known from the tapped row are passed. Detail loads the `Show` through `GetShowUseCase`
+  (cache-first by id); the name is only for the top bar until the data arrives (#67).
 - The ViewModel-store entry decorator scopes one ViewModel per back-stack entry, so popping Detail clears its ViewModel.
 - `DetailViewModel` is `@HiltViewModel(assistedFactory = DetailViewModel.Factory::class)` with `@AssistedInject constructor(@Assisted showId: Int, getShow: GetShowUseCase)`.
 
@@ -37,7 +38,8 @@ Flow: row tap → `SearchEvent.ShowClicked(id)` → `SearchEffect.NavigateToDeta
 - **Navigation 3 vs a `NavController` graph.** The back stack is a `List` the app owns, so navigating is `add` / `removeLastOrNull`, routes are typed objects (no string routes), and it fits Compose state naturally.
 - **Feature-owned entries vs a central graph in `:app`.** If `:app` declared every screen, it would need the screens public and would hold route logic. With `showsEntries(backStack)` the feature owns its keys and wiring; `:app` only hosts. A second feature adds one line in `:app`.
 - **Navigation as an `Effect`** keeps the ViewModel free of navigation APIs and makes "tap → navigate" a unit test on effects.
-- **Pass only the id**: keys stay small and serializable for saved state; data is not duplicated or stale.
+- **Pass the id, plus the name for the top bar**: keys stay small and serializable for saved state; the data is
+  loaded by id, so it is never duplicated or stale. The name only fills the bar while loading (#67).
 - **Assisted injection vs `SavedStateHandle`.** `SavedStateHandle["showId"]` is an untyped string lookup coupled to navigation args. An assisted `showId: Int` is a typed constructor parameter, so the test is simply `DetailViewModel(showId = 1, getShow)`.
 
 ## Guards
