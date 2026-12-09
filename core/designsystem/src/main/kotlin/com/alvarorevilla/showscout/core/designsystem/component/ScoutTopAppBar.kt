@@ -6,8 +6,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +46,12 @@ fun ScoutTopAppBar(
         },
         modifier = modifier,
         actions = actions,
+        // Transparent: the screen's background shows through and switches theme in one frame.
+        // Material's own container color is animated, so the bar lagged behind the screen.
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent
+        ),
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
