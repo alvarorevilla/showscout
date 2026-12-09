@@ -18,7 +18,7 @@ sealed interface SearchEvent {
     data object Retry : SearchEvent
 
     /** Translated into a navigation effect; state does not change. */
-    data class ShowClicked(val showId: Int) : SearchEvent
+    data class ShowClicked(val showId: Int, val name: String) : SearchEvent
 
     /** No app could open a link (the TVMaze credit); reported instead of crashing. */
     data object LinkFailed : SearchEvent

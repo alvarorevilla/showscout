@@ -47,8 +47,6 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
 import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGenres
 
-private const val EMPTY_TITLE = ""
-
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
 private val ScreenPadding = 16.dp
 private val SectionSpacing = 24.dp
@@ -66,6 +64,7 @@ private val TitleBarHeight = 24.dp
 private val BodyBarHeight = 14.dp
 private val TitleBarWidth = 160.dp
 private val SkeletonLineWidth = 96.dp
+private const val PREVIEW_TITLE = "Girls"
 private const val SKELETON_SUMMARY_LINES = 3
 private const val HEADER_LINES = 3
 private const val SKELETON_WIDE_LINE = 0.9f
@@ -78,6 +77,7 @@ private const val SKELETON_WIDE_LINE = 0.9f
 @Composable
 fun DetailRoute(
     showId: Int,
+    title: String,
     onBack: () -> Unit,
     viewModel: DetailViewModel = hiltViewModel<DetailViewModel, DetailViewModel.Factory>(
         creationCallback = { factory -> factory.create(showId) }
@@ -92,12 +92,21 @@ fun DetailRoute(
             is DetailEffect.ShowMessage -> snackbar.show(resources.getString(effect.messageRes))
         }
     }
-    DetailScreen(state = state, onEvent = viewModel::onEvent, snackbarState = snackbar)
+    DetailScreen(
+        title = title,
+        state = state,
+        onEvent = viewModel::onEvent,
+        snackbarState = snackbar
+    )
 }
 
-/** Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. */
+/**
+ * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title] is
+ * the name known from the tapped row: the top bar shows it until the loaded show's name is there.
+ */
 @Composable
 internal fun DetailScreen(
+    title: String,
     state: DetailState,
     onEvent: (DetailEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -108,7 +117,7 @@ internal fun DetailScreen(
         modifier = modifier,
         topBar = {
             ScoutTopAppBar(
-                title = (content as? DetailContent.Success)?.show?.name ?: EMPTY_TITLE,
+                title = (content as? DetailContent.Success)?.show?.name ?: title,
                 onBack = { onEvent(DetailEvent.BackClicked) }
             )
         },
@@ -278,17 +287,24 @@ private fun SkeletonLine(
 @PreviewLightDark
 @Composable
 private fun DetailLoadingPreview() = ScoutTheme {
-    DetailScreen(DetailState(DetailContent.Loading), onEvent = {})
+    DetailScreen(PREVIEW_TITLE, DetailState(DetailContent.Loading), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
 private fun DetailErrorPreview() = ScoutTheme {
-    DetailScreen(DetailState(DetailContent.Error(DataError.NotFound.toErrorUi())), onEvent = {})
+    DetailScreen(
+        PREVIEW_TITLE,
+        DetailState(
+            DetailContent.Error(DataError.NotFound.toErrorUi())
+        ),
+        onEvent = {
+        }
+    )
 }
 
 @PreviewLightDark
 @Composable
 private fun DetailContentPreview() = ScoutTheme {
-    DetailScreen(DetailState(DetailContent.Success(PreviewShow)), onEvent = {})
+    DetailScreen(PREVIEW_TITLE, DetailState(DetailContent.Success(PreviewShow)), onEvent = {})
 }

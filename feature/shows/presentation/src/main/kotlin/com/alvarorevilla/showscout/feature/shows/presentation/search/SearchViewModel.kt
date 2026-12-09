@@ -121,7 +121,9 @@ class SearchViewModel @Inject constructor(
 
         SearchEvent.Retry -> retry.update { it + 1 }
 
-        is SearchEvent.ShowClicked -> sendEffect(SearchEffect.NavigateToDetail(event.showId))
+        is SearchEvent.ShowClicked -> sendEffect(
+            SearchEffect.NavigateToDetail(event.showId, event.name)
+        )
 
         SearchEvent.LinkFailed ->
             sendEffect(SearchEffect.ShowMessage(R.string.error_no_app_for_link))
