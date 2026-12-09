@@ -15,7 +15,7 @@ ShowRepositoryImpl (extends BaseRepository)
 ```
 - `ShowSearchCacheDataSource`: normalized query (`trim().lowercase()`) → `List<Show>`.
 - `ShowDetailCacheDataSource`: show id → `Show`.
-- Both live in `:feature:shows:data` (pkg `data.cache`), are `@Singleton` (app scope, so the cache survives screen recreation) and expose `get` / `save`.
+- All three live in `:feature:shows:data` (pkg `data.cache`), are `@Singleton` (app scope, so the cache survives screen recreation) and expose `get` / `save`.
 - `InMemoryCache` (`:core:architecture:data`): a `Mutex` guards every read and write; expiry is checked on read (`storedAt.elapsedNow() < ttl`) and expired entries are removed.
 - `TimeSource.WithComparableMarks` is bound to `TimeSource.Monotonic` in `CoreDataModule`; tests use `TestTimeSource`.
 - `BaseRepository.cacheFirst`: `read(key)` hit → `Success` without network; miss → `fetch()` → `write` only if `Success`.

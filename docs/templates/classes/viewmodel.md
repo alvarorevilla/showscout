@@ -124,9 +124,7 @@ class SearchViewModel @Inject constructor(
         // Automatic recovery: back online after a network error → retry once.
         networkMonitor.reconnections()
             .onEach {
-                if ((currentState.content as? SearchContent.Error)?.error?.recovery ==
-                    Recovery.RetryWhenOnline
-                ) {
+                if ((currentState.content as? SearchContent.Error)?.error?.retriesWhenOnline == true) {
                     onEvent(SearchEvent.Retry)
                 }
             }
@@ -266,9 +264,7 @@ class DetailViewModel @AssistedInject constructor(
         // Automatic recovery: back online after a network error → reload once.
         networkMonitor.reconnections()
             .onEach {
-                if ((currentState.content as? DetailContent.Error)?.error?.recovery ==
-                    Recovery.RetryWhenOnline
-                ) {
+                if ((currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline == true) {
                     load()
                 }
             }
