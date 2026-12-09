@@ -39,11 +39,10 @@ class MainActivity : AppCompatActivity() {
     private var themeApplied = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Before super.onCreate: swaps the splash theme for the app theme once the first frame is ready.
-        val splash = installSplashScreen()
+        // Before super.onCreate: swaps the splash theme for the app theme. The splash stays until the
+        // stored theme is applied, so the app never shows the other one.
+        installSplashScreen().setKeepOnScreenCondition { !themeApplied }
         super.onCreate(savedInstanceState)
-        // The splash stays until the stored theme is applied, so the app never shows the other one.
-        splash.setKeepOnScreenCondition { !themeApplied }
         // Draw behind the system bars (the default look from targetSdk 35); the UI handles the insets.
         enableEdgeToEdge()
         // Applied by the activity, not from Compose: the splash must not wait for a frame it is holding back.

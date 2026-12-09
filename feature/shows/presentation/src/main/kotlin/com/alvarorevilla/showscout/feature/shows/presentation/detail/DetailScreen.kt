@@ -193,8 +193,7 @@ private fun RatingAndNetwork(show: ShowDetailUiModel) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         rating?.let { ScoutRating(it, style = ScoutTheme.typography.bodyMedium) }
-        val both = rating != null && network != null
-        if (both) {
+        if (rating != null && network != null) {
             ScoutText(
                 text = PART_MARK,
                 modifier = Modifier.clearAndSetSemantics {},
@@ -261,9 +260,18 @@ private fun SkeletonLine(
     width: Dp = SkeletonLineWidth,
     fullWidth: Boolean = false
 ) {
-    val size = if (fullWidth) Modifier.fillMaxWidth(SKELETON_WIDE_LINE) else Modifier.width(width)
     Box(Modifier.height(lineHeight), contentAlignment = Alignment.CenterStart) {
-        ScoutSkeleton(size.height(barHeight))
+        ScoutSkeleton(
+            (
+                if (fullWidth) {
+                    Modifier.fillMaxWidth(
+                        SKELETON_WIDE_LINE
+                    )
+                } else {
+                    Modifier.width(width)
+                }
+                ).height(barHeight)
+        )
     }
 }
 
