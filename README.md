@@ -21,7 +21,7 @@ tests that prove every requirement.
 
 ## Screenshots
 These are the reference images of the screenshot tests (Roborazzi), so the README shows exactly the UI the tests verify.
-The posters are generated in the test (the tests never reach the network); the GIF above shows the real app.
+They use the same TVMaze data and posters as the GIF; the posters are test resources, so the tests never reach the network.
 
 | | Start (top rated) | Results | Detail | Error |
 |---|---|---|---|---|
