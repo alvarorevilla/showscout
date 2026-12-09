@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -171,8 +173,9 @@ class SearchToDetailTest {
             // When
             search(LOST_QUERY)
 
-            // Then: the new results appear while "girls" is still held, so it was not waited for
-            composeRule.waitUntilExactlyOneExists(hasText(PARADISE_LOST), NEW_RESULTS_TIMEOUT_MS)
+            // Then: the new results appear while "girls" is still held, so it was not waited for.
+            // Their first row: lower rows are not composed on a small screen (API 30 emulator).
+            composeRule.waitUntilAtLeastOneExists(hasText(LOST), NEW_RESULTS_TIMEOUT_MS)
         } finally {
             releaseGirls.countDown()
         }
@@ -182,7 +185,7 @@ class SearchToDetailTest {
         assertFails {
             composeRule.waitUntilAtLeastOneExists(hasText(GILMORE_GIRLS), STALE_WINDOW_MS)
         }
-        composeRule.onNodeWithText(PARADISE_LOST).assertExists()
+        composeRule.onAllNodesWithText(LOST).onFirst().assertExists()
     }
 
     private companion object {
@@ -200,7 +203,9 @@ class SearchToDetailTest {
         const val DETAIL_TARGET = "/shows/139"
         const val GIRLS = "Girls"
         const val GILMORE_GIRLS = "Gilmore Girls"
-        const val PARADISE_LOST = "Paradise Lost"
+
+        /** Title of the first "lost" result (three shows share it). */
+        const val LOST = "Lost"
         const val TIMEOUT_MS = 10_000L
 
         /**
