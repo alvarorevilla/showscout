@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -71,6 +72,13 @@ class MainActivity : AppCompatActivity() {
      * [storedDark] is `null` while the app follows the system.
      */
     private fun applyTheme(storedDark: Boolean?) {
+        // The activity's own day/night mode: Android and AppCompat then agree with the app on the theme,
+        // so restyling the window (on a language change, for instance) never brings the other one back.
+        delegate.localNightMode = when (storedDark) {
+            true -> AppCompatDelegate.MODE_NIGHT_YES
+            false -> AppCompatDelegate.MODE_NIGHT_NO
+            null -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        }
         val dark = storedDark ?: isSystemDark()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
@@ -94,8 +102,9 @@ class MainActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         val previous = resources.configuration.locales
         super.onConfigurationChanged(newConfig)
-        // The system theme may have changed (uiMode is handled here too).
-        settings.state.value.settings?.let { applyTheme(it.darkTheme) }
+        // The system theme may have changed (uiMode is handled here too). Posted: AppCompat restyles the
+        // window after this call on a locale change, which left light system bars on a dark app.
+        window.decorView.post { settings.state.value.settings?.let { applyTheme(it.darkTheme) } }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
             newConfig.locales != previous
         ) {
