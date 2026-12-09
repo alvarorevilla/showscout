@@ -1,7 +1,10 @@
 package com.alvarorevilla.showscout.feature.settings.presentation
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,6 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppLanguage
+import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
@@ -63,7 +67,10 @@ class SettingsActionsTest {
         ).assertTouchSizeIsAtLeast(MIN_TOUCH).performClick()
 
         // Then
-        assertEquals(listOf<SettingsEvent>(SettingsEvent.ToggleLanguage), events)
+        assertEquals(
+            listOf<SettingsEvent>(SettingsEvent.ToggleLanguage(shown = AppLanguage.Spanish)),
+            events
+        )
     }
 
     @Test
@@ -107,6 +114,25 @@ class SettingsActionsTest {
         assertEquals(listOf<SettingsEvent>(SettingsEvent.ToggleTheme(shownDark = true)), events)
     }
 
+    @Test
+    fun `GIVEN the configuration in Spanish WHEN the shown language is read THEN Spanish`() {
+        // Given: the flag follows the texts (the configuration), not the stored setting
+        val spanish = Configuration(context.resources.configuration).apply {
+            setLocale(Locale(SPANISH))
+        }
+        var shown: AppLanguage? = null
+
+        // When
+        composeRule.setContent {
+            CompositionLocalProvider(LocalConfiguration provides spanish) {
+                shown = shownLanguage()
+            }
+        }
+
+        // Then
+        composeRule.runOnIdle { assertEquals(AppLanguage.Spanish, shown) }
+    }
+
     /** Touch area (what a finger can hit), which Material extends beyond the drawn 40 dp. */
     private fun SemanticsNodeInteraction.assertTouchSizeIsAtLeast(
         min: Dp
@@ -122,6 +148,7 @@ class SettingsActionsTest {
     }
 
     private companion object {
+        const val SPANISH = "es"
         const val TOUCH_TOO_SMALL = "Touch target below 48 dp: "
         val MIN_TOUCH = 48.dp
     }

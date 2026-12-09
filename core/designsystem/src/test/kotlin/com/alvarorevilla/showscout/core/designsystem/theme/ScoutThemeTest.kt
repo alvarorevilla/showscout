@@ -53,7 +53,7 @@ class ScoutThemeTest {
     }
 
     @Test
-    fun `GIVEN light WHEN switched to dark THEN the colors fade over 300 ms, not at once`() {
+    fun `GIVEN light WHEN switched to dark THEN dark on the next frame, no grey in between`() {
         // Given
         var dark by mutableStateOf(false)
         composeRule.mainClock.autoAdvance = false
@@ -63,17 +63,9 @@ class ScoutThemeTest {
         dark = true
         // A state written from the test with the clock paused reaches Compose on the next apply.
         Snapshot.sendApplyNotifications()
-        composeRule.mainClock.advanceTimeBy(HALF_FADE_MS)
+        composeRule.mainClock.advanceTimeByFrame()
 
-        // Then: half-way, neither light nor dark
-        val halfWay = colors.background
-        assertNotEquals(ScoutLightColorScheme.background, halfWay)
-        assertNotEquals(ScoutDarkColorScheme.background, halfWay)
-
-        // When
-        composeRule.mainClock.advanceTimeBy(HALF_FADE_MS * 2)
-
-        // Then
+        // Then: a per-color fade made background and text both mid-grey half-way (seen on the phone)
         assertSameColors(ScoutDarkColorScheme, colors)
     }
 
@@ -113,4 +105,3 @@ private const val ANDROID_14 = 34
  */
 private fun assertSameColors(expected: ColorScheme, actual: ColorScheme) =
     assertEquals(expected.toString(), actual.toString())
-private const val HALF_FADE_MS = 150L

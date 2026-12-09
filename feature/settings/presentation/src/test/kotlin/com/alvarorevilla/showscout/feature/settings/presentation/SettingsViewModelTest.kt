@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -40,6 +41,10 @@ class SettingsViewModelTest {
 
     private val settings get() = viewModel.state.value.settings
 
+    private companion object {
+        const val SLOW_WRITE_MS = 1_000L
+    }
+
     private fun TestScope.subscribe() {
         backgroundScope.launch { viewModel.state.collect {} }
         advanceUntilIdle()
@@ -65,12 +70,43 @@ class SettingsViewModelTest {
         subscribe()
 
         // When
-        viewModel.onEvent(SettingsEvent.ToggleLanguage)
+        viewModel.onEvent(SettingsEvent.ToggleLanguage(shown = AppLanguage.Spanish))
         advanceUntilIdle()
 
         // Then
         assertEquals(AppLanguage.English, settings?.language)
     }
+
+    @Test
+    fun `GIVEN a slow store WHEN the theme is tapped THEN dark at once, before the write ends`() =
+        runTest {
+            // Given
+            repository.writeDelayMs = SLOW_WRITE_MS
+            subscribe()
+
+            // When
+            viewModel.onEvent(SettingsEvent.ToggleTheme(shownDark = false))
+            runCurrent()
+
+            // Then: the screen switches on the next frame, not after the disk write
+            assertEquals(true, settings?.darkTheme)
+            advanceUntilIdle()
+            assertEquals(true, repository.settings.value.darkTheme)
+        }
+
+    @Test
+    fun `GIVEN English shown, store still Spanish WHEN the flag is tapped THEN Spanish`() =
+        runTest {
+            // Given: what is shown wins (the store may lag behind a change made in system settings)
+            subscribe()
+
+            // When
+            viewModel.onEvent(SettingsEvent.ToggleLanguage(shown = AppLanguage.English))
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(AppLanguage.Spanish, settings?.language)
+        }
 
     @Test
     fun `GIVEN dark shown by the system WHEN the theme is tapped THEN light is stored`() = runTest {
