@@ -121,6 +121,9 @@ Changing any row is an architectural change: update this table, the affected doc
 | CI | None; local pre-push check | No paid CI available; the same command is run before every push | — |
 | Screenshot tests | Roborazzi + Robolectric on the JVM, references committed | Verifies every screen state and `Scout*` component in light/dark without an emulator; same tool as Now in Android | No visual tests; emulator-based screenshots (slow) |
 | Compose stability | Strong skipping (no `@Immutable` unless the compiler reports instability) | Less annotation noise; annotate only on evidence | `@Immutable` on every UI class |
+| README language | English (owner decision, #16) | Same language as the code, docs, issues and PRs; the Android standard | Spanish, or English plus a Spanish summary (breaks consistency or duplicates content) |
+| README requirement coverage | A table: requirement → where it is solved → the test that proves it, then short sections on cache, cancellation and architecture (owner decision, #16) | The reviewer checks every requirement of the statement in one place, each with its proof | Narrative sections only (the reviewer has to search for each requirement) |
+| README screenshots | The Roborazzi reference images (search, detail, error; light and dark) plus a short GIF recorded on the phone (owner decision, #16) | The stills are the UI the screenshot tests verify; the GIF shows the real app with posters and the transitions | Stills only (no motion) or phone screenshots only (verified by no test, can go stale) |
 
 ## Rules
 - MUST NOT change a decision silently: update this table and the linked doc in the same PR.
