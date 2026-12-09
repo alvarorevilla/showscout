@@ -22,7 +22,7 @@ enum class Recovery {
  * `String`: reducers stay free of `Context` and the text follows the current locale.
  */
 data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery) {
-    /** The one rule for retrying by itself when the device is back online; both ViewModels use it. */
+    /** The one retry-when-online rule: both ViewModels retry by it, and ScoutError shows the offline icon. */
     val retriesWhenOnline: Boolean get() = recovery == Recovery.RetryWhenOnline
 }
 

@@ -9,7 +9,6 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import javax.inject.Inject
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -43,7 +42,7 @@ class AppGraphTest {
     fun `GIVEN the app graph WHEN injecting the repository THEN it resolves to the data layer's`() {
         // Then: the binding from :feature:shows:data is in the graph. Screens share its caches because
         // the caches are @Singleton (Konsist: NamingRulesTest); the stateless repository is not scoped.
-        assertTrue(repository::class.simpleName == REPOSITORY_IMPL)
+        assertEquals(REPOSITORY_IMPL, repository::class.simpleName)
     }
 
     @Test
