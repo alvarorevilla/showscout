@@ -12,10 +12,12 @@
         android:theme="@style/Theme.ShowScout.Starting">
 
         <!-- configChanges: a language or system theme change only redraws what changes (Compose reads the new
-             configuration); the screen is not recreated, so nothing flickers and it keeps its state. -->
+             configuration); the screen is not recreated, so nothing flickers and it keeps its state.
+             screenLayout: the first switch away from the phone's language changes it too (it holds the
+             text direction); without it that switch recreated the activity and flashed a black frame. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="locale|layoutDirection|uiMode"
+            android:configChanges="locale|layoutDirection|screenLayout|uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
