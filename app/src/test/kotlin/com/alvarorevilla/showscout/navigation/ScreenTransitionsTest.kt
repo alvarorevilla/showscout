@@ -65,9 +65,10 @@ class ScreenTransitionsTest {
 
     @Test
     fun `GIVEN a detail WHEN going back THEN it slides out to the right, side by side`() {
-        // Given
-        backStack.add(DETAIL)
+        // Given: the detail opened from the list, as on the phone (push first, then back)
         render()
+        backStack.add(DETAIL)
+        composeRule.waitForIdle()
         composeRule.mainClock.autoAdvance = false
 
         // When
