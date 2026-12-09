@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -25,11 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutScaffold
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSearchField
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutTextButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
@@ -42,26 +43,37 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 
 /** TVMaze asks for a link back (data under CC BY-SA). */
 private const val TVMAZE_URL = "https://www.tvmaze.com/"
-private const val SKELETON_ROWS = 8
 private const val PREVIEW_QUERY = "girls"
 private val ScreenPadding = 16.dp
+private val HeadingPadding = 8.dp
+private const val HEADING_KEY = "top_rated_heading"
+private const val CREDIT_KEY = "tvmaze_credit"
 
 /**
  * Stateful entry point: gets the ViewModel, collects state with the lifecycle and turns effects
  * into navigation and snackbars. No rendering logic.
  */
 @Composable
-fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
+fun SearchRoute(
+    onShowClick: (showId: Int, name: String) -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    viewModel: SearchViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberScoutSnackbarState()
     val resources = LocalResources.current
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
-            is SearchEffect.NavigateToDetail -> onShowClick(effect.showId)
+            is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name)
             is SearchEffect.ShowMessage -> snackbar.show(resources.getString(effect.messageRes))
         }
     }
-    SearchScreen(state = state, onEvent = viewModel::onEvent, snackbarState = snackbar)
+    SearchScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        snackbarState = snackbar,
+        actions = actions
+    )
 }
 
 /**
@@ -73,11 +85,14 @@ internal fun SearchScreen(
     state: SearchState,
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarState: ScoutSnackbarState? = null
+    snackbarState: ScoutSnackbarState? = null,
+    actions: @Composable RowScope.() -> Unit = {}
 ) {
     ScoutScaffold(
         modifier = modifier,
-        topBar = { ScoutTopAppBar(title = stringResource(R.string.search_title)) },
+        topBar = {
+            ScoutTopAppBar(title = stringResource(R.string.search_title), actions = actions)
+        },
         snackbarState = snackbarState
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -99,7 +114,11 @@ internal fun SearchScreen(
 @Composable
 private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
     when (val content = state.content) {
-        SearchContent.Idle -> IdleContent(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+        is SearchContent.TopRated -> if (content.shows.isEmpty()) {
+            IdleContent(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+        } else {
+            ShowList(content.shows, onEvent, isTopRated = true)
+        }
 
         SearchContent.TooShort -> Hint(
             pluralStringResource(
@@ -121,37 +140,64 @@ private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
 
-        is SearchContent.Success -> LazyColumn(
-            Modifier.fillMaxSize().testTag(SearchTestTags.LIST)
-        ) {
-            items(content.shows, key = ShowUiModel::id) { show ->
-                ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id)) })
+        is SearchContent.Success -> ShowList(content.shows, onEvent, isTopRated = false)
+    }
+}
+
+/**
+ * Rows of shows. The top-rated list (start screen) adds a heading that says what it is and, at
+ * its end, the TVMaze credit (link required by its license).
+ */
+@Composable
+private fun ShowList(
+    shows: List<ShowUiModel>,
+    onEvent: (SearchEvent) -> Unit,
+    isTopRated: Boolean
+) {
+    LazyColumn(Modifier.fillMaxSize().testTag(SearchTestTags.LIST)) {
+        if (isTopRated) {
+            item(key = HEADING_KEY) {
+                ScoutSectionTitle(
+                    text = stringResource(R.string.search_top_rated),
+                    modifier = Modifier
+                        .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
+                        .testTag(SearchTestTags.TOP_RATED_HEADING)
+                )
+            }
+        }
+        items(shows, key = ShowUiModel::id) { show ->
+            ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
+        }
+        if (isTopRated) {
+            item(key = CREDIT_KEY) {
+                Box(
+                    Modifier.fillMaxWidth().padding(ScreenPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+                }
             }
         }
     }
 }
 
-/** Start state: what to do, and the TVMaze credit (link required by its license). */
+@Composable
+private fun Credit(onLinkError: () -> Unit) = ScoutLinkButton(
+    text = stringResource(R.string.search_credit),
+    url = TVMAZE_URL,
+    onLinkError = onLinkError
+)
+
+/** No rated show to list: what to do, and the TVMaze credit. */
 @Composable
 private fun IdleContent(onLinkError: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier.fillMaxSize().padding(ScreenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Hint(stringResource(R.string.search_idle_hint))
-        ScoutTextButton(
-            text = stringResource(R.string.search_credit),
-            onClick = {
-                // openUri throws when no app can open the link: report it instead of crashing.
-                try {
-                    uriHandler.openUri(TVMAZE_URL)
-                } catch (_: IllegalArgumentException) {
-                    onLinkError()
-                }
-            }
-        )
+        Credit(onLinkError)
     }
 }
 
@@ -177,31 +223,37 @@ private fun LoadingContent() {
             .clearAndSetSemantics { contentDescription = description }
     ) {
         // No spacing of its own: the real list has none, so rows land where the skeleton was.
-        repeat(SKELETON_ROWS) { ShowRowSkeleton() }
+        repeat(VISIBLE_ROWS) { ShowRowSkeleton() }
     }
 }
 
 @PreviewLightDark
 @Composable
-private fun SearchIdlePreview() = ScoutTheme(dynamicColor = false) {
-    SearchScreen(SearchState(), onEvent = {})
+private fun SearchTopRatedPreview() = ScoutTheme {
+    SearchScreen(SearchState(content = SearchContent.TopRated(PreviewRows)), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun SearchLoadingPreview() = ScoutTheme(dynamicColor = false) {
+private fun SearchNoRatedShowsPreview() = ScoutTheme {
+    SearchScreen(SearchState(content = SearchContent.TopRated(emptyList())), onEvent = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun SearchLoadingPreview() = ScoutTheme {
     SearchScreen(SearchState(PREVIEW_QUERY, SearchContent.Loading), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun SearchEmptyPreview() = ScoutTheme(dynamicColor = false) {
+private fun SearchEmptyPreview() = ScoutTheme {
     SearchScreen(SearchState(PREVIEW_QUERY, SearchContent.Empty(PREVIEW_QUERY)), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun SearchErrorPreview() = ScoutTheme(dynamicColor = false) {
+private fun SearchErrorPreview() = ScoutTheme {
     SearchScreen(
         SearchState(
             PREVIEW_QUERY,
@@ -214,6 +266,6 @@ private fun SearchErrorPreview() = ScoutTheme(dynamicColor = false) {
 
 @PreviewLightDark
 @Composable
-private fun SearchSuccessPreview() = ScoutTheme(dynamicColor = false) {
+private fun SearchSuccessPreview() = ScoutTheme {
     SearchScreen(SearchState(PREVIEW_QUERY, SearchContent.Success(PreviewRows)), onEvent = {})
 }

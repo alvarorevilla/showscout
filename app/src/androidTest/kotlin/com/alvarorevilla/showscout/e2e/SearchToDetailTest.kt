@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,7 +32,7 @@ import org.junit.Test
  * Spec A1–A3 on the connected phone: the app as in production (Hilt graph, Retrofit, DTOs, mappers,
  * cache, ViewModels, navigation, Compose), with MockWebServer serving real TVMaze responses as the
  * only fake. Not covered: the app's image loader (HiltTestApplication replaces ShowScoutApplication;
- * the fixtures have no posters). Names use underscores: instrumented test names cannot have spaces.
+ * the fixtures have no posters, so the image preloader returns at once). Names use underscores: instrumented test names cannot have spaces.
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
@@ -48,22 +50,50 @@ class SearchToDetailTest {
 
     private val requests = mutableListOf<String>()
 
-    /** Answers by request: search by query, detail by id; unknown requests are a 404. */
+    /**
+     * Answers by request: the index (start screen) always with page 0, then search by query and
+     * detail by id; unknown requests are a 404.
+     */
     private fun serve(answer: (String) -> MockResponse) {
         serverRule.server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val target = request.target
                 synchronized(requests) { requests += target }
-                return answer(target)
+                return if (target == INDEX_TARGET) ok(INDEX_FIXTURE) else answer(target)
             }
         }
     }
+
+    private fun recorded() = synchronized(requests) { requests.toList() }
 
     private fun ok(fixtureName: String) = MockResponse.Builder().body(fixture(fixtureName)).build()
 
     /** Replaces the whole query in one step, so no intermediate empty query is searched. */
     private fun search(query: String) =
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(query)
+
+    @Test
+    fun GIVEN_launch_WHEN_the_start_screen_shows_THEN_top_rated_first_and_a_row_opens_its_detail() {
+        // Given
+        serve { target -> if (target == DETAIL_TARGET) ok(DETAIL_FIXTURE) else NOT_FOUND }
+
+        // When
+        composeRule.waitUntilExactlyOneExists(
+            hasTestTag(SearchTestTags.TOP_RATED_HEADING),
+            TIMEOUT_MS
+        )
+
+        // Then: Breaking Bad (9.2) leads; Utopia, without a rating, is left out
+        composeRule.onNodeWithText(BREAKING_BAD).assertExists()
+        composeRule.onNodeWithText(UTOPIA).assertDoesNotExist()
+
+        // When
+        composeRule.onNodeWithText(GIRLS).performClick()
+
+        // Then
+        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
+        assertEquals(listOf(INDEX_TARGET, DETAIL_TARGET), recorded())
+    }
 
     @Test
     fun GIVEN_results_WHEN_a_show_is_tapped_THEN_its_detail_and_back_to_the_list() {
@@ -78,25 +108,20 @@ class SearchToDetailTest {
 
         // When
         search(GIRLS_QUERY)
-        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
         composeRule.onNodeWithText(GIRLS).performClick()
 
         // Then
         composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
         composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(GIRLS)
-        assertEquals(
-            listOf(GIRLS_TARGET, DETAIL_TARGET),
-            synchronized(requests) {
-                requests.toList()
-            }
-        )
+        assertEquals(listOf(INDEX_TARGET, GIRLS_TARGET, DETAIL_TARGET), recorded())
 
         // When: back
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
         // Then: the results are still there, without a new request
-        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
-        assertEquals(2, serverRule.server.requestCount)
+        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
+        assertEquals(3, serverRule.server.requestCount)
     }
 
     @Test
@@ -120,13 +145,8 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(retry).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
-        assertEquals(
-            listOf(GIRLS_TARGET, GIRLS_TARGET),
-            synchronized(requests) {
-                requests.toList()
-            }
-        )
+        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
+        assertEquals(listOf(INDEX_TARGET, GIRLS_TARGET, GIRLS_TARGET), recorded())
     }
 
     @Test
@@ -147,14 +167,15 @@ class SearchToDetailTest {
             }
         }
         search(GIRLS_QUERY)
-        composeRule.waitUntil(TIMEOUT_MS) { serverRule.server.requestCount == 1 }
+        composeRule.waitUntil(TIMEOUT_MS) { GIRLS_TARGET in recorded() }
 
         try {
             // When
             search(LOST_QUERY)
 
-            // Then: the new results appear while "girls" is still held, so it was not waited for
-            composeRule.waitUntilExactlyOneExists(hasText(PARADISE_LOST), NEW_RESULTS_TIMEOUT_MS)
+            // Then: the new results appear while "girls" is still held, so it was not waited for.
+            // Their first row: lower rows are not composed on a small screen (API 30 emulator).
+            composeRule.waitUntilAtLeastOneExists(hasText(LOST), NEW_RESULTS_TIMEOUT_MS)
         } finally {
             releaseGirls.countDown()
         }
@@ -162,23 +183,34 @@ class SearchToDetailTest {
         // Then: once "girls" is answered, its results never replace the new ones (the request
         // was cancelled, not just overtaken)
         assertFails {
-            composeRule.waitUntilAtLeastOneExists(hasText(GILMORE_GIRLS), STALE_WINDOW_MS)
+            composeRule.waitUntilAtLeastOneExists(hasText(GIRLS_RESULT), STALE_WINDOW_MS)
         }
-        composeRule.onNodeWithText(PARADISE_LOST).assertExists()
+        composeRule.onAllNodesWithText(LOST).onFirst().assertExists()
     }
 
     private companion object {
         const val GIRLS_FIXTURE = "search_girls.json"
         const val LOST_FIXTURE = "search_lost.json"
         const val DETAIL_FIXTURE = "show_139.json"
+        const val INDEX_FIXTURE = "shows_page_0.json"
+        const val INDEX_TARGET = "/shows?page=0"
+        const val BREAKING_BAD = "Breaking Bad"
+        const val UTOPIA = "Utopia"
         const val GIRLS_QUERY = "girls"
         const val LOST_QUERY = "lost"
         const val GIRLS_TARGET = "/search/shows?q=girls"
         const val LOST_TARGET = "/search/shows?q=lost"
         const val DETAIL_TARGET = "/shows/139"
         const val GIRLS = "Girls"
-        const val GILMORE_GIRLS = "Gilmore Girls"
-        const val PARADISE_LOST = "Paradise Lost"
+
+        /**
+         * Second "girls" result, a different show titled in capitals: on screen whatever its size, and
+         * only in those results ("Girls" is also on the start screen).
+         */
+        const val GIRLS_RESULT = "GIRLS"
+
+        /** Title of the first "lost" result (three shows share it). */
+        const val LOST = "Lost"
         const val TIMEOUT_MS = 10_000L
 
         /**

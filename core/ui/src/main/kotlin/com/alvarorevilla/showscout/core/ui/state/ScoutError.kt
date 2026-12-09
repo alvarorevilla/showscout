@@ -39,9 +39,7 @@ fun ScoutError(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null
 ) {
-    val icon = if (error.recovery ==
-        Recovery.RetryWhenOnline
-    ) {
+    val icon = if (error.retriesWhenOnline) {
         ScoutIcons.Offline
     } else {
         ScoutIcons.Error
@@ -61,7 +59,7 @@ fun ScoutError(
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center
             )
-            if (error.recovery == Recovery.RetryWhenOnline) {
+            if (error.retriesWhenOnline) {
                 Text(
                     text = stringResource(R.string.error_retry_when_online),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -81,6 +79,6 @@ fun ScoutError(
 
 @PreviewLightDark
 @Composable
-private fun ScoutErrorPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutErrorPreview() = ScoutTheme {
     ScoutError(error = DataError.Network.toErrorUi(), onRetry = {}, onBack = {})
 }

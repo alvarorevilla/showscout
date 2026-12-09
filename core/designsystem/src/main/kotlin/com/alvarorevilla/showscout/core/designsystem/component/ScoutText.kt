@@ -41,6 +41,6 @@ fun ScoutText(
 
 @PreviewLightDark
 @Composable
-private fun ScoutTextPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutTextPreview() = ScoutTheme {
     ScoutText(PREVIEW_TEXT, style = ScoutTheme.typography.titleMedium)
 }

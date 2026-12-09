@@ -33,7 +33,4 @@ class InMemoryCache<K : Any, V : Any>(
     suspend fun put(key: K, value: V) = mutex.withLock {
         entries[key] = Entry(value, timeSource.markNow())
     }
-
-    /** Removes every entry. */
-    suspend fun clear() = mutex.withLock { entries.clear() }
 }

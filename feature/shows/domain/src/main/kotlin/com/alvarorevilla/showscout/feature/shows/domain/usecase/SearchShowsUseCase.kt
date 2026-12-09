@@ -23,6 +23,24 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
          * search screen applies the same business rule (TooShort) instead of a copy.
          */
         const val MIN_QUERY_LENGTH = 2
+
+        /** Longest query accepted: keeps requests bounded. */
+        const val MAX_QUERY_LENGTH = 100
+
+        /**
+         * [query] cut to [MAX_QUERY_LENGTH] characters, never splitting an emoji (a surrogate pair)
+         * at the limit. Applied by the search ViewModel, the source of truth of the query.
+         */
+        fun cap(query: String): String {
+            val capped = query.take(MAX_QUERY_LENGTH)
+            return if (capped.length < query.length &&
+                capped.last().isHighSurrogate()
+            ) {
+                capped.dropLast(1)
+            } else {
+                capped
+            }
+        }
     }
 
     override suspend fun invoke(params: String): ShowOutcome<List<Show>> {

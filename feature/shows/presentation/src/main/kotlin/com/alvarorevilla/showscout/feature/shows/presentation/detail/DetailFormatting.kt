@@ -1,6 +1,8 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
+import com.alvarorevilla.showscout.feature.shows.presentation.common.LIST_SEPARATOR
+import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -8,8 +10,6 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 // Formatting in the user's language; the UI model keeps raw values (decision "Numbers in the UI").
-private const val LIST_SEPARATOR = ", "
-private const val PART_SEPARATOR = " · "
 
 /** "Apr 15, 2012" / "15 abr 2012". */
 internal fun LocalDate.formatted(locale: Locale): String =

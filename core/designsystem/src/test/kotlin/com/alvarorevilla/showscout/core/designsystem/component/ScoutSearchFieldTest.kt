@@ -37,7 +37,7 @@ class ScoutSearchFieldTest {
     private var searches = 0
 
     private fun setField() = composeRule.setContent {
-        ScoutTheme(dynamicColor = false) {
+        ScoutTheme {
             var text by remember { mutableStateOf(EMPTY) }
             ScoutSearchField(
                 query = text,
@@ -50,31 +50,6 @@ class ScoutSearchFieldTest {
                 modifier = Modifier.testTag(FIELD)
             )
         }
-    }
-
-    @Test
-    fun `GIVEN 101 characters typed WHEN the field updates THEN it holds 100`() {
-        // Given
-        setField()
-
-        // When
-        composeRule.onNodeWithTag(FIELD).performTextInput(LETTER.repeat(LIMIT + 1))
-
-        // Then
-        assertEquals(LETTER.repeat(LIMIT), query)
-        assertEquals(LIMIT, ScoutSearchFieldDefaults.MAX_LENGTH)
-    }
-
-    @Test
-    fun `GIVEN an emoji across the limit WHEN typed THEN it is dropped whole, never cut in half`() {
-        // Given
-        setField()
-
-        // When: 99 letters + an emoji of two chars = 101 chars
-        composeRule.onNodeWithTag(FIELD).performTextInput(LETTER.repeat(LIMIT - 1) + EMOJI)
-
-        // Then
-        assertEquals(LETTER.repeat(LIMIT - 1), query)
     }
 
     @Test

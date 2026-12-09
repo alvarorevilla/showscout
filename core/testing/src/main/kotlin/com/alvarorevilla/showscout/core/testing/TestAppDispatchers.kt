@@ -10,6 +10,4 @@ import kotlinx.coroutines.test.TestDispatcher
  */
 class TestAppDispatchers(testDispatcher: TestDispatcher) : AppDispatchers {
     override val io: CoroutineDispatcher = testDispatcher
-    override val default: CoroutineDispatcher = testDispatcher
-    override val main: CoroutineDispatcher = testDispatcher
 }

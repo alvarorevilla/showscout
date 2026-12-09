@@ -4,10 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
@@ -37,6 +40,7 @@ class SearchViewModelTest {
 
     private val repository = FakeShowRepository()
     private val networkMonitor = TestNetworkMonitor(online = true)
+    private val imagePreloader = FakeImagePreloader()
     private lateinit var viewModel: SearchViewModel
 
     /**
@@ -47,8 +51,13 @@ class SearchViewModelTest {
         viewModel = createViewModel(SavedStateHandle())
     }
 
-    private fun createViewModel(handle: SavedStateHandle) =
-        SearchViewModel(handle, SearchShowsUseCase(repository), networkMonitor)
+    private fun createViewModel(handle: SavedStateHandle) = SearchViewModel(
+        handle,
+        SearchShowsUseCase(repository),
+        GetTopRatedShowsUseCase(repository),
+        networkMonitor,
+        imagePreloader
+    )
 
     private val state get() = viewModel.state.value
     private val content get() = state.content
@@ -122,9 +131,10 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `GIVEN a blank query WHEN searched THEN Idle and no request`() = runTest {
+    fun `GIVEN a blank query WHEN searched THEN the top-rated list and no search`() = runTest {
         // Given
         repository.searchResult = Outcome.Success(listOf(aShow()))
+        repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
         subscribe()
         type(QUERY)
         advanceUntilIdle()
@@ -134,7 +144,12 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         // Then
-        assertEquals(SearchContent.Idle, content)
+        assertEquals(
+            listOf(SECOND_ID),
+            assertIs<SearchContent.TopRated>(content).shows.map {
+                it.id
+            }
+        )
         assertEquals(listOf(QUERY), repository.searchedQueries)
     }
 
@@ -202,13 +217,14 @@ class SearchViewModelTest {
         repository.searchDelayMs = mapOf(QUERY to FAST_MS)
         repository.searchResult = Outcome.Success(listOf(aShow()))
         val contents = subscribe()
+        val beforeTyping = contents.size
 
         // When
         type(QUERY)
         advanceUntilIdle()
 
         // Then
-        assertFalse(SearchContent.Loading in contents)
+        assertFalse(SearchContent.Loading in contents.drop(beforeTyping))
         assertIs<SearchContent.Success>(content)
     }
 
@@ -368,13 +384,14 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `GIVEN a saved query WHEN recreated THEN it starts loading, never Idle`() = runTest {
-        // When
-        viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
+    fun `GIVEN a saved query WHEN recreated THEN it starts loading, never the top-rated list`() =
+        runTest {
+            // When
+            viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
 
-        // Then: the in-memory cache died with the process, so a request is certain
-        assertEquals(SearchContent.Loading, content)
-    }
+            // Then: the in-memory cache died with the process, so a request is certain
+            assertEquals(SearchContent.Loading, content)
+        }
 
     @Test
     fun `GIVEN a saved one-character query WHEN recreated THEN TooShort`() = runTest {
@@ -397,11 +414,347 @@ class SearchViewModelTest {
             val immediately = repository.searchedQueries.toList()
             advanceUntilIdle()
 
-            // Then: no 350 ms of Idle hint over a query the user already typed
+            // Then: no 350 ms of top-rated list over a query the user already typed
             assertEquals(QUERY, state.query)
             assertEquals(listOf(QUERY), immediately)
             assertEquals(listOf(QUERY), repository.searchedQueries)
         }
+
+    @Test
+    fun `GIVEN first launch WHEN created THEN Loading, the index is the only request`() = runTest {
+        // Then: no cache yet, so a request is certain (spec R4)
+        assertEquals(SearchContent.Loading, content)
+
+        // When
+        subscribe()
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(1, repository.indexRequests)
+        assertEquals(emptyList(), repository.searchedQueries)
+    }
+
+    @Test
+    fun `GIVEN first launch WHEN started THEN the top-rated list at once, no debounce`() = runTest {
+        // Given
+        repository.indexResult =
+            Outcome.Success(listOf(aShow(id = FIRST_ID), aShow(id = SECOND_ID)))
+
+        // When
+        subscribe()
+
+        // Then: already there, before any debounce could elapse
+        assertEquals(
+            listOf(FIRST_ID, SECOND_ID),
+            assertIs<SearchContent.TopRated>(content).shows.map {
+                it.id
+            }
+        )
+    }
+
+    @Test
+    fun `GIVEN search results WHEN the field is cleared THEN the top-rated list again`() = runTest {
+        // Given
+        repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
+        repository.searchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+        subscribe()
+        type(QUERY)
+        advanceUntilIdle()
+
+        // When
+        type(EMPTY_QUERY)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(
+            listOf(SECOND_ID),
+            assertIs<SearchContent.TopRated>(content).shows.map {
+                it.id
+            }
+        )
+    }
+
+    @Test
+    fun `GIVEN a failed top-rated load WHEN Retry THEN loaded again`() = runTest {
+        // Given
+        repository.indexResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
+        subscribe()
+        advanceUntilIdle()
+        assertEquals(SearchContent.Error(DataError.Server(SERVER_ERROR).toErrorUi()), content)
+        repository.indexResult = Outcome.Success(listOf(aShow()))
+
+        // When
+        viewModel.onEvent(SearchEvent.Retry)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(2, repository.indexRequests)
+        assertIs<SearchContent.TopRated>(content)
+    }
+
+    @Test
+    fun `GIVEN a top-rated network error WHEN back online THEN it loads by itself`() = runTest {
+        // Given
+        repository.indexResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        advanceUntilIdle()
+        repository.indexResult = Outcome.Success(listOf(aShow()))
+
+        // When
+        networkMonitor.setOnline(false)
+        runCurrent()
+        networkMonitor.setOnline(true)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(2, repository.indexRequests)
+        assertIs<SearchContent.TopRated>(content)
+    }
+
+    @Test
+    fun `GIVEN a slow top-rated load WHEN a query is typed THEN only the search results show`() =
+        runTest {
+            // Given
+            repository.indexDelayMs = SLOW_MS
+            repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
+            repository.searchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+            val contents = subscribe()
+
+            // When
+            type(QUERY)
+            advanceUntilIdle()
+
+            // Then: the load was cancelled; its list never reached the screen
+            assertEquals(
+                listOf(FIRST_ID),
+                assertIs<SearchContent.Success>(content).shows.map {
+                    it.id
+                }
+            )
+            assertTrue(contents.none { it is SearchContent.TopRated })
+        }
+
+    @Test
+    fun `GIVEN a slow search WHEN the field is cleared THEN only the top-rated list shows`() =
+        runTest {
+            // Given
+            repository.searchDelayMs = mapOf(QUERY to SLOW_MS)
+            repository.searchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+            repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
+            val contents = subscribe()
+            type(QUERY)
+            advanceTimeBy(DEBOUNCE_MS + LOADING_DELAY_MS + 1)
+
+            // When
+            type(EMPTY_QUERY)
+            advanceUntilIdle()
+
+            // Then: the search was cancelled; its results never reached the screen
+            assertEquals(
+                listOf(SECOND_ID),
+                assertIs<SearchContent.TopRated>(content).shows.map {
+                    it.id
+                }
+            )
+            assertTrue(contents.none { it is SearchContent.Success })
+        }
+
+    @Test
+    fun `GIVEN a fast top-rated load WHEN the field is cleared THEN Loading is never shown`() =
+        runTest {
+            // Given
+            repository.searchResult = Outcome.Success(listOf(aShow()))
+            repository.indexDelayMs = FAST_MS
+            val contents = subscribe()
+            advanceUntilIdle()
+            type(QUERY)
+            advanceUntilIdle()
+            val beforeClearing = contents.size
+
+            // When
+            type(EMPTY_QUERY)
+            advanceUntilIdle()
+
+            // Then
+            assertFalse(SearchContent.Loading in contents.drop(beforeClearing))
+            assertIs<SearchContent.TopRated>(content)
+        }
+
+    @Test
+    fun `GIVEN a slow top-rated load WHEN the field is cleared THEN Loading after 150 ms`() =
+        runTest {
+            // Given
+            repository.searchResult = Outcome.Success(listOf(aShow()))
+            subscribe()
+            advanceUntilIdle()
+            type(QUERY)
+            advanceUntilIdle()
+            repository.indexDelayMs = SLOW_MS
+
+            // When
+            type(EMPTY_QUERY)
+            advanceTimeBy(DEBOUNCE_MS + LOADING_DELAY_MS - 1)
+            runCurrent()
+            val justBefore = content
+            advanceTimeBy(2)
+            runCurrent()
+            val justAfter = content
+            advanceUntilIdle()
+
+            // Then
+            assertIs<SearchContent.Success>(justBefore)
+            assertEquals(SearchContent.Loading, justAfter)
+            assertIs<SearchContent.TopRated>(content)
+        }
+
+    @Test
+    fun `GIVEN a top-rated error WHEN keyboard Search THEN it retries`() = runTest {
+        // Given
+        repository.indexResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        advanceUntilIdle()
+        repository.indexResult = Outcome.Success(listOf(aShow()))
+
+        // When
+        viewModel.onEvent(SearchEvent.Submitted)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(2, repository.indexRequests)
+        assertIs<SearchContent.TopRated>(content)
+    }
+
+    @Test
+    fun `GIVEN a saved blank query WHEN recreated THEN Loading, then the top-rated list`() =
+        runTest {
+            // Given
+            repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
+            viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to BLANK_QUERY)))
+            assertEquals(SearchContent.Loading, content)
+
+            // When
+            subscribe()
+
+            // Then
+            assertEquals(
+                listOf(SECOND_ID),
+                assertIs<SearchContent.TopRated>(content).shows.map {
+                    it.id
+                }
+            )
+            assertEquals(emptyList(), repository.searchedQueries)
+        }
+
+    @Test
+    fun `GIVEN results with posters WHEN they arrive THEN Loading until the posters are ready`() =
+        runTest {
+            // Given
+            repository.searchResult = Outcome.Success(listOf(aShow(posterSmallUrl = POSTER)))
+            subscribe()
+            advanceUntilIdle()
+            imagePreloader.batches.clear()
+            imagePreloader.delayMs = SLOW_MS
+
+            // When
+            type(QUERY)
+            advanceTimeBy(DEBOUNCE_MS + SLOW_MS - 1)
+            runCurrent()
+            val whilePreloading = content
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(SearchContent.Loading, whilePreloading)
+            assertIs<SearchContent.Success>(content)
+            assertEquals(listOf(listOf(POSTER)), imagePreloader.batches)
+        }
+
+    @Test
+    fun `GIVEN slow posters WHEN a newer query arrives THEN the wait is cancelled, only newer results`() =
+        runTest {
+            // Given
+            repository.searchResults = mapOf(
+                QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME, posterSmallUrl = POSTER))),
+                NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
+            )
+            val contents = subscribe()
+            advanceUntilIdle()
+            imagePreloader.delayMs = SLOW_MS
+            type(QUERY)
+            advanceTimeBy(DEBOUNCE_MS + FAST_MS)
+
+            // When
+            imagePreloader.delayMs = 0
+            type(NEWER_QUERY)
+            advanceUntilIdle()
+
+            // Then: the older results never reached the screen
+            assertEquals(
+                NEWER_SHOW_NAME,
+                assertIs<SearchContent.Success>(content).shows.single().name
+            )
+            assertTrue(
+                contents.filterIsInstance<SearchContent.Success>().none {
+                    it.shows.single().name ==
+                        SHOW_NAME
+                }
+            )
+        }
+
+    @Test
+    fun `GIVEN many results WHEN they arrive THEN only the posters of the first 8 rows`() =
+        runTest {
+            // Given: 10 rows, the second without a poster
+            val shows = (1..TEN).map { id ->
+                aShow(
+                    id = id,
+                    posterSmallUrl = (POSTER + id).takeIf {
+                        id !=
+                            2
+                    }
+                )
+            }
+            repository.searchResult = Outcome.Success(shows)
+            subscribe()
+            advanceUntilIdle()
+            imagePreloader.batches.clear()
+
+            // When
+            type(QUERY)
+            advanceUntilIdle()
+
+            // Then
+            val expected = (1..VISIBLE_ROWS).filter { it != 2 }.map { POSTER + it }
+            assertEquals(listOf(expected), imagePreloader.batches)
+        }
+
+    @Test
+    fun `GIVEN a failed search WHEN it arrives THEN nothing is preloaded`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        advanceUntilIdle()
+        imagePreloader.batches.clear()
+
+        // When
+        type(QUERY)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(emptyList(), imagePreloader.batches)
+    }
+
+    @Test
+    fun `GIVEN the top-rated list WHEN it arrives THEN its posters are preloaded too`() = runTest {
+        // Given
+        repository.indexResult = Outcome.Success(listOf(aShow(posterSmallUrl = POSTER)))
+
+        // When
+        subscribe()
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(listOf(listOf(POSTER)), imagePreloader.batches)
+    }
 
     @Test
     fun `GIVEN 101 characters WHEN typed THEN 100 kept, also in saved state`() = runTest {
@@ -420,13 +773,27 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun `GIVEN an emoji across the limit WHEN typed THEN dropped whole, never cut in half`() =
+        runTest {
+            // Given
+            subscribe()
+
+            // When: 99 letters plus a two-char emoji is 101 characters.
+            type(LETTER.repeat(MAX_LENGTH - 1) + EMOJI)
+            runCurrent()
+
+            // Then
+            assertEquals(LETTER.repeat(MAX_LENGTH - 1), state.query)
+        }
+
+    @Test
     fun `GIVEN results WHEN a show is clicked THEN one NavigateToDetail effect`() = runTest {
         viewModel.effect.test {
             // When
-            viewModel.onEvent(SearchEvent.ShowClicked(FIRST_ID))
+            viewModel.onEvent(SearchEvent.ShowClicked(FIRST_ID, SHOW_NAME))
 
             // Then
-            assertEquals(SearchEffect.NavigateToDetail(FIRST_ID), awaitItem())
+            assertEquals(SearchEffect.NavigateToDetail(FIRST_ID, SHOW_NAME), awaitItem())
             expectNoEvents()
         }
     }
@@ -448,17 +815,21 @@ class SearchViewModelTest {
         const val PARTIAL_QUERY = "gi"
         const val NEWER_QUERY = "gossip"
         const val BLANK_QUERY = "  "
+        const val EMPTY_QUERY = ""
         const val ONE_CHARACTER = "g"
         const val NO_RESULTS_QUERY = "zzzz"
         const val SHOW_NAME = "Girls"
         const val NEWER_SHOW_NAME = "Gossip Girl"
         const val LETTER = "a"
+        const val POSTER = "https://static.tvmaze.com/poster"
+        const val TEN = 10
+        const val VISIBLE_ROWS = 8
+        const val EMOJI = "\uD83D\uDE00"
         const val MAX_LENGTH = 100
         const val FIRST_ID = 139
         const val SECOND_ID = 525
         const val SERVER_ERROR = 503
         const val DEBOUNCE_MS = 350L
-        const val LOADING_DELAY_MS = 150L
         const val TYPING_GAP_MS = 100L
         const val FAST_MS = 100L
         const val SLOW_MS = 2_000L

@@ -1,7 +1,6 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,7 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec A6: 48 dp minimum target; click and disabled state. */
+/** Spec A6: 48 dp minimum target; click. */
 @RunWith(AndroidJUnit4::class)
 class ScoutButtonTest {
 
@@ -28,7 +27,7 @@ class ScoutButtonTest {
         // Given
         var clicks = 0
         composeRule.setContent {
-            ScoutTheme(dynamicColor = false) { ScoutButton(text = LABEL, onClick = { clicks++ }) }
+            ScoutTheme { ScoutButton(text = LABEL, onClick = { clicks++ }) }
         }
 
         // When
@@ -39,19 +38,6 @@ class ScoutButtonTest {
         composeRule.onNodeWithText(
             LABEL
         ).assertTouchHeightIsAtLeast(MIN_TARGET, composeRule.density)
-    }
-
-    @Test
-    fun `GIVEN a disabled button WHEN rendered THEN it is not enabled`() {
-        // When
-        composeRule.setContent {
-            ScoutTheme(dynamicColor = false) {
-                ScoutButton(text = LABEL, onClick = {}, enabled = false)
-            }
-        }
-
-        // Then
-        composeRule.onNodeWithText(LABEL).assertIsNotEnabled()
     }
 
     private companion object {

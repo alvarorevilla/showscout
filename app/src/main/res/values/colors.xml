@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand indigo (ScoutTheme primary): launcher icon and splash background. -->
-    <color name="brand_indigo">#FF4355B9</color>
+    <!-- Splash name: dark amber on the light splash, amber on the dark one (values-night). The brand
+         colors themselves come from the design system (scout_colors.xml). -->
+    <color name="splash_wordmark">@color/scout_amber_dark</color>
 </resources>

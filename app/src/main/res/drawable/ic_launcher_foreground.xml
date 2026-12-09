@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   ShowScout mark: a TV with a magnifying glass on its screen ("scouting shows").
-  Adaptive icon foreground (108dp canvas, artwork inside the 66dp safe zone). The strokes are white so the
-  same drawable also works as the monochrome layer (themed icons) and as the splash screen icon.
+  Adaptive icon foreground (108dp canvas, artwork inside the 66dp safe zone), amber on the graphite background.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -13,30 +12,30 @@
     <path
         android:pathData="M46,28 L54,36 L62,28"
         android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFFFF"
+        android:strokeColor="@color/scout_amber"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <!-- Screen -->
     <path
         android:pathData="M35,36 H73 A5,5 0 0 1 78,41 V65 A5,5 0 0 1 73,70 H35 A5,5 0 0 1 30,65 V41 A5,5 0 0 1 35,36 Z"
         android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFFFF"
+        android:strokeColor="@color/scout_amber"
         android:strokeLineJoin="round" />
     <!-- Feet -->
     <path
         android:pathData="M40,70 L38,75 M68,70 L70,75"
         android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFFFF"
+        android:strokeColor="@color/scout_amber"
         android:strokeLineCap="round" />
     <!-- Magnifying glass lens -->
     <path
         android:pathData="M43,50 A8,8 0 1 1 59,50 A8,8 0 1 1 43,50 Z"
         android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFFFF" />
+        android:strokeColor="@color/scout_amber" />
     <!-- Magnifying glass handle -->
     <path
         android:pathData="M56.7,55.7 L63,62"
         android:strokeWidth="4"
-        android:strokeColor="#FFFFFFFF"
+        android:strokeColor="@color/scout_amber"
         android:strokeLineCap="round" />
 </vector>

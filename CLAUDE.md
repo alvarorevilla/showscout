@@ -21,14 +21,14 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 - [ ] You wrote the test cases from the issue as GIVEN/WHEN/THEN, and they fail.
 
 ## Architecture at a glance
-- **14 modules:** `:app`; `:core:{common, network, designsystem, ui, testing}`; `:core:architecture:{domain, data, presentation}`; `:feature:shows:{domain, data, presentation, testing}`; `:architecture-tests`. All android-library except `:core:common`, `:core:architecture:domain` and `:architecture-tests` (pure Kotlin/JVM).
+- **18 modules:** `:app`; `:core:{common, network, designsystem, ui, testing}`; `:core:architecture:{domain, data, presentation}`; `:feature:shows:{domain, data, presentation, testing}`; `:feature:settings:{domain, data, presentation, testing}`; `:architecture-tests`. All android-library except `:core:common`, `:core:architecture:domain` and `:architecture-tests` (pure Kotlin/JVM).
 - **Dependency inversion:** domain is the core and defines the ports (`ShowRepository`); data implements them (`internal ShowRepositoryImpl`). Interfaces only at layer boundaries. Konsist tests in `:architecture-tests` enforce the rules.
 - **Archetype** (base classes, split by layer): `Outcome`, `DataError`, `UseCase`, `AppDispatchers`, `BaseDataSource` (`safeCall`), `BaseRepository` (`cacheFirst`), `InMemoryCache<K, V>`, `BaseMviViewModel<S, E, F>`. → [archetype](docs/architecture/archetype.md)
 - **Presentation:** MVI with a reducer; the UI only calls `onEvent(event)`; one file per `State` / `Event` / `Effect`; stateful `XRoute` + stateless `XScreen`.
 - **Search pipeline:** `merge(debounce(350), submitted) → map(trim) → distinctUntilChanged → combine(retryCounter) → flatMapLatest` → internal events → reducer. Query persisted in `SavedStateHandle`.
 - **Errors in the UI:** `DataError.toErrorUi()` gives message + recovery; `NetworkMonitor` retries network errors automatically; every edge case per element is listed in [ux](docs/conventions/ux.md#errors-and-edge-cases-by-element).
 - **Cache:** `ShowSearchCacheDataSource` and `ShowDetailCacheDataSource` over `InMemoryCache` (TTL 5 min, `Mutex`, injected `TimeSource`); the repository combines sources with `cacheFirst`; only `Success` is stored. → [cache](docs/architecture/cache.md)
-- **Navigation 3:** feature-owned entries (`showsEntries`), only the id travels, assisted injection for `DetailViewModel`. → [navigation](docs/architecture/navigation.md)
+- **Navigation 3:** feature-owned entries (`showsEntries`), the id and the known name travel (the data is loaded by id), assisted injection for `DetailViewModel`. → [navigation](docs/architecture/navigation.md)
 - **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutText`, `ScoutIcon`, `ScoutButton`, `ScoutTextButton`, `ScoutTopAppBar`, `ScoutScaffold`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutRating`, `ScoutIcons`; states `ScoutEmpty`/`ScoutError`; loading skeletons are per screen, built from `ScoutSkeleton`). Features never import `material3` directly; **a component used in two places moves to the design system**. → [ux](docs/conventions/ux.md)
 - Every decision with its reason and rejected alternative: [decisions](docs/architecture/decisions.md).
 
@@ -40,7 +40,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 | Error mapping | HTTP 404 → `NotFound` · 429 → `RateLimited` · 5xx → `Server(code)` · `IOException` → `Network` · else → `Unknown` |
 | Error recovery | `Network` → Retry + automatic retry when online · `NotFound` → Back · others → Retry |
 | Query limits · loading delay | 2–100 chars · skeleton only after 150 ms |
-| Endpoints | `GET search/shows?q=` (≤ 10 results, no paging) · `GET shows/{id}` |
+| Endpoints | `GET search/shows?q=` (≤ 10 results, no paging) · `GET shows?page=0` (start screen) · `GET shows/{id}` |
 | SDK | min 26 · compile 37 (minor 2) · target 37 · JVM 17 bytecode · Gradle on JDK 21 |
 
 ## Workflow

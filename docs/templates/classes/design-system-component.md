@@ -31,16 +31,15 @@ private const val PREVIEW_TEXT = "Retry"
  * by `ScoutButtonTest`; forcing a 48 dp height would only make the button taller than the spec.
  */
 @Composable
-fun ScoutButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
+fun ScoutButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick,
         modifier = modifier,
-        enabled = enabled
+        // The bright amber with dark text in both themes; light `primary` is a darker amber for text.
+        colors = ButtonDefaults.buttonColors(
+            containerColor = ScoutTheme.colors.primaryContainer,
+            contentColor = ScoutTheme.colors.onPrimaryContainer
+        )
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
@@ -48,13 +47,13 @@ fun ScoutButton(
 
 @PreviewLightDark
 @Composable
-private fun ScoutButtonPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutButtonPreview() = ScoutTheme {
     ScoutButton(text = PREVIEW_TEXT, onClick = {})
 }
 ```
 
 ## How to test it
-Robolectric Compose tests for behaviour and accessibility (click, enabled, touch target ≥ 48 dp on the touch
+Robolectric Compose tests for behaviour and accessibility (click, touch target ≥ 48 dp on the touch
 bounds, content descriptions, headings) and a Roborazzi screenshot per variant in light and dark
 ([test-screenshot](../tests/test-screenshot.md)).
 

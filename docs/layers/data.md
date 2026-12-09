@@ -25,7 +25,7 @@ Why: data isolates infrastructure. DTOs never leave this module, so a change in 
 | `repository` | `ShowRepositoryImpl` (internal, extends `BaseRepository`, uses `cacheFirst`) |
 | `di` | `ShowDataModule` (Hilt bindings, `TvMazeApi` from Retrofit) |
 
-Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET shows/{id}`. Base URL comes from `@BaseUrl` in `:core:network`.
+Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET shows?page=0` (index page, start screen) · `GET shows/{id}`. Base URL comes from `@BaseUrl` in `:core:network`.
 
 ## Rules
 - DTOs MUST have every field nullable with a `null` default and no logic; they MUST NOT leave this module.

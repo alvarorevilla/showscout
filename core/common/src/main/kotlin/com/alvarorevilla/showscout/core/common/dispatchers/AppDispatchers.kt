@@ -9,10 +9,4 @@ import kotlinx.coroutines.CoroutineDispatcher
 interface AppDispatchers {
     /** Blocking I/O (network, disk). Used by `BaseDataSource.safeCall`. */
     val io: CoroutineDispatcher
-
-    /** CPU-bound work (large mapping, sorting). */
-    val default: CoroutineDispatcher
-
-    /** UI thread. Rarely needed explicitly: `viewModelScope` already runs on main. */
-    val main: CoroutineDispatcher
 }

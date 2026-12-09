@@ -42,13 +42,17 @@ object ScoutIcons {
     val BrokenImage: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_broken_image)
 
-    /** External links (official site, IMDb). */
-    val OpenInNew: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_open_in_new)
+    /** Light theme shown (the theme switch shows the current theme). */
+    val LightMode: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_light_mode)
+
+    /** Dark theme shown. */
+    val DarkMode: ImageVector
+        @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_dark_mode)
 
     /** Every icon, so the screenshot test of the set catches a wrong or missing drawable. */
     internal val all: List<@Composable () -> ImageVector> = listOf(
         { Search }, { Clear }, { Back }, { Offline }, { Error },
-        { NoResults }, { Star }, { Poster }, { BrokenImage }, { OpenInNew }
+        { NoResults }, { Star }, { Poster }, { BrokenImage }, { LightMode }, { DarkMode }
     )
 }

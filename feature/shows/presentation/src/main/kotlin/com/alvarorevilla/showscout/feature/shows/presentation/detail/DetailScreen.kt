@@ -3,7 +3,6 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,13 +18,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,7 +37,6 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutScaffold
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutTextButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
@@ -51,12 +44,8 @@ import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
 import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGenres
-import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedLanguage
-import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedStatus
-
-private const val EMPTY_TITLE = ""
-private const val PART_SEPARATOR = " · "
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
 private val ScreenPadding = 16.dp
@@ -87,6 +76,7 @@ private const val SKELETON_WIDE_LINE = 0.9f
 @Composable
 fun DetailRoute(
     showId: Int,
+    title: String,
     onBack: () -> Unit,
     viewModel: DetailViewModel = hiltViewModel<DetailViewModel, DetailViewModel.Factory>(
         creationCallback = { factory -> factory.create(showId) }
@@ -101,12 +91,21 @@ fun DetailRoute(
             is DetailEffect.ShowMessage -> snackbar.show(resources.getString(effect.messageRes))
         }
     }
-    DetailScreen(state = state, onEvent = viewModel::onEvent, snackbarState = snackbar)
+    DetailScreen(
+        title = title,
+        state = state,
+        onEvent = viewModel::onEvent,
+        snackbarState = snackbar
+    )
 }
 
-/** Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. */
+/**
+ * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title] is
+ * the name known from the tapped row: the top bar shows it until the loaded show's name is there.
+ */
 @Composable
 internal fun DetailScreen(
+    title: String,
     state: DetailState,
     onEvent: (DetailEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -117,7 +116,7 @@ internal fun DetailScreen(
         modifier = modifier,
         topBar = {
             ScoutTopAppBar(
-                title = (content as? DetailContent.Success)?.show?.name ?: EMPTY_TITLE,
+                title = (content as? DetailContent.Success)?.show?.name ?: title,
                 onBack = { onEvent(DetailEvent.BackClicked) }
             )
         },
@@ -202,10 +201,9 @@ private fun RatingAndNetwork(show: ShowDetailUiModel) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         rating?.let { ScoutRating(it, style = ScoutTheme.typography.bodyMedium) }
-        val both = rating != null && network != null
-        if (both) {
+        if (rating != null && network != null) {
             ScoutText(
-                text = PART_SEPARATOR.trim(),
+                text = PART_MARK,
                 modifier = Modifier.clearAndSetSemantics {},
                 style = ScoutTheme.typography.bodyMedium,
                 color = ScoutTheme.colors.onSurfaceVariant
@@ -251,7 +249,7 @@ private fun DetailSkeleton() {
                     SkeletonLine(
                         lineHeight = BodyLineHeight,
                         barHeight = BodyBarHeight,
-                        width = null
+                        fullWidth = true
                     )
                 }
             }
@@ -260,37 +258,51 @@ private fun DetailSkeleton() {
 }
 
 /**
- * A grey bar vertically centred in a box as tall as one line of text; `width = null` makes it
- * nearly full width.
+ * A grey bar vertically centred in a box as tall as one line of text: [width] for single values,
+ * or the whole line ([fullWidth]) for paragraph text.
  */
 @Composable
-private fun SkeletonLine(lineHeight: Dp, barHeight: Dp, width: Dp? = SkeletonLineWidth) {
+private fun SkeletonLine(
+    lineHeight: Dp,
+    barHeight: Dp,
+    width: Dp = SkeletonLineWidth,
+    fullWidth: Boolean = false
+) {
     Box(Modifier.height(lineHeight), contentAlignment = Alignment.CenterStart) {
-        val bar = if (width ==
-            null
-        ) {
-            Modifier.fillMaxWidth(SKELETON_WIDE_LINE)
-        } else {
-            Modifier.width(width)
-        }
-        ScoutSkeleton(bar.height(barHeight))
+        ScoutSkeleton(
+            (
+                if (fullWidth) {
+                    Modifier.fillMaxWidth(
+                        SKELETON_WIDE_LINE
+                    )
+                } else {
+                    Modifier.width(width)
+                }
+                ).height(barHeight)
+        )
     }
 }
 
 @PreviewLightDark
 @Composable
-private fun DetailLoadingPreview() = ScoutTheme(dynamicColor = false) {
-    DetailScreen(DetailState(DetailContent.Loading), onEvent = {})
+private fun DetailLoadingPreview() = ScoutTheme {
+    DetailScreen(PreviewShow.name, DetailState(DetailContent.Loading), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun DetailErrorPreview() = ScoutTheme(dynamicColor = false) {
-    DetailScreen(DetailState(DetailContent.Error(DataError.NotFound.toErrorUi())), onEvent = {})
+private fun DetailErrorPreview() = ScoutTheme {
+    DetailScreen(
+        PreviewShow.name,
+        DetailState(
+            DetailContent.Error(DataError.NotFound.toErrorUi())
+        ),
+        onEvent = {}
+    )
 }
 
 @PreviewLightDark
 @Composable
-private fun DetailContentPreview() = ScoutTheme(dynamicColor = false) {
-    DetailScreen(DetailState(DetailContent.Success(PreviewShow)), onEvent = {})
+private fun DetailContentPreview() = ScoutTheme {
+    DetailScreen(PreviewShow.name, DetailState(DetailContent.Success(PreviewShow)), onEvent = {})
 }

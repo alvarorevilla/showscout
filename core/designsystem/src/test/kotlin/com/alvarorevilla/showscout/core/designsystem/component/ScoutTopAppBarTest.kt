@@ -1,26 +1,40 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
 import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.R
+import com.alvarorevilla.showscout.core.designsystem.theme.ScoutDarkColorScheme
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
 
 /** Spec A6: back navigation, heading semantics and touch targets. */
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // real pixels for the theme switch
 class ScoutTopAppBarTest {
 
     @get:Rule
@@ -30,11 +44,34 @@ class ScoutTopAppBarTest {
         ApplicationProvider.getApplicationContext<Context>().getString(R.string.scout_cd_back)
 
     @Test
+    fun `GIVEN light WHEN switched to dark THEN the bar is dark on the next frame, not fading`() {
+        // Given: on the screen's background, as in ScoutScaffold
+        var dark by mutableStateOf(false)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            ScoutTheme(darkTheme = dark) {
+                Box(Modifier.background(ScoutTheme.colors.background)) {
+                    ScoutTopAppBar(title = TITLE, modifier = Modifier.testTag(BAR))
+                }
+            }
+        }
+
+        // When
+        dark = true
+        Snapshot.sendApplyNotifications()
+        composeRule.mainClock.advanceTimeByFrame()
+
+        // Then: seen on the phone, Material's bar animated its color and lagged a frame behind
+        val corner = composeRule.onNodeWithTag(BAR).captureToImage().toPixelMap()[CORNER, CORNER]
+        assertEquals(ScoutDarkColorScheme.background, corner)
+    }
+
+    @Test
     fun `GIVEN a top bar with back WHEN tapping back THEN onBack is called`() {
         // Given
         var backs = 0
         composeRule.setContent {
-            ScoutTheme(dynamicColor = false) { ScoutTopAppBar(title = TITLE, onBack = { backs++ }) }
+            ScoutTheme { ScoutTopAppBar(title = TITLE, onBack = { backs++ }) }
         }
 
         // When
@@ -53,7 +90,7 @@ class ScoutTopAppBarTest {
     fun `GIVEN a top bar without back WHEN rendered THEN no back button and the title is a heading`() {
         // When
         composeRule.setContent {
-            ScoutTheme(dynamicColor = false) { ScoutTopAppBar(title = TITLE) }
+            ScoutTheme { ScoutTopAppBar(title = TITLE) }
         }
 
         // Then
@@ -64,6 +101,8 @@ class ScoutTopAppBarTest {
     }
 
     private companion object {
+        const val BAR = "bar"
+        const val CORNER = 2
         const val TITLE = "ShowScout"
         val MIN_TARGET = 48.dp
     }

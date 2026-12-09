@@ -9,7 +9,6 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import javax.inject.Inject
 import kotlin.test.assertEquals
-import kotlin.test.assertSame
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -34,18 +33,16 @@ class AppGraphTest {
     lateinit var repository: ShowRepository
 
     @Inject
-    lateinit var otherRepository: ShowRepository
-
-    @Inject
     lateinit var logger: Logger
 
     @Before
     fun setUp() = hiltRule.inject()
 
     @Test
-    fun `GIVEN the app graph WHEN injecting the repository twice THEN one shared instance`() {
-        // Then: one repository, so every screen shares the same caches
-        assertSame(repository, otherRepository)
+    fun `GIVEN the app graph WHEN injecting the repository THEN it resolves to the data layer's`() {
+        // Then: the binding from :feature:shows:data is in the graph. Screens share its caches because
+        // the caches are @Singleton (Konsist: NamingRulesTest); the stateless repository is not scoped.
+        assertEquals(REPOSITORY_IMPL, repository::class.simpleName)
     }
 
     @Test
@@ -57,3 +54,5 @@ class AppGraphTest {
         assertEquals(expected, logger::class)
     }
 }
+
+private const val REPOSITORY_IMPL = "ShowRepositoryImpl"

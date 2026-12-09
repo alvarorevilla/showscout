@@ -3,16 +3,12 @@ package com.alvarorevilla.showscout.core.designsystem
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutAsyncImage
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutButton
@@ -24,17 +20,16 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTextButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
+import com.alvarorevilla.showscout.core.designsystem.testing.Capture
+import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
+import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
-/** Fixed device: deterministic output. */
-private const val DEVICE_QUALIFIERS = "w411dp-h891dp-xxhdpi"
 
 /**
  * Spec A8: one reference image per `Scout*` component and variant, in light and dark. Dynamic color
@@ -43,7 +38,7 @@ private const val DEVICE_QUALIFIERS = "w411dp-h891dp-xxhdpi"
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = DEVICE_QUALIFIERS)
+@Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
 class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
 
     @get:Rule
@@ -53,7 +48,6 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
     fun `GIVEN buttons WHEN rendered THEN match the reference`() = capture(BUTTONS) {
         Column {
             ScoutButton(text = LABEL, onClick = {})
-            ScoutButton(text = LABEL, onClick = {}, enabled = false)
         }
     }
 
@@ -105,34 +99,14 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         Column { ScoutIconsSample() }
     }
 
-    /** Captures [content] on a themed surface, with animations frozen at their first frame. */
-    private fun capture(name: String, content: @Composable () -> Unit) {
-        composeRule.mainClock.autoAdvance = false
-        composeRule.setContent {
-            ScoutTheme(darkTheme = darkTheme, dynamicColor = false) {
-                Surface(Modifier.testTag(CAPTURED)) {
-                    Column(Modifier.padding(PADDING)) { content() }
-                }
-            }
-        }
-        // Frozen clock moved half a shimmer sweep: deterministic, and the highlight is visible.
-        composeRule.mainClock.advanceTimeBy(SHIMMER_HALF_SWEEP_MS)
-        val theme = if (darkTheme) DARK else LIGHT
-        composeRule.onNodeWithTag(CAPTURED).captureRoboImage("$DIR$name$theme$PNG")
-    }
+    private fun capture(name: String, content: @Composable () -> Unit) =
+        composeRule.captureScout(name, darkTheme, Capture.Component, content)
 
     companion object {
         @JvmStatic
-        @ParameterizedRobolectricTestRunner.Parameters(name = PARAMETER_NAME)
-        fun themes() = listOf(arrayOf<Any>(false), arrayOf<Any>(true))
+        @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
+        fun themes() = ScoutScreenshots.THEMES
 
-        private const val PARAMETER_NAME = "dark={0}"
-        private const val DIR = "src/test/screenshots/"
-        private const val PNG = ".png"
-        private const val SHIMMER_HALF_SWEEP_MS = 600L
-        private const val LIGHT = "_light"
-        private const val DARK = "_dark"
-        private const val CAPTURED = "captured"
         private const val BUTTONS = "scout_button"
         private const val TOP_APP_BARS = "scout_top_app_bar"
         private const val SEARCH_FIELDS = "scout_search_field"
@@ -146,7 +120,6 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         private const val EMPTY = ""
         private const val QUERY = "girls"
         private const val HINT = "Search for a show"
-        private val PADDING = 8.dp
         private val BAR_WIDTH = 360.dp
         private val POSTER = 96.dp
         private val LINE = 16.dp

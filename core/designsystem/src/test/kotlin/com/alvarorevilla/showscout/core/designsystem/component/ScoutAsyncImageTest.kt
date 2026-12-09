@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -8,9 +9,15 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import java.io.File
+import kotlin.test.assertIs
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -30,7 +37,7 @@ class ScoutAsyncImageTest {
     val folder = TemporaryFolder()
 
     private fun render(url: String?) = composeRule.setContent {
-        ScoutTheme(dynamicColor = false) {
+        ScoutTheme {
             ScoutAsyncImage(url = url, contentDescription = null, modifier = Modifier.size(SIZE))
         }
     }
@@ -74,6 +81,35 @@ class ScoutAsyncImageTest {
             TIMEOUT_MS
         )
         composeRule.onNodeWithTag(ScoutAsyncImageTestTags.ERROR).assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN an image already in memory WHEN first drawn THEN no placeholder over it, not even for a frame`() {
+        // Given: the image is in Coil's memory cache, as after a preload
+        val image = pngFile()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val loaded = runBlocking {
+            SingletonImageLoader.get(
+                context
+            ).execute(ImageRequest.Builder(context).data(image).build())
+        }
+        assertIs<SuccessResult>(loaded)
+
+        // When: only the first frame, no time passes
+        composeRule.mainClock.autoAdvance = false
+        render(url = image)
+
+        // Then
+        composeRule.onNodeWithTag(ScoutAsyncImageTestTags.PLACEHOLDER).assertDoesNotExist()
+    }
+
+    private fun pngFile(): String {
+        val image = folder.newFile(PNG)
+        image.outputStream().use {
+            Bitmap.createBitmap(PIXELS, PIXELS, Bitmap.Config.ARGB_8888)
+                .compress(Bitmap.CompressFormat.PNG, QUALITY, it)
+        }
+        return image.toURI().toString()
     }
 
     private companion object {

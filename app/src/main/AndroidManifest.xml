@@ -10,8 +10,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ShowScout.Starting">
 
+        <!-- configChanges: a change of the phone's language or of light/dark only redraws what changes
+             (Compose reads the new configuration); the screen is not recreated, so nothing flickers and it
+             keeps its state. screenLayout: a language change can change it too (text direction). -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="locale|layoutDirection|screenLayout|uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

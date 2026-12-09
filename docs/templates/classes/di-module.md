@@ -15,8 +15,8 @@ for the types it owns; `:app` is the composition root that aggregates them.
   no extra code and documents intent; `@Provides` is needed for `retrofit.create(...)` or library types.
 - **No logic inside providers** ([code-style](../../conventions/code-style.md)). Providers only construct or wire;
   branching or configuration in a provider is invisible to tests and hard to override.
-- **Scopes match lifetimes.** The repository is `@Singleton` so its caches (also `@Singleton`) are shared app-wide;
-  the stateless remote data source needs no scope.
+- **Scopes match lifetimes.** Only what holds shared state is `@Singleton`: the caches (enforced by Konsist), OkHttp,
+  Retrofit and its services. The repository is stateless, so it is not scoped; screens still share the caches.
 - **Dispatchers and clock are bindings** (`AppDispatchers`, `TimeSource.WithComparableMarks`), so tests swap them for
   `TestDispatcher` and `TestTimeSource` without touching production code.
 - **The base URL is its own binding** (`@BaseUrl` in `BaseUrlModule`). E2E tests replace only that module with
@@ -38,8 +38,8 @@ for the types it owns; `:app` is the composition root that aggregates them.
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class ShowDataModule {
-    /** Singleton so all screens share one repository and its app-scoped caches. */
-    @Binds @Singleton abstract fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
+    /** Stateless: not scoped. Its caches are the app-scoped singletons. */
+    @Binds abstract fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
     @Binds abstract fun bindRemote(impl: ShowRemoteDataSourceImpl): ShowRemoteDataSource
 
     companion object {

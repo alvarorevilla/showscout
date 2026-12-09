@@ -18,15 +18,18 @@ sealed interface SearchEvent {
     data object Retry : SearchEvent
 
     /** Translated into a navigation effect; state does not change. */
-    data class ShowClicked(val showId: Int) : SearchEvent
+    data class ShowClicked(val showId: Int, val name: String) : SearchEvent
 
     /** No app could open a link (the TVMaze credit); reported instead of crashing. */
     data object LinkFailed : SearchEvent
 
     // Internal results of the pipeline
 
-    /** Query below the minimum length: Idle if blank, TooShort otherwise. */
-    data class Cleared(val query: String) : SearchEvent
+    /** One character: below the minimum length, nothing is searched. */
+    data object QueryTooShort : SearchEvent
+
+    /** The blank query's list: the top-rated shows. */
+    data class TopRatedLoaded(val shows: List<Show>) : SearchEvent
 
     data object Loading : SearchEvent
 

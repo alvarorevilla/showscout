@@ -22,15 +22,3 @@ inline fun <T, E, R> Outcome<T, E>.fold(onSuccess: (T) -> R, onFailure: (E) -> R
     is Outcome.Success -> onSuccess(value)
     is Outcome.Failure -> onFailure(error)
 }
-
-/**
- * Transforms the success value and passes a failure through untouched (same instance),
- * so mapping (e.g. to UI models) never has to re-handle errors.
- */
-inline fun <T, E, R> Outcome<T, E>.map(transform: (T) -> R): Outcome<R, E> = when (this) {
-    is Outcome.Success -> Outcome.Success(transform(value))
-    is Outcome.Failure -> this
-}
-
-/** Success value or `null`. Discards the error: use only where the reason does not matter. */
-fun <T, E> Outcome<T, E>.getOrNull(): T? = (this as? Outcome.Success)?.value

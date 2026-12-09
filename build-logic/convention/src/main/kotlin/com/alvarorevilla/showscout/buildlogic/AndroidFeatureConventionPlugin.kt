@@ -7,7 +7,7 @@ import org.gradle.kotlin.dsl.dependencies
 /**
  * Feature presentation modules: Compose library + Hilt, plus what every screen needs:
  * `hiltViewModel()`, `collectAsStateWithLifecycle`, `SavedStateHandle`, and Turbine for effects in
- * ViewModel tests. Navigation 3 is added by the task that introduces it (#14).
+ * ViewModel tests. Navigation 3 is declared by the modules that use it.
  */
 class AndroidFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {

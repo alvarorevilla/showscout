@@ -19,4 +19,7 @@ internal object TvMazeFixtures {
     const val SEARCH_WITH_INVALID_ITEMS = "search_with_invalid_items.json"
     const val SHOW_139 = "show_139.json"
     const val SHOW_WITH_ODD_FIELDS = "show_with_odd_fields.json"
+
+    /** Five real shows of `/shows?page=0`, one of them (Utopia) without a rating. */
+    const val SHOWS_PAGE_0 = "shows_page_0.json"
 }

@@ -26,9 +26,9 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 ## MVI contract
 | Piece | Role |
 |---|---|
-| `XState` | Immutable `data class`; `SearchContent` = `Idle` / `Loading` / `Empty` / `Success(shows)` / `Error(@StringRes)` |
-| `XEvent` | Sealed: user events (`QueryChanged`, `Retry`, `ShowClicked`) + internal results (`Cleared`, `Loading`, `Loaded`, `Failed`) |
-| `XEffect` | One-off actions through a `Channel` (`NavigateToDetail(showId)`) |
+| `XState` | Immutable `data class`; `SearchContent` = `TopRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(ErrorUi)` |
+| `XEvent` | Sealed: user events (`QueryChanged`, `Retry`, `ShowClicked`) + internal results (`QueryTooShort`, `TopRatedLoaded`, `Loading`, `Loaded`, `Failed`) |
+| `XEffect` | One-off actions through a `Channel` (`NavigateToDetail(showId, name)`) |
 | `onEvent` | Only UI entry point |
 | `reduce` | Pure `(state, event) -> state`, exhaustive `when` |
 

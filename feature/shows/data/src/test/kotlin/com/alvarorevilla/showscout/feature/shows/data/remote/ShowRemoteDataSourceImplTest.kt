@@ -9,13 +9,28 @@ import com.alvarorevilla.showscout.feature.shows.data.TvMazeFixtures
 import com.alvarorevilla.showscout.feature.shows.data.fixture
 import com.alvarorevilla.showscout.feature.shows.data.testJson
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -31,11 +46,24 @@ class ShowRemoteDataSourceImplTest {
     private val server = MockWebServer()
     private lateinit var dataSource: ShowRemoteDataSourceImpl
 
+    /** HTTP calls OkHttp reports as cancelled. */
+    private val cancelledCalls = AtomicInteger()
+    private val client = OkHttpClient.Builder()
+        .eventListener(
+            object : EventListener() {
+                override fun canceled(call: Call) {
+                    cancelledCalls.incrementAndGet()
+                }
+            }
+        )
+        .build()
+
     @Before
     fun setUp() {
         server.start()
         val api = Retrofit.Builder()
             .baseUrl(server.url(ROOT))
+            .client(client)
             .addConverterFactory(testJson.asConverterFactory(JSON.toMediaType()))
             .build()
             .create<TvMazeApi>()
@@ -62,6 +90,38 @@ class ShowRemoteDataSourceImplTest {
             val shows = assertIs<Outcome.Success<List<Show>>>(result).value
             assertEquals(GIRLS_IDS, shows.map(Show::id))
             assertEquals(SEARCH_TARGET, server.takeRequest().target)
+        }
+
+    @Test
+    fun `GIVEN a held response WHEN the search is cancelled THEN the HTTP call is cancelled too`() =
+        runTest {
+            // Given: the server holds the answer; only the test can release it
+            val release = CountDownLatch(1)
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    release.await(HELD_ANSWER_MAX_S, TimeUnit.SECONDS)
+                    return ok(EMPTY_LIST)
+                }
+            }
+            val search = launch { dataSource.search(QUERY) }
+            try {
+                runCurrent()
+                // OkHttp runs on its own threads: wait for the request on a real thread, not virtual time.
+                val arrived =
+                    withContext(Dispatchers.IO) {
+                        server.takeRequest(WAIT_MS, TimeUnit.MILLISECONDS)
+                    }
+                assertNotNull(arrived)
+
+                // When: a newer query cancels this search (flatMapLatest does exactly this)
+                search.cancelAndJoin()
+            } finally {
+                release.countDown()
+            }
+
+            // Then: not only the result is dropped, the request itself is cut
+            assertTrue(search.isCancelled)
+            assertEquals(1, cancelledCalls.get())
         }
 
     @Test
@@ -144,10 +204,39 @@ class ShowRemoteDataSourceImplTest {
         assertEquals(Outcome.Failure(DataError.Unknown), result)
     }
 
+    @Test
+    fun `GIVEN the real index page WHEN loading it THEN its shows and the expected request`() =
+        runTest {
+            // Given
+            server.enqueue(ok(fixture(TvMazeFixtures.SHOWS_PAGE_0)))
+
+            // When
+            val result = dataSource.getIndex(FIRST_PAGE)
+
+            // Then
+            val shows = assertIs<Outcome.Success<List<Show>>>(result).value
+            assertEquals(INDEX_IDS, shows.map(Show::id))
+            assertEquals(INDEX_TARGET, server.takeRequest().target)
+        }
+
+    @Test
+    fun `GIVEN HTTP 503 WHEN loading the index THEN Server`() = runTest {
+        // Given
+        server.enqueue(MockResponse.Builder().code(SERVICE_UNAVAILABLE).build())
+
+        // When
+        val result = dataSource.getIndex(FIRST_PAGE)
+
+        // Then
+        assertEquals(Outcome.Failure(DataError.Server(SERVICE_UNAVAILABLE)), result)
+    }
+
     private fun ok(body: String) = MockResponse.Builder().body(body).build()
 
     private companion object {
         const val ROOT = "/"
+        const val HELD_ANSWER_MAX_S = 30L
+        const val WAIT_MS = 5_000L
         const val JSON = "application/json"
         const val EMPTY_LIST = "[]"
         const val QUERY = "girls"
@@ -164,5 +253,9 @@ class ShowRemoteDataSourceImplTest {
         const val DETAIL_WITHOUT_NAME = """{"id":139}"""
         const val TOO_MANY_REQUESTS = 429
         const val NOT_FOUND = 404
+        const val SERVICE_UNAVAILABLE = 503
+        const val FIRST_PAGE = 0
+        const val INDEX_TARGET = "/shows?page=0"
+        val INDEX_IDS = listOf(1, 82, 139, 153, 169)
     }
 }

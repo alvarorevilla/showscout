@@ -7,7 +7,9 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +19,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
+import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
+import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -60,8 +64,8 @@ class DetailScreenTest {
     private fun render(state: DetailState, uriHandler: UriHandler = RecordingUriHandler()) =
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                ScoutTheme(dynamicColor = false) {
-                    DetailScreen(state = state, onEvent = {
+                ScoutTheme {
+                    DetailScreen(title = KNOWN_TITLE, state = state, onEvent = {
                         events +=
                             it
                     })
@@ -70,6 +74,43 @@ class DetailScreenTest {
         }
 
     private fun success() = DetailState(DetailContent.Success(show))
+
+    @Test
+    fun `GIVEN the detail just opened WHEN rendered THEN the known name is in the top bar`() {
+        // When: Starting, the first 150 ms before any skeleton
+        render(DetailState(DetailContent.Starting))
+
+        // Then
+        composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
+    }
+
+    @Test
+    fun `GIVEN the detail still loading WHEN rendered THEN the known name is in the top bar`() {
+        // When
+        render(DetailState(DetailContent.Loading))
+
+        // Then: the name from the tapped row, before the data arrives
+        composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
+    }
+
+    @Test
+    fun `GIVEN an error WHEN rendered THEN the known name is still in the top bar`() {
+        // When
+        render(DetailState(DetailContent.Error(DataError.Network.toErrorUi())))
+
+        // Then
+        composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
+    }
+
+    @Test
+    fun `GIVEN the detail loaded WHEN rendered THEN the loaded name replaces the known one`() {
+        // When
+        render(success())
+
+        // Then: the bar and the header both say the loaded name
+        composeRule.onNodeWithText(KNOWN_TITLE).assertDoesNotExist()
+        assertEquals(2, composeRule.onAllNodesWithText(NAME).fetchSemanticsNodes().size)
+    }
 
     @Test
     fun `GIVEN the detail WHEN back is tapped THEN BackClicked`() {
@@ -225,21 +266,9 @@ class DetailScreenTest {
             .assertExists()
     }
 
-    /** Records the URLs it is asked to open. */
-    private class RecordingUriHandler : UriHandler {
-        val opened = mutableListOf<String>()
-        override fun openUri(uri: String) {
-            opened += uri
-        }
-    }
-
-    /** Behaves like Android when no app can open the link. */
-    private object FailingUriHandler : UriHandler {
-        override fun openUri(uri: String) = throw IllegalArgumentException(NO_ACTIVITY)
-    }
-
     private companion object {
         const val NAME = "Girls"
+        const val KNOWN_TITLE = "Girls (from the list)"
         const val YEARS = "2012–2017"
         const val NETWORK = "HBO"
         const val DRAMA = "Drama"
@@ -261,7 +290,6 @@ class DetailScreenTest {
         const val SCHEDULE_EN = "Sunday"
         const val SCHEDULE_ES = "domingo"
         const val SPANISH = "es"
-        const val NO_ACTIVITY = "No activity"
         val PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
         val ENDED: LocalDate = LocalDate.of(2017, 4, 16)
     }

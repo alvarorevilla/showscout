@@ -65,6 +65,6 @@ fun ScoutSkeleton(modifier: Modifier = Modifier) {
 
 @PreviewLightDark
 @Composable
-private fun ScoutSkeletonPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutSkeletonPreview() = ScoutTheme {
     ScoutSkeleton(Modifier.size(width = PreviewWidth, height = PreviewHeight))
 }

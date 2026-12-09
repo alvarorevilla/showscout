@@ -1,11 +1,11 @@
 # Conventions — UX
 
 ## Summary
-Material 3 with dynamic color, light and dark; every screen renders explicit states; accessible by default; English and Spanish with no hardcoded text.
+Material 3 with the ShowScout brand (amber on graphite), light and dark; every screen renders explicit states; accessible by default; English and Spanish with no hardcoded text.
 Screens are stateless functions of `State`, so each state below has a preview and a test.
 
 ## Theme
-- Material 3, dynamic color on Android 12+ with a fallback palette; light and dark (`ScoutTheme`, `:core:designsystem`).
+- Material 3 with the brand palette on every Android version (no dynamic color), Manrope titles; light and dark (`ScoutTheme`, `:core:designsystem`).
 - Colors and typography come only from `MaterialTheme`; no hardcoded colors or text sizes in features.
 
 ## Design system
@@ -13,7 +13,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 
 | Component | Module | Wraps |
 |---|---|---|
-| `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with dynamic color + fallback palette, light/dark |
+| `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with the brand palette and type scale, light/dark |
 | `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
 | `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, 100-character cap, IME search, clear button); width and test tag come from the caller's modifier |
 | `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |
@@ -29,12 +29,17 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 Why: one place for look and behaviour, own components distinguishable from Material at a glance, and consistent screens. Features never import `androidx.compose.material3` directly; the architecture tests enforce it. Only wrap what the app uses.
 
 ## States
+### Top bar of the search screen
+One action at the top right (`SettingsActions`, #64): the icon of the current theme (sun/moon, light ↔ dark). The
+language follows the phone (an in-app switch was removed: TVMaze has English summaries only). Its label says the state and what a tap does ("Theme: light. Switch to dark"); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
+happens in one frame.
+
 ### Search (`SearchContent`)
 | State | When | UI |
 |---|---|---|
-| `Idle` | Query empty | Hint "Search for a show" |
+| `TopRated` | Query empty (first launch, cleared field) | "Top rated" heading, the top-rated shows of the TVMaze index, TVMaze credit at the end; the hint "Find any TV show by its name" if none has a rating |
 | `TooShort` | 1 character | Hint "Type at least 2 characters" |
-| `Loading` | Request ongoing for more than 150 ms | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
+| `Loading` | Request (and the posters on screen, at most 3 s) ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
 | `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`) |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
@@ -42,25 +47,25 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 ### Detail
 Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
 the header ("2012–2017", "2012–") and full dates in the user's language under Details. Starting (nothing, first
-150 ms) · Loading (the detail's own skeleton, line for line) · Error (message + Retry, or Back when the show no longer exists) · Success.
+150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.
 - **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links.
 - Missing optional fields are hidden, not shown as "null" or empty labels.
 - Posters use `ScoutAsyncImage` with placeholder and error images; a missing poster shows the placeholder.
-- TVMaze is credited in the app (data licensed CC BY-SA): a "Show data from TVMaze" link in the Idle footer of the
-  search screen (owner decision). A link no app can open shows a snackbar.
+- TVMaze is credited in the app (data licensed CC BY-SA): a "Show data from TVMaze" link at the end of the
+  top-rated list (owner decision). A link no app can open shows a snackbar.
 
 ## Errors and edge cases by element
 | Element | Situation | Behaviour |
 |---|---|---|
-| Search field | Empty / 1 character | Idle hint / "Type at least 2 characters"; no request |
+| Search field | Empty / 1 character | Top-rated list (cache-first) / "Type at least 2 characters", no request |
 | Search field | Only spaces | Trimmed → treated as empty |
 | Search field | More than 100 characters | Capped at 100 (ViewModel and field) |
 | Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
 | Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
-| Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the Idle hint over a typed query |
+| Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the top-rated list over a typed query |
 | Loading | Answer in < 150 ms (cache) | No skeleton; result shown directly |
 | Loading | New query while loading | Previous request cancelled; its result never shown |
 | Error | No connection | Message + Retry; **retries automatically when back online** |
@@ -124,7 +129,7 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.
-- Showing `Empty` for a query shorter than 2 chars: that is `Idle`.
+- Showing `Empty` for a query shorter than 2 chars: that is `TooShort` (or the top-rated list when blank).
 - A Retry button without a 48 dp target or label is unusable with TalkBack.
 - A hardcoded string in a preview leaks into production when the preview code is reused.
 

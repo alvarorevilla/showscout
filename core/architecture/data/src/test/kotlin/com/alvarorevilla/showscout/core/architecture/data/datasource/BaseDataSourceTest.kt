@@ -32,8 +32,6 @@ class BaseDataSourceTest {
     private val ioDispatcher = StandardTestDispatcher(testDispatcher.scheduler)
     private val dispatchers = object : AppDispatchers {
         override val io: CoroutineDispatcher = ioDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val main: CoroutineDispatcher = testDispatcher
     }
     private val logger = RecordingLogger()
     private val dataSource = TestDataSource(dispatchers, logger)

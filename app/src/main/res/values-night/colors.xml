@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Splash name on the dark (graphite) splash. -->
+    <color name="splash_wordmark">@color/scout_amber</color>
+</resources>

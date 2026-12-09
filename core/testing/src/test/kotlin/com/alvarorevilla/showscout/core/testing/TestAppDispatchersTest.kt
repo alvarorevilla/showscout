@@ -8,7 +8,7 @@ import org.junit.Test
 class TestAppDispatchersTest {
 
     @Test
-    fun `GIVEN a test dispatcher WHEN creating TestAppDispatchers THEN io, default and main are it`() {
+    fun `GIVEN a test dispatcher WHEN creating TestAppDispatchers THEN io is it`() {
         // Given
         val testDispatcher = StandardTestDispatcher()
 
@@ -17,7 +17,5 @@ class TestAppDispatchersTest {
 
         // Then
         assertSame(testDispatcher, dispatchers.io)
-        assertSame(testDispatcher, dispatchers.default)
-        assertSame(testDispatcher, dispatchers.main)
     }
 }

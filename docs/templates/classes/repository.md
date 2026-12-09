@@ -28,7 +28,7 @@ Single entry point for show data. It decides where data comes from (cache or net
 - Data: `internal class <Entity>RepositoryImpl @Inject constructor(...) : BaseRepository(), <Entity>Repository`.
 - Each function composes sources through `cacheFirst`; normalize keys before reading or writing.
 - No business rules (they belong to use cases), no mapping of DTOs (it belongs to the remote data source).
-- Bind the impl with `@Binds @Singleton` in the feature's DI module ([di-module](di-module.md)).
+- Bind the impl with `@Binds` (unscoped: it is stateless; its caches are the singletons) in the feature's DI module ([di-module](di-module.md)).
 
 ## Template
 ```kotlin

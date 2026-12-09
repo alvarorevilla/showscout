@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,16 +19,15 @@ private const val PREVIEW_TEXT = "Retry"
  * by `ScoutButtonTest`; forcing a 48 dp height would only make the button taller than the spec.
  */
 @Composable
-fun ScoutButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
+fun ScoutButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Button(
         onClick = onClick,
         modifier = modifier,
-        enabled = enabled
+        // The bright amber with dark text in both themes; light `primary` is a darker amber for text.
+        colors = ButtonDefaults.buttonColors(
+            containerColor = ScoutTheme.colors.primaryContainer,
+            contentColor = ScoutTheme.colors.onPrimaryContainer
+        )
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
@@ -35,6 +35,6 @@ fun ScoutButton(
 
 @PreviewLightDark
 @Composable
-private fun ScoutButtonPreview() = ScoutTheme(dynamicColor = false) {
+private fun ScoutButtonPreview() = ScoutTheme {
     ScoutButton(text = PREVIEW_TEXT, onClick = {})
 }

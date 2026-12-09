@@ -18,6 +18,9 @@ It follows the official Android architecture guidance and the Now in Android ref
  └──────────────────────────────────────────────────────────────────────────────┘
         all of them build on :core:* (architecture bases, network, ui, theme)
 ```
+
+`:feature:settings:{domain,data,presentation}` follows the same shape (`AppSettings`, `SettingsRepository`;
+DataStore; `SettingsViewModel`, `SettingsActions`), wired by `:app` into the search top bar.
 - **Presentation** turns user events into state through a pure reducer (`BaseMviViewModel`).
 - **Domain** holds business rules (`UseCase`) and the `ShowRepository` contract. It knows nothing about Retrofit, Compose or Android UI.
 - **Data** implements the contract: remote calls via `BaseDataSource.safeCall`, in-memory caches with a 5-minute TTL, and `BaseRepository.cacheFirst`.
@@ -47,7 +50,7 @@ It follows the official Android architecture guidance and the Now in Android ref
 - Reading these docs as optional: when code and docs disagree, fix one of them in the same PR.
 
 ## Read next
-1. [modules](modules.md) — the 14 modules and the dependency graph.
+1. [modules](modules.md) — the 18 modules and the dependency graph.
 2. [archetype](archetype.md) — the base classes and where each lives.
 3. [data-flow](data-flow.md) — one search, end to end.
 4. [cancellation](cancellation.md) — why stale results can never appear.

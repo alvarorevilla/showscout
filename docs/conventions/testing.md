@@ -28,7 +28,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Search returns results | `SearchShowsUseCaseTest`, `SearchViewModelTest` | domain, presentation |
 | Query < 2 chars does not call the API | `SearchShowsUseCaseTest` | domain |
 | Debounce: only the last typed query is searched | `SearchViewModelTest` "fast typing" | presentation |
-| New query cancels the previous; stale results never shown | `SearchViewModelTest` "slow previous search"; `SearchToDetailTest` (E2E: new results before the slow answer) | presentation, app |
+| New query cancels the previous; stale results never shown | `SearchViewModelTest` "slow previous search"; `ShowRemoteDataSourceImplTest` (the OkHttp call itself is cancelled); `SearchToDetailTest` (E2E: new results before the slow answer) | presentation, data, app |
 | Retry re-runs the same query | `SearchViewModelTest` "retry" | presentation |
 | Empty / Error / Success states | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
 | Tap navigates to detail; Back returns to the list | `SearchViewModelTest` (effect), `SearchToDetailTest` (E2E on the phone) | presentation, app |
@@ -53,6 +53,14 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Detail years, genres and IMDb URL; missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
 | Detail dates, schedule and rating in English and Spanish; links open or report failure | `DetailScreenTest` | presentation |
 | Rating in the user's language with a label | `ScoutRatingTest` | design system |
+| Top rated: by rating, unrated out, ties in index order, at most 50 | `GetTopRatedShowsUseCaseTest` | domain |
+| Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing | `SearchViewModelTest` | presentation |
+| Image preloading: parallel, once per URL, at most 3 s | `PreloadImagesTest` | core presentation |
+| Skeleton until the posters on screen are ready (search, top rated, detail) | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
+| Theme switch: toggle, stored theme, ViewModel, label and event; one-frame switch; splash colors | `ToggleUseCasesTest`, `DataStoreThemeSourceTest`, `SettingsViewModelTest`, `SettingsActionsTest`, `ScoutThemeTest`, `ScoutTopAppBarTest`, `SplashThemeTest`, `ThemeSwitchTest` (E2E) | settings |
+| Reconnections: only a return to online counts | `NetworkMonitorTest` | core common |
+| Loading only after 150 ms, once, never after the work ends | `DelayedLoadingTest` | core presentation |
+| A link opens its URL or reports the failure, never crashes | `ScoutLinkButtonTest` | design system |
 | Genres, status and language in Spanish; unknown genre as received | `SearchScreenTest`, `DetailScreenTest` | presentation |
 | 200 % font: no broken words; header read as one item without "·"; section headings | `DetailScreenScreenshotTest`, `DetailScreenTest` | presentation |
 | Exception → `DataError`; cancellation rethrown; cause logged | `BaseDataSource` unit tests | core data |
@@ -63,7 +71,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Back stack survives rotation and process death | `BackStackRestorationTest` (real saver) + device check | presentation |
 | Every `DataError` has a message and a recovery | `ErrorUiTest` | core ui |
 | Invalid items dropped, HTML stripped | mapper tests | data |
-| Each screen state looks right (Idle, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
+| Each screen state looks right (TopRated, TooShort, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
 | Design system components | `Scout*ScreenshotTest` | core designsystem |
 | Whole flow on a real device | `SearchToDetailTest` | app |
 
@@ -93,7 +101,7 @@ candidate installed (`./gradlew installDebug`), and the result is written in the
 | Errors | Detail of a removed show (MockWebServer 404 in E2E) → Back; link with no browser → message, no crash |
 | Navigation | Double tap on a row opens one detail; back returns to the same scroll position and query |
 | Lifecycle | Rotation keeps state; "Don't keep activities" (developer options) restores the query |
-| Appearance | Light and dark, dynamic color on and off, font scale 200 %, small and large screen |
+| Appearance | Light and dark, font scale 200 %, small and large screen |
 | Accessibility | TalkBack reads rows as one item, errors are announced, every touch target ≥ 48 dp |
 | Images | Shows without poster show the placeholder |
 
@@ -134,6 +142,7 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - Mocking `ShowRepository` with MockK instead of using `FakeShowRepository` couples tests to call order.
 - Testing the repository with a fake cache hides TTL bugs; use the real cache data sources with `TestTimeSource`.
 - E2E with `Thread.sleep`: use `waitUntilExactlyOneExists` / `waitUntil`.
+- E2E waiting for a row below the first few: a lazy list does not compose rows off screen, so on a small screen it never appears. Wait for the first rows (#68: it failed on a 320×640 dp emulator).
 - Verify the MockWebServer API against the OkHttp version in the catalog.
 
 ## Related

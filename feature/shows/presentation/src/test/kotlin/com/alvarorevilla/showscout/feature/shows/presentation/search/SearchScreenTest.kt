@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -15,6 +16,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
+import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
+import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -38,7 +41,7 @@ class SearchScreenTest {
     private fun render(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) =
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                ScoutTheme(dynamicColor = false) {
+                ScoutTheme {
                     SearchScreen(state = state, onEvent = {
                         events +=
                             it
@@ -72,7 +75,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN results WHEN a row is tapped THEN ShowClicked with its id`() {
+    fun `GIVEN results WHEN a row is tapped THEN ShowClicked with its id and name`() {
         // Given
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
@@ -80,7 +83,7 @@ class SearchScreenTest {
         composeRule.onNodeWithText(ROW.name).performClick()
 
         // Then
-        assertEquals(listOf<SearchEvent>(SearchEvent.ShowClicked(ROW.id)), events)
+        assertEquals(listOf<SearchEvent>(SearchEvent.ShowClicked(ROW.id, ROW.name)), events)
     }
 
     @Test
@@ -153,10 +156,45 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN Idle WHEN the credit is tapped THEN TVMaze opens`() {
+    fun `GIVEN the top-rated list WHEN rendered THEN heading, rows and the credit`() {
+        // When
+        render(TOP_RATED)
+
+        // Then
+        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING)
+            .assertTextEquals(context.getString(R.string.search_top_rated))
+        composeRule.onNodeWithText(ROW.name).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
+    }
+
+    @Test
+    fun `GIVEN the top-rated list WHEN a row is tapped THEN ShowClicked with its id and name`() {
+        // Given
+        render(TOP_RATED)
+
+        // When
+        composeRule.onNodeWithText(ROW.name).performClick()
+
+        // Then
+        assertEquals(listOf<SearchEvent>(SearchEvent.ShowClicked(ROW.id, ROW.name)), events)
+    }
+
+    @Test
+    fun `GIVEN no rated shows WHEN rendered THEN the hint and the credit, no heading`() {
+        // When
+        render(SearchState(content = SearchContent.TopRated(emptyList())))
+
+        // Then
+        composeRule.onNodeWithText(context.getString(R.string.search_idle_hint)).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
+        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN the top-rated list WHEN the credit is tapped THEN TVMaze opens`() {
         // Given
         val uriHandler = RecordingUriHandler()
-        render(SearchState(), uriHandler)
+        render(TOP_RATED, uriHandler)
 
         // When
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).performClick()
@@ -169,7 +207,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN no app for links WHEN the credit is tapped THEN LinkFailed, no crash`() {
         // Given
-        render(SearchState(), uriHandler = FailingUriHandler)
+        render(TOP_RATED, uriHandler = FailingUriHandler)
 
         // When
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).performClick()
@@ -187,19 +225,6 @@ class SearchScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.search_empty, QUERY)).assertExists()
     }
 
-    /** Behaves like Android when no app can open the link. */
-    private object FailingUriHandler : UriHandler {
-        override fun openUri(uri: String) = throw IllegalArgumentException(NO_ACTIVITY)
-    }
-
-    /** Records the URLs it is asked to open. */
-    private class RecordingUriHandler : UriHandler {
-        val opened = mutableListOf<String>()
-        override fun openUri(uri: String) {
-            opened += uri
-        }
-    }
-
     private companion object {
         const val QUERY = "girls"
         const val MORE_TEXT = " and"
@@ -207,7 +232,6 @@ class SearchScreenTest {
         const val RATING_EN = "8.0"
         const val RATING_ES = "8,0"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
-        const val NO_ACTIVITY = "No activity"
         const val NAME = "Girls"
         const val YEAR = 2012
         const val DRAMA = "Drama"
@@ -225,5 +249,6 @@ class SearchScreenTest {
                 rating = RATING,
                 posterUrl = null
             )
+        val TOP_RATED = SearchState(content = SearchContent.TopRated(listOf(ROW)))
     }
 }

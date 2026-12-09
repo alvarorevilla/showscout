@@ -7,8 +7,11 @@ import com.alvarorevilla.showscout.core.ui.error.ErrorUi
  * states (loading and error at once) cannot be represented.
  */
 sealed interface SearchContent {
-    /** Blank query: the hint and the TVMaze credit. */
-    data object Idle : SearchContent
+    /**
+     * Blank query: the top-rated shows, so the app shows what it does from the start. Empty only if
+     * no show has a rating: then the hint and the TVMaze credit.
+     */
+    data class TopRated(val shows: List<ShowUiModel>) : SearchContent
 
     /** One character: tells the user why nothing is searched yet. */
     data object TooShort : SearchContent
@@ -17,7 +20,7 @@ sealed interface SearchContent {
     data object Loading : SearchContent
 
     /**
-     * The search for [query] succeeded with no results; different from [Idle]. Carries the searched
+     * The search for [query] succeeded with no results. Carries the searched
      * text, not the field's: the user may have kept typing.
      */
     data class Empty(val query: String) : SearchContent

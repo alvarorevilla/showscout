@@ -46,3 +46,9 @@ dependencies {
 - E2E tests live here because only the app has the full graph; `@TestInstallIn` replaces the base URL with a
   `MockWebServer` (see [test-e2e](../tests/test-e2e.md)).
 - Full graph: [dependency-rules](dependency-rules.md).
+
+## Theme outside Compose
+`MainActivity` only hosts Compose. What Android draws outside Compose (the activity's day/night mode, the system
+bars, the window background, the app's night mode for the splash on Android 12+) follows the app's theme through
+`WindowTheme` (`:app`, tested by `WindowThemeTest`), with colors from `ScoutSystemColors` (design system). The splash
+stays until it is applied, and it is applied again after every configuration change.

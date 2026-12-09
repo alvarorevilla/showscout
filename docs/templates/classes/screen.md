@@ -18,7 +18,7 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
   [navigation entries](navigation-entries.md) decide what a click means.
 - **A single `onEvent: (SearchEvent) -> Unit`** instead of one lambda per action: the signature stays stable as
   events are added, and it mirrors the ViewModel's single entry point.
-- **Exhaustive `when (state.content)`** renders exactly one of Idle / Loading / Empty / Error / Success
+- **Exhaustive `when (state.content)`** renders exactly one of TopRated / TooShort / Loading / Empty / Error / Success
   ([ux](../../conventions/ux.md)).
 - **`LazyColumn` items keyed by id:** Compose keeps item state and animations correct when results change.
 - **`SearchScreen` is `internal`;** only the Route is the module's public entry point.
@@ -38,10 +38,10 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
  * effects into navigation callbacks. Contains no rendering logic.
  */
 @Composable
-fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
+fun SearchRoute(onShowClick: (showId: Int, name: String) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ObserveEffects(viewModel.effect) { effect ->
-        when (effect) { is SearchEffect.NavigateToDetail -> onShowClick(effect.showId) }
+        when (effect) { is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name) }
     }
     SearchScreen(state = state, onEvent = viewModel::onEvent)
 }
@@ -59,33 +59,27 @@ internal fun SearchScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     // ScoutSearchField(
     //     value = state.query,
-    //     onValueChange = { onEvent(SearchEvent.QueryChanged(it)) },
-    //     maxLength = MAX_QUERY_LENGTH,                         // the ViewModel caps it too (source of truth)
+    //     onValueChange = { onEvent(SearchEvent.QueryChanged(it)) }, // the ViewModel caps it (SearchShowsUseCase.cap),
+    //                                                                // the source of truth; the field is generic
     //     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     //     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onEvent(SearchEvent.Submitted) }),
     // )
     // when (state.content) {
-    //     Idle → hint R.string.search_idle_hint + TVMaze credit; TooShort → plural R.plurals.search_too_short;
+    //     TopRated → heading + rows + TVMaze credit (hint if empty); TooShort → plural R.plurals.search_too_short;
     //     Loading → repeat(n) { ShowRowSkeleton() }; Empty → ScoutEmpty();
     //     is Error → ScoutError(content.error, onRetry = { onEvent(Retry) }); // no onBack: start screen
-    //     is Success → LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id)) } } }
+    //     is Success → LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id, it.name)) } } }
     // }
 }
 
-/** Detail links: opening a URL can fail when no app handles it; report it instead of crashing. */
+/** Detail links: `ScoutLinkButton` opens the URL and reports a failure (no app for it) instead of crashing. */
 @Composable
-private fun LinkButton(url: String, label: String, onEvent: (DetailEvent) -> Unit) {
-    val uriHandler = LocalUriHandler.current
-    ScoutButton(
-        text = label,
-        onClick = {
-            try {
-                uriHandler.openUri(url)
-            } catch (e: IllegalArgumentException) { // thrown when no activity can open the URL
-                onEvent(DetailEvent.LinkFailed)      // → DetailEffect.ShowMessage → snackbar
-            }
-        },
-    )
+private fun Links(links: List<Pair<String, String>>, onEvent: (DetailEvent) -> Unit) {
+    FlowRow {
+        links.forEach { (label, url) ->
+            ScoutLinkButton(text = label, url = url, onLinkError = { onEvent(DetailEvent.LinkFailed) }) // → snackbar
+        }
+    }
 }
 ```
 `ObserveEffects` lives in `:core:ui` (collects with `repeatOnLifecycle(STARTED)`).
@@ -111,7 +105,7 @@ internal object DetailTestTags {
 - Keyboard Search: hides the keyboard and sends `Submitted` (search now, no debounce).
 - `ScoutError` shows Retry, or Back when the recovery is `GoBack`; network errors also say the app will retry when
   the connection returns.
-- External links: `openUri` failures become a snackbar message, never a crash.
+- External links: `ScoutLinkButton` turns `openUri` failures into a snackbar message, never a crash.
 - `DetailRoute` hosts a `SnackbarHostState` and shows `DetailEffect.ShowMessage` once.
 
 ## How to test it
