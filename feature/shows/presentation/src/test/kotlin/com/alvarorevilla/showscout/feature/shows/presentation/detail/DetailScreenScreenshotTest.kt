@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.testing.Capture
+import com.alvarorevilla.showscout.core.designsystem.testing.ScoutFakePosters
 import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -18,7 +19,10 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Spec A9: one reference per detail state, light and dark. The poster uses the placeholder. */
+/**
+ * Spec A9: one reference per detail state, light and dark. The full show has a generated poster;
+ * the minimal one has none, so it shows the placeholder.
+ */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
@@ -94,7 +98,8 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
             schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = LocalTime.of(22, 0)),
             officialSite = SITE,
             imdbId = IMDB,
-            summary = SUMMARY
+            summary = SUMMARY,
+            posterLargeUrl = ScoutFakePosters.URLS.first()
         ).toDetailUiModel()
 
         /** Every optional field missing: nothing empty or "null" may appear. */

@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -42,7 +44,8 @@ enum class Capture { Component, Screen }
 /**
  * Renders [content] in `ScoutTheme` (light or dark, fixed by [darkTheme]: never the machine's setting),
  * freezes the clock half a shimmer sweep in for both capture modes (deterministic, and the highlight
- * is visible; screens without animations are unaffected), and
+ * is visible; screens without animations are unaffected), puts [ScoutFakePosters] in Coil's memory
+ * cache, and
  * saves `src/test/screenshots/<name>_<light|dark>.png`. Re-record with `recordRoborazziDebug` only
  * after an intended visual change.
  */
@@ -54,6 +57,9 @@ fun ComposeContentTestRule.captureScout(
 ) {
     mainClock.autoAdvance = false
     setContent {
+        // Before the first image is composed, so posters draw on the first frame.
+        val context = LocalContext.current
+        remember { ScoutFakePosters.seed(context) }
         ScoutTheme(darkTheme = darkTheme) {
             when (capture) {
                 Capture.Component -> Surface(Modifier.testTag(CAPTURED)) {
