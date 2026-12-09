@@ -9,10 +9,10 @@ tests that prove every requirement.
 
 <p align="center">
   <img src="docs/images/showscout-demo.gif" width="300"
-       alt="Cold start, top-rated list, searching dark, opening Dark and going back">
+       alt="Cold start, top-rated list, searching &quot;dark&quot;, opening the show Dark and going back">
 </p>
 
-<sub>Recorded on a Galaxy A33 (Android 14): cold start, top-rated list, search "dark", open the detail, back.</sub>
+<sub>Recorded on a physical phone (Android 14): cold start, top-rated list, search "dark", open the show Dark, back.</sub>
 
 ## Contents
 [Screenshots](#screenshots) · [Requirements](#requirements-and-where-they-are-proven) · [API](#api) ·
@@ -38,14 +38,14 @@ Every requirement of the statement, where it is solved and the test that proves 
 | Detail screen when a result is selected, with at least three fields | [`DetailScreen`](feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/detail/DetailScreen.kt) (poster, years, rating, network, genres, summary, status, dates, language, runtime, schedule, links) | [`DetailViewModelTest`](feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/detail/DetailViewModelTest.kt) "GIVEN an id WHEN the screen is observed THEN that show is loaded and shown"; [`DetailScreenTest`](feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/detail/DetailScreenTest.kt); E2E "GIVEN results WHEN a show is tapped THEN its detail and back to the list" |
 | Data, Domain and Presentation separated | 18 Gradle modules, `presentation → domain ← data` ([modules](docs/architecture/modules.md)) | [`LayerRulesTest`](architecture-tests/src/test/kotlin/com/alvarorevilla/showscout/architecture/LayerRulesTest.kt) (Konsist) and the compiler: a forbidden import does not build |
 | Declarative UI | Jetpack Compose: stateless `XScreen` + stateful `XRoute` | Compose UI tests and 24 screenshot tests, light and dark |
-| Search logic supports task cancellation | One cancellable pipeline: `debounce → distinctUntilChanged → combine(retry) → flatMapLatest` | `SearchViewModelTest` "GIVEN fast typing WHEN the debounce elapses THEN only the last query runs", "GIVEN a slow retry WHEN Retry again THEN only the last attempt counts" |
+| Search logic supports task cancellation | One cancellable pipeline: `merge(restored, debounce, submitted) → trim → distinctUntilChanged → combine(retry) → flatMapLatest` | `SearchViewModelTest` "GIVEN fast typing WHEN the debounce elapses THEN only the last query runs", "GIVEN a slow retry WHEN Retry again THEN only the last attempt counts" |
 | Cache per query for a limited time (5 min) | [`InMemoryCache`](core/architecture/data/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/data/cache/InMemoryCache.kt) (TTL 5 min) under the repository | [`InMemoryCacheTest`](core/architecture/data/src/test/kotlin/com/alvarorevilla/showscout/core/architecture/data/cache/InMemoryCacheTest.kt) "GIVEN a stored value WHEN read exactly at the ttl THEN returns null" |
 | Valid cache → no network call | `BaseRepository.cacheFirst` | [`ShowRepositoryImplTest`](feature/shows/data/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/data/repository/ShowRepositoryImplTest.kt) "GIVEN a cached query just before the TTL WHEN searching THEN cached value, no network" |
 | Expired cache → network call and cache updated | `cacheFirst` stores every new `Success` | `ShowRepositoryImplTest` "GIVEN a cached query exactly at the TTL WHEN searching THEN fetched again and replaced" |
 | Cache in memory | `InMemoryCache`: a map behind a `Mutex`, no disk | `InMemoryCacheTest` "GIVEN many concurrent writers WHEN they finish THEN every value is stored" |
 | Domain tests with mocked repositories | Use cases over the `ShowRepository` port | [`SearchShowsUseCaseTest`](feature/shows/domain/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/domain/usecase/SearchShowsUseCaseTest.kt): fakes, plus MockK in "GIVEN a padded valid query WHEN invoked THEN the mocked repository is called once with it trimmed" |
-| Data tests of the cache (use and expiry) | | `ShowRepositoryImplTest` (hit, expiry, failure not cached, independent keys, detail and index caches) and `InMemoryCacheTest` |
-| Presentation tests (optional, valued) | | [`BaseMviViewModelTest`](core/architecture/presentation/src/test/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/BaseMviViewModelTest.kt), `SearchViewModelTest`, `DetailViewModelTest`, Compose UI tests, screenshot tests, 5 E2E tests on a phone |
+| Data tests of the cache (use and expiry) | `ShowRepositoryImpl` over `InMemoryCache` | `ShowRepositoryImplTest` (hit, expiry, failure not cached, independent keys, detail and index caches) and `InMemoryCacheTest` |
+| Presentation tests (optional, valued) | `BaseMviViewModel`, `SearchViewModel`, `DetailViewModel`, Compose screens | [`BaseMviViewModelTest`](core/architecture/presentation/src/test/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/BaseMviViewModelTest.kt), `SearchViewModelTest`, `DetailViewModelTest`, Compose UI tests, screenshot tests, 5 E2E tests on a phone |
 
 ## API
 [TVMaze](https://www.tvmaze.com/api): public, no API key. Data under CC BY-SA 4.0; TVMaze is credited in the app.
@@ -79,8 +79,8 @@ merge(restored, query.debounce(350 ms), keyboard Search) → trim → distinctUn
 
 ## Cache
 - **Where:** in the data layer, under the repository (`ShowSearchCacheDataSource`, `ShowDetailCacheDataSource` and
-  `ShowIndexCacheDataSource` for the start screen), all built on `InMemoryCache<K, V>`. Singletons, so they outlive screens and ViewModels. Cache
-  policy belongs to data, not to the ViewModel.
+  `ShowIndexCacheDataSource` for the start screen), all built on `InMemoryCache<K, V>`. Singletons, so they outlive
+  screens and ViewModels. Cache policy belongs to data, not to the ViewModel.
 - **Key:** the normalized query (`trim`, lowercase), so "Girls" and " girls " share an entry; the detail cache is keyed by
   id.
 - **TTL:** 5 minutes, measured with an injected `TimeSource`. It is monotonic, so changing the phone's clock cannot expire
@@ -130,11 +130,11 @@ Top-rated list on the start screen · skeleton until the posters on screen are l
 | Kind | What | Where |
 |---|---|---|
 | Unit | Use cases, repository and caches, data sources (MockWebServer with real TVMaze responses), mappers, ViewModels with virtual time | `src/test` of each module |
-| UI | Compose UI tests of every screen state; 24 screenshot tests (Roborazzi), light and dark | `feature/*/presentation/src/test` |
+| UI | Compose UI tests of every screen state; 24 screenshot tests (Roborazzi), light and dark | `src/test` of `feature/*/presentation`, `core/designsystem` and `core/ui` |
 | Architecture | Konsist: layer rules, naming, no `!!`, no string literals outside constants, English/Spanish parity, docs links | [`architecture-tests`](architecture-tests/src/test/kotlin/com/alvarorevilla/showscout/architecture) |
 | E2E | The real app against MockWebServer on a phone: search → detail → back, error + Retry, cancellation, theme switch | [`app/src/androidTest`](app/src/androidTest/kotlin/com/alvarorevilla/showscout/e2e) |
 
-333 unit tests and 5 E2E tests, all green; 92.7 % line coverage (Kover). Fakes over mocks, `StandardTestDispatcher` with
+338 unit tests (362 runs with the light and dark parameters) and 5 E2E tests, all green; 92.7 % line coverage (Kover). Fakes over mocks, `StandardTestDispatcher` with
 virtual time, an injected clock for the cache. More in [testing](docs/conventions/testing.md).
 
 ## How to run

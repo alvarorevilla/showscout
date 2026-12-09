@@ -14,7 +14,7 @@ where, and which test proves it, and explain the decisions on cache, cancellatio
 - README in English: what the app does, screenshots, requirements table, API, decisions (cache, cancellation,
   architecture), how to run, testing, future improvements, TVMaze credit and licence.
 - Screenshots: the Roborazzi reference images (search, detail, error; light and dark) plus a short GIF recorded on the
-  phone (search, cancellation, detail and back).
+  phone (cold start, top-rated list, search, detail and back).
 - A test that fails if the README or the docs link to a file that does not exist.
 - The screenshot reference `search_idle` renamed after the state it shows (top rated with no rated shows).
 - Release 1.0.0 with the `release` skill (its own issue).
