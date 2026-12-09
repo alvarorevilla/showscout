@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout
 
+import android.app.UiModeManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
@@ -78,6 +79,17 @@ class MainActivity : AppCompatActivity() {
             true -> AppCompatDelegate.MODE_NIGHT_YES
             false -> AppCompatDelegate.MODE_NIGHT_NO
             null -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        }
+        // Android 12+: the system keeps the app's own mode, so the next splash (drawn before the app
+        // runs) already uses the theme chosen here. Before 12 the splash follows the system.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(UiModeManager::class.java).setApplicationNightMode(
+                when (storedDark) {
+                    true -> UiModeManager.MODE_NIGHT_YES
+                    false -> UiModeManager.MODE_NIGHT_NO
+                    null -> UiModeManager.MODE_NIGHT_AUTO
+                }
+            )
         }
         val dark = storedDark ?: isSystemDark()
         enableEdgeToEdge(

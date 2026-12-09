@@ -6,9 +6,10 @@
         <item name="android:windowBackground">@color/brand_off_white</item>
     </style>
 
-    <!-- Splash (core-splashscreen): the name on graphite, the same on every Android version, then Theme.ShowScout. -->
+    <!-- Splash (core-splashscreen): the name on the theme's background (off-white here, graphite in
+         values-night), then Theme.ShowScout. Android 12+ also applies the app's own light/dark choice. -->
     <style name="Theme.ShowScout.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/brand_graphite</item>
+        <item name="windowSplashScreenBackground">@color/brand_off_white</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_wordmark</item>
         <item name="postSplashScreenTheme">@style/Theme.ShowScout</item>
     </style>
