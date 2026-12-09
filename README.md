@@ -21,7 +21,7 @@ tests that prove every requirement.
 
 ## Screenshots
 These are the reference images of the screenshot tests (Roborazzi), so the README shows exactly the UI the tests verify.
-Posters show their placeholder because the tests never reach the network; the GIF above shows the real app.
+The posters are generated in the test (the tests never reach the network); the GIF above shows the real app.
 
 | | Start (top rated) | Results | Detail | Error |
 |---|---|---|---|---|
