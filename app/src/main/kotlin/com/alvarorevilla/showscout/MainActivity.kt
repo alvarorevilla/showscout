@@ -13,19 +13,17 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.alvarorevilla.showscout.core.designsystem.theme.ScoutSystemColors
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.presentation.SettingsActions
 import com.alvarorevilla.showscout.feature.settings.presentation.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-
-/** Navigation bar scrims (3-button navigation), off-white and graphite, as in Now in Android. */
-private const val LIGHT_SCRIM = 0xE6FAFAF8.toInt()
-private const val DARK_SCRIM = 0x80121212.toInt()
 
 /**
  * Single activity. It only hosts Compose; screens and navigation live in the features. An
@@ -94,11 +92,12 @@ class MainActivity : AppCompatActivity() {
         val dark = storedDark ?: isSystemDark()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
-            navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark }
+            navigationBarStyle = SystemBarStyle.auto(
+                ScoutSystemColors.navigationBarScrim(dark = false),
+                ScoutSystemColors.navigationBarScrim(dark = true)
+            ) { dark }
         )
-        window.setBackgroundDrawableResource(
-            if (dark) R.color.brand_graphite else R.color.brand_off_white
-        )
+        window.setBackgroundDrawable(ScoutSystemColors.windowBackground(dark).toDrawable())
         themeApplied = true
     }
 

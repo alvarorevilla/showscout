@@ -2,12 +2,12 @@
 <resources>
     <!-- Dark window theme on graphite, so no light flash appears behind Compose in dark mode. -->
     <style name="Theme.ShowScout" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@color/brand_graphite</item>
+        <item name="android:windowBackground">@color/scout_graphite</item>
     </style>
 
     <!-- Dark splash: the name in amber on graphite. -->
     <style name="Theme.ShowScout.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/brand_graphite</item>
+        <item name="windowSplashScreenBackground">@color/scout_graphite</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_wordmark</item>
         <item name="postSplashScreenTheme">@style/Theme.ShowScout</item>
     </style>

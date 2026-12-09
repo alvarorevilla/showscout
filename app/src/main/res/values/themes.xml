@@ -3,13 +3,13 @@
     <!-- Window theme behind Compose (AppCompat: MainActivity is an AppCompatActivity). Colors come from
          ScoutTheme; the window background matches it. -->
     <style name="Theme.ShowScout" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="android:windowBackground">@color/brand_off_white</item>
+        <item name="android:windowBackground">@color/scout_off_white</item>
     </style>
 
     <!-- Splash (core-splashscreen): the name on the theme's background (off-white here, graphite in
          values-night), then Theme.ShowScout. Android 12+ also applies the app's own light/dark choice. -->
     <style name="Theme.ShowScout.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/brand_off_white</item>
+        <item name="windowSplashScreenBackground">@color/scout_off_white</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_wordmark</item>
         <item name="postSplashScreenTheme">@style/Theme.ShowScout</item>
     </style>

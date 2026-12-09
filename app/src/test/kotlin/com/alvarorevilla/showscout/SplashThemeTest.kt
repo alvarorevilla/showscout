@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.ContextThemeWrapper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import kotlin.test.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,13 +31,19 @@ class SplashThemeTest {
     @Test
     @Config(qualifiers = LIGHT_MODE)
     fun `GIVEN light mode WHEN the splash shows THEN off-white with dark amber`() {
-        assertEquals(app(R.color.brand_off_white) to app(R.color.brand_amber_dark), splashColors())
+        assertEquals(
+            app(DesignSystemR.color.scout_off_white) to app(DesignSystemR.color.scout_amber_dark),
+            splashColors()
+        )
     }
 
     @Test
     @Config(qualifiers = DARK_MODE)
     fun `GIVEN dark mode WHEN the splash shows THEN graphite with amber`() {
-        assertEquals(app(R.color.brand_graphite) to app(R.color.brand_amber), splashColors())
+        assertEquals(
+            app(DesignSystemR.color.scout_graphite) to app(DesignSystemR.color.scout_amber),
+            splashColors()
+        )
     }
 
     private fun app(color: Int) =
