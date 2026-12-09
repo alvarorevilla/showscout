@@ -100,7 +100,7 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
     }
 
     private fun capture(name: String, content: @Composable () -> Unit) =
-        composeRule.captureScout(name, darkTheme, Capture.Component, content)
+        composeRule.captureScout(name, darkTheme, Capture.Component, content = content)
 
     companion object {
         @JvmStatic

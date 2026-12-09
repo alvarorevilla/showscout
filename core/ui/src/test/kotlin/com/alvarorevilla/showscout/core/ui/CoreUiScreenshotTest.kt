@@ -42,7 +42,7 @@ class CoreUiScreenshotTest(private val darkTheme: Boolean) {
     }
 
     private fun capture(name: String, content: @Composable () -> Unit) =
-        composeRule.captureScout(name, darkTheme, Capture.Screen, content)
+        composeRule.captureScout(name, darkTheme, Capture.Screen, content = content)
 
     companion object {
         @JvmStatic

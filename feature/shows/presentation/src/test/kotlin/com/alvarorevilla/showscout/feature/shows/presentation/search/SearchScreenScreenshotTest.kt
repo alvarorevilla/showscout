@@ -3,10 +3,10 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.testing.Capture
-import com.alvarorevilla.showscout.core.designsystem.testing.ScoutFakePosters
 import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.presentation.ScreenshotShows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,8 +15,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Spec A10: one reference per search state, light and dark. Posters use the placeholder (no
- * network).
+ * Spec A10: one reference per search state, light and dark. The start screen and the results use
+ * real TVMaze data and posters ([ScreenshotShows], as in the README); the rows' edge cases (no
+ * rating, genres or poster, a name too long) have their own reference.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -32,7 +33,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN TopRated WHEN rendered THEN matches the reference`() =
-        capture(TOP_RATED, SearchState(content = SearchContent.TopRated(ROWS)))
+        capture(TOP_RATED, SearchState(content = SearchContent.TopRated(ScreenshotShows.TOP_RATED)))
 
     @Test
     fun `GIVEN TooShort WHEN rendered THEN matches the reference`() =
@@ -55,11 +56,20 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     )
 
     @Test
-    fun `GIVEN Success WHEN rendered THEN matches the reference`() =
-        capture(SUCCESS, SearchState(query = QUERY, content = SearchContent.Success(ROWS)))
+    fun `GIVEN Success WHEN rendered THEN matches the reference`() = capture(
+        SUCCESS,
+        SearchState(
+            query = QUERY,
+            content = SearchContent.Success(ScreenshotShows.DARK_RESULTS)
+        )
+    )
+
+    @Test
+    fun `GIVEN rows missing optional fields WHEN rendered THEN matches the reference`() =
+        capture(EDGE_CASES, SearchState(query = GIRLS_QUERY, content = SearchContent.Success(ROWS)))
 
     private fun capture(name: String, state: SearchState) =
-        composeRule.captureScout(name, darkTheme, Capture.Screen) {
+        composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
             SearchScreen(state = state, onEvent = {})
         }
 
@@ -75,7 +85,9 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val EMPTY = "search_empty"
         private const val ERROR = "search_error"
         private const val SUCCESS = "search_success"
-        private const val QUERY = "girls"
+        private const val QUERY = ScreenshotShows.DARK_QUERY
+        private const val GIRLS_QUERY = "girls"
+        private const val EDGE_CASES = "search_rows_edge_cases"
         private const val ONE_CHARACTER = "g"
         private const val NO_RESULTS_QUERY = "zzzz"
         private const val GIRLS = "Girls"
@@ -93,12 +105,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val GILMORE_RATING = 8.0
         private const val LONG_RATING = 7.8
 
-        private val POSTERS = ScoutFakePosters.URLS
-
-        /**
-         * Full row, no rating, no genres, nothing optional (Sunshine Girls has no poster: the
-         * placeholder), and text that must ellipsize.
-         */
+        /** Full row, no rating, no genres, nothing optional, no poster, and text that must ellipsize. */
         private val ROWS = listOf(
             ShowUiModel(
                 139,
@@ -106,7 +113,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
                 year = 2012,
                 genres = listOf(DRAMA, ROMANCE),
                 GIRLS_RATING,
-                posterUrl = POSTERS[0]
+                posterUrl = null
             ),
             ShowUiModel(
                 id = 525,
@@ -114,7 +121,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
                 year = 2000,
                 genres = listOf(DRAMA, COMEDY, ROMANCE),
                 rating = GILMORE_RATING,
-                posterUrl = POSTERS[1]
+                posterUrl = null
             ),
             ShowUiModel(
                 41734,
@@ -122,7 +129,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
                 year = 2018,
                 genres = emptyList(),
                 rating = null,
-                posterUrl = POSTERS[2]
+                posterUrl = null
             ),
             ShowUiModel(
                 93570,
@@ -138,7 +145,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
                 year = 2018,
                 genres = listOf(COMEDY, DRAMA, FAMILY, MYSTERY, SCIENCE_FICTION),
                 rating = LONG_RATING,
-                posterUrl = POSTERS[3]
+                posterUrl = null
             )
         )
     }
