@@ -298,8 +298,7 @@ private fun DetailErrorPreview() = ScoutTheme {
         DetailState(
             DetailContent.Error(DataError.NotFound.toErrorUi())
         ),
-        onEvent = {
-        }
+        onEvent = {}
     )
 }
 

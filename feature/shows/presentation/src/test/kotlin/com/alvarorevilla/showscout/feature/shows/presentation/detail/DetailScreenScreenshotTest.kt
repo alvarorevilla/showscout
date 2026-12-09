@@ -59,7 +59,6 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
         }
 
     companion object {
-
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
         fun themes() = ScoutScreenshots.THEMES

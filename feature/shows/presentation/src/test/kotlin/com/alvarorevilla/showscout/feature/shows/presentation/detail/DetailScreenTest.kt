@@ -76,6 +76,15 @@ class DetailScreenTest {
     private fun success() = DetailState(DetailContent.Success(show))
 
     @Test
+    fun `GIVEN the detail just opened WHEN rendered THEN the known name is in the top bar`() {
+        // When: Starting, the first 150 ms before any skeleton
+        render(DetailState(DetailContent.Starting))
+
+        // Then
+        composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
+    }
+
+    @Test
     fun `GIVEN the detail still loading WHEN rendered THEN the known name is in the top bar`() {
         // When
         render(DetailState(DetailContent.Loading))
