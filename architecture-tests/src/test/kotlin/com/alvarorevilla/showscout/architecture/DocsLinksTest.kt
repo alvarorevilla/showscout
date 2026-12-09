@@ -28,8 +28,11 @@ private const val DARK = "_dark.png"
 private const val SCHEME_PATTERN = "^[a-z]+:"
 private val EXTERNAL = Regex(SCHEME_PATTERN, RegexOption.IGNORE_CASE)
 
-/** `[text](target)` and `![alt](target)`; the target ends at the first space or `)`. */
-private const val LINK_PATTERN = """\]\(([^)\s]+)"""
+/**
+ * `[text](target)` and `![alt](target)` (the target ends at the first space or `)`), and the
+ * `src` of an HTML `<img>`, which the README uses to size the demo GIF.
+ */
+private const val LINK_PATTERN = """\]\(([^)\s]+)|<img[^>]*\ssrc="([^"]+)""""
 private val LINK = Regex(LINK_PATTERN)
 private const val ARROW = " → "
 private const val TEMP_PREFIX = "doc"
@@ -102,7 +105,8 @@ class DocsLinksTest {
 
     /** Relative targets only (no URLs, no in-page anchors), without their `#fragment`. */
     private fun relativeLinks(document: File): List<String> = LINK.findAll(document.readText())
-        .map { it.groupValues[1].substringBefore(FRAGMENT) }
+        .map { match -> match.groupValues.drop(1).first(String::isNotEmpty) }
+        .map { it.substringBefore(FRAGMENT) }
         .filter { it.isNotEmpty() && !EXTERNAL.containsMatchIn(it) }
         .toList()
 }
