@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.graphics.drawable.toDrawable
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutSystemColors
+import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 
 /**
  * Applies the app's theme to what Android draws outside Compose: the activity's day/night mode, the
@@ -18,11 +19,11 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutSystemColors
  */
 internal class WindowTheme(private val activity: AppCompatActivity) {
 
-    /** [storedDark] is `null` while the app follows the system. Safe to call again after a restyle. */
-    fun apply(storedDark: Boolean?) {
+    /** Safe to call again after something restyles the window. */
+    fun apply(settings: AppSettings) {
         // The activity's own day/night mode: Android and AppCompat then agree with the app on the theme,
         // so restyling the window (on a language change, for instance) never brings the other one back.
-        activity.delegate.localNightMode = when (storedDark) {
+        activity.delegate.localNightMode = when (settings.darkTheme) {
             true -> AppCompatDelegate.MODE_NIGHT_YES
             false -> AppCompatDelegate.MODE_NIGHT_NO
             null -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
@@ -31,14 +32,14 @@ internal class WindowTheme(private val activity: AppCompatActivity) {
         // runs) already uses the theme chosen here. Before 12 the splash follows the system.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             activity.getSystemService(UiModeManager::class.java).setApplicationNightMode(
-                when (storedDark) {
+                when (settings.darkTheme) {
                     true -> UiModeManager.MODE_NIGHT_YES
                     false -> UiModeManager.MODE_NIGHT_NO
                     null -> UiModeManager.MODE_NIGHT_AUTO
                 }
             )
         }
-        val dark = storedDark ?: isSystemDark()
+        val dark = settings.isDark(systemDark = isSystemDark())
         activity.enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
             navigationBarStyle = SystemBarStyle.auto(

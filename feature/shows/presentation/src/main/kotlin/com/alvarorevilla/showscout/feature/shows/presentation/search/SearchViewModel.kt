@@ -10,7 +10,6 @@ import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_
 import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.common.network.reconnections
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutSearchFieldDefaults
 import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
@@ -107,7 +106,7 @@ class SearchViewModel @Inject constructor(
     override fun onEvent(event: SearchEvent) = when (event) {
         is SearchEvent.QueryChanged -> {
             // The field updates at once (capped); only the search waits for the debounce.
-            val capped = ScoutSearchFieldDefaults.cap(event.query)
+            val capped = SearchShowsUseCase.cap(event.query)
             query.value = capped
             dispatch(SearchEvent.QueryChanged(capped))
         }

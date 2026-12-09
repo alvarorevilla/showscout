@@ -12,6 +12,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 import com.alvarorevilla.showscout.feature.settings.presentation.SettingsActions
 import com.alvarorevilla.showscout.feature.settings.presentation.SettingsViewModel
 import com.alvarorevilla.showscout.theme.WindowTheme
@@ -44,25 +45,24 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         // Applied by the activity, not from Compose: the splash must not wait for a frame it is holding back.
         lifecycleScope.launch {
-            settings.state.mapNotNull {
-                it.settings
-            }.collect { stored -> applyTheme(stored.darkTheme) }
+            settings.state.mapNotNull { it.settings }.collect(::applyTheme)
         }
         setContent {
             val state by settings.state.collectAsStateWithLifecycle()
             // Nothing is drawn before the settings are read: the splash covers those few ms.
             val stored = state.settings ?: return@setContent
-            ScoutTheme(darkTheme = stored.darkTheme ?: isSystemInDarkTheme()) {
-                // The switches use this activity's settings, so a theme tap shows on the next frame.
+            val darkTheme = stored.isDark(systemDark = isSystemInDarkTheme())
+            ScoutTheme(darkTheme = darkTheme) {
+                // The theme switch shows the theme applied here, and a tap shows on the next frame.
                 ShowScoutApp(searchActions = {
-                    SettingsActions(stored, onEvent = settings::onEvent)
+                    SettingsActions(darkTheme, onEvent = settings::onEvent)
                 })
             }
         }
     }
 
-    private fun applyTheme(storedDark: Boolean?) {
-        windowTheme.apply(storedDark)
+    private fun applyTheme(settings: AppSettings) {
+        windowTheme.apply(settings)
         themeApplied = true
     }
 
@@ -71,6 +71,6 @@ class MainActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         // The system theme may have changed (uiMode is handled here too). Posted: AppCompat restyles the
         // window after this call, which could leave the system bars in the other theme.
-        window.decorView.post { settings.state.value.settings?.let { applyTheme(it.darkTheme) } }
+        window.decorView.post { settings.state.value.settings?.let(::applyTheme) }
     }
 }

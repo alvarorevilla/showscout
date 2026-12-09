@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -35,16 +36,15 @@ private const val LARGE_FONT_SCALE = 1.5f
 
 /** Label/value rows; a missing value hides its row, never "null" or an empty label. */
 @Composable
-internal fun DetailsSection(show: ShowDetailUiModel) {
+internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
+    // Scans every installed locale: once per language shown, not on each recomposition.
+    val language = show.language?.let { remember(it, locale) { localizedLanguage(it, locale) } }
     val rows = listOfNotNull(
         show.status?.let { stringResource(R.string.detail_status) to localizedStatus(it) },
         show.premiered?.let { stringResource(R.string.detail_premiered) to it.formatted(locale) },
         show.ended?.let { stringResource(R.string.detail_ended) to it.formatted(locale) },
-        show.language?.let {
-            stringResource(R.string.detail_language) to
-                localizedLanguage(it, locale)
-        },
+        language?.let { stringResource(R.string.detail_language) to it },
         show.runtimeMinutes?.let {
             stringResource(R.string.detail_runtime) to
                 pluralStringResource(R.plurals.detail_minutes, it, it)
@@ -52,20 +52,24 @@ internal fun DetailsSection(show: ShowDetailUiModel) {
         show.schedule?.formatted(locale)?.let { stringResource(R.string.detail_schedule) to it }
     )
     if (rows.isEmpty()) return
-    Section(title = stringResource(R.string.detail_details)) {
+    Section(title = stringResource(R.string.detail_details), modifier = modifier) {
         rows.forEach { (label, value) -> DetailRow(label, value) }
     }
 }
 
 @Composable
-internal fun Links(show: ShowDetailUiModel, onLinkError: () -> Unit) {
+internal fun Links(
+    show: ShowDetailUiModel,
+    onLinkError: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val links = listOfNotNull(
         show.officialSite?.let { stringResource(R.string.detail_official_site) to it },
         show.imdbUrl?.let { stringResource(R.string.detail_imdb) to it }
     )
     if (links.isEmpty()) return
     // Wraps to a second line when the labels do not fit (large text, long translations).
-    FlowRow {
+    FlowRow(modifier) {
         links.forEach { (label, url) ->
             ScoutLinkButton(text = label, url = url, onLinkError = onLinkError)
         }
@@ -73,8 +77,12 @@ internal fun Links(show: ShowDetailUiModel, onLinkError: () -> Unit) {
 }
 
 @Composable
-internal fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(SectionLineSpacing)) {
+internal fun Section(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(SectionLineSpacing)) {
         ScoutSectionTitle(title)
         content()
     }
