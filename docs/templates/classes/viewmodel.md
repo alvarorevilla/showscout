@@ -38,7 +38,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 - **Loading only after 150 ms.** `withDelayedLoading` (`:core:architecture:presentation`) sends `Loading` only if the
   work is still running after `LOADING_DELAY_MS`, and cancels it when the result arrives, so cache hits render the
   result directly, without a one-frame skeleton. Verified with virtual time.
-- **Query capped at 100 characters** in `onEvent` with `ScoutSearchFieldDefaults.cap` (the same function as the field,
+- **Query capped at 100 characters** in `onEvent` with `SearchShowsUseCase.cap` (the domain rule next to the minimum,
   never splitting an emoji), so neither the state nor the URL can grow without bound.
 - **Query persisted in `SavedStateHandle`.** After process death the text comes back and the pipeline searches it
   again. The in-memory cache does not survive process death, so that search goes to the network.
@@ -124,8 +124,11 @@ class SearchViewModel @Inject constructor(
         // Automatic recovery: back online after a network error → retry once.
         networkMonitor.reconnections()
             .onEach {
-                val error = (currentState.content as? SearchContent.Error)?.error
-                if (error?.recovery == Recovery.RetryWhenOnline) onEvent(SearchEvent.Retry)
+                if ((currentState.content as? SearchContent.Error)?.error?.recovery ==
+                    Recovery.RetryWhenOnline
+                ) {
+                    onEvent(SearchEvent.Retry)
+                }
             }
             .launchIn(viewModelScope)
     }
@@ -134,7 +137,7 @@ class SearchViewModel @Inject constructor(
     override fun onEvent(event: SearchEvent) = when (event) {
         is SearchEvent.QueryChanged -> {
             // The field updates at once (capped); only the search waits for the debounce.
-            val capped = ScoutSearchFieldDefaults.cap(event.query)
+            val capped = SearchShowsUseCase.cap(event.query)
             query.value = capped
             dispatch(SearchEvent.QueryChanged(capped))
         }
@@ -263,8 +266,11 @@ class DetailViewModel @AssistedInject constructor(
         // Automatic recovery: back online after a network error → reload once.
         networkMonitor.reconnections()
             .onEach {
-                val error = (currentState.content as? DetailContent.Error)?.error
-                if (error?.recovery == Recovery.RetryWhenOnline) load()
+                if ((currentState.content as? DetailContent.Error)?.error?.recovery ==
+                    Recovery.RetryWhenOnline
+                ) {
+                    load()
+                }
             }
             .launchIn(viewModelScope)
     }
@@ -304,10 +310,8 @@ class DetailViewModel @AssistedInject constructor(
             val result = withDelayedLoading(onLoading = { onEvent(DetailEvent.Loading) }) {
                 getShow(showId).also { outcome ->
                     // The skeleton stays until the poster is ready too (at most 3 s).
-                    if (outcome is Outcome.Success) {
-                        imagePreloader.preload(
-                            listOfNotNull(outcome.value.posterLargeUrl)
-                        )
+                    (outcome as? Outcome.Success)?.value?.posterLargeUrl?.let { poster ->
+                        imagePreloader.preload(listOf(poster))
                     }
                 }
             }
