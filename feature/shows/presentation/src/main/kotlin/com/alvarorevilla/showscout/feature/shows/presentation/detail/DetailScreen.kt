@@ -64,7 +64,6 @@ private val TitleBarHeight = 24.dp
 private val BodyBarHeight = 14.dp
 private val TitleBarWidth = 160.dp
 private val SkeletonLineWidth = 96.dp
-private const val PREVIEW_TITLE = "Girls"
 private const val SKELETON_SUMMARY_LINES = 3
 private const val HEADER_LINES = 3
 private const val SKELETON_WIDE_LINE = 0.9f
@@ -287,14 +286,14 @@ private fun SkeletonLine(
 @PreviewLightDark
 @Composable
 private fun DetailLoadingPreview() = ScoutTheme {
-    DetailScreen(PREVIEW_TITLE, DetailState(DetailContent.Loading), onEvent = {})
+    DetailScreen(PreviewShow.name, DetailState(DetailContent.Loading), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
 private fun DetailErrorPreview() = ScoutTheme {
     DetailScreen(
-        PREVIEW_TITLE,
+        PreviewShow.name,
         DetailState(
             DetailContent.Error(DataError.NotFound.toErrorUi())
         ),
@@ -305,5 +304,5 @@ private fun DetailErrorPreview() = ScoutTheme {
 @PreviewLightDark
 @Composable
 private fun DetailContentPreview() = ScoutTheme {
-    DetailScreen(PREVIEW_TITLE, DetailState(DetailContent.Success(PreviewShow)), onEvent = {})
+    DetailScreen(PreviewShow.name, DetailState(DetailContent.Success(PreviewShow)), onEvent = {})
 }
