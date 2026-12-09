@@ -1,26 +1,20 @@
 package com.alvarorevilla.showscout
 
-import android.app.UiModeManager
 import android.content.res.Configuration
-import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
-import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import com.alvarorevilla.showscout.core.designsystem.theme.ScoutSystemColors
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.presentation.SettingsActions
 import com.alvarorevilla.showscout.feature.settings.presentation.SettingsViewModel
+import com.alvarorevilla.showscout.theme.WindowTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
@@ -34,6 +28,9 @@ class MainActivity : AppCompatActivity() {
 
     /** The app's settings: the theme of the whole app comes from here. */
     private val settings: SettingsViewModel by viewModels()
+
+    /** The app's theme on the window and the system bars (outside Compose). */
+    private val windowTheme = WindowTheme(this)
 
     /** Set once the stored theme is applied to the window and the system bars. */
     private var themeApplied = false
@@ -64,45 +61,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * The system bars' icons and the window behind Compose follow the app's theme, which can differ
-     * from the system's: otherwise dark icons on graphite, or a light window during the splash exit.
-     * [storedDark] is `null` while the app follows the system.
-     */
     private fun applyTheme(storedDark: Boolean?) {
-        // The activity's own day/night mode: Android and AppCompat then agree with the app on the theme,
-        // so restyling the window (on a language change, for instance) never brings the other one back.
-        delegate.localNightMode = when (storedDark) {
-            true -> AppCompatDelegate.MODE_NIGHT_YES
-            false -> AppCompatDelegate.MODE_NIGHT_NO
-            null -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-        }
-        // Android 12+: the system keeps the app's own mode, so the next splash (drawn before the app
-        // runs) already uses the theme chosen here. Before 12 the splash follows the system.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            getSystemService(UiModeManager::class.java).setApplicationNightMode(
-                when (storedDark) {
-                    true -> UiModeManager.MODE_NIGHT_YES
-                    false -> UiModeManager.MODE_NIGHT_NO
-                    null -> UiModeManager.MODE_NIGHT_AUTO
-                }
-            )
-        }
-        val dark = storedDark ?: isSystemDark()
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
-            navigationBarStyle = SystemBarStyle.auto(
-                ScoutSystemColors.navigationBarScrim(dark = false),
-                ScoutSystemColors.navigationBarScrim(dark = true)
-            ) { dark }
-        )
-        window.setBackgroundDrawable(ScoutSystemColors.windowBackground(dark).toDrawable())
+        windowTheme.apply(storedDark)
         themeApplied = true
     }
-
-    private fun isSystemDark() =
-        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-            Configuration.UI_MODE_NIGHT_YES
 
     /** The manifest handles language and light/dark changes: they redraw in place, without recreating. */
     override fun onConfigurationChanged(newConfig: Configuration) {
