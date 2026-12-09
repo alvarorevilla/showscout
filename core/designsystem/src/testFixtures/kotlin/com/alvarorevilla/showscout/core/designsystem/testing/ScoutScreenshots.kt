@@ -44,8 +44,8 @@ enum class Capture { Component, Screen }
 /**
  * Renders [content] in `ScoutTheme` (light or dark, fixed by [darkTheme]: never the machine's setting),
  * freezes the clock half a shimmer sweep in for both capture modes (deterministic, and the highlight
- * is visible; screens without animations are unaffected), puts [ScoutFakePosters] in Coil's memory
- * cache, and
+ * is visible; screens without animations are unaffected), puts the [posters] (test resource paths,
+ * used as image URLs by the test data) in Coil's memory cache, and
  * saves `src/test/screenshots/<name>_<light|dark>.png`. Re-record with `recordRoborazziDebug` only
  * after an intended visual change.
  */
@@ -53,13 +53,14 @@ fun ComposeContentTestRule.captureScout(
     name: String,
     darkTheme: Boolean,
     capture: Capture = Capture.Screen,
+    posters: List<String> = emptyList(),
     content: @Composable () -> Unit
 ) {
     mainClock.autoAdvance = false
     setContent {
         // Before the first image is composed, so posters draw on the first frame.
         val context = LocalContext.current
-        remember { ScoutFakePosters.seed(context) }
+        remember { ScoutPosters.seed(context, posters) }
         ScoutTheme(darkTheme = darkTheme) {
             when (capture) {
                 Capture.Component -> Surface(Modifier.testTag(CAPTURED)) {
