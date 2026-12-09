@@ -17,6 +17,7 @@ dependencies {
     testFixturesApi(platform(libs.androidx.compose.bom))
     // ComposeContentTestRule is part of the helpers' API.
     testFixturesApi(libs.androidx.compose.ui.test.junit4)
+    testFixturesImplementation(libs.coil.compose) // ScoutFakePosters in Coil's memory cache
     testFixturesImplementation(libs.roborazzi)
     testFixturesImplementation(libs.roborazzi.compose)
 }

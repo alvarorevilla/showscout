@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.testing.Capture
+import com.alvarorevilla.showscout.core.designsystem.testing.ScoutFakePosters
 import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -92,7 +93,12 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val GILMORE_RATING = 8.0
         private const val LONG_RATING = 7.8
 
-        /** Full row, no rating, no genres, nothing optional, and text that must ellipsize. */
+        private val POSTERS = ScoutFakePosters.URLS
+
+        /**
+         * Full row, no rating, no genres, nothing optional (Sunshine Girls has no poster: the
+         * placeholder), and text that must ellipsize.
+         */
         private val ROWS = listOf(
             ShowUiModel(
                 139,
@@ -100,7 +106,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
                 year = 2012,
                 genres = listOf(DRAMA, ROMANCE),
                 GIRLS_RATING,
-                posterUrl = null
+                posterUrl = POSTERS[0]
             ),
             ShowUiModel(
                 id = 525,
@@ -108,7 +114,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
                 year = 2000,
                 genres = listOf(DRAMA, COMEDY, ROMANCE),
                 rating = GILMORE_RATING,
-                posterUrl = null
+                posterUrl = POSTERS[1]
             ),
             ShowUiModel(
                 41734,
@@ -116,7 +122,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
                 year = 2018,
                 genres = emptyList(),
                 rating = null,
-                posterUrl = null
+                posterUrl = POSTERS[2]
             ),
             ShowUiModel(
                 93570,
@@ -132,7 +138,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
                 year = 2018,
                 genres = listOf(COMEDY, DRAMA, FAMILY, MYSTERY, SCIENCE_FICTION),
                 rating = LONG_RATING,
-                posterUrl = null
+                posterUrl = POSTERS[3]
             )
         )
     }

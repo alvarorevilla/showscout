@@ -10,6 +10,7 @@ That every design system component and every screen state looks as intended, in 
 - **Stateless screens.** `SearchScreen(state, onEvent)` receives a state, so each case is "build a state, capture". No ViewModel, no fakes.
 - **One test per state and theme.** A failure names exactly which state changed.
 - **References are committed.** The PR diff shows the image change; re-recording is a deliberate step.
+- **Posters are generated, never downloaded.** Give an image URL from `ScoutFakePosters.URLS`; `captureScout` puts those posters in Coil's memory cache before the first frame, so the capture shows the layout with an image. Leave one item without a poster to keep the placeholder covered. Rejected: placeholders everywhere (the references, and the README, show no image) and real TVMaze posters as fixtures (artwork with rights).
 - **Same tool as Now in Android**, Google's reference app.
 
 ## Template
