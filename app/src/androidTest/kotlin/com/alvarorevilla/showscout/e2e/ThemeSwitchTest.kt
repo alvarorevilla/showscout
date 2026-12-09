@@ -1,17 +1,15 @@
 package com.alvarorevilla.showscout.e2e
 
 import android.content.res.Resources
-import android.os.Build
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
-import androidx.core.os.LocaleListCompat
 import com.alvarorevilla.showscout.MainActivity
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchTestTags
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -20,19 +18,18 @@ import kotlin.test.assertSame
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
-import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 /**
- * Spec R7 on the phone: switching the language redraws only the texts. The activity is not
- * recreated (so nothing flickers and the screen keeps its state), and the typed query stays.
+ * Spec R7 on the phone: switching the theme redraws the screen in place. The activity is not
+ * recreated, so nothing flickers and the typed query stays; switching back leaves it as it was.
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
-class SettingsSwitchesTest {
+class ThemeSwitchTest {
 
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
@@ -49,49 +46,49 @@ class SettingsSwitchesTest {
             override fun dispatch(request: RecordedRequest): MockResponse =
                 MockResponse.Builder().body(EMPTY_LIST).build()
         }
-        // Following the phone, as on a fresh install: the first switch is the one that used to
-        // recreate the activity (its screenLayout changes too), flashing a black frame.
-        setAppLanguage(FOLLOW_PHONE)
         // The phone's language; the labels below are the English ones.
         assumeTrue(Resources.getSystem().configuration.locales[0].language == ENGLISH)
     }
 
-    /** Back to following the phone, so other tests and the device keep their language. */
-    @After
-    fun tearDown() = setAppLanguage(FOLLOW_PHONE)
-
-    private fun setAppLanguage(tags: String) = composeRule.runOnUiThread {
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tags))
-    }
-
     @Test
-    fun GIVEN_English_and_a_query_WHEN_the_flag_is_tapped_THEN_Spanish_same_activity_and_query() {
-        // Given
-        composeRule.waitUntilExactlyOneExists(hasContentDescription(ENGLISH_FLAG), TIMEOUT_MS)
+    fun GIVEN_a_query_WHEN_the_theme_is_switched_twice_THEN_same_activity_and_query() {
+        // Given: whichever theme is shown
+        composeRule.waitUntilAtLeastOneExists(
+            hasContentDescription(THEME_PREFIX, substring = true),
+            TIMEOUT_MS
+        )
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(QUERY)
         val before = composeRule.activity
+        val shownLight = composeRule.onAllNodesWithContentDescription(
+            LIGHT_LABEL
+        ).fetchSemanticsNodes().isNotEmpty()
+        val (first, second) = if (shownLight) {
+            DARK_LABEL to LIGHT_LABEL
+        } else {
+            LIGHT_LABEL to
+                DARK_LABEL
+        }
 
-        // When
-        composeRule.onNodeWithContentDescription(ENGLISH_FLAG).performClick()
+        // When / Then
+        composeRule.onNodeWithContentDescription(
+            if (shownLight) LIGHT_LABEL else DARK_LABEL
+        ).performClick()
+        composeRule.waitUntilExactlyOneExists(hasContentDescription(first), TIMEOUT_MS)
+        composeRule.onNodeWithContentDescription(first).performClick()
+        composeRule.waitUntilExactlyOneExists(hasContentDescription(second), TIMEOUT_MS)
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasContentDescription(SPANISH_FLAG), TIMEOUT_MS)
         composeRule.waitUntilExactlyOneExists(hasText(QUERY), TIMEOUT_MS)
-        // Android 13+ switches in place; before, AppCompat's in-app switch needs a new activity.
-        if (Build.VERSION.SDK_INT >=
-            Build.VERSION_CODES.TIRAMISU
-        ) {
-            assertSame(before, composeRule.activity)
-        }
+        assertSame(before, composeRule.activity)
     }
 
     private companion object {
         const val ENGLISH = "en"
-        const val FOLLOW_PHONE = ""
         const val QUERY = "girls"
         const val EMPTY_LIST = "[]"
-        const val ENGLISH_FLAG = "Language: English. Switch to Spanish"
-        const val SPANISH_FLAG = "Idioma: español. Cambiar a inglés"
+        const val THEME_PREFIX = "Theme:"
+        const val LIGHT_LABEL = "Theme: light. Switch to dark"
+        const val DARK_LABEL = "Theme: dark. Switch to light"
         const val TIMEOUT_MS = 10_000L
     }
 }

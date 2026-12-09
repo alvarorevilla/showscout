@@ -29,12 +29,12 @@ private const val DARK_SCRIM = 0x80121212.toInt()
 
 /**
  * Single activity. It only hosts Compose; screens and navigation live in the features. An
- * `AppCompatActivity` so the per-app language also applies before Android 13.
+ * `AppCompatActivity` for its own day/night mode (`localNightMode`), which follows the app's theme.
  */
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
-    /** The app's language and theme: the theme of the whole app comes from here. */
+    /** The app's settings: the theme of the whole app comes from here. */
     private val settings: SettingsViewModel by viewModels()
 
     /** Set once the stored theme is applied to the window and the system bars. */
@@ -106,21 +106,11 @@ class MainActivity : AppCompatActivity() {
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
 
-    /**
-     * The manifest handles locale changes so Android 13+ redraws only the texts. Before 13, AppCompat
-     * switches the language inside the app and Compose would not see it: the screen is recreated, as
-     * it always was there.
-     */
+    /** The manifest handles language and light/dark changes: they redraw in place, without recreating. */
     override fun onConfigurationChanged(newConfig: Configuration) {
-        val previous = resources.configuration.locales
         super.onConfigurationChanged(newConfig)
         // The system theme may have changed (uiMode is handled here too). Posted: AppCompat restyles the
-        // window after this call on a locale change, which left light system bars on a dark app.
+        // window after this call, which could leave the system bars in the other theme.
         window.decorView.post { settings.state.value.settings?.let { applyTheme(it.darkTheme) } }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
-            newConfig.locales != previous
-        ) {
-            recreate()
-        }
     }
 }

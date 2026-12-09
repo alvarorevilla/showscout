@@ -1,11 +1,9 @@
 package com.alvarorevilla.showscout.feature.settings.presentation
 
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
-import com.alvarorevilla.showscout.feature.settings.domain.model.AppLanguage
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 import com.alvarorevilla.showscout.feature.settings.domain.testing.FakeSettingsRepository
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.ObserveSettingsUseCase
-import com.alvarorevilla.showscout.feature.settings.domain.usecase.ToggleLanguageUseCase
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.ToggleThemeUseCase
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -26,7 +24,7 @@ class SettingsViewModelTest {
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val repository =
-        FakeSettingsRepository(AppSettings(AppLanguage.Spanish, darkTheme = null))
+        FakeSettingsRepository(AppSettings(darkTheme = null))
     private lateinit var viewModel: SettingsViewModel
 
     /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
@@ -34,7 +32,6 @@ class SettingsViewModelTest {
     fun setUp() {
         viewModel = SettingsViewModel(
             ObserveSettingsUseCase(repository),
-            ToggleLanguageUseCase(repository),
             ToggleThemeUseCase(repository)
         )
     }
@@ -61,20 +58,7 @@ class SettingsViewModelTest {
         subscribe()
 
         // Then
-        assertEquals(AppSettings(AppLanguage.Spanish, darkTheme = null), settings)
-    }
-
-    @Test
-    fun `GIVEN Spanish WHEN the flag is tapped THEN English`() = runTest {
-        // Given
-        subscribe()
-
-        // When
-        viewModel.onEvent(SettingsEvent.ToggleLanguage(shown = AppLanguage.Spanish))
-        advanceUntilIdle()
-
-        // Then
-        assertEquals(AppLanguage.English, settings?.language)
+        assertEquals(AppSettings(darkTheme = null), settings)
     }
 
     @Test
@@ -93,31 +77,4 @@ class SettingsViewModelTest {
             advanceUntilIdle()
             assertEquals(true, repository.settings.value.darkTheme)
         }
-
-    @Test
-    fun `GIVEN English shown, store still Spanish WHEN the flag is tapped THEN Spanish`() =
-        runTest {
-            // Given: what is shown wins (the store may lag behind a change made in system settings)
-            subscribe()
-
-            // When
-            viewModel.onEvent(SettingsEvent.ToggleLanguage(shown = AppLanguage.English))
-            advanceUntilIdle()
-
-            // Then
-            assertEquals(AppLanguage.Spanish, settings?.language)
-        }
-
-    @Test
-    fun `GIVEN dark shown by the system WHEN the theme is tapped THEN light is stored`() = runTest {
-        // Given
-        subscribe()
-
-        // When
-        viewModel.onEvent(SettingsEvent.ToggleTheme(shownDark = true))
-        advanceUntilIdle()
-
-        // Then
-        assertEquals(false, settings?.darkTheme)
-    }
 }

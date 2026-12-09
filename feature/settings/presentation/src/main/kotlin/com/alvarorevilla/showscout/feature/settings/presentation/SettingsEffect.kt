@@ -1,4 +1,4 @@
 package com.alvarorevilla.showscout.feature.settings.presentation
 
-/** The switches have no one-off effects: the system redraws the app with the new language or theme. */
+/** The theme switch has no one-off effects: the app redraws with the new theme. */
 sealed interface SettingsEffect
