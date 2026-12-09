@@ -28,9 +28,9 @@ class BackStackRestorationTest {
         var backStack: NavBackStack<NavKey>? = null
         restorationTester.setContent {
             backStack =
-                rememberNavBackStack(SearchKey, DetailKey(SHOW_ID))
+                rememberNavBackStack(SearchKey, DetailKey(SHOW_ID, NAME))
         }
-        composeRule.runOnIdle { checkNotNull(backStack).add(DetailKey(OTHER_ID)) }
+        composeRule.runOnIdle { checkNotNull(backStack).add(DetailKey(OTHER_ID, NAME)) }
 
         // When
         backStack = null
@@ -39,7 +39,7 @@ class BackStackRestorationTest {
         // Then
         composeRule.runOnIdle {
             assertEquals(
-                listOf(SearchKey, DetailKey(SHOW_ID), DetailKey(OTHER_ID)),
+                listOf(SearchKey, DetailKey(SHOW_ID, NAME), DetailKey(OTHER_ID, NAME)),
                 checkNotNull(backStack).toList()
             )
         }
@@ -47,6 +47,7 @@ class BackStackRestorationTest {
 
     private companion object {
         const val SHOW_ID = 139
+        const val NAME = "Girls"
         const val OTHER_ID = 525
     }
 }
