@@ -36,5 +36,10 @@ include(
     ":feature:shows:presentation",
     ":feature:shows:testing"
 )
-include(":feature:settings:domain", ":feature:settings:data", ":feature:settings:presentation")
+include(
+    ":feature:settings:domain",
+    ":feature:settings:data",
+    ":feature:settings:presentation",
+    ":feature:settings:testing"
+)
 include(":architecture-tests")

@@ -21,7 +21,10 @@ enum class Recovery {
  * recovery travel together so no screen offers a Retry that can never succeed. `@StringRes`, not
  * `String`: reducers stay free of `Context` and the text follows the current locale.
  */
-data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery)
+data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery) {
+    /** The one retry-when-online rule: both ViewModels retry by it, and ScoutError shows the offline icon. */
+    val retriesWhenOnline: Boolean get() = recovery == Recovery.RetryWhenOnline
+}
 
 /** The single `DataError` → UI mapping. Exhaustive on purpose: a new error does not compile until mapped. */
 fun DataError.toErrorUi(): ErrorUi = when (this) {

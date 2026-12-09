@@ -14,7 +14,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import javax.inject.Singleton
 
 private const val SETTINGS_FILE = "settings"
 
@@ -23,13 +22,12 @@ private const val SETTINGS_FILE = "settings"
 @InstallIn(SingletonComponent::class)
 internal abstract class SettingsDataModule {
 
+    // Stateless: no @Singleton (decision "DI scoping"); the DataStore below is process-wide by itself.
     @Binds
-    @Singleton
     abstract fun bindRepository(impl: SettingsRepositoryImpl): SettingsRepository
 
     companion object {
         @Provides
-        @Singleton
         fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
             context.settingsPreferences
     }

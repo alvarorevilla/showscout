@@ -6,7 +6,7 @@ import com.alvarorevilla.showscout.feature.settings.domain.repository.SettingsRe
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 
-/** The settings now and on every change: the theme of the whole app and the switches read it. */
+/** The settings now and on every change: the theme of the whole app and its switch read them. */
 class ObserveSettingsUseCase @Inject constructor(private val repository: SettingsRepository) :
     UseCase<Unit, Flow<AppSettings>> {
 

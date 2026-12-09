@@ -14,7 +14,7 @@ import com.alvarorevilla.showscout.navigation.popUnlessRoot
 /**
  * App shell: hosts the features' navigation entries and knows nothing about their screens. The
  * back stack is saved state (serializable keys), so it survives rotation and process death.
- * [searchActions] (the language and theme switches) come from the activity, which owns the settings.
+ * [searchActions] (the theme switch) come from the activity, which owns the settings.
  */
 @Composable
 internal fun ShowScoutApp(searchActions: @Composable RowScope.() -> Unit) {
@@ -27,7 +27,7 @@ internal fun ShowScoutApp(searchActions: @Composable RowScope.() -> Unit) {
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator()
         ),
-        // The language and theme switches at the top right of the main screen.
+        // The theme switch at the top right of the main screen.
         entryProvider = entryProvider {
             showsEntries(backStack, searchActions = searchActions)
         }

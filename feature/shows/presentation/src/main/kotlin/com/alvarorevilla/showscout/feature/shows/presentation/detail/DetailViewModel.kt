@@ -9,7 +9,6 @@ import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_
 import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.common.network.reconnections
-import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.R
@@ -44,8 +43,8 @@ class DetailViewModel @AssistedInject constructor(
         // Automatic recovery: back online after a network error → reload once.
         networkMonitor.reconnections()
             .onEach {
-                if ((currentState.content as? DetailContent.Error)?.error?.recovery ==
-                    Recovery.RetryWhenOnline
+                if ((currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline ==
+                    true
                 ) {
                     load()
                 }

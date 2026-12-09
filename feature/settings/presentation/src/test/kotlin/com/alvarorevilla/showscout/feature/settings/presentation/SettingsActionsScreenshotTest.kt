@@ -23,7 +23,7 @@ class SettingsActionsScreenshotTest(private val darkTheme: Boolean) {
     @Test
     fun `GIVEN light or dark WHEN rendered THEN match the reference`() =
         composeRule.captureScout(ACTIONS, darkTheme, Capture.Component) {
-            SettingsActionsContent(darkTheme = darkTheme, onEvent = {})
+            SettingsActions(darkTheme = darkTheme, onEvent = {})
         }
 
     companion object {

@@ -19,9 +19,8 @@ import retrofit2.create
 @InstallIn(SingletonComponent::class)
 internal abstract class ShowDataModule {
 
-    /** Singleton so every screen shares one repository (its caches are app-scoped too). */
+    /** Stateless (its caches are the app-scoped singletons), so not scoped: decision "DI scoping". */
     @Binds
-    @Singleton
     abstract fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
 
     @Binds

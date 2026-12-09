@@ -21,7 +21,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 - [ ] You wrote the test cases from the issue as GIVEN/WHEN/THEN, and they fail.
 
 ## Architecture at a glance
-- **17 modules:** `:app`; `:core:{common, network, designsystem, ui, testing}`; `:core:architecture:{domain, data, presentation}`; `:feature:shows:{domain, data, presentation, testing}`; `:feature:settings:{domain, data, presentation}`; `:architecture-tests`. All android-library except `:core:common`, `:core:architecture:domain` and `:architecture-tests` (pure Kotlin/JVM).
+- **18 modules:** `:app`; `:core:{common, network, designsystem, ui, testing}`; `:core:architecture:{domain, data, presentation}`; `:feature:shows:{domain, data, presentation, testing}`; `:feature:settings:{domain, data, presentation, testing}`; `:architecture-tests`. All android-library except `:core:common`, `:core:architecture:domain` and `:architecture-tests` (pure Kotlin/JVM).
 - **Dependency inversion:** domain is the core and defines the ports (`ShowRepository`); data implements them (`internal ShowRepositoryImpl`). Interfaces only at layer boundaries. Konsist tests in `:architecture-tests` enforce the rules.
 - **Archetype** (base classes, split by layer): `Outcome`, `DataError`, `UseCase`, `AppDispatchers`, `BaseDataSource` (`safeCall`), `BaseRepository` (`cacheFirst`), `InMemoryCache<K, V>`, `BaseMviViewModel<S, E, F>`. → [archetype](docs/architecture/archetype.md)
 - **Presentation:** MVI with a reducer; the UI only calls `onEvent(event)`; one file per `State` / `Event` / `Effect`; stateful `XRoute` + stateless `XScreen`.

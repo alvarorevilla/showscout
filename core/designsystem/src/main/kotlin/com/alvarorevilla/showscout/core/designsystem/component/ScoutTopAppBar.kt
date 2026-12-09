@@ -25,7 +25,7 @@ private const val PREVIEW_TITLE = "ShowScout"
 /**
  * Top bar of every screen. The title is a heading for TalkBack; the back button (48 dp, labelled)
  * appears only when [onBack] is given, so the start screen cannot show a dead back arrow. [actions]
- * sit at the top right (the search screen's language and theme switches).
+ * sit at the top right (the search screen's theme switch).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

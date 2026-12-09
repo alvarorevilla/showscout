@@ -59,8 +59,8 @@ internal fun SearchScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     // ScoutSearchField(
     //     value = state.query,
-    //     onValueChange = { onEvent(SearchEvent.QueryChanged(it)) }, // capped with ScoutSearchFieldDefaults.cap,
-    //                                                                // here and in the ViewModel (source of truth)
+    //     onValueChange = { onEvent(SearchEvent.QueryChanged(it)) }, // the ViewModel caps it (SearchShowsUseCase.cap),
+    //                                                                // the source of truth; the field is generic
     //     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     //     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onEvent(SearchEvent.Submitted) }),
     // )

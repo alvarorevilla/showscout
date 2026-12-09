@@ -2,9 +2,9 @@ package com.alvarorevilla.showscout.feature.settings.presentation
 
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
-import com.alvarorevilla.showscout.feature.settings.domain.testing.FakeSettingsRepository
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.ObserveSettingsUseCase
-import com.alvarorevilla.showscout.feature.settings.domain.usecase.ToggleThemeUseCase
+import com.alvarorevilla.showscout.feature.settings.domain.usecase.SetDarkThemeUseCase
+import com.alvarorevilla.showscout.feature.settings.testing.FakeSettingsRepository
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.launch
@@ -32,7 +32,7 @@ class SettingsViewModelTest {
     fun setUp() {
         viewModel = SettingsViewModel(
             ObserveSettingsUseCase(repository),
-            ToggleThemeUseCase(repository)
+            SetDarkThemeUseCase(repository)
         )
     }
 
@@ -69,7 +69,7 @@ class SettingsViewModelTest {
             subscribe()
 
             // When
-            viewModel.onEvent(SettingsEvent.ToggleTheme(shownDark = false))
+            viewModel.onEvent(SettingsEvent.SetDarkTheme(dark = true))
             runCurrent()
 
             // Then: the screen switches on the next frame, not after the disk write

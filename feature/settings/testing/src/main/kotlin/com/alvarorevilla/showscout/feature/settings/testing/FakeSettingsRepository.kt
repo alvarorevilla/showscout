@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.settings.domain.testing
+package com.alvarorevilla.showscout.feature.settings.testing
 
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 import com.alvarorevilla.showscout.feature.settings.domain.repository.SettingsRepository

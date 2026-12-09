@@ -1,8 +1,8 @@
 # Architecture — modules
 
 ## Summary
-16 Gradle modules: `:app`, eight `:core:*` modules, four `:feature:shows:*` modules and three `:feature:settings:*`
-modules (feature × layer + core).
+18 Gradle modules: `:app`, eight `:core:*` modules, four `:feature:shows:*` modules, four `:feature:settings:*`
+modules (feature × layer + core) and `:architecture-tests`.
 Dependencies point inward, `:app` is the composition root, and `core` never depends on a feature.
 
 ## How it works
@@ -21,7 +21,8 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:feature:shows:data` | android-library + hilt | API, DTOs, mappers, data sources, caches, repository, DI |
 | `:feature:shows:presentation` | android feature | State/Event/Effect, ViewModels, screens, navigation entries |
 | `:feature:shows:testing` | android-library | `FakeShowRepository`, `Show` fixtures |
-| `:feature:settings:domain` | android-library | `AppSettings`, `SettingsRepository`, theme use cases; `FakeSettingsRepository` in its test fixtures |
+| `:feature:settings:domain` | android-library | `AppSettings` (with the theme rule `isDark`), `SettingsRepository`, theme use cases |
+| `:feature:settings:testing` | android-library | `FakeSettingsRepository` |
 | `:feature:settings:data` | android-library + hilt | Stored theme (DataStore), repository, DI |
 | `:feature:settings:presentation` | android feature | `SettingsViewModel`, `SettingsActions` (the theme switch) |
 | `:architecture-tests` | kotlin-jvm | Konsist tests that verify layer, naming, inheritance and visibility rules across all modules |
@@ -48,7 +49,7 @@ Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see
 - **`:architecture-tests`** turns the architecture rules into tests (Konsist scans the whole project from one JVM module, as recommended for multi-module builds). Rejected: rules only in documentation.
 - **Settings is a feature of its own** (#64): the theme affects the whole app, not the shows. Its switches
   reach the search top bar through a slot (`showsEntries(searchActions = …)`), so shows knows nothing about settings.
-  Three modules, no `:testing` one: its only fake lives in the domain's test fixtures.
+  Four modules, like shows: its fake lives in `:feature:settings:testing`.
 - **Each feature adds its layer modules and touches no existing one** beyond the line that wires it in `:app`.
 
 ## Rules
