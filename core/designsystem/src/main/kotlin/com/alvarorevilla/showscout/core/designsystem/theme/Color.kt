@@ -11,13 +11,13 @@ import androidx.compose.ui.graphics.Color
  * Contrast (text ≥ 4.5:1, borders ≥ 3:1) is checked by ScoutColorsTest.
  */
 
-private val Amber = Color(0xFFF5A524)
+internal val Amber = Color(0xFFF5A524)
 
 /** Amber dark enough for text and the star on off-white (the bright amber is ~2:1 there). */
-private val AmberDark = Color(0xFF8A5A00)
+internal val AmberDark = Color(0xFF8A5A00)
 private val OnAmber = Color(0xFF221600)
-private val Graphite = Color(0xFF121212)
-private val OffWhite = Color(0xFFFAFAF8)
+internal val Graphite = Color(0xFF121212)
+internal val OffWhite = Color(0xFFFAFAF8)
 
 /**
  * Light: off-white surfaces, near-black text, dark amber for text accents (links, star, cursor);

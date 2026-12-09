@@ -1,13 +1,14 @@
 # Architecture — modules
 
 ## Summary
-13 Gradle modules: `:app`, eight `:core:*` modules and four `:feature:shows:*` modules (feature × layer + core).
+16 Gradle modules: `:app`, eight `:core:*` modules, four `:feature:shows:*` modules and three `:feature:settings:*`
+modules (feature × layer + core).
 Dependencies point inward, `:app` is the composition root, and `core` never depends on a feature.
 
 ## How it works
 | Module | Type | Contents |
 |---|---|---|
-| `:app` | android application | `App`, `MainActivity`, `NavDisplay` host, Hilt graph |
+| `:app` | android application | `App`, `MainActivity` (applies the stored theme), `NavDisplay` host, Hilt graph |
 | `:core:common` | kotlin-jvm | `AppDispatchers`, `NetworkMonitor` and `Logger` interfaces, cross-cutting utilities |
 | `:core:architecture:domain` | kotlin-jvm | `Outcome`, `DataError`, `UseCase` |
 | `:core:architecture:data` | android-library + hilt | `BaseDataSource`, `BaseRepository`, `InMemoryCache`, core bindings (dispatchers, clock) |
@@ -20,14 +21,20 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:feature:shows:data` | android-library + hilt | API, DTOs, mappers, data sources, caches, repository, DI |
 | `:feature:shows:presentation` | android feature | State/Event/Effect, ViewModels, screens, navigation entries |
 | `:feature:shows:testing` | android-library | `FakeShowRepository`, `Show` fixtures |
+| `:feature:settings:domain` | android-library | `AppSettings`, `SettingsRepository`, theme use cases; `FakeSettingsRepository` in its test fixtures |
+| `:feature:settings:data` | android-library + hilt | Stored theme (DataStore), repository, DI |
+| `:feature:settings:presentation` | android feature | `SettingsViewModel`, `SettingsActions` (the theme switch) |
 | `:architecture-tests` | kotlin-jvm | Konsist tests that verify layer, naming, inheritance and visibility rules across all modules |
 
 ### Dependency graph
 ```
-:app ──► :feature:shows:{presentation, data, domain}, :core:*
+:app ──► :feature:shows:{presentation, data, domain}, :feature:settings:{presentation, data, domain}, :core:*
 :feature:shows:presentation ──► domain, :core:architecture:presentation, :core:ui, :core:designsystem, :core:common
 :feature:shows:data ─────────► domain, :core:architecture:data, :core:network, :core:common
 :feature:shows:domain ───────► :core:architecture:domain
+:feature:settings:presentation ► domain, :core:architecture:presentation, :core:designsystem
+:feature:settings:data ──────► domain (DataStore)
+:feature:settings:domain ────► :core:architecture:domain
 :core:architecture:data ─────► :core:architecture:domain, :core:common
 *:testing ───────────────────► consumed only from test source sets
 ```
@@ -39,7 +46,10 @@ Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see
 - **`:feature:shows:data` is an android-library hosting its own Hilt module** (`ShowDataModule`). Bindings live next to the `internal` implementations, so `ShowRepositoryImpl`, `ShowRemoteDataSourceImpl` and `TvMazeApi` stay invisible to other modules. `:app` depends on data only to put that module in the graph. Rejected: bindings in `:app`, which would force those classes to be public.
 - **`:feature:shows:testing`** shares `FakeShowRepository` and `Show` fixtures between domain and presentation tests. Rejected: duplicating the fake in each `src/test`, which drifts.
 - **`:architecture-tests`** turns the architecture rules into tests (Konsist scans the whole project from one JVM module, as recommended for multi-module builds). Rejected: rules only in documentation.
-- **Thirteen is the minimum** that keeps these boundaries for one feature; a second feature adds four modules and touches no existing one.
+- **Settings is a feature of its own** (#64): the theme affects the whole app, not the shows. Its switches
+  reach the search top bar through a slot (`showsEntries(searchActions = …)`), so shows knows nothing about settings.
+  Three modules, no `:testing` one: its only fake lives in the domain's test fixtures.
+- **Each feature adds its layer modules and touches no existing one** beyond the line that wires it in `:app`.
 
 ## Rules
 - Feature `domain` MUST depend only on `:core:architecture:domain`.

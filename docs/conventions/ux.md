@@ -29,6 +29,11 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 Why: one place for look and behaviour, own components distinguishable from Material at a glance, and consistent screens. Features never import `androidx.compose.material3` directly; the architecture tests enforce it. Only wrap what the app uses.
 
 ## States
+### Top bar of the search screen
+One action at the top right (`SettingsActions`, #64): the icon of the current theme (sun/moon, light ↔ dark). The
+language follows the phone (an in-app switch was removed: TVMaze has English summaries only). Its label says the state and what a tap does ("Theme: light. Switch to dark"); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
+happens in one frame.
+
 ### Search (`SearchContent`)
 | State | When | UI |
 |---|---|---|

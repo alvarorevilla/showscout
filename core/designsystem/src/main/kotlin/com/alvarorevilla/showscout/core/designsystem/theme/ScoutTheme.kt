@@ -10,7 +10,8 @@ import androidx.compose.runtime.ReadOnlyComposable
 /**
  * The app theme. Every screen and preview is wrapped in it; features never use `MaterialTheme`
  * directly. Always the brand palette and type: no dynamic (wallpaper) color, so the app looks the
- * same on every phone (owner decision).
+ * same on every phone (owner decision). Light and dark switch in one
+ * frame, as the system's own switch does: a per-color fade turned the whole screen grey half-way.
  *
  * @param darkTheme follows the system setting by default.
  */

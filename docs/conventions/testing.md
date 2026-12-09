@@ -57,6 +57,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing | `SearchViewModelTest` | presentation |
 | Image preloading: parallel, once per URL, at most 3 s | `PreloadImagesTest` | core presentation |
 | Skeleton until the posters on screen are ready (search, top rated, detail) | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
+| Theme switch: toggle, stored theme, ViewModel, label and event; one-frame switch; splash colors | `ToggleUseCasesTest`, `DataStoreThemeSourceTest`, `SettingsViewModelTest`, `SettingsActionsTest`, `ScoutThemeTest`, `ScoutTopAppBarTest`, `SplashThemeTest`, `ThemeSwitchTest` (E2E) | settings |
 | Reconnections: only a return to online counts | `NetworkMonitorTest` | core common |
 | Loading only after 150 ms, once, never after the work ends | `DelayedLoadingTest` | core presentation |
 | A link opens its URL or reports the failure, never crashes | `ScoutLinkButtonTest` | design system |

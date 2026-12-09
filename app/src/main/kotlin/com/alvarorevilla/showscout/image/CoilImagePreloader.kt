@@ -26,7 +26,8 @@ internal class CoilImagePreloader @Inject constructor(
         // enqueue + await: the download belongs to the image loader, so the 3 s cap or a newer
         // query stop the wait, not the download, and the image still reaches the cache. A failed
         // image completes with an ErrorResult; it never throws.
-        val request = ImageRequest.Builder(context).data(url).size(MAX_POSTER_PX).build()
-        context.imageLoader.enqueue(request).job.await()
+        context.imageLoader.enqueue(
+            ImageRequest.Builder(context).data(url).size(MAX_POSTER_PX).build()
+        ).job.await()
     }
 }

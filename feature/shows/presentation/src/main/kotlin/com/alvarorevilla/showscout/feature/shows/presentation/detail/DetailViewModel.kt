@@ -44,8 +44,11 @@ class DetailViewModel @AssistedInject constructor(
         // Automatic recovery: back online after a network error → reload once.
         networkMonitor.reconnections()
             .onEach {
-                val error = (currentState.content as? DetailContent.Error)?.error
-                if (error?.recovery == Recovery.RetryWhenOnline) load()
+                if ((currentState.content as? DetailContent.Error)?.error?.recovery ==
+                    Recovery.RetryWhenOnline
+                ) {
+                    load()
+                }
             }
             .launchIn(viewModelScope)
     }

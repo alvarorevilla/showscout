@@ -94,8 +94,11 @@ class SearchViewModel @Inject constructor(
         // Automatic recovery: back online after a network error → retry once.
         networkMonitor.reconnections()
             .onEach {
-                val error = (currentState.content as? SearchContent.Error)?.error
-                if (error?.recovery == Recovery.RetryWhenOnline) onEvent(SearchEvent.Retry)
+                if ((currentState.content as? SearchContent.Error)?.error?.recovery ==
+                    Recovery.RetryWhenOnline
+                ) {
+                    onEvent(SearchEvent.Retry)
+                }
             }
             .launchIn(viewModelScope)
     }

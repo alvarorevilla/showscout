@@ -18,6 +18,10 @@ android {
         // Swaps the application for HiltTestApplication in the E2E tests.
         testInstrumentationRunner = "com.alvarorevilla.showscout.HiltTestRunner"
     }
+    androidResources {
+        // Only the app's two languages: AppCompat and other libraries ship dozens.
+        localeFilters += listOf("en", "es")
+    }
     buildFeatures {
         // BuildConfig.DEBUG chooses the Logger: Logcat in debug, nothing in release.
         buildConfig = true
@@ -27,6 +31,12 @@ android {
 dependencies {
     implementation(projects.feature.shows.presentation) // screens and navigation entries
     implementation(projects.feature.shows.data) // Hilt modules binding ShowRepository
+    // The theme switch, and the theme of the whole app.
+    implementation(projects.feature.settings.presentation)
+    implementation(projects.feature.settings.data) // Hilt module binding SettingsRepository
+    implementation(projects.feature.settings.domain) // AppSettings, read by MainActivity
+    implementation(libs.androidx.appcompat) // AppCompatActivity: its localNightMode follows the app
+    implementation(libs.androidx.lifecycle.runtime.compose) // collectAsStateWithLifecycle
     implementation(projects.core.designsystem) // ScoutTheme
 
     implementation(libs.androidx.activity.compose)

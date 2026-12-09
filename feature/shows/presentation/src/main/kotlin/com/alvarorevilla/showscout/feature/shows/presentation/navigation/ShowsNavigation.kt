@@ -1,5 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.navigation
 
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -21,10 +23,17 @@ data class DetailKey(val showId: Int) : NavKey
 /**
  * Entries owned by the shows feature: `:app` calls this inside its `entryProvider` and knows
  * nothing about the screens. The only place that changes the back stack for this feature.
+ * [searchActions] go at the top right of the search screen; the app gives them (the language and
+ * theme switches), so this feature knows nothing about settings.
  */
-fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
+fun EntryProviderScope<NavKey>.showsEntries(
+    backStack: NavBackStack<NavKey>,
+    searchActions: @Composable RowScope.() -> Unit = {}
+) {
     entry<SearchKey> {
-        SearchRoute(onShowClick = { showId -> backStack.navigateToDetail(showId) })
+        SearchRoute(onShowClick = { showId ->
+            backStack.navigateToDetail(showId)
+        }, actions = searchActions)
     }
     entry<DetailKey> { key ->
         DetailRoute(showId = key.showId, onBack = { backStack.navigateBack() })

@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand "Cine": the same values as core/designsystem theme/Color.kt (Amber, Graphite, OffWhite); keep them in sync.
-         Launcher icon, splash and window backgrounds. -->
-    <color name="brand_amber">#FFF5A524</color>
-    <color name="brand_graphite">#FF121212</color>
-    <!-- Light window background: ScoutTheme's light background, so no flash before Compose draws. -->
-    <color name="brand_off_white">#FFFAFAF8</color>
+    <!-- Splash name: dark amber on the light splash, amber on the dark one (values-night). The brand
+         colors themselves come from the design system (scout_colors.xml). -->
+    <color name="splash_wordmark">@color/scout_amber_dark</color>
 </resources>
