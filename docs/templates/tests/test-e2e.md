@@ -12,7 +12,7 @@ The whole app, wired by Hilt exactly as in production, behaves correctly end to 
 - **`@TestInstallIn` replaces only `BaseUrlModule`**: the base URL is its own `@BaseUrl` binding ([DI module](../classes/di-module.md)) precisely so the test can point Retrofit to a local server while every other binding stays real.
 - **One MockWebServer per test**: `MockWebServerRule` starts a fresh server before the activity launches and shuts it down afterwards, so responses and recorded requests never leak between tests. Hilt builds a new component per test, so the base URL provider reads the current server.
 - **Rule order**: Hilt (0) → server (1) → Compose (2). The server must exist before the activity triggers injection.
-- **JSON fixtures in `src/androidTest/assets`**: real TVMaze payloads (`search_shows.json`, `show_139.json`) keep the test deterministic and offline, and also verify DTO parsing against real data.
+- **JSON fixtures in `src/androidTest/assets`**: real TVMaze payloads (`search_girls.json`, `search_lost.json`, `show_139.json`, `shows_page_0.json`) keep the test deterministic and offline, and also verify DTO parsing against real data.
 - **`waitUntil…` instead of sleeps**: Compose waits for the UI condition, which absorbs debounce and network latency without fixed delays.
 - **Wait for the first rows**: a lazy list composes only the rows on screen, so a row further down is missing on a small screen. Check the first rows of a result, or scroll to the row.
 - **Request assertions** (`takeRequest().path`) prove that Retry really hit the network again with the same query.
@@ -132,7 +132,7 @@ class SearchToDetailTest {
 
         // When
         search(GIRLS_QUERY)
-        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
         composeRule.onNodeWithText(GIRLS).performClick()
 
         // Then
@@ -149,7 +149,7 @@ class SearchToDetailTest {
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
         // Then: the results are still there, without a new request
-        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
         assertEquals(2, serverRule.server.requestCount)
     }
 
@@ -174,7 +174,7 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(retry).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasText(GILMORE_GIRLS), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
         assertEquals(
             listOf(GIRLS_TARGET, GIRLS_TARGET),
             synchronized(requests) {
@@ -217,7 +217,7 @@ class SearchToDetailTest {
         // Then: once "girls" is answered, its results never replace the new ones (the request
         // was cancelled, not just overtaken)
         assertFails {
-            composeRule.waitUntilAtLeastOneExists(hasText(GILMORE_GIRLS), STALE_WINDOW_MS)
+            composeRule.waitUntilAtLeastOneExists(hasText(GIRLS_RESULT), STALE_WINDOW_MS)
         }
         composeRule.onAllNodesWithText(LOST).onFirst().assertExists()
     }
@@ -232,7 +232,12 @@ class SearchToDetailTest {
         const val LOST_TARGET = "/search/shows?q=lost"
         const val DETAIL_TARGET = "/shows/139"
         const val GIRLS = "Girls"
-        const val GILMORE_GIRLS = "Gilmore Girls"
+
+        /**
+         * Second "girls" result, a different show titled in capitals: on screen whatever its size, and
+         * only in those results ("Girls" is also on the start screen).
+         */
+        const val GIRLS_RESULT = "GIRLS"
 
         /** Title of the first "lost" result (three shows share it). */
         const val LOST = "Lost"
