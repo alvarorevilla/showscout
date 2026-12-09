@@ -30,10 +30,9 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 
 ## States
 ### Top bar of the search screen
-Two actions at the top right (`SettingsActions`, #64): the flag of the current language (Spanish ↔ English) and the
-icon of the current theme (sun/moon, light ↔ dark). Each label says the state and what a tap does ("Language: Spanish.
-Switch to English"); 48 dp touch targets. Both choices survive restarts, the splash included (Android 12+); the query and results survive the change. Switching the language redraws only the
-texts (the screen is not recreated); switching the theme fades the colors over 300 ms.
+One action at the top right (`SettingsActions`, #64): the icon of the current theme (sun/moon, light ↔ dark). The
+language follows the phone (an in-app switch was removed: TVMaze has English summaries only). Its label says the state and what a tap does ("Theme: light. Switch to dark"); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
+happens in one frame.
 
 ### Search (`SearchContent`)
 | State | When | UI |

@@ -21,9 +21,9 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:feature:shows:data` | android-library + hilt | API, DTOs, mappers, data sources, caches, repository, DI |
 | `:feature:shows:presentation` | android feature | State/Event/Effect, ViewModels, screens, navigation entries |
 | `:feature:shows:testing` | android-library | `FakeShowRepository`, `Show` fixtures |
-| `:feature:settings:domain` | android-library | `AppLanguage`, `AppSettings`, `SettingsRepository`, toggle use cases; `FakeSettingsRepository` in its test fixtures |
-| `:feature:settings:data` | android-library + hilt | Per-app language (AppCompat), stored theme (DataStore), repository, DI |
-| `:feature:settings:presentation` | android feature | `SettingsViewModel`, `SettingsActions` (language and theme switches) |
+| `:feature:settings:domain` | android-library | `AppSettings`, `SettingsRepository`, theme use cases; `FakeSettingsRepository` in its test fixtures |
+| `:feature:settings:data` | android-library + hilt | Stored theme (DataStore), repository, DI |
+| `:feature:settings:presentation` | android feature | `SettingsViewModel`, `SettingsActions` (the theme switch) |
 | `:architecture-tests` | kotlin-jvm | Konsist tests that verify layer, naming, inheritance and visibility rules across all modules |
 
 ### Dependency graph
@@ -33,7 +33,7 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 :feature:shows:data ─────────► domain, :core:architecture:data, :core:network, :core:common
 :feature:shows:domain ───────► :core:architecture:domain
 :feature:settings:presentation ► domain, :core:architecture:presentation, :core:designsystem
-:feature:settings:data ──────► domain (AppCompat, DataStore)
+:feature:settings:data ──────► domain (DataStore)
 :feature:settings:domain ────► :core:architecture:domain
 :core:architecture:data ─────► :core:architecture:domain, :core:common
 *:testing ───────────────────► consumed only from test source sets
@@ -46,7 +46,7 @@ Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see
 - **`:feature:shows:data` is an android-library hosting its own Hilt module** (`ShowDataModule`). Bindings live next to the `internal` implementations, so `ShowRepositoryImpl`, `ShowRemoteDataSourceImpl` and `TvMazeApi` stay invisible to other modules. `:app` depends on data only to put that module in the graph. Rejected: bindings in `:app`, which would force those classes to be public.
 - **`:feature:shows:testing`** shares `FakeShowRepository` and `Show` fixtures between domain and presentation tests. Rejected: duplicating the fake in each `src/test`, which drifts.
 - **`:architecture-tests`** turns the architecture rules into tests (Konsist scans the whole project from one JVM module, as recommended for multi-module builds). Rejected: rules only in documentation.
-- **Settings is a feature of its own** (#64): the language and theme affect the whole app, not the shows. Its switches
+- **Settings is a feature of its own** (#64): the theme affects the whole app, not the shows. Its switches
   reach the search top bar through a slot (`showsEntries(searchActions = …)`), so shows knows nothing about settings.
   Three modules, no `:testing` one: its only fake lives in the domain's test fixtures.
 - **Each feature adds its layer modules and touches no existing one** beyond the line that wires it in `:app`.

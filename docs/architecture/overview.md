@@ -19,8 +19,8 @@ It follows the official Android architecture guidance and the Now in Android ref
         all of them build on :core:* (architecture bases, network, ui, theme)
 ```
 
-`:feature:settings:{domain,data,presentation}` follows the same shape (`AppSettings`, `SettingsRepository`; per-app
-language and DataStore; `SettingsViewModel`, `SettingsActions`), wired by `:app` into the search top bar.
+`:feature:settings:{domain,data,presentation}` follows the same shape (`AppSettings`, `SettingsRepository`;
+DataStore; `SettingsViewModel`, `SettingsActions`), wired by `:app` into the search top bar.
 - **Presentation** turns user events into state through a pure reducer (`BaseMviViewModel`).
 - **Domain** holds business rules (`UseCase`) and the `ShowRepository` contract. It knows nothing about Retrofit, Compose or Android UI.
 - **Data** implements the contract: remote calls via `BaseDataSource.safeCall`, in-memory caches with a 5-minute TTL, and `BaseRepository.cacheFirst`.

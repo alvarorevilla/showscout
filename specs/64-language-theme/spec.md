@@ -1,58 +1,58 @@
-# Spec — ISSUE-64 Language and theme switches on the main screen
+# Spec — ISSUE-64 Theme switch on the main screen
 
 | | |
 |---|---|
 | Issue | [#64](https://github.com/alvarorevilla/showscout/issues/64) |
 | Milestone | v0.6.0 |
-| Status | Approved |
+| Status | Approved (scope changed during the work, see below) |
 
 ## Context
-The owner wants two buttons at the top right of the main screen: the flag of the current language (Spanish ↔ English)
-and a light/dark switch. Owner decisions: the flag shows the **current** language, as vector icons; the language uses
-Android's **per-app language** (`AppCompatDelegate.setApplicationLocales`); the theme is a **light ↔ dark** toggle that
-follows the system until first used and is **stored** with DataStore; the theme icon shows the **current** theme (sun in
-light, moon in dark). No new screen. Where the code lives was delegated to the developer (see Decisions).
+The owner asked for two buttons at the top right of the main screen: a language flag (Spanish ↔ English) and a
+light/dark switch. Owner decisions for the theme: a **light ↔ dark** toggle showing the **current** theme (sun in light,
+moon in dark), following the system until first used and **stored** with DataStore. No new screen; where the code lives
+was delegated to the developer.
+
+**Change of scope (owner decision).** The language switch was built and then removed: TVMaze serves summaries in
+English only (no language parameter) and Spanish titles for few shows, so switching language in the app would
+translate little. The app keeps English and Spanish resources and follows the phone's language, as before.
 
 ## Scope
-- `feature/settings/domain`: `AppLanguage`, `AppSettings` (language + stored dark theme, `null` = follow the system),
-  `SettingsRepository` (port), `ObserveSettingsUseCase`, `ToggleLanguageUseCase`, `ToggleThemeUseCase`.
-- `feature/settings/data`: `SettingsRepositoryImpl` over two sources: the app language (AppCompat per-app locales)
-  and the stored theme (Preferences DataStore), with its Hilt module.
-- `feature/settings/presentation`: `SettingsViewModel` (MVI) and `SettingsActions` (the two buttons).
-- `:core:designsystem`: `ScoutIconButton`, `ScoutFlagButton` + `ScoutFlag` (Spain, United Kingdom), sun and moon
-  icons (Material Symbols); `ScoutTopAppBar` gains an `actions` slot.
-- `:app`: `MainActivity` becomes an `AppCompatActivity` (per-app language before Android 13), applies the stored
-  theme (the splash stays until it is read, so no theme flash), and gives `SettingsActions` to the search screen through
-  `showsEntries(searchActions = …)`. `locales_config.xml` lists English and Spanish for system settings; the APK keeps
-  only those two locales.
+- `feature/settings/domain`: `AppSettings` (stored dark theme, `null` = follow the system), `SettingsRepository` (port),
+  `ObserveSettingsUseCase`, `ToggleThemeUseCase`; `FakeSettingsRepository` in its test fixtures.
+- `feature/settings/data`: `SettingsRepositoryImpl` over the stored theme (Preferences DataStore, a process-wide
+  delegate, corrupt or unreadable files mean "follow the system").
+- `feature/settings/presentation`: `SettingsViewModel` (MVI, the theme shown at once, stored after) and
+  `SettingsActions` (the theme switch).
+- `:core:designsystem`: `ScoutIconButton`, sun and moon icons (Material Symbols), an `actions` slot in `ScoutTopAppBar`
+  (transparent, so it switches theme with the screen).
+- `:app`: `MainActivity` is an `AppCompatActivity` whose `localNightMode` follows the app's theme (and, on Android 12+,
+  `UiModeManager.setApplicationNightMode`, so the splash uses it too); the splash stays until the theme is applied; the
+  window and system bars follow the app's theme; language and light/dark changes redraw in place (`configChanges`).
+  The switch reaches the search top bar through `showsEntries(searchActions = …)`.
 
 ## Out of scope
-More languages; a settings screen; "follow system" as a third state.
+An in-app language switch (removed, see above); a settings screen; "follow system" as a third state.
 
 ## Requirements
 | Id | Requirement |
 |---|---|
-| R1 | The search top bar shows two actions at the top right: the current language's flag and the current theme's icon. |
-| R2 | Tapping the flag switches Spanish ↔ English at once and the choice survives restarts. Before the first tap the app follows the phone's language (Spanish if the phone is in Spanish, English otherwise). |
-| R3 | Android 13+ lists the app's languages in system settings (`locales_config`). |
-| R4 | Tapping the theme icon switches light ↔ dark at once (the opposite of what is shown); the choice is stored and survives restarts. Before the first tap the app follows the system. |
-| R5 | The stored theme is applied before the first frame: the splash stays until it is read. |
-| R6 | Accessibility: each action says its current state and what the tap does ("Language: Spanish. Switch to English"), with a 48 dp touch target. |
-| R7 | The query and the results survive a language or theme change. |
+| R1 | The search top bar shows the current theme's icon at the top right. |
+| R4 | Tapping it switches light ↔ dark in one frame (screen, top bar and system bars together); the choice is stored and survives restarts. Before the first tap the app follows the system. |
+| R5 | The stored theme is applied before the first frame: the splash stays until it is applied, and the splash itself follows the theme. |
+| R6 | Accessibility: the label says the current theme and what the tap does ("Theme: light. Switch to dark"), 48 dp target. |
+| R7 | The query and the results survive a theme change or a change of the phone's language (no recreation). |
 
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
 |---|---|---|
-| A1 | **GIVEN** a language **WHEN** toggled **THEN** the other one is set | `ToggleUseCasesTest` |
 | A2 | **GIVEN** what is shown (light or dark) **WHEN** toggled **THEN** the opposite is stored | `ToggleUseCasesTest` |
-| A3 | **GIVEN** no stored theme **WHEN** read **THEN** `null` (follow the system); **WHEN** stored **THEN** it survives a new instance; **GIVEN** a corrupt file **THEN** `null`, no crash | `DataStoreThemeSourceTest` |
-| A3b | **GIVEN** the app following the phone **WHEN** the language changes outside the switch **THEN** the new language is emitted | `AppCompatLanguageSourceTest` |
-| A4 | **GIVEN** locale tags (none, `es`, `es-MX`, `en`, `fr`) and a phone language **WHEN** resolved **THEN** the right `AppLanguage` | `AppLanguageTest` |
-| A5 | **GIVEN** the ViewModel **WHEN** settings arrive or actions are tapped **THEN** state and use cases as expected | `SettingsViewModelTest` |
-| A6 | **GIVEN** the actions **WHEN** rendered **THEN** the right flag and icon with their labels; taps send the events; 48 dp | `SettingsActionsTest`, screenshots |
-| A6b | **GIVEN** English and a query **WHEN** the flag is tapped **THEN** Spanish texts, same activity (Android 13+), query kept (R7) | `SettingsSwitchesTest` (E2E) |
-| A6c | **GIVEN** light **WHEN** switched to dark **THEN** colors fade over 300 ms | `ScoutThemeTest` |
-| A7 | **GIVEN** the phone **WHEN** switching language and theme, then restarting **THEN** both kept, query kept, no flash | device check |
+| A3 | **GIVEN** no stored theme **WHEN** read **THEN** `null`; **WHEN** stored **THEN** it survives a new instance; **GIVEN** a corrupt file **THEN** `null`, no crash | `DataStoreThemeSourceTest` |
+| A5 | **GIVEN** the ViewModel **WHEN** settings arrive or the theme is tapped **THEN** state at once, stored after | `SettingsViewModelTest` |
+| A6 | **GIVEN** the switch **WHEN** rendered **THEN** the right icon and label; taps send the event; 48 dp | `SettingsActionsTest`, screenshots |
+| A6b | **GIVEN** a query **WHEN** the theme is switched twice **THEN** same activity, query kept | `ThemeSwitchTest` (E2E) |
+| A6c | **GIVEN** light **WHEN** switched to dark **THEN** dark on the next frame (theme and top bar) | `ScoutThemeTest`, `ScoutTopAppBarTest` |
+| A6d | **GIVEN** light or dark **WHEN** the splash shows **THEN** its colors follow | `SplashThemeTest` |
+| A7 | **GIVEN** the phone **WHEN** switching the theme and restarting **THEN** kept, no flash, bars matching (30 fps recordings) | device check |
 
 ## Decisions
-docs/architecture/decisions.md: "Settings feature", "Language switch", "Theme switch".
+docs/architecture/decisions.md: "Settings feature", "Language switch" (removed), "Theme switch", "Splash".
