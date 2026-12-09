@@ -4,13 +4,15 @@ plugins {
     alias(libs.plugins.showscout.jvm.library)
 }
 
-// The rules read every module's sources and strings: declared as inputs so any change re-runs them
+// The rules read every module's sources, strings and docs: declared as inputs so any change re-runs them
 // (otherwise Gradle reuses the last result and a violation in another module goes unnoticed).
 tasks.withType<Test>().configureEach {
     systemProperty("showscout.rootDir", rootDir.absolutePath)
     inputs.files(
         fileTree(rootDir) {
             include("**/*.kt", "**/*.kts", "**/src/main/res/values*/strings.xml")
+            // DocsLinksTest: the docs and every file they can link to (images included).
+            include("**/*.md", "**/*.png", "**/*.gif")
             // .claude holds agent worktrees (other branches); .idea is IDE state.
             exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**", "**/.claude/**", "**/.idea/**")
         }

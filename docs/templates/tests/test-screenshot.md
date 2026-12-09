@@ -24,7 +24,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN no rated shows WHEN rendered THEN matches the reference`() =
-        capture(IDLE, SearchState(content = SearchContent.TopRated(emptyList())))
+        capture(TOP_RATED_EMPTY, SearchState(content = SearchContent.TopRated(emptyList())))
 
     @Test
     fun `GIVEN TopRated WHEN rendered THEN matches the reference`() =
@@ -64,7 +64,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
         fun themes() = ScoutScreenshots.THEMES
 
-        private const val IDLE = "search_idle"
+        private const val TOP_RATED_EMPTY = "search_top_rated_empty"
         private const val TOP_RATED = "search_top_rated"
         private const val TOO_SHORT = "search_too_short"
         private const val LOADING = "search_loading"
