@@ -156,9 +156,9 @@ class SearchViewModelTest {
     fun `GIVEN a result WHEN show clicked THEN NavigateToDetail effect`() = runTest {
         viewModel.effect.test {
             // When
-            viewModel.onEvent(SearchEvent.ShowClicked(showId = 139))
+            viewModel.onEvent(SearchEvent.ShowClicked(showId = 139, name = SHOW_NAME))
             // Then
-            assertEquals(SearchEffect.NavigateToDetail(139), awaitItem())
+            assertEquals(SearchEffect.NavigateToDetail(139, SHOW_NAME), awaitItem())
             expectNoEvents()
         }
     }
@@ -190,4 +190,4 @@ class SearchViewModelTest {
 - Retry tapped several times quickly → only the last attempt produces a state.
 - Slow previous search is cancelled and never overwrites the newer result.
 - Retry re-runs the same query and can recover to Success.
-- `ShowClicked` → exactly one `NavigateToDetail(id)` effect; state unchanged.
+- `ShowClicked` → exactly one `NavigateToDetail(id, name)` effect; state unchanged.

@@ -11,7 +11,7 @@ by `BaseMviViewModel`.
 - **Navigation is an effect, not state.** Navigation happens once; if it were stored in `SearchState` (for example a
   `navigateTo: Int?` field), it would be replayed on recomposition or rotation and need a manual "consumed" event.
   *Rejected:* state flags plus reset events — error-prone and against the unidirectional flow.
-- **The ViewModel never holds the back stack or a `NavController`.** It emits `NavigateToDetail(showId)`; the route
+- **The ViewModel never holds the back stack or a `NavController`.** It emits `NavigateToDetail(showId, name)`; the route
   translates it into a callback, and the feature's [navigation entries](navigation-entries.md) push `DetailKey`.
   The ViewModel stays testable on the JVM and unaware of Navigation 3.
 - **Buffered `Channel` + `receiveAsFlow()`** (in the [base](../archetype/base-mvi-viewmodel.md)): each effect is
@@ -51,8 +51,8 @@ sealed interface DetailEffect {
 ```
 
 ## How to test it
-Collect `viewModel.effect` with Turbine, send `SearchEvent.ShowClicked(id)` and assert
-`NavigateToDetail(id)` is emitted once. See [test-viewmodel](../tests/test-viewmodel.md).
+Collect `viewModel.effect` with Turbine, send `SearchEvent.ShowClicked(id, name)` and assert
+`NavigateToDetail(id, name)` is emitted once. See [test-viewmodel](../tests/test-viewmodel.md).
 
 ## Common mistakes it prevents
 - Navigating twice after a rotation because the destination was kept in state.

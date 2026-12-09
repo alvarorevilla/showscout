@@ -38,10 +38,10 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
  * effects into navigation callbacks. Contains no rendering logic.
  */
 @Composable
-fun SearchRoute(onShowClick: (Int) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
+fun SearchRoute(onShowClick: (showId: Int, name: String) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ObserveEffects(viewModel.effect) { effect ->
-        when (effect) { is SearchEffect.NavigateToDetail -> onShowClick(effect.showId) }
+        when (effect) { is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name) }
     }
     SearchScreen(state = state, onEvent = viewModel::onEvent)
 }
@@ -68,7 +68,7 @@ internal fun SearchScreen(
     //     TopRated → heading + rows + TVMaze credit (hint if empty); TooShort → plural R.plurals.search_too_short;
     //     Loading → repeat(n) { ShowRowSkeleton() }; Empty → ScoutEmpty();
     //     is Error → ScoutError(content.error, onRetry = { onEvent(Retry) }); // no onBack: start screen
-    //     is Success → LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id)) } } }
+    //     is Success → LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id, it.name)) } } }
     // }
 }
 

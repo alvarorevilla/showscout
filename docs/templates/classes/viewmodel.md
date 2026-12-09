@@ -124,7 +124,9 @@ class SearchViewModel @Inject constructor(
         // Automatic recovery: back online after a network error → retry once.
         networkMonitor.reconnections()
             .onEach {
-                if ((currentState.content as? SearchContent.Error)?.error?.retriesWhenOnline == true) {
+                if ((currentState.content as? SearchContent.Error)?.error?.retriesWhenOnline ==
+                    true
+                ) {
                     onEvent(SearchEvent.Retry)
                 }
             }
@@ -151,7 +153,9 @@ class SearchViewModel @Inject constructor(
 
         SearchEvent.Retry -> retry.update { it + 1 }
 
-        is SearchEvent.ShowClicked -> sendEffect(SearchEffect.NavigateToDetail(event.showId))
+        is SearchEvent.ShowClicked -> sendEffect(
+            SearchEffect.NavigateToDetail(event.showId, event.name)
+        )
 
         SearchEvent.LinkFailed ->
             sendEffect(SearchEffect.ShowMessage(R.string.error_no_app_for_link))
@@ -245,7 +249,7 @@ private fun initialState(query: String): SearchState {
 ```kotlin
 /**
  * Detail screen. [showId] comes from navigation at runtime, so it is assisted: typed, non-null and
- * impossible to forget; the use case and the monitor come from Hilt. The id travels (the name too, for the top bar): the show
+ * impossible to forget; the use case and the monitor come from Hilt. Only the id travels: the show
  * is read from the repository (cached for 5 minutes), so the screen also works after process death.
  */
 @HiltViewModel(assistedFactory = DetailViewModel.Factory::class)
@@ -264,7 +268,9 @@ class DetailViewModel @AssistedInject constructor(
         // Automatic recovery: back online after a network error → reload once.
         networkMonitor.reconnections()
             .onEach {
-                if ((currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline == true) {
+                if ((currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline ==
+                    true
+                ) {
                     load()
                 }
             }

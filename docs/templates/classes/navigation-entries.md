@@ -14,7 +14,7 @@ entries in a `NavDisplay` with a back stack. Navigation 3 1.2.2 API names are ve
   `showsEntries(backStack)`. `:app` composes features without knowing their internals, and adding a screen does not
   touch `:app`. *Rejected:* a central navigation file in `:app` — it would depend on every screen's details and grow
   with each feature.
-- **Typed, `@Serializable` keys.** `DetailKey(showId: Int)` is checked at compile time and can be saved and restored
+- **Typed, `@Serializable` keys.** `DetailKey(showId: Int, name: String)` is checked at compile time and can be saved and restored
   across process death. *Rejected:* string routes with path arguments.
 - **The id, plus the known name for the top bar, is passed.** The key must be small and serializable, and the source of truth for a show is the
   repository (usually answering from the 5-minute cache). Passing the whole `Show` would bloat saved state and could
@@ -34,6 +34,7 @@ entries in a `NavDisplay` with a back stack. Navigation 3 1.2.2 API names are ve
 
 ## Template
 ```kotlin
+// :feature:shows:presentation · presentation.navigation
 /** Start destination. An object: it has no arguments. */
 @Serializable
 data object SearchKey : NavKey
@@ -79,6 +80,26 @@ internal fun NavBackStack<NavKey>.navigateToDetail(showId: Int, name: String) {
  */
 internal fun NavBackStack<NavKey>.navigateBack() {
     if (lastOrNull() is DetailKey) removeLastOrNull()
+}
+
+// :app — host only; no feature knowledge beyond the start key and the entries function.
+/**
+ * App shell: hosts the features' navigation entries and knows nothing about their screens. The
+ * back stack is saved state (serializable keys), so it survives rotation and process death.
+ */
+@Composable
+internal fun ShowScoutApp(searchActions: @Composable RowScope.() -> Unit) {
+    val backStack = rememberNavBackStack(SearchKey)
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.popUnlessRoot() },
+        // Per entry: its saveable UI state, and its own ViewModel store, cleared when it is popped.
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
+        entryProvider = entryProvider { showsEntries(backStack, searchActions = searchActions) }
+    )
 }
 ```
 

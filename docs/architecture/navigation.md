@@ -8,17 +8,17 @@ Navigation uses Navigation 3: the back stack is plain state, routes are serializ
 ```kotlin
 // :feature:shows:presentation · presentation.navigation
 @Serializable data object SearchKey : NavKey
-@Serializable data class DetailKey(val showId: Int) : NavKey
+@Serializable data class DetailKey(val showId: Int, val name: String) : NavKey
 
 fun EntryProviderScope<NavKey>.showsEntries(
     backStack: NavBackStack<NavKey>,
     searchActions: @Composable RowScope.() -> Unit = {} // top-right actions given by :app (#64)
 ) {
-    entry<SearchKey> { // SearchRoute(onShowClick = …, actions = searchActions) SearchRoute(onShowClick = { backStack.navigateToDetail(it) }) }
+    entry<SearchKey> { SearchRoute(onShowClick = backStack::navigateToDetail, actions = searchActions) }
     entry<DetailKey> { key ->
         // DetailRoute obtains its ViewModel with assisted injection: hiltViewModel<DetailViewModel,
         // DetailViewModel.Factory>(creationCallback = { it.create(showId) }), one per entry.
-        DetailRoute(showId = key.showId, onBack = { backStack.navigateBack() })
+        DetailRoute(showId = key.showId, title = key.name, onBack = { backStack.navigateBack() })
     }
 }
 
@@ -26,9 +26,10 @@ fun EntryProviderScope<NavKey>.showsEntries(
 val backStack = rememberNavBackStack(SearchKey)
 NavDisplay(backStack, onBack = { backStack.popUnlessRoot() },
     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-    entryProvider = entryProvider { showsEntries(backStack, searchActions = { SettingsActions() }) })
+    entryProvider = entryProvider { showsEntries(backStack, searchActions = searchActions) })
 ```
-Flow: row tap → `SearchEvent.ShowClicked(id)` → `SearchEffect.NavigateToDetail(id)` → `SearchRoute` calls `onShowClick(id)` → `backStack.navigateToDetail(id)`.
+Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.NavigateToDetail(id, name)` → `SearchRoute` calls
+`onShowClick(id, name)` → `backStack.navigateToDetail(id, name)`.
 - The id and the name known from the tapped row are passed. Detail loads the `Show` through `GetShowUseCase`
   (cache-first by id); the name is only for the top bar until the data arrives (#67).
 - The ViewModel-store entry decorator scopes one ViewModel per back-stack entry, so popping Detail clears its ViewModel.
