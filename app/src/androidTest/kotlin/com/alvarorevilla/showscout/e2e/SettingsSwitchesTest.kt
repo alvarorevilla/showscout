@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.e2e
 
+import android.content.res.Resources
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -20,6 +21,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,7 +49,11 @@ class SettingsSwitchesTest {
             override fun dispatch(request: RecordedRequest): MockResponse =
                 MockResponse.Builder().body(EMPTY_LIST).build()
         }
-        setAppLanguage(ENGLISH)
+        // Following the phone, as on a fresh install: the first switch is the one that used to
+        // recreate the activity (its screenLayout changes too), flashing a black frame.
+        setAppLanguage(FOLLOW_PHONE)
+        // The phone's language; the labels below are the English ones.
+        assumeTrue(Resources.getSystem().configuration.locales[0].language == ENGLISH)
     }
 
     /** Back to following the phone, so other tests and the device keep their language. */
