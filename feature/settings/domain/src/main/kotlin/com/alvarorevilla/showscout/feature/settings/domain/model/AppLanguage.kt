@@ -19,10 +19,17 @@ enum class AppLanguage(val tag: String) {
          * phone) or else the phone's ([phoneLanguage]). Any Spanish ("es", "es-MX") is Spanish;
          * anything else is English, the app's default resources.
          */
-        fun resolve(appTags: String, phoneLanguage: String): AppLanguage {
-            val language = appTags.substringBefore(TAG_SEPARATOR).ifEmpty { phoneLanguage }
-                .substringBefore(REGION_SEPARATOR)
-            return if (language.equals(SPANISH_TAG, ignoreCase = true)) Spanish else English
+        fun resolve(appTags: String, phoneLanguage: String): AppLanguage =
+            fromLanguage(appTags.substringBefore(TAG_SEPARATOR).ifEmpty { phoneLanguage })
+
+        /** The app language for a language tag or code ("es", "es-MX", "en"): Spanish or else English. */
+        fun fromLanguage(language: String): AppLanguage = if (language.substringBefore(
+                REGION_SEPARATOR
+            ).equals(SPANISH_TAG, ignoreCase = true)
+        ) {
+            Spanish
+        } else {
+            English
         }
     }
 }

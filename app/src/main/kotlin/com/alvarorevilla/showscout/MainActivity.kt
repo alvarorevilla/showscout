@@ -15,6 +15,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.feature.settings.presentation.SettingsActions
 import com.alvarorevilla.showscout.feature.settings.presentation.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.mapNotNull
@@ -56,7 +57,10 @@ class MainActivity : AppCompatActivity() {
             // Nothing is drawn before the settings are read: the splash covers those few ms.
             val stored = state.settings ?: return@setContent
             ScoutTheme(darkTheme = stored.darkTheme ?: isSystemInDarkTheme()) {
-                ShowScoutApp()
+                // The switches use this activity's settings, so a theme tap shows on the next frame.
+                ShowScoutApp(searchActions = {
+                    SettingsActions(stored, onEvent = settings::onEvent)
+                })
             }
         }
     }

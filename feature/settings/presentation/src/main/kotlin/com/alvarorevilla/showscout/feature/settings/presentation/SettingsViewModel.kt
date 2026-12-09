@@ -29,13 +29,15 @@ class SettingsViewModel @Inject constructor(
     }
 
     override fun onEvent(event: SettingsEvent) = when (event) {
-        // Ignored until the settings are read: there is nothing to switch from yet.
-        SettingsEvent.ToggleLanguage -> currentState.settings?.let { settings ->
-            viewModelScope.launch { toggleLanguage(settings.language) }
+        // The system redraws the texts when the language is applied; nothing to show before.
+        is SettingsEvent.ToggleLanguage -> {
+            viewModelScope.launch { toggleLanguage(event.shown) }
             Unit
-        } ?: Unit
+        }
 
+        // Shown at once (the reducer), stored after: the screen does not wait for the disk write.
         is SettingsEvent.ToggleTheme -> {
+            dispatch(event)
             viewModelScope.launch { toggleTheme(event.shownDark) }
             Unit
         }
@@ -45,6 +47,11 @@ class SettingsViewModel @Inject constructor(
 
     override fun reduce(state: SettingsState, event: SettingsEvent): SettingsState = when (event) {
         is SettingsEvent.Loaded -> state.copy(settings = event.settings)
-        SettingsEvent.ToggleLanguage, is SettingsEvent.ToggleTheme -> state
+
+        is SettingsEvent.ToggleTheme -> state.copy(
+            settings = state.settings?.copy(darkTheme = !event.shownDark)
+        )
+
+        is SettingsEvent.ToggleLanguage -> state
     }
 }

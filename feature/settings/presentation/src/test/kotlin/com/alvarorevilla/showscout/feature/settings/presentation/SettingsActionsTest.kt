@@ -118,7 +118,7 @@ class SettingsActionsTest {
     fun `GIVEN the configuration in Spanish WHEN the shown language is read THEN Spanish`() {
         // Given: the flag follows the texts (the configuration), not the stored setting
         val spanish = Configuration(context.resources.configuration).apply {
-            setLocale(Locale(SPANISH))
+            setLocale(Locale.forLanguageTag(SPANISH))
         }
         var shown: AppLanguage? = null
 

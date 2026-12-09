@@ -2,35 +2,28 @@ package com.alvarorevilla.showscout.feature.settings.presentation
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutFlag
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutFlagButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutIconButton
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppLanguage
+import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 
 /**
- * The language and theme switches, for the top bar of the main screen. Stateful: reads the settings
- * from [SettingsViewModel]. Shows nothing until the settings are read (a few ms after start).
+ * The language and theme switches, for the top bar of the main screen. [settings] and [onEvent] come
+ * from the activity's [SettingsViewModel], the one that applies the theme, so a theme tap shows on
+ * the next frame everywhere.
  */
 @Composable
-fun SettingsActions(viewModel: SettingsViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    state.settings?.let { settings ->
-        // The theme applied (the same rule as MainActivity), not the animated colors: the icon must
-        // not flip half-way through the fade.
-        val darkTheme = settings.darkTheme ?: isSystemInDarkTheme()
-        SettingsActionsContent(
-            language = settings.language,
-            darkTheme = darkTheme,
-            onEvent = viewModel::onEvent
-        )
-    }
+fun SettingsActions(settings: AppSettings, onEvent: (SettingsEvent) -> Unit) {
+    // The theme applied (the same rule as MainActivity), not the colors: the icon must match it.
+    val darkTheme = settings.darkTheme ?: isSystemInDarkTheme()
+    SettingsActionsContent(language = shownLanguage(), darkTheme = darkTheme, onEvent = onEvent)
 }
 
 /**
@@ -48,7 +41,7 @@ internal fun SettingsActionsContent(
     ScoutFlagButton(
         flag = language.flag,
         contentDescription = stringResource(R.string.settings_cd_language, current, other),
-        onClick = { onEvent(SettingsEvent.ToggleLanguage) }
+        onClick = { onEvent(SettingsEvent.ToggleLanguage(shown = language)) }
     )
     val dark = darkTheme
     val shownTheme =
@@ -61,6 +54,15 @@ internal fun SettingsActionsContent(
         onClick = { onEvent(SettingsEvent.ToggleTheme(shownDark = dark)) }
     )
 }
+
+/**
+ * The language the texts are in: the configuration's, which changes in the same frame as the texts.
+ * The stored setting arrives a few frames earlier, so the flag would change before them.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun shownLanguage(): AppLanguage =
+    AppLanguage.fromLanguage(LocalConfiguration.current.locales[0].language)
 
 private val AppLanguage.flag: ScoutFlag
     get() = when (this) {
