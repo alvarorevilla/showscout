@@ -44,6 +44,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
 | Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |
 | English and Spanish strings match | `StringsParityTest` | architecture tests |
+| README and docs never link to a missing file; the README shows the screenshot references (search, detail, error; light and dark) | `DocsLinksTest` | architecture tests |
 | Keyboard Search searches at once and only once; Loading never shown on fast answers | `SearchViewModelTest` | presentation |
 | Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
 | Row subtitle omits missing year or genres; rating with one decimal | `ShowUiModelTest` | presentation |
@@ -118,6 +119,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Naming and packages: classes live in the package of their kind (`usecase`, `repository`, `remote`, `cache`, `search`, `detail`…).
 - Design system: features never import `androidx.compose.material3`; they use `Scout*` components.
 - Strings: no string literal outside a `const val`, in production, tests and build-logic.
+- Docs: every relative link in the README and the docs points to a file that exists; the README links the screenshot-test references, so it shows the verified UI.
 
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
 
