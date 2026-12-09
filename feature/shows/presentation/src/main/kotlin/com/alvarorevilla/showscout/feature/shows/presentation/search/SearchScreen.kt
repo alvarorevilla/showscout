@@ -55,7 +55,7 @@ private const val CREDIT_KEY = "tvmaze_credit"
  */
 @Composable
 fun SearchRoute(
-    onShowClick: (Int) -> Unit,
+    onShowClick: (showId: Int, name: String) -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()
 ) {
@@ -64,7 +64,7 @@ fun SearchRoute(
     val resources = LocalResources.current
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
-            is SearchEffect.NavigateToDetail -> onShowClick(effect.showId)
+            is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name)
             is SearchEffect.ShowMessage -> snackbar.show(resources.getString(effect.messageRes))
         }
     }
@@ -166,7 +166,7 @@ private fun ShowList(
             }
         }
         items(shows, key = ShowUiModel::id) { show ->
-            ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id)) })
+            ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
         }
         if (isTopRated) {
             item(key = CREDIT_KEY) {

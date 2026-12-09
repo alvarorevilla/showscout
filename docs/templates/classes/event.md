@@ -14,7 +14,7 @@ the search pipeline. It is the input type of `onEvent(event)` and of the pure `r
   callbacks and makes the reducer incomplete.
 - **Sealed, so `when` is exhaustive without `else`.** Adding an event forces both `onEvent` and `reduce` to handle it
   at compile time ([code-style](../../conventions/code-style.md)).
-- **Events carry data, not behavior:** `QueryChanged(query)`, `ShowClicked(showId)`. The ViewModel decides what they
+- **Events carry data, not behavior:** `QueryChanged(query)`, `ShowClicked(showId, name)`. The ViewModel decides what they
   mean (update the query flow, send an effect).
 - **`Retry` is an object, not a re-sent query.** It bumps a counter combined with the query, so the same query
   re-runs even though `distinctUntilChanged` would otherwise block it ([cancellation](../../architecture/cancellation.md)).
@@ -50,7 +50,7 @@ sealed interface SearchEvent {
     data object Retry : SearchEvent
 
     /** Translated into a navigation effect; state does not change. */
-    data class ShowClicked(val showId: Int) : SearchEvent
+    data class ShowClicked(val showId: Int, val name: String) : SearchEvent
 
     /** No app could open a link (the TVMaze credit); reported instead of crashing. */
     data object LinkFailed : SearchEvent

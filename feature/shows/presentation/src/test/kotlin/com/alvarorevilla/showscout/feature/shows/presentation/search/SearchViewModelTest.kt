@@ -790,10 +790,10 @@ class SearchViewModelTest {
     fun `GIVEN results WHEN a show is clicked THEN one NavigateToDetail effect`() = runTest {
         viewModel.effect.test {
             // When
-            viewModel.onEvent(SearchEvent.ShowClicked(FIRST_ID))
+            viewModel.onEvent(SearchEvent.ShowClicked(FIRST_ID, SHOW_NAME))
 
             // Then
-            assertEquals(SearchEffect.NavigateToDetail(FIRST_ID), awaitItem())
+            assertEquals(SearchEffect.NavigateToDetail(FIRST_ID, SHOW_NAME), awaitItem())
             expectNoEvents()
         }
     }

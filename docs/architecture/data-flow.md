@@ -28,7 +28,7 @@ Step by step:
 6. Each event goes through `dispatch` → `reduce`. `Loaded` with an empty list becomes `SearchContent.Empty`; a non-empty list is mapped to `ShowUiModel`; `Failed` becomes `SearchContent.Error(messageRes)`.
 7. The screen collects `state` with `collectAsStateWithLifecycle` and renders one of `TopRated`, `TooShort`, `Loading`, `Empty`, `Error`, `Success`.
 
-Tapping a row sends `ShowClicked(id)`, which becomes `SearchEffect.NavigateToDetail(id)`; the route pushes `DetailKey(id)`. See [navigation](navigation.md).
+Tapping a row sends `ShowClicked(id, name)`, which becomes `SearchEffect.NavigateToDetail(id, name)`; the route pushes `DetailKey(id, name)` (the name fills the detail's top bar while it loads). See [navigation](navigation.md).
 
 ### Types at each boundary
 | Boundary | Type |

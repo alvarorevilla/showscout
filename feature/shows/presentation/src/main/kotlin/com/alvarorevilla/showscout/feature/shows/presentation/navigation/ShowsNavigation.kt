@@ -14,29 +14,28 @@ import kotlinx.serialization.Serializable
 data object SearchKey : NavKey
 
 /**
- * Carries only the id: the detail loads the show (usually from cache). Small and serializable, so
- * the saved back stack restores it after process death.
+ * The id, which the detail loads the show by (usually from cache), and the [name] already known from
+ * the tapped row, so the top bar shows it from the first frame. Small and serializable, so the saved
+ * back stack restores both after process death.
  */
 @Serializable
-data class DetailKey(val showId: Int) : NavKey
+data class DetailKey(val showId: Int, val name: String) : NavKey
 
 /**
  * Entries owned by the shows feature: `:app` calls this inside its `entryProvider` and knows
  * nothing about the screens. The only place that changes the back stack for this feature.
- * [searchActions] go at the top right of the search screen; the app gives them (the language and
- * theme switches), so this feature knows nothing about settings.
+ * [searchActions] go at the top right of the search screen; the app gives them (the theme switch),
+ * so this feature knows nothing about settings.
  */
 fun EntryProviderScope<NavKey>.showsEntries(
     backStack: NavBackStack<NavKey>,
     searchActions: @Composable RowScope.() -> Unit = {}
 ) {
     entry<SearchKey> {
-        SearchRoute(onShowClick = { showId ->
-            backStack.navigateToDetail(showId)
-        }, actions = searchActions)
+        SearchRoute(onShowClick = backStack::navigateToDetail, actions = searchActions)
     }
     entry<DetailKey> { key ->
-        DetailRoute(showId = key.showId, onBack = { backStack.navigateBack() })
+        DetailRoute(showId = key.showId, title = key.name, onBack = { backStack.navigateBack() })
     }
 }
 
@@ -44,8 +43,8 @@ fun EntryProviderScope<NavKey>.showsEntries(
  * Opens a detail only from search. A double tap, or two rows tapped before the transition ends,
  * would otherwise push several details; the first one wins.
  */
-internal fun NavBackStack<NavKey>.navigateToDetail(showId: Int) {
-    if (lastOrNull() is SearchKey) add(DetailKey(showId))
+internal fun NavBackStack<NavKey>.navigateToDetail(showId: Int, name: String) {
+    if (lastOrNull() is SearchKey) add(DetailKey(showId, name))
 }
 
 /**

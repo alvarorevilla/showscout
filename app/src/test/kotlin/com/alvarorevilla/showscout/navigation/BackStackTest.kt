@@ -16,7 +16,7 @@ class BackStackTest {
     @Test
     fun `GIVEN a detail WHEN the system back runs twice THEN search remains`() {
         // Given
-        val backStack = NavBackStack<NavKey>(SearchKey, DetailKey(SHOW_ID))
+        val backStack = NavBackStack<NavKey>(SearchKey, DetailKey(SHOW_ID, NAME))
 
         // When
         backStack.popUnlessRoot()
@@ -28,5 +28,6 @@ class BackStackTest {
 
     private companion object {
         const val SHOW_ID = 139
+        const val NAME = "Girls"
     }
 }

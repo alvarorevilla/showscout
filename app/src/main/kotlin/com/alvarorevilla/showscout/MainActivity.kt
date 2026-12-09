@@ -3,7 +3,6 @@ package com.alvarorevilla.showscout
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -41,9 +40,8 @@ class MainActivity : AppCompatActivity() {
         // stored theme is applied, so the app never shows the other one.
         installSplashScreen().setKeepOnScreenCondition { !themeApplied }
         super.onCreate(savedInstanceState)
-        // Draw behind the system bars (the default look from targetSdk 35); the UI handles the insets.
-        enableEdgeToEdge()
         // Applied by the activity, not from Compose: the splash must not wait for a frame it is holding back.
+        // It also turns on edge-to-edge, with the theme's system bars.
         lifecycleScope.launch {
             settings.state.mapNotNull { it.settings }.collect(::applyTheme)
         }

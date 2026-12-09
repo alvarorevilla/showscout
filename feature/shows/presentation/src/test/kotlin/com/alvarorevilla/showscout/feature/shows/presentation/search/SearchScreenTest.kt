@@ -75,7 +75,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN results WHEN a row is tapped THEN ShowClicked with its id`() {
+    fun `GIVEN results WHEN a row is tapped THEN ShowClicked with its id and name`() {
         // Given
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
@@ -83,7 +83,7 @@ class SearchScreenTest {
         composeRule.onNodeWithText(ROW.name).performClick()
 
         // Then
-        assertEquals(listOf<SearchEvent>(SearchEvent.ShowClicked(ROW.id)), events)
+        assertEquals(listOf<SearchEvent>(SearchEvent.ShowClicked(ROW.id, ROW.name)), events)
     }
 
     @Test
@@ -168,7 +168,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN the top-rated list WHEN a row is tapped THEN ShowClicked with its id`() {
+    fun `GIVEN the top-rated list WHEN a row is tapped THEN ShowClicked with its id and name`() {
         // Given
         render(TOP_RATED)
 
@@ -176,7 +176,7 @@ class SearchScreenTest {
         composeRule.onNodeWithText(ROW.name).performClick()
 
         // Then
-        assertEquals(listOf<SearchEvent>(SearchEvent.ShowClicked(ROW.id)), events)
+        assertEquals(listOf<SearchEvent>(SearchEvent.ShowClicked(ROW.id, ROW.name)), events)
     }
 
     @Test
