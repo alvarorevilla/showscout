@@ -33,6 +33,8 @@ Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.Navigate
 - The id and the name known from the tapped row are passed. Detail loads the `Show` through `GetShowUseCase`
   (cache-first by id); the name is only for the top bar until the data arrives (#67).
 - The ViewModel-store entry decorator scopes one ViewModel per back-stack entry, so popping Detail clears its ViewModel.
+- Transitions (`:app`, `ScreenTransitions.kt`): screens slide side by side, the reverse on back and on the predictive
+  back gesture (`ScreenTransitionsTest`).
 - `DetailViewModel` is `@HiltViewModel(assistedFactory = DetailViewModel.Factory::class)` with `@AssistedInject constructor(@Assisted showId: Int, getShow: GetShowUseCase)`.
 
 ## Why
