@@ -37,8 +37,9 @@ private val WHITESPACE = Regex(WHITESPACE_PATTERN)
  * Searches shows by free text.
  *
  * Business rule: queries shorter than [MIN_QUERY_LENGTH] after trimming are not searched and yield
- * an empty success, so the repository and the network are never called for them; longer ones are
- * cut to [MAX_QUERY_LENGTH] ([cap]) before the request. Failures from the repository are propagated
+ * an empty success, so the repository and the network are never called for them; queries
+ * longer than [MAX_QUERY_LENGTH] are cut ([cap]) before the request, never ending in a space.
+ * Failures from the repository are propagated
  * untouched; this class never catches.
  */
 class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) :
@@ -80,7 +81,8 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
     }
 
     override suspend fun invoke(params: String): ShowOutcome<List<Show>> {
-        val query = cap(normalize(params))
+        // Cut after normalizing; a cut that ends on a space must not send it.
+        val query = cap(normalize(params)).trimEnd()
         if (query.length < MIN_QUERY_LENGTH) return Outcome.Success(emptyList())
         return repository.search(query)
     }

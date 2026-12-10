@@ -6,7 +6,7 @@ Location: `:feature:shows:domain/src/test` · tools: JUnit4, coroutines-test (`r
 `SearchShowsUseCase` holds the business rules of a search and nothing else ([use case](../classes/use-case.md)):
 - A valid query returns exactly what the repository returns, **success and failure alike** (use cases do not catch or rewrite errors, see [errors](../../architecture/errors.md)).
 - A query shorter than two characters after trimming returns an empty success **without calling the repository** (no network for "f").
-- The query handed to the repository is **trimmed** and **capped** at 100 characters (a 101-character query reaches it as its first 100).
+- The query handed to the repository is **trimmed** and **capped** at 100 characters (a 101-character query reaches it as its first 100), and never ends in a space after the cut.
 - A `CancellationException` coming from below is propagated, never turned into an `Outcome.Failure`.
 
 ## Why it is written this way
