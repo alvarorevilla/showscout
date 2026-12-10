@@ -66,6 +66,16 @@ class SearchShowsUseCaseTest {
     }
 
     @Test
+    fun `GIVEN a long query cut on a space WHEN searched THEN no trailing space reaches the repository`() =
+        runTest {
+            // When: the 100th character after normalizing is a space
+            searchShows(LETTER.repeat(CUT_AT_SPACE) + SPACE_THEN_MORE)
+
+            // Then
+            assertEquals(listOf(LETTER.repeat(CUT_AT_SPACE)), repository.searchedQueries)
+        }
+
+    @Test
     fun `GIVEN a repository failure WHEN searching THEN the same failure is returned`() = runTest {
         // Given
         repository.searchResult = Outcome.Failure(DataError.Network)
@@ -153,6 +163,8 @@ class SearchShowsUseCaseTest {
     }
 
     private companion object {
+        const val CUT_AT_SPACE = 99
+        const val SPACE_THEN_MORE = " more"
         const val SPACED_QUERY = "  the   office "
         const val NORMALIZED_QUERY = "the office"
         const val EXPECTED_MAX = 100
