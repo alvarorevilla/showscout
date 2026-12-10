@@ -47,7 +47,7 @@ interface NetworkMonitor {
 /**
  * Emits each time the device comes back online. The monitor's first value is the current state,
  * not a reconnection: reacting to it would repeat a request that just failed while the device was
- * already online (found by the detail tests). Shared by every screen with automatic retry.
+ * already online. Shared by every screen with automatic retry.
  */
 fun NetworkMonitor.reconnections(): Flow<Unit> = isOnline
     .drop(1)

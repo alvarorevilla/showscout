@@ -34,7 +34,7 @@
     <string name="detail_imdb" translatable="false">IMDb</string>
     <string name="detail_loading">Loading show</string>
 
-    <!-- TVMaze genres and statuses, translated (owner decision). -->
+    <!-- TVMaze genres and statuses: closed sets, translated so a Spanish screen is not half English (decision "TVMaze values in the UI"). -->
     <string name="genre_action">Action</string>
     <string name="genre_adult">Adult</string>
     <string name="genre_adventure">Adventure</string>
