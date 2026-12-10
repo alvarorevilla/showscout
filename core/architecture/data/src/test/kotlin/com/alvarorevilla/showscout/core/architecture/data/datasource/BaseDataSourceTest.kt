@@ -9,6 +9,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
@@ -120,7 +121,7 @@ class BaseDataSourceTest {
 
             // Then
             assertTrue(job.isCancelled)
-            assertEquals(null, result)
+            assertNull(result)
             assertTrue(logger.warnings.isEmpty())
         }
 
