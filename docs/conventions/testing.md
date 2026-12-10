@@ -74,6 +74,10 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Back stack survives rotation and process death | `BackStackRestorationTest` (real saver) + device check | presentation |
 | Every `DataError` has a message and a recovery | `ErrorUiTest` | core ui |
 | Invalid items dropped, HTML stripped | mapper tests | data |
+| A message effect never delays a navigation effect (snackbar in its own coroutine) | `SearchScreenTest`, `DetailScreenTest` "message effect then a navigation effect" | presentation |
+| Observed-only work stops 5 s after the last observer and restarts with the next; no automatic retry with no observer | `BaseMviViewModelTest` "observed work", `SearchViewModelTest`, `DetailViewModelTest` "no observer" | core presentation, presentation |
+| A row's TalkBack action reads "open details"; the air time follows the 12/24 h setting | `SearchScreenTest` "click action", `DetailFormattingTest` (Robolectric) | presentation |
+| Edge-to-edge split of the scaffold padding (the bottom goes to the scrolling content) | `ScoutScaffoldTest` | design system |
 | Each screen state looks right (TopRated, TooShort, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
 | Design system components | `Scout*ScreenshotTest` | core designsystem |
 | Whole flow on a real device | `SearchToDetailTest` | app |
@@ -101,11 +105,12 @@ candidate installed (`./gradlew installDebug`), and the result is written in the
 | Cancellation | Type a query, immediately type another: only the latest results appear |
 | Cache | Repeat a query within 5 min: instant, no skeleton; after 5 min: loads again |
 | Offline | Airplane mode → error with Retry; disable airplane mode → retries by itself |
+| Edge to edge | Search list and detail scroll under the navigation bar; the last item clears it (gesture and 3-button navigation); with the keyboard open the error's Retry stays above it |
 | Errors | Detail of a removed show (MockWebServer 404 in E2E) → Back; link with no browser → message, no crash |
 | Navigation | Double tap on a row opens one detail; back returns to the same scroll position and query |
 | Lifecycle | Rotation keeps state; "Don't keep activities" (developer options) restores the query |
 | Appearance | Light and dark, font scale 200 %, small and large screen |
-| Accessibility | TalkBack reads rows as one item, errors are announced, every touch target ≥ 48 dp |
+| Accessibility | TalkBack reads rows as one item with "double-tap to open details", errors are announced, every touch target ≥ 48 dp |
 | Images | Shows without poster show the placeholder |
 
 Nothing is released with a failing check.

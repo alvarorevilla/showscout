@@ -37,12 +37,14 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 - The UI calls `onEvent(event)` (a text field edits the ViewModel's `TextFieldState` instead: Google's text-field guidance); state changes only through `reduce(state, event)`; one-off actions are `Effect`s (navigation).
 - `reduce` MUST be pure: no coroutines, no I/O, no `Context`.
 - Initial loading MUST start in `onInitialize()`, never in `init {}`.
-- Stateful route (`XRoute`) owns the ViewModel and collects effects with `ObserveEffects`; stateless `XScreen(state, onEvent, modifier)` is `internal` and previewed once per state.
+- Stateful route (`XRoute`) owns the ViewModel and collects effects with `ObserveEffects` (non-suspending handler: a snackbar runs in the route's own `rememberCoroutineScope`); stateless `XScreen(state, onEvent, modifier)` is `internal` and previewed once per state.
 - MUST use `collectAsStateWithLifecycle` (never `collectAsState`).
-- `LazyColumn` items MUST be keyed by id; images use `ScoutAsyncImage` (Coil wrapper with placeholder/error).
+- `LazyColumn` items MUST be keyed by id and declare a `contentType`; clickable rows MUST have an `onClickLabel`; images use `ScoutAsyncImage` (Coil wrapper with placeholder/error).
 - Features MUST build UI only with `Scout*` components (`:core:designsystem`, `:core:ui`); importing `androidx.compose.material3` from a feature is forbidden and fails the architecture tests.
 - Composables MUST receive `ShowUiModel`, never `Show` or DTOs; all text from string resources.
 - Interactive elements under test MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
+- Scrolling content draws edge to edge: the screen pads by `padding.withoutBottom()` and the bottom inset is the list's `contentPadding` (or bottom padding inside a `verticalScroll`); content that does not scroll pads by it.
+- Internal results come back with `dispatch`, not `onEvent`; work that must not run unobserved (the reconnect watcher) goes in `whileObserved()`.
 
 ## Pitfalls
 - Formatting (`"2012 · Drama"`, rating text) inside a composable: do it in `toUiModel()`.
@@ -55,7 +57,7 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 ## Concurrency and cancellation
 - Presentation **starts and owns cancellation**: the search pipeline runs in `viewModelScope`; `flatMapLatest` cancels the previous search when a new query arrives, so stale results can never be dispatched.
 - A new text cancels the running search at the keystroke; the 350 ms debounce runs inside the new load, so fast typing sends one request. Retry and keyboard Search are immediate loads in the same cancellable pipeline. Results carry their query; the reducer drops stale ones.
-- `state` uses `stateIn(WhileSubscribed(5000))`: the state stream stops 5 s after the UI stops observing it, long enough to survive a configuration change. The search pipeline lives in `viewModelScope` and is cancelled when the ViewModel is cleared.
+- `state` uses `stateIn(WhileSubscribed(5000))`: 5 s after the UI stops observing (long enough to survive a configuration change) the state's upstream stops, and with it `whileObserved()` (the reconnect watcher), so no automatic retry is sent for a screen nobody sees. It does not stop work already launched in `viewModelScope` (the search pipeline, a detail load): that ends by itself, when a newer load cancels it, or when the ViewModel is cleared.
 - Composables never launch business work; they only call `onEvent`.
 → [cancellation](../architecture/cancellation.md) · [data flow](../architecture/data-flow.md)
 

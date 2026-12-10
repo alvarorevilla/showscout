@@ -18,8 +18,16 @@ which effects they send.
   collected, and the `initialized` flag guarantees it runs once even when the UI re-subscribes (configuration
   change, returning from the back stack). This mirrors the "load on first collection" pattern recommended in
   official Android guidance.
-- **`stateIn(WhileSubscribed(5_000))`.** Upstream stops shortly after the UI disappears (saves work in the
-  background) but survives the brief gap of a configuration change without restarting.
+- **`stateIn(WhileSubscribed(5_000))`.** It survives the brief gap of a configuration change without restarting.
+  Exactly what stops 5 s after the UI disappears: what is collected in the `state` upstream, that is the copy of
+  `_state` and `whileObserved()`. What does not stop: work launched in `viewModelScope` from `onInitialize()` or
+  `onEvent` (the search pipeline, a detail load), which ends on its own, when a newer load cancels it, or when the
+  ViewModel is cleared; its result waits in `_state` for the next observer.
+- **`whileObserved()` for work that only makes sense on screen** (the reconnect watcher). It is merged into the
+  `state` upstream as a flow that never emits, so it starts with the first observer, is cancelled with the upstream
+  and starts again with the next observer; a reconnection while nobody watches sends no request. *Rejected:*
+  watching `subscriptionCount` in each ViewModel (copies of the same logic); moving the loads into the upstream (a
+  load would be cancelled and repeated after every short trip to the background).
 - **`Channel` for effects, not `StateFlow`/`SharedFlow`.** An effect must be handled exactly once. A `StateFlow`
   would replay the last navigation on re-subscription; a `SharedFlow` without replay drops effects sent while no
   collector is active. An unlimited `Channel` keeps them until the UI collects and delivers each, in order, to its single collector (the route); `trySend` queues synchronously, without a coroutine per effect.
@@ -30,10 +38,12 @@ which effects they send.
 
 ## Rules
 - No work in `init {}`; start loading in `onInitialize()`.
-- `reduce` is pure: no coroutines, no repository calls, no effects. Side effects go in `onEvent`, which then calls
-  `dispatch` with internal events (e.g. `Loading`, `Loaded`, `Failed`).
+- `reduce` is pure: no coroutines, no repository calls, no effects. Side effects go in `onEvent`; results of the
+  work it starts come back with `dispatch` and internal events (e.g. `Loading`, `Loaded`, `Failed`), never through
+  `onEvent`, which is the UI's entry point.
+- Work that must not run unobserved goes in `whileObserved()` (suspend for as long as it runs; do not launch).
 - Navigation and other one-shot actions go through `sendEffect`, never through state.
-- Collect `state` with `collectAsStateWithLifecycle` and `effect` with `ObserveEffects` (`repeatOnLifecycle(STARTED)` on `Dispatchers.Main.immediate`, `:core:ui`, so an effect taken from the channel is never lost on STOP) in the route; a plain `LaunchedEffect` can collect while the app is in the background. Pass the ViewModel's `effect` itself (one non-replaying flow); a suspending handler such as a snackbar is cancelled if the screen stops meanwhile.
+- Collect `state` with `collectAsStateWithLifecycle` and `effect` with `ObserveEffects` (`repeatOnLifecycle(STARTED)` on `Dispatchers.Main.immediate`, `:core:ui`, so an effect taken from the channel is never lost on STOP) in the route; a plain `LaunchedEffect` can collect while the app is in the background. Pass the ViewModel's `effect` itself (one non-replaying flow). The handler is `(F) -> Unit`: effects are handled one after another, so a suspending one (a snackbar) would hold back the next; the route shows the snackbar in its own `rememberCoroutineScope`.
 - In tests, create the ViewModel in `@Before`, after `MainDispatcherRule` has replaced `Dispatchers.Main`; created in a property initializer, `viewModelScope` is built before the test dispatcher is in place and the test runs on the wrong (or a real background) dispatcher, so it becomes flaky.
 
 ## Template
@@ -49,10 +59,14 @@ abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
     private val _state = MutableStateFlow(initialState)
     private var initialized = false
 
-    /** Starts the screen once when first observed (lazy, idempotent). Survives short re-subscriptions. */
-    val state: StateFlow<S> = _state
-        .onStart { if (!initialized) { initialized = true; onInitialize() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState)
+    /**
+     * Starts the screen once when first observed (lazy, idempotent). Survives short re-subscriptions.
+     * [whileObserved] is merged in, so it shares the upstream's lifetime; it never emits.
+     */
+    val state: StateFlow<S> = merge(
+        _state.onStart { if (!initialized) { initialized = true; onInitialize() } },
+        flow<Nothing> { whileObserved() }
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState)
 
     /** Unlimited so sending never suspends or drops; effects are few and the route drains them. */
     private val _effect = Channel<F>(Channel.UNLIMITED)
@@ -71,6 +85,9 @@ abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
 
     /** Called once, when [state] is first collected. Override instead of using `init {}`. */
     protected open fun onInitialize() = Unit
+
+    /** Work only while observed: starts with the first observer, cancelled 5 s after the last one leaves. */
+    protected open suspend fun whileObserved() = Unit
 
     /** Applies [event] through [reduce] atomically. */
     protected fun dispatch(event: E) = _state.update { reduce(it, event) }
@@ -93,5 +110,6 @@ Use `MainDispatcherRule(StandardTestDispatcher())`, collect `state` in `backgrou
 ## Common mistakes it prevents
 - Loading twice after rotation, or loading before tests have configured their fakes.
 - Navigation firing again when the screen is re-subscribed.
+- A request (an automatic retry) made for a screen nobody is looking at.
 - State mutated from many places instead of through one reducer.
 - Screens with inconsistent public APIs (`load()`, `search()`, `onClick()` instead of `onEvent`).
