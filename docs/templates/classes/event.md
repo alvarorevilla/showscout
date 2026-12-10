@@ -9,21 +9,22 @@ the search pipeline. It is the input type of `onEvent(event)` and of the pure `r
 ## Why it is designed this way
 - **One sealed type for user intents and internal results.** Both kinds go through the same reducer, so every
   state change is traceable to one event and testable as `reduce(state, event)`. Internal results (`Loading`,
-  `Loaded`, `TopRatedLoaded`, `Failed`, `QueryTooShort`) are emitted by the search flow and applied with `dispatch`.
+  `Loaded`, `TopRatedLoaded`, `Failed`) are emitted by the search flow and applied with `dispatch`; each carries
+  its query, so the reducer drops a result that is no longer the field's.
   *Rejected:* mutating state directly from the coroutine that receives the result — it splits state logic across
   callbacks and makes the reducer incomplete.
 - **Sealed, so `when` is exhaustive without `else`.** Adding an event forces both `onEvent` and `reduce` to handle it
   at compile time ([code-style](../../conventions/code-style.md)).
 - **Events carry data, not behavior:** `QueryChanged(query)`, `ShowClicked(showId, name)`. The ViewModel decides what they
   mean (update the query flow, send an effect).
-- **`Retry` is an object, not a re-sent query.** It bumps a counter combined with the query, so the same query
-  re-runs even though `distinctUntilChanged` would otherwise block it ([cancellation](../../architecture/cancellation.md)).
+- **`Retry` is an object, not a re-sent query.** It starts a new immediate load of the field's text, with an `attempt`
+  counter so a repeat is a new value ([cancellation](../../architecture/cancellation.md)).
 - **`Failed` carries `DataError`, not a message:** the reducer maps it to an `ErrorUi`, keeping the event
   independent of resources.
 - **`Submitted` is separate from `QueryChanged`.** The keyboard's Search action means "I finished typing": it skips the
   debounce and searches at once.
-- **A blank query is not "cleared": it loads the top-rated shows** (`TopRatedLoaded`); only one character is
-  `QueryTooShort`.
+- **A blank query is not "cleared": it loads the top-rated shows** (`TopRatedLoaded`); one character shows
+  `TooShort` at once, decided by the reducer when the text changes (no event, nothing searched).
 - **Separate from State and Effect, one type per file:** each answers a different question (what happened / what is
   shown / what to do once).
 
@@ -55,19 +56,18 @@ sealed interface SearchEvent {
     /** No app could open a link (the TVMaze credit); reported instead of crashing. */
     data object LinkFailed : SearchEvent
 
-    // Internal results of the pipeline
-
-    /** One character: below the minimum length, nothing is searched. */
-    data object QueryTooShort : SearchEvent
+    // Internal results of the pipeline. Each carries the query it belongs to: the reducer drops a
+    // result whose query is no longer the field's.
 
     /** The blank query's list: the top-rated shows. */
     data class TopRatedLoaded(val shows: List<Show>) : SearchEvent
 
-    data object Loading : SearchEvent
+    /** [query]'s answer takes longer than the loading delay: show the skeleton. */
+    data class Loading(val query: String) : SearchEvent
 
     data class Loaded(val query: String, val shows: List<Show>) : SearchEvent
 
-    data class Failed(val error: DataError) : SearchEvent
+    data class Failed(val query: String, val error: DataError) : SearchEvent
 }
 ```
 

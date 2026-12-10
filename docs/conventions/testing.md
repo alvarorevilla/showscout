@@ -28,7 +28,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Search returns results | `SearchShowsUseCaseTest`, `SearchViewModelTest` | domain, presentation |
 | Query < 2 chars does not call the API | `SearchShowsUseCaseTest` | domain |
 | Debounce: only the last typed query is searched | `SearchViewModelTest` "fast typing" | presentation |
-| New query cancels the previous; stale results never shown | `SearchViewModelTest` "slow previous search"; `ShowRemoteDataSourceImplTest` (the OkHttp call itself is cancelled); `SearchToDetailTest` (E2E: new results before the slow answer) | presentation, data, app |
+| New query cancels the previous at the keystroke; stale results never shown | `SearchCancellationTest` (keystroke, keyboard Search, Retry, reconnection, reducer guard; cancellation asserted on `cancelledQueries`); `ShowRemoteDataSourceImplTest` (the OkHttp call itself is cancelled); `SearchToDetailTest` (E2E: new results before the slow answer) | presentation, data, app |
 | Retry re-runs the same query | `SearchViewModelTest` "retry" | presentation |
 | Empty / Error / Success states | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
 | Tap navigates to detail; Back returns to the list | `SearchViewModelTest` (effect), `SearchToDetailTest` (E2E on the phone) | presentation, app |
@@ -55,7 +55,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Detail dates, schedule and rating in English and Spanish; links open or report failure | `DetailScreenTest` | presentation |
 | Rating in the user's language with a label | `ScoutRatingTest` | design system |
 | Top rated: by rating, unrated out, ties in index order, at most 50 | `GetTopRatedShowsUseCaseTest` | domain |
-| Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing | `SearchViewModelTest` | presentation |
+| Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing | `SearchViewModelTest`, `SearchCancellationTest` | presentation |
 | Image preloading: parallel, once per URL, at most 3 s | `PreloadImagesTest` | core presentation |
 | Skeleton until the posters on screen are ready (search, top rated, detail) | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
 | Theme switch: toggle, stored theme, ViewModel, label and event; one-frame switch; splash colors | `ToggleUseCasesTest`, `DataStoreThemeSourceTest`, `SettingsViewModelTest`, `SettingsActionsTest`, `ScoutThemeTest`, `ScoutTopAppBarTest`, `SplashThemeTest`, `ThemeSwitchTest` (E2E) | settings |

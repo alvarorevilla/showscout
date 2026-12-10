@@ -27,7 +27,7 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 | Piece | Role |
 |---|---|
 | `XState` | Immutable `data class`; `SearchContent` = `TopRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(ErrorUi)` |
-| `XEvent` | Sealed: user events (`QueryChanged`, `Retry`, `ShowClicked`) + internal results (`QueryTooShort`, `TopRatedLoaded`, `Loading`, `Loaded`, `Failed`) |
+| `XEvent` | Sealed: user events (`QueryChanged`, `Retry`, `ShowClicked`) + internal results (`TopRatedLoaded`, `Loading`, `Loaded`, `Failed`; each belongs to a query, the blank field for the top-rated list) |
 | `XEffect` | One-off actions through a `Channel` (`NavigateToDetail(showId, name)`) |
 | `onEvent` | Only UI entry point |
 | `reduce` | Pure `(state, event) -> state`, exhaustive `when` |
@@ -54,7 +54,7 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 
 ## Concurrency and cancellation
 - Presentation **starts and owns cancellation**: the search pipeline runs in `viewModelScope`; `flatMapLatest` cancels the previous search when a new query arrives, so stale results can never be dispatched.
-- `debounce(350)` and `distinctUntilChanged` avoid useless requests; Retry goes through the same cancellable pipeline (retry counter in `combine`).
+- A new text cancels the running search at the keystroke; the 350 ms debounce runs inside the new load, so fast typing sends one request. Retry and keyboard Search are immediate loads in the same cancellable pipeline. Results carry their query; the reducer drops stale ones.
 - `state` uses `stateIn(WhileSubscribed(5000))`: the state stream stops 5 s after the UI stops observing it, long enough to survive a configuration change. The search pipeline lives in `viewModelScope` and is cancelled when the ViewModel is cleared.
 - Composables never launch business work; they only call `onEvent`.
 → [cancellation](../architecture/cancellation.md) · [data flow](../architecture/data-flow.md)

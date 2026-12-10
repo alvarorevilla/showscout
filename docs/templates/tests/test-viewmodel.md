@@ -3,12 +3,12 @@
 Location: `:feature:shows:presentation/src/test` · tools: JUnit4, coroutines-test (`StandardTestDispatcher`, `advanceTimeBy`, `backgroundScope`), Turbine, `MainDispatcherRule`, `FakeShowRepository`
 
 ## What it proves
-The search pipeline `debounce(350) → trim → distinctUntilChanged → combine(retry) → flatMapLatest` and the reducer ([viewmodel](../classes/viewmodel.md), [cancellation](../../architecture/cancellation.md)):
+The search pipeline (a `StateFlow` of loads → `flatMapLatest`, debounce inside a typed load) and the reducer ([viewmodel](../classes/viewmodel.md), [cancellation](../../architecture/cancellation.md)):
 - **Debounce**: fast typing triggers one search, for the last query only, and not before 350 ms.
-- **Loading → Success**: content goes through `SearchContent.Loading` before `SearchContent.Success`.
+- **Strict while typing**: a new text replaces the content at once (`Loading` or `TooShort`); a Retry shows `Loading` only after 150 ms.
 - **Blank → the top-rated list, too short → TooShort**, **empty result → Empty**, **failure → Error** with the message of the `DataError`.
-- **A slow previous search never overwrites a newer one** (`flatMapLatest` cancels it).
-- **Retry re-runs the same query**, bypassing `distinctUntilChanged`.
+- **Cancellation** (`SearchCancellationTest`): a keystroke or a Retry cancels the request in flight (asserted on `FakeShowRepository.cancelledQueries`); keyboard Search and a reconnection run the field's text; the reducer drops a result that is not the field's.
+- **Retry re-runs the field's text**, now.
 - **Click → `SearchEffect.NavigateToDetail`**, delivered once as an effect, not as state.
 
 ## Why it is written this way
