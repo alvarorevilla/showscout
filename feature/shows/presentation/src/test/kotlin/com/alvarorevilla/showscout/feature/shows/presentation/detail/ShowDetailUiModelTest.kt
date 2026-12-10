@@ -46,7 +46,7 @@ class ShowDetailUiModelTest {
     }
 
     @Test
-    fun `GIVEN genres WHEN mapped THEN kept as sent, for the screen to translate`() {
+    fun `GIVEN genres WHEN mapped THEN kept as received`() {
         assertEquals(
             listOf(COMEDY, ROMANCE),
             aShow(genres = listOf(COMEDY, ROMANCE)).toDetailUiModel().genres
@@ -87,7 +87,7 @@ class ShowDetailUiModelTest {
         // When
         val detail = aShow(schedule = Schedule(AIR_DAYS, AIR_TIME)).toDetailUiModel()
 
-        // Then: presentation values, formatted by the screen in the user's language
+        // Then: presentation values, formatted by the screen with `AppLocale`
         assertEquals(AIR_DAYS, detail.scheduleDays)
         assertEquals(AIR_TIME, detail.airTime)
     }

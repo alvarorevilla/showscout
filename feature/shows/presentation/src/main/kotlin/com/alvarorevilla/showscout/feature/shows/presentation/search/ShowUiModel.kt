@@ -12,14 +12,14 @@ data class ShowUiModel(
     val name: String,
     /** Premiere year; the row shows "2022 · Drama, Horror", omitting what is missing. */
     val year: Int?,
-    /** As TVMaze sends them (English); the row shows them in the user's language. */
+    /** As TVMaze sends them (English); the row shows them as received. */
     val genres: List<String>,
-    /** Formatted by the UI in the user's language ("8.0" / "8,0"). */
+    /** Formatted by the UI with `AppLocale` ("7.8" on any phone). */
     val rating: Double?,
     val posterUrl: String?
 )
 
-/** Builds the row; formatting and translation belong to the UI. */
+/** Builds the row; formatting belongs to the UI. */
 internal fun Show.toUiModel() = ShowUiModel(
     id = id,
     name = name,

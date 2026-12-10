@@ -5,14 +5,15 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 
-private const val YEAR_RANGE = "%d–%d"
-private const val OPEN_YEAR_RANGE = "%d–"
+/** Between the first and the last year: "2022–2026", "2022–" while running. */
+private const val YEAR_DASH = "–"
 private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
 
 /**
- * Everything the detail shows. Text derived without language rules (years, URLs) is built here;
- * dates, days, time, numbers, genres, status and language stay raw so the UI shows them in the
- * user's language.
+ * Everything the detail shows. Text that needs no locale is built here: the years from
+ * `Int.toString` (Latin digits on any phone; `String.format` would use the phone's locale) and the
+ * URLs. Dates, days, time, numbers, genres and status stay raw so the UI formats them (`AppLocale`,
+ * the phone's 12/24 h setting, string resources).
  * `null` means "hide this element". Only presentation values: the domain entity stays in the mapper,
  * so a change in the domain model never reaches a composable unseen.
  */
@@ -25,7 +26,7 @@ data class ShowDetailUiModel(
     val years: String?,
     val rating: Double?,
     val network: String?,
-    /** As TVMaze sends them; the screen shows them in the user's language. */
+    /** As TVMaze sends them; the screen shows them as received. */
     val genres: List<String>,
     val summary: String?,
     val status: String?,
@@ -34,9 +35,9 @@ data class ShowDetailUiModel(
     val language: String?,
     val runtimeMinutes: Int?,
     /**
-     * Air days and time, kept as `java.time` values (the screen names the days in the user's
-     * language). Empty and `null` when TVMaze gives no schedule. *Rejected:* the domain `Schedule`,
-     * which would tie composables to the domain model.
+     * Air days and time, kept as `java.time` values (the screen names the days in English and
+     * follows the 12/24 h setting). Empty and `null` when TVMaze gives no schedule. *Rejected:*
+     * the domain `Schedule`, which would tie composables to the domain model.
      */
     val scheduleDays: List<DayOfWeek>,
     val airTime: LocalTime?,
@@ -66,7 +67,7 @@ internal fun Show.toDetailUiModel() = ShowDetailUiModel(
 
 private fun years(premiered: LocalDate?, ended: LocalDate?): String? = when {
     premiered == null -> null
-    ended == null -> OPEN_YEAR_RANGE.format(premiered.year)
+    ended == null -> "${premiered.year}$YEAR_DASH"
     ended.year == premiered.year -> premiered.year.toString()
-    else -> YEAR_RANGE.format(premiered.year, ended.year)
+    else -> "${premiered.year}$YEAR_DASH${ended.year}"
 }

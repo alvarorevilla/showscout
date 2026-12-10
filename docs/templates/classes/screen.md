@@ -199,7 +199,7 @@ are `ScoutLinkButton`s that report `DetailEvent.LinkFailed` (a snackbar) instead
 `ObserveEffects` lives in `:core:ui` (collects with `repeatOnLifecycle(STARTED)`; the handler is `(F) -> Unit`).
 
 ### Test tags
-UI and E2E tests find nodes through stable tags, never through translated text that changes with the language.
+UI and E2E tests find nodes through stable tags, never through display text that changes with the copy.
 One `object` per screen, next to it, public because the E2E tests in `:app` read them:
 ```kotlin
 /**

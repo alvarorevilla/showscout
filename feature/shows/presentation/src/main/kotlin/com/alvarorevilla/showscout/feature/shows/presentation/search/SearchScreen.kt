@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -41,6 +40,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
+import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -157,7 +157,7 @@ private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit, botto
         }
 
         SearchContent.TooShort -> Hint(
-            pluralStringResource(
+            appPluralStringResource(
                 R.plurals.search_too_short,
                 SearchShowsUseCase.MIN_QUERY_LENGTH,
                 SearchShowsUseCase.MIN_QUERY_LENGTH

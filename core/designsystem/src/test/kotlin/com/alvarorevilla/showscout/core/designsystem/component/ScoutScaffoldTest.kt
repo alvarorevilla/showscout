@@ -63,7 +63,7 @@ class ScoutScaffoldTest {
 
     @Test
     fun `GIVEN the scaffold padding WHEN the bottom is left to the scrolling content THEN only top and sides remain`() {
-        // Given: physical sides, as the system-bar insets are (left is the end in right-to-left)
+        // Given: physical sides, as the system-bar insets are (the app is always left to right)
         val padding =
             PaddingValues.Absolute(
                 left = START.dp,
@@ -75,16 +75,16 @@ class ScoutScaffoldTest {
 
         // When
         composeRule.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 frame = padding.withoutBottom()
             }
         }
 
-        // Then: each side keeps its padding in a right-to-left layout (start is the right side)
+        // Then: each side keeps its padding
         composeRule.runOnIdle {
-            assertEquals(END.dp, frame.calculateStartPadding(LayoutDirection.Rtl))
+            assertEquals(START.dp, frame.calculateStartPadding(LayoutDirection.Ltr))
             assertEquals(TOP.dp, frame.calculateTopPadding())
-            assertEquals(START.dp, frame.calculateEndPadding(LayoutDirection.Rtl))
+            assertEquals(END.dp, frame.calculateEndPadding(LayoutDirection.Ltr))
             assertEquals(0.dp, frame.calculateBottomPadding())
         }
     }

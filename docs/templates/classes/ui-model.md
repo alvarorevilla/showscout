@@ -3,17 +3,17 @@
 `:feature:shows:presentation` · pkg `presentation.search` (and `presentation.detail`) · `data class` + `Show.toUiModel()` mapper
 
 ## Purpose
-`ShowUiModel` is what a list row shows: only the fields it needs, with raw values (a year, the genres as sent, the
+`ShowUiModel` is what a list row shows: only the fields it needs, with raw values (a year, the genres as received, the
 rating as a number). It is built from the domain `Show` by the `internal` extension `Show.toUiModel()`, next to it in
-the screen's package. The composables format and translate those values in the user's language.
+the screen's package. The composables format those values in English (`AppLocale`).
 
 ## Why it is designed this way
-- **Raw values, formatted by the UI** (decision "Numbers in the UI"). The rating is "8.0" in English and "8,0" in
-  Spanish, and genres are translated: both depend on the locale, which only the composition knows. The model keeps
-  `rating: Double?` and `genres: List<String>`, and the row builds "2022 · Drama, Horror" with the shared separators
-  and `localizedGenres` (`presentation/common/ShowTexts.kt`).
-  *Rejected:* formatting in the mapper with a fixed locale — the text would not follow the user's language.
-- **Text without language rules is built in the mapper.** The detail model (`ShowDetailUiModel`) gets its years range
+- **Raw values, formatted by the UI** (decision "Numbers in the UI"). The rating is "7.8" and dates "Feb 20, 2022" on
+  any phone (`AppLocale`); the air time also needs the phone's 12/24 h setting and some genres a string resource, both
+  known only in composition. The model keeps `rating: Double?` and `genres: List<String>`, and the row builds
+  "2022 · Drama, Horror" with the shared separators and `genresText` (`presentation/common/ShowTexts.kt`).
+  *Rejected:* formatting in the mapper — it has no access to the 12/24 h setting or to resources.
+- **Text without formatting rules is built in the mapper.** The detail model (`ShowDetailUiModel`) gets its years range
   ("2022–2026", "2022–") and its IMDb URL from `toDetailUiModel()`: they read the same in every language.
 - **Only what the row needs.** Poster, name, year, genres and rating ([ux](../../conventions/ux.md)); the detail has
   its own model.
@@ -28,8 +28,8 @@ the screen's package. The composables format and translate those values in the u
 ## Rules
 - `data class <Entity>UiModel` in the package of the screen that shows it, with ids, URLs and raw values.
 - Mapper `internal fun <Entity>.toUiModel()` next to it; pure and synchronous.
-- No `Context`, resources or `Locale` in the mapper: anything that depends on the language is formatted by the
-  composables.
+- No `Context`, resources or `Locale` in the mapper: dates, times and numbers are formatted by the composables with
+  `AppLocale`.
 - Never expose domain types from a UI model: the detail keeps the schedule as `scheduleDays: List<DayOfWeek>` and
   `airTime: LocalTime?`, not the domain `Schedule` (`java.time` values such as `LocalDate` are fine). Enforced by
   `LayerRulesTest`: a `*UiModel`'s properties hold no type imported from a domain `model` package.
@@ -46,14 +46,14 @@ data class ShowUiModel(
     val name: String,
     /** Premiere year; the row shows "2022 · Drama, Horror", omitting what is missing. */
     val year: Int?,
-    /** As TVMaze sends them (English); the row shows them in the user's language. */
+    /** As TVMaze sends them (English); the row shows them as received. */
     val genres: List<String>,
-    /** Formatted by the UI in the user's language ("8.0" / "8,0"). */
+    /** Formatted by the UI with `AppLocale` ("7.8" on any phone). */
     val rating: Double?,
     val posterUrl: String?
 )
 
-/** Builds the row; formatting and translation belong to the UI. */
+/** Builds the row; formatting belongs to the UI. */
 internal fun Show.toUiModel() = ShowUiModel(
     id = id,
     name = name,
@@ -66,21 +66,21 @@ internal fun Show.toUiModel() = ShowUiModel(
 
 The row formats in composition, with no dangling separator when the year or the genres are missing:
 ```kotlin
-/** "2022 · Drama, Horror" in the user's language; `null` when there is neither year nor genre. */
+/** "2022 · Drama, Horror"; `null` when there is neither year nor genre. */
 @Composable
 private fun subtitle(show: ShowUiModel): String? =
-    listOfNotNull(show.year?.toString(), localizedGenres(show.genres))
+    listOfNotNull(show.year?.toString(), genresText(show.genres))
         .takeIf { it.isNotEmpty() }
         ?.joinToString(PART_SEPARATOR)
 ```
 
 ## How to test it
 Pure unit test of the mapper (`ShowUiModelTest`): map a `Show` fixture with and without premiere date and rating and
-assert the raw values. The formatting is tested where it happens: `SearchScreenTest` in English and Spanish (decimal
-comma, translated genres, unknown genres as sent). It is also covered by the `SearchContent.Success` assertions in
+assert the raw values. The formatting is tested where it happens: `SearchScreenTest` (genres as received, decimal point
+also on a phone in Spanish). It is also covered by the `SearchContent.Success` assertions in
 [test-viewmodel](../tests/test-viewmodel.md).
 
 ## Common mistakes it prevents
-- Text formatted with a fixed locale ("8.0" in a Spanish UI, English genres).
+- Text formatted with the phone's locale ("8,0" or "20 feb 2022" in an English screen).
 - Domain entities leaking into Compose code.
 - Subtitles like `" · Drama"` when a field is missing.

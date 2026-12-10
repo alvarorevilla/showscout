@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout.e2e
 
-import android.content.res.Resources
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -18,7 +17,6 @@ import kotlin.test.assertSame
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -46,8 +44,6 @@ class ThemeSwitchTest {
             override fun dispatch(request: RecordedRequest): MockResponse =
                 MockResponse.Builder().body(EMPTY_LIST).build()
         }
-        // The phone's language; the labels below are the English ones.
-        assumeTrue(Resources.getSystem().configuration.locales[0].language == ENGLISH)
     }
 
     @Test
@@ -83,7 +79,6 @@ class ThemeSwitchTest {
     }
 
     private companion object {
-        const val ENGLISH = "en"
         const val QUERY = "from"
         const val EMPTY_LIST = "[]"
         const val THEME_PREFIX = "Theme:"

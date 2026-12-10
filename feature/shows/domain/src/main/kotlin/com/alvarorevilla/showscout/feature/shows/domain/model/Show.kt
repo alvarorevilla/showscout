@@ -7,7 +7,7 @@ import java.time.LocalDate
  *
  * [id] and [name] are guaranteed valid by the data-layer mapper. Nullable fields mean the source did
  * not provide the information, and the UI hides them. Dates are typed (`java.time`), so an invalid
- * value never reaches the UI and presentation formats them in the user's language.
+ * value never reaches the UI and presentation formats them in English.
  */
 data class Show(
     val id: Int,

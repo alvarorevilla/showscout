@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.Test
 
-/** Spec A9: the row keeps raw values; the screen formats and translates them. */
+/** Spec A9: the row keeps raw values; the screen formats them. */
 class ShowUiModelTest {
 
     @Test

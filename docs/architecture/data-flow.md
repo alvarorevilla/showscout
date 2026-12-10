@@ -36,11 +36,11 @@ Tapping a row sends `ShowClicked(id, name)`, which becomes `SearchEffect.Navigat
 | Network → data | `SearchResultDto` / `ShowDto` (all fields nullable) |
 | Data → domain | `Show` inside `Outcome<T, DataError>` |
 | Domain → presentation | `ShowOutcome<List<Show>>` |
-| ViewModel → UI | `SearchState` with `ShowUiModel` (raw values: the composables format them in the user's language) |
+| ViewModel → UI | `SearchState` with `ShowUiModel` (raw values: the composables format them in English, `AppLocale`) |
 
 ## Why
 - **Results come back as `SearchResult`s, not direct state writes**, so every state transition lives in one pure `reduce` and is testable without coroutines.
-- **Map at each boundary** so a TVMaze schema change touches only DTOs and mappers, and the UI never sees a DTO or a domain entity. The UI model keeps raw values and the composables format them with the current locale (decision "Numbers in the UI").
+- **Map at each boundary** so a TVMaze schema change touches only DTOs and mappers, and the UI never sees a DTO or a domain entity. The UI model keeps raw values and the composables format them with `AppLocale` (decision "Numbers in the UI").
 - **Cache below the repository interface**: domain and presentation do not know a cache exists; it can change without touching them.
 
 ## Rules
