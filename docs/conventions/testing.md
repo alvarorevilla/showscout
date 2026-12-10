@@ -116,7 +116,7 @@ candidate installed (`./gradlew installDebug`), and the result is written in the
 Nothing is released with a failing check.
 
 ## Coverage
-Kover aggregates the logic modules (`:core:{common, network, ui}`, `:core:architecture:*`, `:feature:shows:{domain, data, presentation}`) and `koverVerify` fails below **80 % line coverage**. Excluded: generated code (Hilt, Dagger, Compose), `@Module` classes and `@Composable` / `@Preview` functions (covered by screenshot and UI tests). `:core:designsystem`, the `*:testing` modules and `:app` are not measured.
+Kover aggregates the logic modules (`:core:{common, network, ui}`, `:core:architecture:*`, `:feature:shows:{domain, data, presentation}`, `:feature:settings:{domain, data, presentation}`) and `koverVerify` fails below **80 % line coverage**. Excluded: generated code (Hilt, Dagger, Compose), `@Module` classes and `@Composable` / `@Preview` functions (covered by screenshot and UI tests). `:core:designsystem`, the `*:testing` modules and `:app` are not measured.
 
 ## Architecture tests
 The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:
