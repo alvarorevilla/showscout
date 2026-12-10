@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -69,6 +70,7 @@ fun SearchRoute(
         }
     }
     SearchScreen(
+        query = viewModel.query,
         state = state,
         onEvent = viewModel::onEvent,
         snackbarState = snackbar,
@@ -77,11 +79,12 @@ fun SearchRoute(
 }
 
 /**
- * Stateless rendering of [SearchState]: previewable and testable without DI. Every user action is
- * reported as a [SearchEvent].
+ * Stateless rendering of [SearchState]: previewable and testable without DI. The field edits [query]
+ * directly; every other user action is reported as a [SearchEvent].
  */
 @Composable
 internal fun SearchScreen(
+    query: TextFieldState,
     state: SearchState,
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -97,14 +100,14 @@ internal fun SearchScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             ScoutSearchField(
-                query = state.query,
-                onQueryChange = { onEvent(SearchEvent.QueryChanged(it)) },
+                state = query,
                 onSearch = { onEvent(SearchEvent.Submitted) },
                 placeholder = stringResource(R.string.search_placeholder),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = ScreenPadding)
-                    .testTag(SearchTestTags.FIELD)
+                    .testTag(SearchTestTags.FIELD),
+                inputTransformation = SearchQueryCap
             )
             SearchBody(state = state, onEvent = onEvent)
         }
@@ -230,34 +233,10 @@ private fun LoadingContent() {
 @PreviewLightDark
 @Composable
 private fun SearchTopRatedPreview() = ScoutTheme {
-    SearchScreen(SearchState(content = SearchContent.TopRated(PreviewRows)), onEvent = {})
-}
-
-@PreviewLightDark
-@Composable
-private fun SearchNoRatedShowsPreview() = ScoutTheme {
-    SearchScreen(SearchState(content = SearchContent.TopRated(emptyList())), onEvent = {})
-}
-
-@PreviewLightDark
-@Composable
-private fun SearchLoadingPreview() = ScoutTheme {
-    SearchScreen(SearchState(PREVIEW_QUERY, SearchContent.Loading), onEvent = {})
-}
-
-@PreviewLightDark
-@Composable
-private fun SearchEmptyPreview() = ScoutTheme {
-    SearchScreen(SearchState(PREVIEW_QUERY, SearchContent.Empty(PREVIEW_QUERY)), onEvent = {})
-}
-
-@PreviewLightDark
-@Composable
-private fun SearchErrorPreview() = ScoutTheme {
     SearchScreen(
+        TextFieldState(),
         SearchState(
-            PREVIEW_QUERY,
-            SearchContent.Error(DataError.Network.toErrorUi())
+            content = SearchContent.TopRated(PreviewRows)
         ),
         onEvent = {
         }
@@ -266,6 +245,62 @@ private fun SearchErrorPreview() = ScoutTheme {
 
 @PreviewLightDark
 @Composable
+private fun SearchNoRatedShowsPreview() = ScoutTheme {
+    SearchScreen(
+        TextFieldState(),
+        SearchState(
+            content = SearchContent.TopRated(emptyList())
+        ),
+        onEvent = {
+        }
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun SearchLoadingPreview() = ScoutTheme {
+    SearchScreen(
+        TextFieldState(
+            PREVIEW_QUERY
+        ),
+        SearchState(PREVIEW_QUERY, SearchContent.Loading),
+        onEvent = {
+        }
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun SearchEmptyPreview() = ScoutTheme {
+    SearchScreen(
+        TextFieldState(
+            PREVIEW_QUERY
+        ),
+        SearchState(PREVIEW_QUERY, SearchContent.Empty(PREVIEW_QUERY)),
+        onEvent = {
+        }
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun SearchErrorPreview() = ScoutTheme {
+    SearchScreen(
+        TextFieldState(PREVIEW_QUERY),
+        SearchState(PREVIEW_QUERY, SearchContent.Error(DataError.Network.toErrorUi())),
+        onEvent = {}
+    )
+}
+
+@PreviewLightDark
+@Composable
 private fun SearchSuccessPreview() = ScoutTheme {
-    SearchScreen(SearchState(PREVIEW_QUERY, SearchContent.Success(PreviewRows)), onEvent = {})
+    SearchScreen(
+        TextFieldState(
+            PREVIEW_QUERY
+        ),
+        SearchState(PREVIEW_QUERY, SearchContent.Success(PreviewRows)),
+        onEvent = {
+        }
+    )
 }
