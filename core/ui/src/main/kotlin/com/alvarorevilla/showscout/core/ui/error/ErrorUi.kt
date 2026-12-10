@@ -4,18 +4,6 @@ import androidx.annotation.StringRes
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.ui.R
 
-/** How the user gets out of an error state. */
-enum class Recovery {
-    /** Show a Retry button. */
-    Retry,
-
-    /** Show a Retry button and also retry automatically when the device is back online. */
-    RetryWhenOnline,
-
-    /** Retrying cannot help (the show no longer exists): offer Back instead. */
-    GoBack
-}
-
 /**
  * Render model of an error: a localized message plus the recovery the UI must offer. Message and
  * recovery travel together so no screen offers a Retry that can never succeed. `@StringRes`, not

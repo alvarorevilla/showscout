@@ -7,20 +7,6 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailRoute
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchRoute
-import kotlinx.serialization.Serializable
-
-/** Start destination. An object: it has no arguments. */
-@Serializable
-data object SearchKey : NavKey
-
-/**
- * The id, which the detail loads the show by (from the detail cache if opened in the last 5 minutes,
- * else the network), and the [name] already known from the tapped row, so the top bar shows it from
- * the first frame. Small and serializable, so the saved back stack restores both after process
- * death.
- */
-@Serializable
-data class DetailKey(val showId: Int, val name: String) : NavKey
 
 /**
  * Entries owned by the shows feature: `:app` calls this inside its `entryProvider` and knows
