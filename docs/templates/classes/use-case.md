@@ -23,23 +23,24 @@ Holds one business operation and its rules. `SearchShowsUseCase` decides when a 
 
 ## Rules
 - One operation per class, named `<Verb><Noun>UseCase`; implement `UseCase<P, R>` with `R` = `ShowOutcome<T>`.
-- Normalize input once (`normalize`: trimmed, single spaces), apply rules, then delegate to the repository.
+- Normalize input once (`normalize`: trimmed, single spaces), bound it (`cap`), apply rules, then delegate to the repository.
 - No `try/catch`, no `runCatching`, no `withContext`, no Android or UI types.
 - Thresholds and limits are named constants.
 
 ## Template
 ```kotlin
-/**
- * Searches shows by free text.
- *
- * Business rule: queries shorter than [MIN_QUERY_LENGTH] after trimming are not searched and yield
- * an empty success, so the repository and the network are never called for them. Failures from the
- * repository are propagated untouched; this class never catches.
- */
 private const val WHITESPACE_PATTERN = "\\s+"
 private const val SPACE = " "
 private val WHITESPACE = Regex(WHITESPACE_PATTERN)
 
+/**
+ * Searches shows by free text.
+ *
+ * Business rule: queries shorter than [MIN_QUERY_LENGTH] after trimming are not searched and yield
+ * an empty success, so the repository and the network are never called for them; queries
+ * longer than [MAX_QUERY_LENGTH] are cut ([cap]) before the request, never ending in a space.
+ * Failures from the repository are propagated untouched; this class never catches.
+ */
 class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) :
     UseCase<String, ShowOutcome<List<Show>>> {
 
@@ -50,7 +51,10 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
          */
         const val MIN_QUERY_LENGTH = 2
 
-        /** Longest query accepted: keeps requests bounded. */
+        /**
+         * Longest query searched: keeps requests bounded. Applied here by [cap], whatever the
+         * caller sends; the search field mirrors it while typing (`SearchQueryCap`).
+         */
         const val MAX_QUERY_LENGTH = 100
 
         /**
@@ -61,7 +65,7 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
 
         /**
          * [query] cut to [MAX_QUERY_LENGTH] characters, never splitting an emoji (a surrogate pair)
-         * at the limit. Applied while typing by the search field (`SearchQueryCap`).
+         * at the limit. Applied by [invoke] to the normalized query, so requests stay bounded.
          */
         fun cap(query: String): String {
             val capped = query.take(MAX_QUERY_LENGTH)
@@ -76,7 +80,8 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
     }
 
     override suspend fun invoke(params: String): ShowOutcome<List<Show>> {
-        val query = normalize(params)
+        // Cut after normalizing; a cut that ends on a space must not send it.
+        val query = cap(normalize(params)).trimEnd()
         if (query.length < MIN_QUERY_LENGTH) return Outcome.Success(emptyList())
         return repository.search(query)
     }

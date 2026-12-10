@@ -37,8 +37,8 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   work is still running after `LOADING_DELAY_MS`, and cancels it when the result arrives, so cache hits render the
   result directly, without a one-frame skeleton. Verified with virtual time.
 - **Query capped at 100 characters while typing** by the field's `InputTransformation` (`SearchQueryCap`), which
-  applies the domain's `SearchShowsUseCase.cap` (next to the minimum, never splitting an emoji), so neither the state
-  nor the URL can grow without bound.
+  trims the inserted range with the domain's `SearchShowsUseCase.MAX_QUERY_LENGTH` and the same emoji rule as
+  `SearchShowsUseCase.cap`, so the state cannot grow without bound; the use case applies `cap` to every request.
 - **Query persisted in `SavedStateHandle`.** After process death the text comes back and the pipeline searches it
   again. The in-memory cache does not survive process death, so that search goes to the network.
 - **Automatic retry when back online, only while observed.** The ViewModel collects `NetworkMonitor.reconnections()`
@@ -120,6 +120,9 @@ class SearchViewModel @Inject constructor(
      */
     private var started: Load? = null
 
+    /** Whether the screen was observed before: coming back to it may need the missed retry. */
+    private var observedBefore = false
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
         snapshotFlow { query.text.toString() }
@@ -155,9 +158,6 @@ class SearchViewModel @Inject constructor(
             retry = { onEvent(SearchEvent.Retry) }
         )
     }
-
-    /** Whether the screen was observed before: coming back to it may need the missed retry. */
-    private var observedBefore = false
 
     /** Routes events: side effects here, state changes through [reduce]. */
     override fun onEvent(event: SearchEvent) {
@@ -335,6 +335,9 @@ class DetailViewModel @AssistedInject constructor(
     /** The load in flight; a Retry cancels it, so only the last attempt can update the screen. */
     private var loadJob: Job? = null
 
+    /** Whether the screen was observed before: coming back to it may need the missed retry. */
+    private var observedBefore = false
+
     override fun onInitialize() = load()
 
     /**
@@ -354,9 +357,6 @@ class DetailViewModel @AssistedInject constructor(
             retry = { onEvent(DetailEvent.Retry) }
         )
     }
-
-    /** Whether the screen was observed before: coming back to it may need the missed retry. */
-    private var observedBefore = false
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.Retry -> load()

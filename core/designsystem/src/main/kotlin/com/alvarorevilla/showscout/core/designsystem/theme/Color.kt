@@ -5,7 +5,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /*
- * Brand palette "Cine" (owner decision): an amber accent on graphite and off-white, with pure
+ * Brand palette "Cine": an amber accent (cinema, ratings) on graphite and off-white, with pure
  * neutral greys, so nothing looks like Material's default indigo or lilac. Every role is set:
  * a role left out would fall back to Material's baseline purple. Error roles keep Material's red.
  * Contrast (text ≥ 4.5:1, borders ≥ 3:1) is checked by ScoutColorsTest.

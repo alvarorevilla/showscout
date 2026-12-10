@@ -7,8 +7,9 @@ import java.util.Locale
 
 /*
  * TVMaze sends genres, statuses and languages in English. They are closed sets of values, not
- * content, so they are shown in the user's language (owner decision); names and summaries stay as
- * received. A value TVMaze adds later and we do not know is shown as received, never hidden.
+ * content, so they are shown in the user's language (otherwise a Spanish screen reads half
+ * translated: "Estado: Ended"); names and summaries stay as received. A value TVMaze adds later
+ * and we do not know is shown as received, never hidden.
  */
 
 private const val GENRE_ACTION = "Action"

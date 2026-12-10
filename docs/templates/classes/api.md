@@ -48,7 +48,10 @@ internal interface TvMazeApi {
     @GET(SEARCH_PATH)
     suspend fun searchShows(@Query(QUERY_PARAM) query: String): List<SearchResultDto>
 
-    /** One page of the index: about 250 shows ordered by id, the same shape as the detail. */
+    /**
+     * One page of the index: up to 250 shows ordered by id (page 0 has 240 today), the same shape
+     * as the detail.
+     */
     @GET(INDEX_PATH)
     suspend fun getShowIndex(@Query(PAGE_PARAM) page: Int): List<ShowDto>
 

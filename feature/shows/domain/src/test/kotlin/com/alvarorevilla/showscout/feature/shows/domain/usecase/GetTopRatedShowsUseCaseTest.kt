@@ -3,14 +3,19 @@ package com.alvarorevilla.showscout.feature.shows.domain.usecase
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.confirmVerified
+import io.mockk.mockk
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A1: the start screen's ranking of the TVMaze index. */
+/** Spec A1: the start screen's ranking of the TVMaze index, with a fake and with a MockK mock. */
 class GetTopRatedShowsUseCaseTest {
 
     private val repository = FakeShowRepository()
@@ -76,6 +81,41 @@ class GetTopRatedShowsUseCaseTest {
         assertEquals(Outcome.Failure(DataError.Network), result)
         assertEquals(1, repository.indexRequests)
     }
+
+    @Test
+    fun `GIVEN a mocked repository WHEN ranking THEN the index is asked for once`() = runTest {
+        // Given
+        val mockedRepository = mockk<ShowRepository>()
+        coEvery { mockedRepository.getIndex() } returns
+            Outcome.Success(listOf(aShow(id = FIRST_ID, rating = HIGH)))
+
+        // When
+        val result = GetTopRatedShowsUseCase(mockedRepository)(Unit)
+
+        // Then
+        assertEquals(
+            listOf(FIRST_ID),
+            assertIs<Outcome.Success<List<Show>>>(result).value.map(Show::id)
+        )
+        coVerify(exactly = 1) { mockedRepository.getIndex() }
+        confirmVerified(mockedRepository)
+    }
+
+    @Test
+    fun `GIVEN a mocked repository failure WHEN ranking THEN the same failure is returned`() =
+        runTest {
+            // Given
+            val mockedRepository = mockk<ShowRepository>()
+            coEvery { mockedRepository.getIndex() } returns Outcome.Failure(DataError.Network)
+
+            // When
+            val result = GetTopRatedShowsUseCase(mockedRepository)(Unit)
+
+            // Then
+            assertEquals(Outcome.Failure(DataError.Network), result)
+            coVerify(exactly = 1) { mockedRepository.getIndex() }
+            confirmVerified(mockedRepository)
+        }
 
     private suspend fun topRated(): List<Show> =
         assertIs<Outcome.Success<List<Show>>>(getTopRated(Unit)).value

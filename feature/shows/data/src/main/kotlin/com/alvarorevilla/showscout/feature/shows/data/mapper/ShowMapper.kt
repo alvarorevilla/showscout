@@ -47,7 +47,7 @@ private fun ScheduleDto.toDomain() = Schedule(
 
 /**
  * HTML → plain text with every entity decoded (`&amp;`, `&eacute;`…), using AndroidX's
- * `HtmlCompat` (owner decision) instead of a hand-written regex.
+ * `HtmlCompat` (official, no extra library) instead of a hand-written regex, which misses entities.
  */
 private fun String.stripHtml(): String =
     HtmlCompat.fromHtml(this, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim()

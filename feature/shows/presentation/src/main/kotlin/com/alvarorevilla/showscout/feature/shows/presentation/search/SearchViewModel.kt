@@ -82,6 +82,9 @@ class SearchViewModel @Inject constructor(
      */
     private var started: Load? = null
 
+    /** Whether the screen was observed before: coming back to it may need the missed retry. */
+    private var observedBefore = false
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
         snapshotFlow { query.text.toString() }
@@ -117,9 +120,6 @@ class SearchViewModel @Inject constructor(
             retry = { onEvent(SearchEvent.Retry) }
         )
     }
-
-    /** Whether the screen was observed before: coming back to it may need the missed retry. */
-    private var observedBefore = false
 
     /** Routes events: side effects here, state changes through [reduce]. */
     override fun onEvent(event: SearchEvent) {

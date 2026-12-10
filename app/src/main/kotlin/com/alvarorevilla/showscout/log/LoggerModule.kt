@@ -8,8 +8,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
 /**
- * Binds the [Logger] port in `:app`, the only module that knows the build type (owner decision).
- * Stateless, so not scoped.
+ * Binds the [Logger] port in `:app`, the only module that knows the build type (Logcat in debug,
+ * nothing in release). Stateless, so not scoped.
  */
 @Module
 @InstallIn(SingletonComponent::class)

@@ -7,7 +7,7 @@ import com.alvarorevilla.showscout.core.designsystem.R
 
 /**
  * The icons the app uses: Material Symbols (Outlined) imported as vector drawables, as Google
- * recommends now that the Compose icons library is no longer maintained (owner decision). Only the
+ * recommends now that the Compose icons library is no longer maintained. Only the
  * icons in use are included; features never reference drawables directly.
  */
 object ScoutIcons {
