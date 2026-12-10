@@ -9,7 +9,6 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.Test
@@ -20,15 +19,15 @@ import org.junit.runner.RunWith
 class ShowMapperTest {
 
     @Test
-    fun `GIVEN the real detail of show 139 WHEN mapping THEN every field is filled`() {
+    fun `GIVEN the real detail of show 54723 WHEN mapping THEN every field it has is mapped`() {
         // Given
-        val dto = testJson.decodeFromString<ShowDto>(fixture(TvMazeFixtures.SHOW_139))
+        val dto = testJson.decodeFromString<ShowDto>(fixture(TvMazeFixtures.SHOW_54723))
 
         // When
         val show = dto.toDomain()
 
         // Then
-        assertEquals(GIRLS, show)
+        assertEquals(FROM, show)
     }
 
     @Test
@@ -99,7 +98,7 @@ class ShowMapperTest {
 
     @Test
     fun `GIVEN runtime and a different average runtime WHEN mapping THEN runtime wins`() {
-        // When: real values of show 1308 (60 and 61)
+        // When: real values of show 37989 (60 and 62)
         val show = ShowDto(
             id = ID,
             name = NAME,
@@ -136,47 +135,53 @@ class ShowMapperTest {
 
     private companion object {
         const val ID = 1
-        const val NAME = "Girls"
+        const val NAME = "FROM"
         const val BLANK = "  "
         const val EMPTY = ""
         const val RUNTIME = 60
-        const val AVERAGE_RUNTIME = 61
-        const val ENDED_TEXT = "2017-04-16"
-        val ENDED_DATE: LocalDate = LocalDate.of(2017, 4, 16)
+        const val AVERAGE_RUNTIME = 62
+        const val ENDED_TEXT = "2020-04-27"
+        val ENDED_DATE: LocalDate = LocalDate.of(2020, 4, 27)
         const val WITH_NULL_ENTRIES =
-            """{"id":1,"name":"Girls","genres":["Drama",null],"schedule":{"days":[null,"Sunday"]}}"""
-        const val WEB_CHANNEL = "HBO Max"
+            """{"id":1,"name":"FROM","genres":["Drama",null],"schedule":{"days":[null,"Sunday"]}}"""
+        const val WEB_CHANNEL = "MGM+"
         const val IMAGES = "https://static.tvmaze.com/uploads/images"
         const val GENRE_DRAMA = "Drama"
-        const val GENRE_ROMANCE = "Romance"
+        const val GENRE_HORROR = "Horror"
+        const val GENRE_SCIENCE_FICTION = "Science-Fiction"
         const val STATUS_RUNNING = "Running"
         const val LANGUAGE_ENGLISH = "English"
-        const val NETWORK_HBO = "HBO"
-        const val OFFICIAL_SITE = "http://www.hbo.com/girls"
-        const val IMDB_ID = "tt1723816"
-        const val POSTER_SMALL = "$IMAGES/medium_portrait/31/78286.jpg"
-        const val POSTER_LARGE = "$IMAGES/original_untouched/31/78286.jpg"
-        const val GIRLS_SUMMARY = "This Emmy winning series is a comic look at the assorted " +
-            "humiliations and rare triumphs of a group of girls in their 20s."
-        const val CLEAN_SUMMARY = "Girls is a comedy & drama about \"growing up\" é"
+        const val OFFICIAL_SITE = "https://www.mgmplus.com/series/from"
+        const val IMDB_ID = "tt9813792"
+        const val POSTER_SMALL = "$IMAGES/medium_portrait/621/1554646.jpg"
+        const val POSTER_LARGE = "$IMAGES/original_untouched/621/1554646.jpg"
+        const val FROM_SUMMARY = "FROM unravels the mystery of a nightmarish town that traps all " +
+            "those who enter. As the unwilling residents fight to keep a sense of normalcy and " +
+            "search for a way out, they must also survive the threats of the surrounding forest " +
+            "\u2013 including the terrifying creatures that come out when the sun goes down. In " +
+            "season two, hidden truths about the nature and terrifying origins of the town begin " +
+            "to emerge, even as life for its residents is plunged into chaos by the arrival of " +
+            "mysterious newcomers."
+        const val CLEAN_SUMMARY = "FROM is a horror & mystery about \"a town that traps\" é"
 
-        val GIRLS = Show(
-            id = 139,
+        /** Real detail: no `network`, so the web channel names it; no time, runtime from the average. */
+        val FROM = Show(
+            id = 54723,
             name = NAME,
-            genres = listOf(GENRE_DRAMA, GENRE_ROMANCE),
-            premiered = LocalDate.of(2012, 4, 15),
+            genres = listOf(GENRE_DRAMA, GENRE_HORROR, GENRE_SCIENCE_FICTION),
+            premiered = LocalDate.of(2022, 2, 20),
             ended = null,
             status = STATUS_RUNNING,
             language = LANGUAGE_ENGLISH,
-            runtimeMinutes = 30,
-            rating = 6.4,
-            network = NETWORK_HBO,
-            schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = LocalTime.of(22, 0)),
+            runtimeMinutes = 51,
+            rating = 7.8,
+            network = WEB_CHANNEL,
+            schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null),
             officialSite = OFFICIAL_SITE,
             imdbId = IMDB_ID,
             posterSmallUrl = POSTER_SMALL,
             posterLargeUrl = POSTER_LARGE,
-            summary = GIRLS_SUMMARY
+            summary = FROM_SUMMARY
         )
     }
 }

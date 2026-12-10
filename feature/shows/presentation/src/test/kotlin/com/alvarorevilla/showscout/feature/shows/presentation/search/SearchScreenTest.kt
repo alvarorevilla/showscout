@@ -284,26 +284,26 @@ class SearchScreenTest {
         const val PASTED = 10
         const val CURSOR = 10
         const val LETTERS = 90
-        const val QUERY = "girls"
+        const val QUERY = "from"
         const val MORE_TEXT = " and"
         const val SPANISH = "es"
-        const val RATING_EN = "8.0"
-        const val RATING_ES = "8,0"
+        const val RATING_EN = "7.8"
+        const val RATING_ES = "7,8"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
-        const val NAME = "Girls"
-        const val YEAR = 2012
+        const val NAME = "FROM"
+        const val YEAR = 2022
         const val DRAMA = "Drama"
-        const val COMEDY = "Comedy"
+        const val HORROR = "Horror"
         const val UNKNOWN_GENRE = "Telenovela"
-        const val SUBTITLE_EN = "2012 · Drama, Comedy, Telenovela"
-        const val SUBTITLE_ES = "2012 · Drama, Comedia, Telenovela"
-        const val RATING = 8.0
+        const val SUBTITLE_EN = "2022 · Drama, Horror, Telenovela"
+        const val SUBTITLE_ES = "2022 · Drama, Terror, Telenovela"
+        const val RATING = 7.8
         val ROW =
             ShowUiModel(
-                id = 139,
+                id = 54723,
                 name = NAME,
                 year = YEAR,
-                genres = listOf(DRAMA, COMEDY, UNKNOWN_GENRE),
+                genres = listOf(DRAMA, HORROR, UNKNOWN_GENRE),
                 rating = RATING,
                 posterUrl = null
             )

@@ -88,7 +88,7 @@ class NetworkModuleTest {
         const val ROOT = "/"
         const val PATH = "shows"
         const val ENCODED_PATH = "/shows"
-        const val NAME = "Girls"
-        const val BODY_WITH_UNKNOWN_FIELD = """{"name":"Girls","unknownField":true}"""
+        const val NAME = "FROM"
+        const val BODY_WITH_UNKNOWN_FIELD = """{"name":"FROM","unknownField":true}"""
     }
 }

@@ -29,7 +29,6 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalTime
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -48,16 +47,13 @@ class DetailScreenTest {
     private val show = aShow(
         name = NAME,
         premiered = PREMIERED,
-        ended = ENDED,
+        ended = null,
         rating = RATING,
-        schedule = Schedule(
-            days = listOf(DayOfWeek.SUNDAY),
-            time = LocalTime.of(22, 0)
-        ),
+        schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null),
         officialSite = OFFICIAL_SITE,
         imdbId = IMDB_ID,
-        genres = listOf(DRAMA, COMEDY),
-        status = ENDED_STATUS,
+        genres = listOf(DRAMA, HORROR),
+        status = RUNNING_STATUS,
         language = ENGLISH_LANGUAGE
     ).toDetailUiModel()
 
@@ -267,30 +263,29 @@ class DetailScreenTest {
     }
 
     private companion object {
-        const val NAME = "Girls"
-        const val KNOWN_TITLE = "Girls (from the list)"
-        const val YEARS = "2012–2017"
-        const val NETWORK = "HBO"
+        const val NAME = "FROM"
+        const val KNOWN_TITLE = "FROM (from the list)"
+        const val YEARS = "2022–"
+        const val NETWORK = "MGM+"
         const val DRAMA = "Drama"
-        const val COMEDY = "Comedy"
-        const val ENDED_STATUS = "Ended"
+        const val HORROR = "Horror"
+        const val RUNNING_STATUS = "Running"
         const val ENGLISH_LANGUAGE = "English"
-        const val GENRES_EN = "Drama, Comedy"
-        const val GENRES_ES = "Drama, Comedia"
-        const val STATUS_ES = "Finalizada"
+        const val GENRES_EN = "Drama, Horror"
+        const val GENRES_ES = "Drama, Terror"
+        const val STATUS_ES = "En emisión"
         const val LANGUAGE_ES = "Inglés"
-        const val RATING = 6.4
-        const val RATING_EN = "6.4"
-        const val RATING_ES = "6,4"
-        const val OFFICIAL_SITE = "https://www.hbo.com/girls"
-        const val IMDB_ID = "tt1723816"
-        const val IMDB_URL = "https://www.imdb.com/title/tt1723816/"
-        const val PREMIERED_EN = "Apr 15, 2012"
-        const val PREMIERED_ES = "15 abr 2012"
+        const val RATING = 7.8
+        const val RATING_EN = "7.8"
+        const val RATING_ES = "7,8"
+        const val OFFICIAL_SITE = "https://www.mgmplus.com/series/from"
+        const val IMDB_ID = "tt9813792"
+        const val IMDB_URL = "https://www.imdb.com/title/tt9813792/"
+        const val PREMIERED_EN = "Feb 20, 2022"
+        const val PREMIERED_ES = "20 feb 2022"
         const val SCHEDULE_EN = "Sunday"
         const val SCHEDULE_ES = "domingo"
         const val SPANISH = "es"
-        val PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
-        val ENDED: LocalDate = LocalDate.of(2017, 4, 16)
+        val PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
     }
 }

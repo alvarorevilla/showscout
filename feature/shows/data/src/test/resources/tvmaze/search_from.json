@@ -1,0 +1,603 @@
+[
+  {
+    "score": 0.88319224,
+    "show": {
+      "id": 54723,
+      "url": "https://www.tvmaze.com/shows/54723/from",
+      "name": "FROM",
+      "type": "Scripted",
+      "language": "English",
+      "genres": [
+        "Drama",
+        "Horror",
+        "Science-Fiction"
+      ],
+      "status": "Running",
+      "runtime": null,
+      "averageRuntime": 51,
+      "premiered": "2022-02-20",
+      "ended": null,
+      "officialSite": "https://www.mgmplus.com/series/from",
+      "schedule": {
+        "time": "",
+        "days": [
+          "Sunday"
+        ]
+      },
+      "rating": {
+        "average": 7.8
+      },
+      "weight": 100,
+      "network": null,
+      "webChannel": {
+        "id": 503,
+        "name": "MGM+",
+        "country": {
+          "name": "United States",
+          "code": "US",
+          "timezone": "America/New_York"
+        },
+        "officialSite": "https://www.mgmplus.com/browse"
+      },
+      "dvdCountry": null,
+      "externals": {
+        "tvrage": null,
+        "thetvdb": 401003,
+        "imdb": "tt9813792"
+      },
+      "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/621/1554646.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/621/1554646.jpg"
+      },
+      "summary": "<p><b>FROM</b> unravels the mystery of a nightmarish town that traps all those who enter. As the unwilling residents fight to keep a sense of normalcy and search for a way out, they must also survive the threats of the surrounding forest – including the terrifying creatures that come out when the sun goes down. In season two, hidden truths about the nature and terrifying origins of the town begin to emerge, even as life for its residents is plunged into chaos by the arrival of mysterious newcomers.</p>",
+      "updated": 1794611347,
+      "_links": {
+        "self": {
+          "href": "https://api.tvmaze.com/shows/54723"
+        },
+        "previousepisode": {
+          "href": "https://api.tvmaze.com/episodes/3540336",
+          "name": "If a Tree Falls in the Forest..."
+        }
+      }
+    }
+  },
+  {
+    "score": 0.673774,
+    "show": {
+      "id": 4771,
+      "url": "https://www.tvmaze.com/shows/4771/from-darkness",
+      "name": "From Darkness",
+      "type": "Scripted",
+      "language": "English",
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "status": "Ended",
+      "runtime": 60,
+      "averageRuntime": 60,
+      "premiered": "2015-10-04",
+      "ended": "2015-10-25",
+      "officialSite": "http://www.bbc.co.uk/programmes/b06h7yy4",
+      "schedule": {
+        "time": "21:00",
+        "days": [
+          "Sunday"
+        ]
+      },
+      "rating": {
+        "average": 5.3
+      },
+      "weight": 96,
+      "network": {
+        "id": 12,
+        "name": "BBC One",
+        "country": {
+          "name": "United Kingdom",
+          "code": "GB",
+          "timezone": "Europe/London"
+        },
+        "officialSite": "https://www.bbc.co.uk/bbcone"
+      },
+      "webChannel": null,
+      "dvdCountry": null,
+      "externals": {
+        "tvrage": null,
+        "thetvdb": 300409,
+        "imdb": "tt4511898"
+      },
+      "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/23/57631.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/23/57631.jpg"
+      },
+      "summary": "<p>Psychological crime drama. An ex-constable hiding from the guilt of her past is slowly drawn back to confront her darkness.</p>",
+      "updated": 1704795013,
+      "_links": {
+        "self": {
+          "href": "https://api.tvmaze.com/shows/4771"
+        },
+        "previousepisode": {
+          "href": "https://api.tvmaze.com/episodes/353057",
+          "name": "Episode 4"
+        }
+      }
+    }
+  },
+  {
+    "score": 0.6568202,
+    "show": {
+      "id": 39523,
+      "url": "https://www.tvmaze.com/shows/39523/from-beyond",
+      "name": "From Beyond",
+      "type": "Reality",
+      "language": "English",
+      "genres": [
+        "Supernatural"
+      ],
+      "status": "Ended",
+      "runtime": 60,
+      "averageRuntime": 60,
+      "premiered": "2011-07-31",
+      "ended": "2011-10-30",
+      "officialSite": null,
+      "schedule": {
+        "time": "22:00",
+        "days": [
+          "Sunday"
+        ]
+      },
+      "rating": {
+        "average": null
+      },
+      "weight": 71,
+      "network": {
+        "id": 712,
+        "name": "Universo",
+        "country": {
+          "name": "United States",
+          "code": "US",
+          "timezone": "America/New_York"
+        },
+        "officialSite": null
+      },
+      "webChannel": null,
+      "dvdCountry": null,
+      "externals": {
+        "tvrage": null,
+        "thetvdb": 250953,
+        "imdb": null
+      },
+      "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/173/434202.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/173/434202.jpg"
+      },
+      "summary": "<p>Do you believe in the the \"beyond\"?</p><p>AJ Barrera is about to stretch the limits of what you consider reality. In the reality TV series <b>From Beyond</b>, the young psychic medium will take viewers as he tracks down paranormal activity in Southland Latino communities.</p><p>The ghost hunter teams up with paranormal investigators Christian Vera and Ramiro Ramirez to uncover the unique relationship Latinos have with the the \"beyond\".</p>",
+      "updated": 1541300170,
+      "_links": {
+        "self": {
+          "href": "https://api.tvmaze.com/shows/39523"
+        },
+        "previousepisode": {
+          "href": "https://api.tvmaze.com/episodes/1559639",
+          "name": "Best of Season One"
+        }
+      }
+    }
+  },
+  {
+    "score": 0.656168,
+    "show": {
+      "id": 56857,
+      "url": "https://www.tvmaze.com/shows/56857/from-beyond",
+      "name": "From Beyond",
+      "type": "Scripted",
+      "language": "Swedish",
+      "genres": [
+        "Horror",
+        "Thriller"
+      ],
+      "status": "Ended",
+      "runtime": 15,
+      "averageRuntime": 15,
+      "premiered": "2017-11-30",
+      "ended": "2018-02-08",
+      "officialSite": "https://www.amazon.com/Darkness-Falls/dp/B0785LLHG7/",
+      "schedule": {
+        "time": "",
+        "days": []
+      },
+      "rating": {
+        "average": null
+      },
+      "weight": 70,
+      "network": null,
+      "webChannel": {
+        "id": 3,
+        "name": "Prime Video",
+        "country": null,
+        "officialSite": "https://www.primevideo.com"
+      },
+      "dvdCountry": null,
+      "externals": {
+        "tvrage": null,
+        "thetvdb": 375170,
+        "imdb": "tt7714520"
+      },
+      "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/348/872449.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/348/872449.jpg"
+      },
+      "summary": "<p>From Beyond is an anthology series with a unique spin on the horror, suspense, fantasy, and science fiction genre.</p><p><br /> </p>",
+      "updated": 1629301378,
+      "_links": {
+        "self": {
+          "href": "https://api.tvmaze.com/shows/56857"
+        },
+        "previousepisode": {
+          "href": "https://api.tvmaze.com/episodes/2147986",
+          "name": "Marduk"
+        }
+      }
+    }
+  },
+  {
+    "score": 0.6430708,
+    "show": {
+      "id": 59029,
+      "url": "https://www.tvmaze.com/shows/59029/from-scratch",
+      "name": "From Scratch",
+      "type": "Reality",
+      "language": "English",
+      "genres": [],
+      "status": "Running",
+      "runtime": 60,
+      "averageRuntime": 60,
+      "premiered": "2020-02-16",
+      "ended": null,
+      "officialSite": "https://www.fyi.tv/shows/from-scratch",
+      "schedule": {
+        "time": "22:00",
+        "days": [
+          "Sunday"
+        ]
+      },
+      "rating": {
+        "average": null
+      },
+      "weight": 56,
+      "network": {
+        "id": 125,
+        "name": "FYI",
+        "country": {
+          "name": "United States",
+          "code": "US",
+          "timezone": "America/New_York"
+        },
+        "officialSite": null
+      },
+      "webChannel": null,
+      "dvdCountry": null,
+      "externals": {
+        "tvrage": null,
+        "thetvdb": 412503,
+        "imdb": "tt6649894"
+      },
+      "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/376/940595.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/376/940595.jpg"
+      },
+      "summary": "<p>David Moscow is on a worldwide adventure to discover how food really makes it onto your plate, by making signature restaurant meals literally from scratch - and by 'from scratch' he doesn't mean preparing food with basic pantry items! David will hunt, gather, dive, forage and grow each ingredient to make one signature meal in each episode. So many ingredients go into every bite – history, geography, culture, anthropology, science and technology. David will experience all of it to see how much love, passion and hard work go into the food we eat.</p>",
+      "updated": 1641421164,
+      "_links": {
+        "self": {
+          "href": "https://api.tvmaze.com/shows/59029"
+        },
+        "previousepisode": {
+          "href": "https://api.tvmaze.com/episodes/2245698",
+          "name": "Peru-ving Tough in Lima"
+        }
+      }
+    }
+  },
+  {
+    "score": 0.6430708,
+    "show": {
+      "id": 62698,
+      "url": "https://www.tvmaze.com/shows/62698/pictures-from",
+      "name": "Pictures from...",
+      "type": "Documentary",
+      "language": "English",
+      "genres": [
+        "War",
+        "Travel"
+      ],
+      "status": "Running",
+      "runtime": null,
+      "averageRuntime": 60,
+      "premiered": "2022-07-05",
+      "ended": null,
+      "officialSite": "https://www.bbc.co.uk/programmes/m00191q3",
+      "schedule": {
+        "time": "",
+        "days": []
+      },
+      "rating": {
+        "average": null
+      },
+      "weight": 56,
+      "network": null,
+      "webChannel": {
+        "id": 26,
+        "name": "BBC iPlayer",
+        "country": {
+          "name": "United Kingdom",
+          "code": "GB",
+          "timezone": "Europe/London"
+        },
+        "officialSite": "https://www.bbc.co.uk/iplayer"
+      },
+      "dvdCountry": null,
+      "externals": {
+        "tvrage": null,
+        "thetvdb": null,
+        "imdb": null
+      },
+      "image": null,
+      "summary": "<p>Take a trip with war photographer David Pratt to revisit the conflict zones, past and present, that have shaped our world.</p>",
+      "updated": 1679392268,
+      "_links": {
+        "self": {
+          "href": "https://api.tvmaze.com/shows/62698"
+        },
+        "previousepisode": {
+          "href": "https://api.tvmaze.com/episodes/2509464",
+          "name": "Ukraine - Part Two"
+        }
+      }
+    }
+  },
+  {
+    "score": 0.64,
+    "show": {
+      "id": 44917,
+      "url": "https://www.tvmaze.com/shows/44917/from-scratch",
+      "name": "From Scratch",
+      "type": "Scripted",
+      "language": "English",
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "status": "Ended",
+      "runtime": null,
+      "averageRuntime": 54,
+      "premiered": "2022-10-21",
+      "ended": "2022-10-21",
+      "officialSite": "https://www.netflix.com/title/81104486",
+      "schedule": {
+        "time": "",
+        "days": []
+      },
+      "rating": {
+        "average": 7.2
+      },
+      "weight": 53,
+      "network": null,
+      "webChannel": {
+        "id": 1,
+        "name": "Netflix",
+        "country": null,
+        "officialSite": "https://www.netflix.com/"
+      },
+      "dvdCountry": null,
+      "externals": {
+        "tvrage": null,
+        "thetvdb": 400691,
+        "imdb": "tt11252254"
+      },
+      "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/418/1046528.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/418/1046528.jpg"
+      },
+      "summary": "<p><b>From Scratch </b>is an autobiographical romance that follows an American woman as she falls in love with a Sicilian man while studying abroad in Italy then builds a life with him in the United States. When she unexpectedly loses him to illness, she is challenged to pull herself through grief so she can raise their daughter as they would have raised her together: with hope, joy and infinite love.</p>",
+      "updated": 1672279705,
+      "_links": {
+        "self": {
+          "href": "https://api.tvmaze.com/shows/44917"
+        },
+        "previousepisode": {
+          "href": "https://api.tvmaze.com/episodes/2394191",
+          "name": "Aftertastes"
+        }
+      }
+    }
+  },
+  {
+    "score": 0.58361363,
+    "show": {
+      "id": 64860,
+      "url": "https://www.tvmaze.com/shows/64860/colin-from-accounts",
+      "name": "Colin From Accounts",
+      "type": "Scripted",
+      "language": "English",
+      "genres": [
+        "Comedy",
+        "Romance"
+      ],
+      "status": "Ended",
+      "runtime": null,
+      "averageRuntime": 29,
+      "premiered": "2022-12-01",
+      "ended": "2026-09-07",
+      "officialSite": "https://binge.com.au/shows/show-colin-from-accounts!18466",
+      "schedule": {
+        "time": "",
+        "days": [
+          "Monday"
+        ]
+      },
+      "rating": {
+        "average": 7
+      },
+      "weight": 99,
+      "network": null,
+      "webChannel": {
+        "id": 522,
+        "name": "Binge",
+        "country": {
+          "name": "Australia",
+          "code": "AU",
+          "timezone": "Australia/Sydney"
+        },
+        "officialSite": "https://binge.com.au/"
+      },
+      "dvdCountry": null,
+      "externals": {
+        "tvrage": null,
+        "thetvdb": 421974,
+        "imdb": "tt18228732"
+      },
+      "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/634/1585630.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/634/1585630.jpg"
+      },
+      "summary": "<p>Centred on Ashley and Gordon, two single(ish), complex humans who are brought together by a car accident and an injured dog, <b>Colin From Accounts</b> is about flawed, funny people choosing each other and being brave enough to show their true self, scars and all, as they navigate life together.</p>",
+      "updated": 1790007796,
+      "_links": {
+        "self": {
+          "href": "https://api.tvmaze.com/shows/64860"
+        },
+        "previousepisode": {
+          "href": "https://api.tvmaze.com/episodes/3684682",
+          "name": "Rum 'n' Raisin"
+        }
+      }
+    }
+  },
+  {
+    "score": 0.5811455,
+    "show": {
+      "id": 37989,
+      "url": "https://www.tvmaze.com/shows/37989/dispatches-from-elsewhere",
+      "name": "Dispatches from Elsewhere",
+      "type": "Scripted",
+      "language": "English",
+      "genres": [
+        "Drama"
+      ],
+      "status": "Ended",
+      "runtime": 60,
+      "averageRuntime": 62,
+      "premiered": "2020-03-01",
+      "ended": "2020-04-27",
+      "officialSite": "https://www.amc.com/shows/dispatches-from-elsewhere",
+      "schedule": {
+        "time": "22:00",
+        "days": [
+          "Monday"
+        ]
+      },
+      "rating": {
+        "average": 5.4
+      },
+      "weight": 94,
+      "network": {
+        "id": 20,
+        "name": "AMC",
+        "country": {
+          "name": "United States",
+          "code": "US",
+          "timezone": "America/New_York"
+        },
+        "officialSite": null
+      },
+      "webChannel": null,
+      "dvdCountry": null,
+      "externals": {
+        "tvrage": null,
+        "thetvdb": 371820,
+        "imdb": "tt8965666"
+      },
+      "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/518/1295769.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/518/1295769.jpg"
+      },
+      "summary": "<p><b>Dispatches from Elsewhere</b> centers around four ordinary people who feel there's something missing in their lives, but they can't quite put their finger on what it is. This diverse foursome is brought together by chance – or perhaps it's by design – when they stumble onto a puzzle hiding just behind the veil of everyday life. As they begin to accept the mysterious <i>Dispatches from Elsewhere</i> challenges, they come to find that the mystery winds deeper than they imagined, and their eyes are opened to a world of possibility and magic.</p>",
+      "updated": 1764322528,
+      "_links": {
+        "self": {
+          "href": "https://api.tvmaze.com/shows/37989"
+        },
+        "previousepisode": {
+          "href": "https://api.tvmaze.com/episodes/1807111",
+          "name": "The Boy"
+        }
+      }
+    }
+  },
+  {
+    "score": 0.5811455,
+    "show": {
+      "id": 40651,
+      "url": "https://www.tvmaze.com/shows/40651/strangers-from-hell",
+      "name": "Strangers from Hell",
+      "type": "Scripted",
+      "language": "Korean",
+      "genres": [
+        "Drama",
+        "Thriller",
+        "Mystery"
+      ],
+      "status": "Ended",
+      "runtime": 90,
+      "averageRuntime": 90,
+      "premiered": "2019-08-31",
+      "ended": "2019-10-06",
+      "officialSite": "http://program.tving.com/ocn/strangersfromhell/",
+      "schedule": {
+        "time": "22:20",
+        "days": [
+          "Saturday",
+          "Sunday"
+        ]
+      },
+      "rating": {
+        "average": 7.7
+      },
+      "weight": 94,
+      "network": {
+        "id": 267,
+        "name": "OCN",
+        "country": {
+          "name": "Korea, Republic of",
+          "code": "KR",
+          "timezone": "Asia/Seoul"
+        },
+        "officialSite": null
+      },
+      "webChannel": null,
+      "dvdCountry": null,
+      "externals": {
+        "tvrage": null,
+        "thetvdb": 366428,
+        "imdb": "tt10613844"
+      },
+      "image": {
+        "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/207/519097.jpg",
+        "original": "https://static.tvmaze.com/uploads/images/original_untouched/207/519097.jpg"
+      },
+      "summary": "<p><b>Strangers from Hell</b> tells the story of a young man in his 20's, who moves to Seoul for a new job and decides to stay in an ominous dormitory. It is the residents of the dormitory that would creep you out.</p>",
+      "updated": 1768170419,
+      "_links": {
+        "self": {
+          "href": "https://api.tvmaze.com/shows/40651"
+        },
+        "previousepisode": {
+          "href": "https://api.tvmaze.com/episodes/1707775",
+          "name": "Gaslighting"
+        }
+      }
+    }
+  }
+]

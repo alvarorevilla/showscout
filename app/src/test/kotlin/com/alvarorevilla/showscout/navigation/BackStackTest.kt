@@ -27,7 +27,7 @@ class BackStackTest {
     }
 
     private companion object {
-        const val SHOW_ID = 139
-        const val NAME = "Girls"
+        const val SHOW_ID = 54723
+        const val NAME = "FROM"
     }
 }

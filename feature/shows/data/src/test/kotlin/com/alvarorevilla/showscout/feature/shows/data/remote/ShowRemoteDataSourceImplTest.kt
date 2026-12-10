@@ -78,17 +78,17 @@ class ShowRemoteDataSourceImplTest {
     fun tearDown() = server.close()
 
     @Test
-    fun `GIVEN the real girls response WHEN searching THEN ten shows and the expected request`() =
+    fun `GIVEN the real from response WHEN searching THEN ten shows and the expected request`() =
         runTest {
             // Given
-            server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_GIRLS)))
+            server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_FROM)))
 
             // When
             val result = dataSource.search(QUERY)
 
             // Then
             val shows = assertIs<Outcome.Success<List<Show>>>(result).value
-            assertEquals(GIRLS_IDS, shows.map(Show::id))
+            assertEquals(FROM_IDS, shows.map(Show::id))
             assertEquals(SEARCH_TARGET, server.takeRequest().target)
         }
 
@@ -165,10 +165,10 @@ class ShowRemoteDataSourceImplTest {
     }
 
     @Test
-    fun `GIVEN the real detail WHEN getting show 139 THEN mapped and the expected request`() =
+    fun `GIVEN the real detail WHEN getting show 54723 THEN mapped and the expected request`() =
         runTest {
             // Given
-            server.enqueue(ok(fixture(TvMazeFixtures.SHOW_139)))
+            server.enqueue(ok(fixture(TvMazeFixtures.SHOW_54723)))
 
             // When
             val result = dataSource.getById(SHOW_ID)
@@ -239,23 +239,23 @@ class ShowRemoteDataSourceImplTest {
         const val WAIT_MS = 5_000L
         const val JSON = "application/json"
         const val EMPTY_LIST = "[]"
-        const val QUERY = "girls"
-        val GIRLS_IDS = listOf(139, 41734, 525, 33320, 49334, 42986, 23542, 27894, 1308, 93570)
-        val VALID_IDS_IN_INVALID_FIXTURE = listOf(139, 41734)
-        const val SEARCH_TARGET = "/search/shows?q=girls"
+        const val QUERY = "from"
+        val FROM_IDS = listOf(54723, 4771, 39523, 56857, 59029, 62698, 44917, 64860, 37989, 40651)
+        val VALID_IDS_IN_INVALID_FIXTURE = listOf(54723, 4771)
+        const val SEARCH_TARGET = "/search/shows?q=from"
         const val LAW_AND_ORDER = "law & order"
         const val LAW_AND_ORDER_TARGET = "/search/shows?q=law%20%26%20order"
         const val EMOJI_QUERY = "📺"
         const val EMOJI_TARGET = "/search/shows?q=%F0%9F%93%BA"
-        const val SHOW_ID = 139
-        const val SHOW_NAME = "Girls"
-        const val DETAIL_TARGET = "/shows/139"
-        const val DETAIL_WITHOUT_NAME = """{"id":139}"""
+        const val SHOW_ID = 54723
+        const val SHOW_NAME = "FROM"
+        const val DETAIL_TARGET = "/shows/54723"
+        const val DETAIL_WITHOUT_NAME = """{"id":54723}"""
         const val TOO_MANY_REQUESTS = 429
         const val NOT_FOUND = 404
         const val SERVICE_UNAVAILABLE = 503
         const val FIRST_PAGE = 0
         const val INDEX_TARGET = "/shows?page=0"
-        val INDEX_IDS = listOf(1, 82, 139, 153, 169)
+        val INDEX_IDS = listOf(1, 82, 144, 153, 169)
     }
 }

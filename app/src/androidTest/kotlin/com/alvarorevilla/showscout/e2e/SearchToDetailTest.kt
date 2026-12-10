@@ -75,7 +75,9 @@ class SearchToDetailTest {
     @Test
     fun GIVEN_launch_WHEN_the_start_screen_shows_THEN_top_rated_first_and_a_row_opens_its_detail() {
         // Given
-        serve { target -> if (target == DETAIL_TARGET) ok(DETAIL_FIXTURE) else NOT_FOUND }
+        serve { target ->
+            if (target == TOP_RATED_DETAIL_TARGET) ok(TOP_RATED_DETAIL_FIXTURE) else NOT_FOUND
+        }
 
         // When
         composeRule.waitUntilExactlyOneExists(
@@ -87,12 +89,13 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(BREAKING_BAD).assertExists()
         composeRule.onNodeWithText(UTOPIA).assertDoesNotExist()
 
-        // When
-        composeRule.onNodeWithText(GIRLS).performClick()
+        // When: the first row, on screen whatever its size
+        composeRule.onNodeWithText(BREAKING_BAD).performClick()
 
         // Then
         composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
-        assertEquals(listOf(INDEX_TARGET, DETAIL_TARGET), recorded())
+        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(BREAKING_BAD)
+        assertEquals(listOf(INDEX_TARGET, TOP_RATED_DETAIL_TARGET), recorded())
     }
 
     @Test
@@ -100,27 +103,29 @@ class SearchToDetailTest {
         // Given
         serve { target ->
             when (target) {
-                GIRLS_TARGET -> ok(GIRLS_FIXTURE)
+                FROM_TARGET -> ok(FROM_FIXTURE)
                 DETAIL_TARGET -> ok(DETAIL_FIXTURE)
                 else -> NOT_FOUND
             }
         }
 
         // When
-        search(GIRLS_QUERY)
-        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
-        composeRule.onNodeWithText(GIRLS).performClick()
+        search(FROM_QUERY)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        composeRule.onNodeWithText(FROM).performClick()
 
         // Then
         composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
-        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(GIRLS)
-        assertEquals(listOf(INDEX_TARGET, GIRLS_TARGET, DETAIL_TARGET), recorded())
+        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(FROM)
+        assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), recorded())
 
         // When: back
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-        // Then: the results are still there, without a new request
-        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
+        // Then: the results are still there, without a new request. The detail is gone first: its
+        // title is "FROM" too, so it must not be the node found.
+        composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
         assertEquals(3, serverRule.server.requestCount)
     }
 
@@ -129,15 +134,15 @@ class SearchToDetailTest {
         // Given
         val attempts = AtomicInteger()
         serve { target ->
-            if (target == GIRLS_TARGET &&
+            if (target == FROM_TARGET &&
                 attempts.getAndIncrement() == 0
             ) {
                 SERVER_ERROR
             } else {
-                ok(GIRLS_FIXTURE)
+                ok(FROM_FIXTURE)
             }
         }
-        search(GIRLS_QUERY)
+        search(FROM_QUERY)
         val retry = composeRule.activity.getString(CoreUiR.string.action_retry)
         composeRule.waitUntilExactlyOneExists(hasText(retry), TIMEOUT_MS)
 
@@ -145,20 +150,20 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(retry).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
-        assertEquals(listOf(INDEX_TARGET, GIRLS_TARGET, GIRLS_TARGET), recorded())
+        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        assertEquals(listOf(INDEX_TARGET, FROM_TARGET, FROM_TARGET), recorded())
     }
 
     @Test
     fun GIVEN_a_slow_search_WHEN_a_new_query_THEN_only_its_results_ever_show() {
-        // Given: "girls" is held by the server until the test releases it; "lost" answers at once.
+        // Given: "from" is held by the server until the test releases it; "lost" answers at once.
         // A latch, not a sleep: deterministic on any phone, however slow.
-        val releaseGirls = CountDownLatch(1)
+        val releaseFrom = CountDownLatch(1)
         serve { target ->
             when (target) {
-                GIRLS_TARGET -> {
-                    releaseGirls.await(HELD_ANSWER_MAX_S, TimeUnit.SECONDS)
-                    ok(GIRLS_FIXTURE)
+                FROM_TARGET -> {
+                    releaseFrom.await(HELD_ANSWER_MAX_S, TimeUnit.SECONDS)
+                    ok(FROM_FIXTURE)
                 }
 
                 LOST_TARGET -> ok(LOST_FIXTURE)
@@ -166,55 +171,59 @@ class SearchToDetailTest {
                 else -> NOT_FOUND
             }
         }
-        search(GIRLS_QUERY)
-        composeRule.waitUntil(TIMEOUT_MS) { GIRLS_TARGET in recorded() }
+        search(FROM_QUERY)
+        composeRule.waitUntil(TIMEOUT_MS) { FROM_TARGET in recorded() }
 
         try {
             // When
             search(LOST_QUERY)
 
-            // Then: the new results appear while "girls" is still held, so it was not waited for.
+            // Then: the new results appear while "from" is still held, so it was not waited for.
             // Their first row: lower rows are not composed on a small screen (API 30 emulator).
             composeRule.waitUntilAtLeastOneExists(hasText(LOST), NEW_RESULTS_TIMEOUT_MS)
         } finally {
-            releaseGirls.countDown()
+            releaseFrom.countDown()
         }
 
-        // Then: once "girls" is answered, its results never replace the new ones (the request
+        // Then: once "from" is answered, its results never replace the new ones (the request
         // was cancelled, not just overtaken)
         assertFails {
-            composeRule.waitUntilAtLeastOneExists(hasText(GIRLS_RESULT), STALE_WINDOW_MS)
+            composeRule.waitUntilAtLeastOneExists(hasText(FROM), STALE_WINDOW_MS)
         }
         composeRule.onAllNodesWithText(LOST).onFirst().assertExists()
     }
 
     private companion object {
-        const val GIRLS_FIXTURE = "search_girls.json"
+        const val FROM_FIXTURE = "search_from.json"
         const val LOST_FIXTURE = "search_lost.json"
-        const val DETAIL_FIXTURE = "show_139.json"
+        const val DETAIL_FIXTURE = "show_54723.json"
+
+        /** Breaking Bad's detail: the start screen's first row, the one its test opens. */
+        const val TOP_RATED_DETAIL_FIXTURE = "show_169.json"
         const val INDEX_FIXTURE = "shows_page_0.json"
         const val INDEX_TARGET = "/shows?page=0"
         const val BREAKING_BAD = "Breaking Bad"
         const val UTOPIA = "Utopia"
-        const val GIRLS_QUERY = "girls"
+        const val FROM_QUERY = "from"
         const val LOST_QUERY = "lost"
-        const val GIRLS_TARGET = "/search/shows?q=girls"
+        const val FROM_TARGET = "/search/shows?q=from"
         const val LOST_TARGET = "/search/shows?q=lost"
-        const val DETAIL_TARGET = "/shows/139"
-        const val GIRLS = "Girls"
+        const val DETAIL_TARGET = "/shows/54723"
+        const val TOP_RATED_DETAIL_TARGET = "/shows/169"
 
         /**
-         * Second "girls" result, a different show titled in capitals: on screen whatever its size, and
-         * only in those results ("Girls" is also on the start screen).
+         * First "from" result, titled in capitals: on screen whatever its size, and only in those
+         * results (not on the start screen nor in the "lost" results; the other "from" titles, such
+         * as "From Darkness", differ as a whole text).
          */
-        const val GIRLS_RESULT = "GIRLS"
+        const val FROM = "FROM"
 
         /** Title of the first "lost" result (three shows share it). */
         const val LOST = "Lost"
         const val TIMEOUT_MS = 10_000L
 
         /**
-         * Must stay well below OkHttp's 10 s read timeout: a held "girls" request that is not cancelled
+         * Must stay well below OkHttp's 10 s read timeout: a held "from" request that is not cancelled
          * fails at 10 s and frees the queue, so waiting longer would let a non-cancelling pipeline pass.
          */
         const val NEW_RESULTS_TIMEOUT_MS = 5_000L
@@ -222,7 +231,7 @@ class SearchToDetailTest {
         /** Upper bound for a held answer, so a failing test never blocks a server thread forever. */
         const val HELD_ANSWER_MAX_S = 30L
 
-        /** How long a stale result would need to show up after "girls" is released. */
+        /** How long a stale result would need to show up after "from" is released. */
         const val STALE_WINDOW_MS = 3_000L
         const val SERVER_ERROR_CODE = 500
         const val NOT_FOUND_CODE = 404

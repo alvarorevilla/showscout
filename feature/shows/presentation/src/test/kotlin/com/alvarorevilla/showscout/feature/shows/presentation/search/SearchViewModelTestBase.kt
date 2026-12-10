@@ -83,23 +83,23 @@ abstract class SearchViewModelTestBase {
 
     protected companion object {
         const val KEY_QUERY = "query"
-        const val QUERY = "girls"
-        const val PARTIAL_QUERY = "gi"
-        const val NEWER_QUERY = "gossip"
+        const val QUERY = "from"
+        const val PARTIAL_QUERY = "fr"
+        const val NEWER_QUERY = "lost"
         const val BLANK_QUERY = "  "
         const val EMPTY_QUERY = ""
-        const val ONE_CHARACTER = "g"
+        const val ONE_CHARACTER = "f"
         const val NO_RESULTS_QUERY = "zzzz"
-        const val SHOW_NAME = "Girls"
-        const val NEWER_SHOW_NAME = "Gossip Girl"
+        const val SHOW_NAME = "FROM"
+        const val NEWER_SHOW_NAME = "Lost"
         const val LETTER = "a"
         const val POSTER = "https://static.tvmaze.com/poster"
         const val TEN = 10
         const val VISIBLE_ROWS = 8
         const val EMOJI = "\uD83D\uDE00"
         const val MAX_LENGTH = 100
-        const val FIRST_ID = 139
-        const val SECOND_ID = 525
+        const val FIRST_ID = 54723
+        const val SECOND_ID = 4771
         const val SERVER_ERROR = 503
         const val DEBOUNCE_MS = 350L
         const val TYPING_GAP_MS = 100L
