@@ -360,6 +360,16 @@ class SearchScreenTest {
         )
     }
 
+    @Test
+    @Config(qualifiers = ARABIC)
+    fun `GIVEN the phone in Arabic WHEN one character is typed THEN the hint in English digits`() {
+        // When
+        render(SearchState(query = LETTER, content = SearchContent.TooShort))
+
+        // Then
+        composeRule.onNodeWithText(TOO_SHORT_EN).assertExists()
+    }
+
     private companion object {
         const val LETTER = "a"
         const val CLICK_LABEL = "click label"
@@ -376,6 +386,8 @@ class SearchScreenTest {
         const val QUERY = "from"
         const val MORE_TEXT = " and"
         const val SPANISH = "es"
+        const val ARABIC = "ar"
+        const val TOO_SHORT_EN = "Type at least 2 characters"
         const val RATING_EN = "7.8"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
         const val NAME = "FROM"

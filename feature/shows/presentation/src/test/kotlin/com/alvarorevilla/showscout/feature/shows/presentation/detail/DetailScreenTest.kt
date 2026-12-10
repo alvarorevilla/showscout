@@ -351,6 +351,33 @@ class DetailScreenTest {
         composeRule.onNodeWithText(ENDED_EN).performScrollTo().assertExists()
     }
 
+    @Test
+    @Config(qualifiers = RUSSIAN)
+    fun `GIVEN the phone in Russian WHEN a runtime is shown THEN English plural and digits`() {
+        // Given
+        val show = aShow(runtimeMinutes = RUNTIME_51).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(show)))
+
+        // Then
+        composeRule.onNodeWithText(RUNTIME_51_EN, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = ARABIC)
+    fun `GIVEN the phone in Arabic WHEN an ended show is shown THEN years in Latin digits`() {
+        // Given
+        val show = aShow(premiered = PREMIERED_2008, ended = ENDED_2013).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(show)))
+
+        // Then
+        composeRule.onNodeWithText(YEARS_2008_2013, useUnmergedTree = true).assertExists()
+    }
+
     private companion object {
         const val NAME = "FROM"
         const val SHOW_ID = 54723
@@ -387,6 +414,13 @@ class DetailScreenTest {
         /** Only the digits: the English time ends in a narrow no-break space and "PM". */
         const val TIME_EN = "9:00"
         const val SPANISH = "es"
+        const val RUSSIAN = "ru"
+        const val ARABIC = "ar"
+        const val RUNTIME_51 = 51
+        const val RUNTIME_51_EN = "51 minutes"
+        const val YEARS_2008_2013 = "2008–2013"
+        val PREMIERED_2008: LocalDate = LocalDate.of(2008, 1, 20)
+        val ENDED_2013: LocalDate = LocalDate.of(2013, 9, 29)
         val PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
     }
 }
