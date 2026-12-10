@@ -93,6 +93,16 @@ class SearchShowsUseCaseTest {
         }
 
     @Test
+    fun `GIVEN a 101-character query WHEN searched THEN the repository receives the first 100`() =
+        runTest {
+            // When
+            searchShows(LETTER.repeat(EXPECTED_MAX + 1))
+
+            // Then: the use case bounds the request itself, not only the search field
+            assertEquals(listOf(LETTER.repeat(EXPECTED_MAX)), repository.searchedQueries)
+        }
+
+    @Test
     fun `GIVEN the search is cancelled WHEN invoked THEN the cancellation propagates`() = runTest {
         // Given: cancellation (a newer query) reaches the use case from the repository
         val mockedRepository = mockk<ShowRepository>()
