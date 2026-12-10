@@ -111,5 +111,8 @@ abstract class SearchViewModelTestBase {
         /** An answer that takes longer than a typing pause: still running when the user types again. */
         const val RUNNING_MS = 200L
         const val SPACE = " "
+
+        /** Past the 5 s `WhileSubscribed` timeout: the state is no longer shared. */
+        const val UPSTREAM_STOPPED_MS = 6_000L
     }
 }

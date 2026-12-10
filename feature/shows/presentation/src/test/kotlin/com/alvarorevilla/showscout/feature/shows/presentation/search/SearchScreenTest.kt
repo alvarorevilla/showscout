@@ -5,6 +5,10 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextRange
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
@@ -21,16 +26,24 @@ import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Spec A11: every user action becomes the right event; accessibility of rows and loading. */
+/**
+ * Spec A11: every user action becomes the right event; accessibility of rows and loading. #86 A1, A6,
+ * A8: effects never wait for the snackbar; a row's click action is labelled.
+ */
 @RunWith(AndroidJUnit4::class)
 class SearchScreenTest {
 
@@ -149,6 +162,55 @@ class SearchScreenTest {
     }
 
     @Test
+    fun `GIVEN a row WHEN read by TalkBack THEN its click action says open details`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithText(ROW.name).assert(
+            SemanticsMatcher(CLICK_LABEL) { node ->
+                node.config.getOrNull(SemanticsActions.OnClick)?.label ==
+                    context.getString(R.string.search_open_details)
+            }
+        )
+    }
+
+    @Test
+    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation happens at once`() {
+        // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
+        val repository = FakeShowRepository()
+        val viewModel = SearchViewModel(
+            SavedStateHandle(),
+            SearchShowsUseCase(repository),
+            GetTopRatedShowsUseCase(repository),
+            TestNetworkMonitor(),
+            FakeImagePreloader()
+        )
+        val opened = mutableListOf<Int>()
+        composeRule.setContent {
+            ScoutTheme {
+                SearchRoute(onShowClick = { id, _ -> opened += id }, viewModel = viewModel)
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+
+        // When
+        composeRule.runOnIdle {
+            viewModel.onEvent(SearchEvent.LinkFailed)
+            viewModel.onEvent(SearchEvent.ShowClicked(ROW.id, ROW.name))
+        }
+        composeRule.waitForIdle()
+        val openedBeforeAnyFrame = opened.toList()
+        composeRule.mainClock.advanceTimeBy(SNACKBAR_SHOWN_MS)
+
+        // Then
+        assertEquals(listOf(ROW.id), openedBeforeAnyFrame)
+        composeRule.onNodeWithText(context.getString(R.string.error_no_app_for_link))
+            .assertExists()
+    }
+
+    @Test
     fun `GIVEN English WHEN a row is shown THEN year and genres, unknown ones as sent`() {
         // When
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
@@ -235,7 +297,9 @@ class SearchScreenTest {
         render(SearchState(content = SearchContent.TopRated(emptyList())))
 
         // Then
-        composeRule.onNodeWithText(context.getString(R.string.search_idle_hint)).assertExists()
+        composeRule.onNodeWithText(
+            context.getString(R.string.search_no_rated_shows_hint)
+        ).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
         composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertDoesNotExist()
     }
@@ -277,6 +341,10 @@ class SearchScreenTest {
 
     private companion object {
         const val LETTER = "a"
+        const val CLICK_LABEL = "click label"
+
+        /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
+        const val SNACKBAR_SHOWN_MS = 500L
         const val EMOJI = "\uD83D\uDE00"
         const val MAX_LENGTH = 100
         const val TAIL = "ZZZZZ"

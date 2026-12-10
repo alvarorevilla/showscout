@@ -22,10 +22,14 @@ import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
+import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -36,7 +40,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Spec A7–A8: actions become events, links open (or fail gracefully), values follow the language. */
+/**
+ * Spec A7–A8: actions become events, links open (or fail gracefully), values follow the language.
+ * #86 A1: going back never waits for the snackbar.
+ */
 @RunWith(AndroidJUnit4::class)
 class DetailScreenTest {
 
@@ -115,6 +122,44 @@ class DetailScreenTest {
         // Then: the bar and the header both say the loaded name
         composeRule.onNodeWithText(KNOWN_TITLE).assertDoesNotExist()
         assertEquals(2, composeRule.onAllNodesWithText(NAME).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation happens at once`() {
+        // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
+        val viewModel = DetailViewModel(
+            SHOW_ID,
+            GetShowUseCase(FakeShowRepository()),
+            TestNetworkMonitor(),
+            FakeImagePreloader()
+        )
+        var backs = 0
+        composeRule.setContent {
+            ScoutTheme {
+                DetailRoute(
+                    showId = SHOW_ID,
+                    title = KNOWN_TITLE,
+                    onBack = { backs++ },
+                    viewModel = viewModel
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+
+        // When
+        composeRule.runOnIdle {
+            viewModel.onEvent(DetailEvent.LinkFailed)
+            viewModel.onEvent(DetailEvent.BackClicked)
+        }
+        composeRule.waitForIdle()
+        val backsBeforeAnyFrame = backs
+        composeRule.mainClock.advanceTimeBy(SNACKBAR_SHOWN_MS)
+
+        // Then
+        assertEquals(1, backsBeforeAnyFrame)
+        composeRule.onNodeWithText(context.getString(R.string.error_no_app_for_link))
+            .assertExists()
     }
 
     @Test
@@ -295,6 +340,10 @@ class DetailScreenTest {
 
     private companion object {
         const val NAME = "FROM"
+        const val SHOW_ID = 54723
+
+        /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
+        const val SNACKBAR_SHOWN_MS = 500L
         const val KNOWN_TITLE = "FROM (from the list)"
         const val YEARS = "2022–"
         const val NETWORK = "MGM+"

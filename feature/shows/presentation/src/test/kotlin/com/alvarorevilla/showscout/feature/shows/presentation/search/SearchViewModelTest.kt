@@ -11,6 +11,7 @@ import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -239,6 +240,29 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
         assertIs<SearchContent.Success>(content)
     }
+
+    @Test
+    fun `GIVEN a network error and no observer WHEN the connection returns THEN no request`() =
+        runTest {
+            // Given: the screen saw the error, then left more than 5 s ago (state no longer shared)
+            repository.searchResult = Outcome.Failure(DataError.Network)
+            val screen = launch { viewModel.state.collect {} }
+            runCurrent()
+            type(QUERY)
+            advanceUntilIdle()
+            screen.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            repository.searchResult = Outcome.Success(listOf(aShow()))
+
+            // When
+            networkMonitor.setOnline(false)
+            runCurrent()
+            networkMonitor.setOnline(true)
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(listOf(QUERY), repository.searchedQueries)
+        }
 
     @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =

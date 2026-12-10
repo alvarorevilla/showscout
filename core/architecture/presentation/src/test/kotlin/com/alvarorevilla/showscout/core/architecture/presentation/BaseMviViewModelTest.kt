@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -16,7 +17,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec A1–A6, through a minimal counter ViewModel. */
+/** Spec A1–A6 (and #86 A3: observed work), through a minimal counter ViewModel. */
 class BaseMviViewModelTest {
 
     @get:Rule
@@ -24,6 +25,10 @@ class BaseMviViewModelTest {
 
     /** Owned by the test, so a call made during the base constructor would also be counted. */
     private var initializations = 0
+
+    /** Runs of `whileObserved` started so far, and those still running. */
+    private var observedStarts = 0
+    private var observing = 0
     private lateinit var viewModel: CounterViewModel
 
     /** Created after the rule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
@@ -69,6 +74,39 @@ class BaseMviViewModelTest {
 
             // Then
             assertEquals(1, initializations)
+        }
+
+    @Test
+    fun `GIVEN a new ViewModel WHEN nothing observes it THEN its observed work never starts`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // When
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(0, observedStarts)
+        }
+
+    @Test
+    fun `GIVEN observed work WHEN unobserved for over 5 s THEN it stops until the next collector`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given
+            val first = subscribe()
+            val whileCollected = observing
+
+            // When
+            first.cancel()
+            advanceTimeBy(UPSTREAM_ALIVE_MS)
+            val withinTimeout = observing
+            advanceTimeBy(UPSTREAM_STOPPED_MS - UPSTREAM_ALIVE_MS)
+            val afterTimeout = observing
+            subscribe()
+
+            // Then
+            assertEquals(1, whileCollected)
+            assertEquals(1, withinTimeout)
+            assertEquals(0, afterTimeout)
+            assertEquals(1, observing)
+            assertEquals(2, observedStarts)
         }
 
     @Test
@@ -197,6 +235,16 @@ class BaseMviViewModelTest {
         BaseMviViewModel<Int, CounterEvent, CounterEffect>(INITIAL) {
         override fun onInitialize() {
             initializations++
+        }
+
+        override suspend fun whileObserved() {
+            observedStarts++
+            observing++
+            try {
+                awaitCancellation()
+            } finally {
+                observing--
+            }
         }
 
         override fun onEvent(event: CounterEvent) = when (event) {
