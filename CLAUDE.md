@@ -3,14 +3,14 @@
 Working guide for every contributor (human or assistant). It is the entry point: short rules here, full reasoning in [`docs/`](docs/README.md). Keep both in sync in the same PR.
 
 ## What this repository is
-A technical test: an Android app that searches TV shows over the public **TVMaze API** (search → list → detail). It is evaluated on **clean architecture, separation of responsibilities, correct concurrency and cancellation, cache, and tests**. Every requirement of the statement must be implemented flawlessly and proven by a test — see the traceability table in [testing](docs/conventions/testing.md).
+A technical test: an Android app that searches TV shows over the public **TVMaze API** (search → list → detail). It is evaluated on **clean architecture, separation of responsibilities, correct concurrency and cancellation, cache, and tests**. Every requirement of the statement must be implemented flawlessly and proven by a test — see [requirements](docs/requirements.md) (the statement, each with its test) and the full table in [testing](docs/conventions/testing.md).
 
 ## Non-negotiable rules
 1. **Tests first.** A failing `test(...)` commit precedes every `feat(...)` commit.
 2. **Copy the template.** Any new class, test or module starts from its file in [`docs/templates/`](docs/templates/README.md). Do not invent new shapes.
 3. **Dependencies point inward.** `presentation → domain ← data`; `core` never depends on a feature; features never depend on each other. → [modules](docs/architecture/modules.md)
 4. **Never swallow cancellation.** `CancellationException` is always rethrown; no `runCatching` in suspend code. → [cancellation](docs/architecture/cancellation.md)
-5. **Errors are values.** Repositories and use cases return `Outcome<T, DataError>`; nothing throws for control flow. → [errors](docs/architecture/errors.md)
+5. **Errors are values.** Repositories and use cases return `Outcome<T, DataError>`; nothing throws for control flow. The one exception is settings (decision "Preference errors"): a preference failure is logged and has a fallback, so its port returns `Flow<AppSettings>` / `Unit`. → [errors](docs/architecture/errors.md)
 6. **Explain the why.** KDoc and docs state intent and the rejected alternative, not what the code already says. The reviewer reads everything.
 7. **Commits and PRs are authored by the repository owner only**, with no co-author trailers or tool footers.
 8. **Never push red.** No CI exists: run the pre-push check below before every push.
@@ -22,14 +22,14 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 
 ## Architecture at a glance
 - **18 modules:** `:app`; `:core:{common, network, designsystem, ui, testing}`; `:core:architecture:{domain, data, presentation}`; `:feature:shows:{domain, data, presentation, testing}`; `:feature:settings:{domain, data, presentation, testing}`; `:architecture-tests`. Pure Kotlin/JVM: every `domain` and `testing` module, `:core:common` and `:architecture-tests`, so Android does not compile in the domain; the rest are Android libraries.
-- **Dependency inversion:** domain is the core and defines the ports (`ShowRepository`); data implements them (`internal ShowRepositoryImpl`). Interfaces only at layer boundaries. Konsist tests in `:architecture-tests` enforce the rules.
+- **Dependency inversion:** domain is the core and defines the ports (`ShowRepository`); data implements them (`internal ShowRepositoryImpl`). Interfaces only at boundaries (layer ports, and platform services such as `NetworkMonitor`, `Logger`, `ImagePreloader`). Konsist tests in `:architecture-tests` enforce the rules.
 - **Archetype** (base classes, split by layer): `Outcome`, `DataError`, `UseCase`, `AppDispatchers`, `BaseDataSource` (`safeCall`), `BaseRepository` (`cacheFirst`), `InMemoryCache<K, V>`, `BaseMviViewModel<S, E, F>`. → [archetype](docs/architecture/archetype.md)
 - **Presentation:** MVI with a reducer; the search field edits the ViewModel's `TextFieldState`, every other action goes through `onEvent(event)`; one file per `State` / `Event` / `Effect`; stateful `XRoute` + stateless `XScreen`.
-- **Search pipeline:** each change of the trimmed text, a keyboard Search or a Retry replaces a `Load`; `flatMapLatest` cancels the running one at once; a typed one waits the 350 ms debounce first; results carry their query and the reducer drops any other → internal events → reducer. Query persisted in `SavedStateHandle`.
+- **Search pipeline:** each change of the trimmed text, a keyboard Search or a Retry replaces a `Load`; `flatMapLatest` cancels the running one at once; only a typed one waits the 350 ms debounce first (Search and Retry run at once); results carry their query and the reducer drops any other → internal events → reducer. Query persisted in `SavedStateHandle`.
 - **Errors in the UI:** `DataError.toErrorUi()` gives message + recovery; `NetworkMonitor` retries network errors automatically; every edge case per element is listed in [ux](docs/conventions/ux.md#errors-and-edge-cases-by-element).
 - **Cache:** `ShowSearchCacheDataSource`, `ShowDetailCacheDataSource` and `ShowIndexCacheDataSource` over `InMemoryCache` (TTL 5 min counted with `ElapsedRealtimeTimeSource`, at most 50 entries LRU, `Mutex`); the repository combines sources with `cacheFirst`; only `Success` is stored. → [cache](docs/architecture/cache.md)
 - **Navigation 3:** feature-owned entries (`showsEntries`), the id and the known name travel (the data is loaded by id), assisted injection for `DetailViewModel`. → [navigation](docs/architecture/navigation.md)
-- **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutText`, `ScoutIcon`, `ScoutButton`, `ScoutTextButton`, `ScoutTopAppBar`, `ScoutScaffold`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutRating`, `ScoutIcons`; states `ScoutEmpty`/`ScoutError`; loading skeletons are per screen, built from `ScoutSkeleton`). Features never import `material3` directly; **a component used in two places moves to the design system**. → [ux](docs/conventions/ux.md)
+- **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutText`, `ScoutIcon`, `ScoutButton`, `ScoutTextButton`, `ScoutLinkButton`, `ScoutIconButton`, `ScoutSectionTitle`, `ScoutTopAppBar`, `ScoutScaffold`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutRating`, `ScoutIcons`; states `ScoutEmpty`/`ScoutError`; loading skeletons are per screen, built from `ScoutSkeleton`). Features never import `material3` directly; **a component used in two places moves to the design system**. → [ux](docs/conventions/ux.md)
 - Every decision with its reason and rejected alternative: [decisions](docs/architecture/decisions.md).
 
 ## Key values

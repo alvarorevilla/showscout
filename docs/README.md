@@ -12,15 +12,18 @@ When code and docs disagree, fix one of them in the same PR.
 6. [conventions/testing](conventions/testing.md) and [conventions/git-workflow](conventions/git-workflow.md) before your first commit.
 7. The matching template in [templates](templates/README.md) before writing any new class or module.
 
+## Requirements
+[requirements](requirements.md): every requirement of the statement, where it is solved and the test that proves it.
+
 ## Architecture
 | Doc | What you learn |
 |---|---|
 | [overview](architecture/overview.md) | Goals, layers, and the reading order for the rest |
-| [modules](architecture/modules.md) | The 14 modules, their types, the dependency graph and why it is split this way |
-| [archetype](architecture/archetype.md) | `BaseMviViewModel`, `UseCase`, `BaseDataSource`, `BaseRepository`, `InMemoryCache`, `Outcome`, `DataError`, `AppDispatchers` |
+| [modules](architecture/modules.md) | The 18 modules, their types, the dependency graph and why it is split this way |
+| [archetype](architecture/archetype.md) | `BaseMviViewModel`, `UseCase`, `BaseDataSource`, `BaseRepository`, `InMemoryCache`, `Outcome`, `DataError`, `AppDispatchers`, `NetworkMonitor`, `Logger`, `ErrorUi` |
 | [data-flow](architecture/data-flow.md) | How a keystroke becomes a request, a cached result and a new state |
 | [cancellation](architecture/cancellation.md) | `flatMapLatest` pipeline, debounce, retry, and why stale results never appear |
-| [cache](architecture/cache.md) | Separate cache data sources over `InMemoryCache`: TTL 5 min, `Mutex`, injected `TimeSource` |
+| [cache](architecture/cache.md) | Three cache data sources (search, detail, start-screen index) over `InMemoryCache`: TTL 5 min, at most 50 entries, `Mutex`, injected `TimeSource` |
 | [errors](architecture/errors.md) | `Outcome<T, DataError>`, exception mapping in `safeCall`, error → message |
 | [navigation](architecture/navigation.md) | Navigation 3, feature-owned entries, assisted injection of the show id |
 | [decisions](architecture/decisions.md) | Every decision with its reason and the rejected alternative |

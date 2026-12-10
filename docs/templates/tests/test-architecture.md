@@ -92,14 +92,14 @@ class InheritanceRulesTest {
     @Test
     fun `GIVEN use cases WHEN inspected THEN they implement UseCase`() {
         productionScope.classes().withNameEndingWith(USE_CASE)
-            .assertTrue(strict = false) { it.hasParentWithName(USE_CASE) }
+            .assertTrue(strict = false) { it.hasParentNamed(USE_CASE) }
     }
 
     @Test
     fun `GIVEN view models WHEN inspected THEN they extend BaseMviViewModel`() {
         productionScope.classes().withNameEndingWith(VIEW_MODEL_SUFFIX)
             .filterNot { it.name == BASE_MVI_VIEW_MODEL }
-            .assertTrue(strict = false) { it.hasParentWithName(BASE_MVI_VIEW_MODEL) }
+            .assertTrue(strict = false) { it.hasParentNamed(BASE_MVI_VIEW_MODEL) }
     }
 }
 ```

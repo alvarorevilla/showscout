@@ -1,7 +1,7 @@
 # Conventions — testing
 
 ## Summary
-TDD with fast, deterministic unit tests at the base and one E2E flow on the connected phone at the top.
+TDD with fast, deterministic unit tests at the base and a few E2E flows on the connected phone at the top.
 Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks; virtual time over real waits.
 
 ## Commands
@@ -15,7 +15,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 
 ## Test pyramid
 ```
-            ▲  E2E (phone + MockWebServer)         1 flow: search → list → detail
+            ▲  E2E (phone + MockWebServer)         search → detail, error + Retry, cancellation, theme
            ▲▲  Screenshot tests (Roborazzi, JVM)    Scout* components, every screen state, light/dark
            ▲▲  ViewModel tests                      pipeline, reducer, effects
          ▲▲▲▲  Repository + cache tests             cache-first, TTL, failures
@@ -49,7 +49,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | README and docs never link to a missing file; the README shows the screenshot references (search, detail, error; light and dark) | `DocsLinksTest` | architecture tests |
 | Keyboard Search searches at once and only once; Loading never shown on fast answers | `SearchViewModelTest` | presentation |
 | Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
-| Row subtitle omits missing year or genres; rating with one decimal | `ShowUiModelTest` | presentation |
+| Row model keeps raw values (year, genres as sent, rating, small poster); missing ones are `null` | `ShowUiModelTest` | presentation |
 | Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
 | Every search state in light and dark; skeleton aligned with the rows | `SearchScreenScreenshotTest` | presentation |
 | Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load; NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest` | presentation |
@@ -84,9 +84,9 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 
 ## Screenshot tests
 Roborazzi (the tool Now in Android uses) renders composables on the JVM with Robolectric, saves a reference PNG and fails when a later render differs. It covers what logic tests cannot see: colors, spacing, truncated text, dark theme.
-- **Where:** `:core:designsystem` (each `Scout*` component) and `:feature:shows:presentation` (each `SearchScreen` / `DetailScreen` state). Stateless `XScreen` composables make this trivial: pass a state, capture.
+- **Where:** `:core:designsystem` (each `Scout*` component), `:core:ui` (`ScoutEmpty`, `ScoutError`), `:feature:shows:presentation` (each `SearchScreen` / `DetailScreen` state) and `:feature:settings:presentation` (the theme switch). Stateless `XScreen` composables make this trivial: pass a state, capture.
 - **References** live in `src/test/screenshots/` and are committed; re-record only for intended visual changes and review the image diff in the PR.
-- **Determinism:** fixed device config and SDK, no network images (placeholder), always recorded on the same machine type.
+- **Determinism:** fixed device config and SDK, never the network: the posters are real TVMaze images read from the test resources and put in Coil's memory cache before each capture (`ScoutPosters`); always recorded on the same machine type.
 Template: [test-screenshot](../templates/tests/test-screenshot.md).
 
 ## Verification on a physical device
@@ -123,8 +123,9 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Layers: domain imports nothing from data, presentation or Android UI; presentation never imports data.
 - Ports and adapters: every `*RepositoryImpl` is `internal` and implements an interface declared in a domain package.
 - Inheritance: use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
-- Naming and packages: classes live in the package of their kind (`usecase`, `repository`, `remote`, `cache`, `search`, `detail`…).
-- Design system: features never import `androidx.compose.material3`; they use `Scout*` components.
+- Naming and packages: cache data sources live in a `cache` package and are `@Singleton`; each MVI `State`, `Event` and `Effect` lives in its own file.
+- Design system: features never import `androidx.compose.material3` or Coil; they use `Scout*` components.
+- Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`; use cases never catch; no `!!` anywhere.
 - Strings: no string literal outside a `const val`, in production, tests and build-logic.
 - Docs: every relative link in the README and the docs points to a file that exists; the README links the screenshot-test references, so it shows the verified UI.
 
@@ -143,7 +144,7 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - **Assertions over `Outcome`** values and `State`, not over log output or message text.
 - **ViewModel state:** start collection with `backgroundScope.launch { viewModel.state.collect {} }` (state starts lazily); use Turbine for effects.
 - **E2E:** instrumented on the connected phone; `@HiltAndroidTest` + `@TestInstallIn` replaces `BaseUrlModule` with a `MockWebServer`; JSON fixtures in `src/androidTest/assets`; nodes found by test tags (`SearchTestTags`, `DetailTestTags`); never call the live API.
-- **Coverage (Kover):** domain and data near 100%, overall ~80%. Coverage is a signal, not the goal: every requirement above must have a named test.
+- **Coverage (Kover):** at least 80 % overall, enforced by `koverVerify`. Coverage is a signal, not the goal: every requirement above must have a named test.
 
 ## Pitfalls
 - Forgetting to collect `state`: `onInitialize()` never runs and the test sees only the initial state.

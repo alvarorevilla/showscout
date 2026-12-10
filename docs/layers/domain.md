@@ -1,4 +1,4 @@
-# Layer — domain (`:feature:shows:domain`)
+# Layer — domain (`:feature:shows:domain`, `:feature:settings:domain`)
 
 ## Responsibilities
 - Define the feature's model (`Show`) and the contract for getting it (`ShowRepository`).
@@ -12,15 +12,18 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 |---|---|
 | `:core:architecture:domain` (`Outcome`, `DataError`, `UseCase`) | `:feature:shows:data`, `:feature:shows:presentation` |
 | `javax.inject` (`@Inject` constructors) | Retrofit, OkHttp, kotlinx.serialization, Compose, `ViewModel` |
-| Kotlin stdlib, coroutines | Any other feature |
+| Kotlin stdlib, coroutines (`Flow` in the settings port) | Any other feature |
 
 ## Packages
 | Package | Contents |
 |---|---|
-| `model` | `Show` (immutable data class; essential fields `id`, `name` non-null) |
-| `repository` | `ShowRepository` (interface): `search(query)`, `getById(id)` |
-| `usecase` | `SearchShowsUseCase`, `GetShowUseCase` (implement `UseCase<P, R>`) |
+| `model` | `Show` (immutable data class; essential fields `id`, `name` non-null), `Schedule` |
+| `repository` | `ShowRepository` (interface): `search(query)`, `getIndex()`, `getById(id)` |
+| `usecase` | `SearchShowsUseCase`, `GetTopRatedShowsUseCase`, `GetShowUseCase` (implement `UseCase<P, R>`) |
 | `error` | `typealias ShowOutcome<T> = Outcome<T, DataError>` |
+
+Settings: `AppSettings` (with the theme rule `isDark`), `SettingsRepository` (`settings: Flow<AppSettings>`,
+`setDarkTheme`), `ObserveSettingsUseCase` and `SetDarkThemeUseCase`.
 
 ## Rules
 - Entities MUST be immutable `data class`es with `val`s only; optional data is nullable, essential data non-null.
@@ -28,9 +31,9 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 - Use cases MUST implement `UseCase<P, R>`, expose a single `invoke`, and be injected with `@Inject constructor`.
 - Use cases hold the business rules: query trimmed and shorter than 2 chars → `Success(emptyList())` without hitting the repository.
 - Use cases MUST NOT catch; they propagate the repository `Outcome`.
-- Every public function returning data MUST return `ShowOutcome<T>`.
+- Every public function returning data MUST return `ShowOutcome<T>`. The one exception is settings (decision "Preference errors"): a preference failure has a sound fallback and is logged, so its port returns `Flow<AppSettings>` and `Unit`.
 - Magic numbers MUST be named constants (`MIN_QUERY_LENGTH = 2`).
-- Depends only on `:core:architecture:domain` and `javax.inject`.
+- Depends only on `:core:architecture:domain`, `javax.inject` and coroutines.
 
 ## Pitfalls
 - The module is pure Kotlin/JVM (#82): an `android.*` import does not compile, and `LayerRulesTest` also rejects it.
@@ -54,7 +57,8 @@ Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the
 Other rules on this page are checked in review.
 
 ## Tests
-- `SearchShowsUseCaseTest` with `FakeShowRepository` from `:feature:shows:testing`: success propagation, failure propagation, short query returns empty without calling the repository.
+- `SearchShowsUseCaseTest` with `FakeShowRepository` from `:feature:shows:testing` (plus a MockK mock where the statement asks for one): success propagation, failure propagation, short query returns empty without calling the repository.
+- `GetTopRatedShowsUseCaseTest`, `GetShowUseCaseTest`; `SettingsUseCasesTest` with `FakeSettingsRepository`.
 
 ## Related
 Templates: [entity](../templates/classes/entity.md) · [use case](../templates/classes/use-case.md) · [repository](../templates/classes/repository.md) · [use-case base](../templates/archetype/use-case.md) · [outcome](../templates/archetype/outcome.md) · tests: [test-use-case](../templates/tests/test-use-case.md) · [fake](../templates/tests/fake.md) · architecture: [errors](../architecture/errors.md) · [modules](../architecture/modules.md)

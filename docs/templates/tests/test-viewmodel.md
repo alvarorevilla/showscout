@@ -105,7 +105,7 @@ class SearchViewModelTest {
         // When
         type(NO_RESULTS_QUERY); advanceUntilIdle()
         // Then
-        assertEquals(SearchContent.Empty, content)
+        assertEquals(SearchContent.Empty(NO_RESULTS_QUERY), content)
     }
 
     @Test
@@ -197,7 +197,7 @@ class SearchViewModelTest {
 - Network error + device back online → retried automatically; a non-network error is NOT retried on reconnection.
 - Keyboard Search (`Submitted`) → searched before 350 ms; the later debounce does not search it again.
 - Fast result (< 150 ms) → no Loading state emitted; slow result → Loading, then the result.
-- Query longer than 100 characters → capped in state and in the searched query.
+- Query longer than 100 characters → capped while typing by the field (`SearchQueryCap`, tested in `SearchScreenTest`).
 - Query restored from `SavedStateHandle` → searched again on initialization.
 - Retry tapped several times quickly → only the last attempt produces a state.
 - Slow previous search is cancelled and never overwrites the newer result.

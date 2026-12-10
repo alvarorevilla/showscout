@@ -12,6 +12,7 @@ load                                   // MutableStateFlow<Load(query, debounced
     .flatMapLatest { next ->           // a new Load cancels the previous one at once
         flow {
             if (next.debounced) delay(350)
+            started = next             // keyboard Search knows this one already ran
             emitAll(searchFlow(next.query))
         }
     }
@@ -23,7 +24,7 @@ load                                   // MutableStateFlow<Load(query, debounced
 | Typed text (trimmed text changed) | debounced | The running load is cancelled now; the new one waits 350 ms, so fast typing sends one request |
 | Same trimmed text (a trailing space) | none | Nothing restarts |
 | Keyboard Search | immediate | Searches the field's text now; ignored if that search already ran and succeeded |
-| Retry, back online after a network error | immediate, next `generation` | Re-runs the field's text now (`attempt` makes it a new value) |
+| Retry, back online after a network error | immediate, next `generation` | Re-runs the field's text now (`generation` makes it a new value) |
 | Restored query (process death) | immediate | Runs once, at start |
 
 While a load waits (strict, owner decision): one character shows `TooShort`, anything else the skeleton. The previous

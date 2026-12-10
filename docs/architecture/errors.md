@@ -2,6 +2,7 @@
 
 ## Summary
 Errors are values: repositories and use cases return `Outcome<T, DataError>` (typealias `ShowOutcome<T>` in the feature). Nothing throws for control flow.
+The one exception is the settings feature (decision "Preference errors"): a preference that cannot be read or written has a sound fallback (follow the system, keep the theme for the session), so `DataStoreThemeSource` logs the `IOException` and its port returns `Flow<AppSettings>` and `Unit`.
 Exceptions are mapped exactly once, in `BaseDataSource.safeCall`; `CancellationException` is always rethrown.
 
 ## How it works
@@ -50,8 +51,8 @@ Screen: ScoutError(message, Retry | Back); Network errors also retry when the de
 - **Debug-only logging**: the user gets a category, the developer gets the exception; release logs never contain queries.
 
 ## Rules
-- Repositories and use cases MUST return `Outcome<T, DataError>` / `ShowOutcome<T>`.
-- Only `BaseDataSource.safeCall` MAY catch exceptions from I/O; use cases and ViewModels MUST NOT use `try/catch` for data errors.
+- Repositories and use cases MUST return `Outcome<T, DataError>` / `ShowOutcome<T>` (settings is the documented exception above).
+- Only `BaseDataSource.safeCall` MAY catch exceptions from network I/O (and `DataStoreThemeSource` the `IOException` of a preference); use cases and ViewModels MUST NOT use `try/catch` for data errors.
 - `CancellationException` MUST be rethrown wherever exceptions are caught.
 - MUST NOT use `runCatching` in suspend code or `!!` anywhere.
 - `when` over `DataError` MUST be exhaustive, without `else`, so a new case fails to compile until handled.

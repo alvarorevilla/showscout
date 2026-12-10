@@ -36,8 +36,9 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 - **Loading only after 150 ms.** `withDelayedLoading` (`:core:architecture:presentation`) sends `Loading` only if the
   work is still running after `LOADING_DELAY_MS`, and cancels it when the result arrives, so cache hits render the
   result directly, without a one-frame skeleton. Verified with virtual time.
-- **Query capped at 100 characters** in `onEvent` with `SearchShowsUseCase.cap` (the domain rule next to the minimum,
-  never splitting an emoji), so neither the state nor the URL can grow without bound.
+- **Query capped at 100 characters while typing** by the field's `InputTransformation` (`SearchQueryCap`), which
+  applies the domain's `SearchShowsUseCase.cap` (next to the minimum, never splitting an emoji), so neither the state
+  nor the URL can grow without bound.
 - **Query persisted in `SavedStateHandle`.** After process death the text comes back and the pipeline searches it
   again. The in-memory cache does not survive process death, so that search goes to the network.
 - **Automatic retry when back online, only while observed.** The ViewModel collects `NetworkMonitor.reconnections()`
@@ -51,14 +52,14 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   only the last one can produce a result.
 - **Assisted injection for the detail id.** The id is a runtime argument coming from `DetailKey`; Hilt cannot
   provide it. `@AssistedInject` makes it a constructor parameter (`val`, never null, no default) while Hilt still
-  provides the use case. *Rejected:* reading it from `SavedStateHandle` by string key — untyped, nullable, and
+  provides the use case, the network monitor and the image preloader. *Rejected:* reading it from `SavedStateHandle` by string key — untyped, nullable, and
   coupled to the navigation library.
 - **Depends on use cases only**, never on repositories, and uses no hardcoded dispatcher.
 
 ## Rules
 - `@HiltViewModel`, extend `BaseMviViewModel<XState, XEvent, XEffect>(initialState)`; search derives it from the
   restored query (`initialState(savedQuery)`), so a restored query never shows the top-rated list.
-- Public API is `state`, `effect` and `onEvent` only; inputs that drive flows are private `MutableStateFlow`s.
+- Public API is `state`, `effect` and `onEvent` (plus the search field's `query: TextFieldState`); inputs that drive flows are private `MutableStateFlow`s.
 - Start long-lived work in `onInitialize()`; launch it in `viewModelScope`. Work that must run only while the
   screen is observed (the reconnect watcher) goes in `whileObserved()`, suspending, not launched.
 - Keep `reduce` pure: no I/O, no `launch`, no effects. Map domain → UI model inside the reducer.
@@ -143,11 +144,20 @@ class SearchViewModel @Inject constructor(
      * text has already replaced the error with its own content, so only the field's query is retried.
      */
     override suspend fun whileObserved() {
-        networkMonitor.reconnections().collect {
-            val error = (currentState.content as? SearchContent.Error)?.error
-            if (error?.retriesWhenOnline == true) onEvent(SearchEvent.Retry)
-        }
+        val returning = observedBefore
+        observedBefore = true
+        networkMonitor.retryWhenOnline(
+            returning,
+            shouldRetry = {
+                (currentState.content as? SearchContent.Error)?.error?.retriesWhenOnline ==
+                    true
+            },
+            retry = { onEvent(SearchEvent.Retry) }
+        )
     }
+
+    /** Whether the screen was observed before: coming back to it may need the missed retry. */
+    private var observedBefore = false
 
     /** Routes events: side effects here, state changes through [reduce]. */
     override fun onEvent(event: SearchEvent) {
@@ -333,11 +343,20 @@ class DetailViewModel @AssistedInject constructor(
      * cannot see.
      */
     override suspend fun whileObserved() {
-        networkMonitor.reconnections().collect {
-            val error = (currentState.content as? DetailContent.Error)?.error
-            if (error?.retriesWhenOnline == true) onEvent(DetailEvent.Retry)
-        }
+        val returning = observedBefore
+        observedBefore = true
+        networkMonitor.retryWhenOnline(
+            returning,
+            shouldRetry = {
+                (currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline ==
+                    true
+            },
+            retry = { onEvent(DetailEvent.Retry) }
+        )
     }
+
+    /** Whether the screen was observed before: coming back to it may need the missed retry. */
+    private var observedBefore = false
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.Retry -> load()
@@ -394,7 +413,7 @@ class DetailViewModel @AssistedInject constructor(
 }
 ```
 Shared pieces: `withDelayedLoading` / `LOADING_DELAY_MS` and `ImagePreloader` (`:core:architecture:presentation`) and
-`NetworkMonitor.reconnections()` (`:core:common`).
+`NetworkMonitor.retryWhenOnline` (`:core:common`).
 
 ## How to test it
 Use `MainDispatcherRule(StandardTestDispatcher())`, a `FakeShowRepository` behind the real use case, and Turbine on
