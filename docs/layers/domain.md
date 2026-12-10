@@ -33,7 +33,7 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 - Depends only on `:core:architecture:domain` and `javax.inject`.
 
 ## Pitfalls
-- The module is an android-library for build uniformity; importing `android.*` still violates the layer.
+- The module is pure Kotlin/JVM (#82): an `android.*` import does not compile, and `LayerRulesTest` also rejects it.
 - Adding UI-formatted fields (e.g. `"2012 · Drama"`) to `Show`: formatting belongs in `ShowUiModel`.
 - Adding DTO-shaped fields (`image.medium`) instead of meaningful names (`posterSmallUrl`).
 - A use case that only forwards to the repository is fine; do not add logic just to justify it, and do not skip it from the ViewModel.

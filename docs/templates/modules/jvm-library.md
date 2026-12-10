@@ -1,12 +1,15 @@
 # Module — pure Kotlin/JVM
 
 ## When to use
-Used by `:core:common`, `:core:architecture:domain` and `:architecture-tests`: code that must be usable from every layer and has no
+Used by `:core:common`, `:core:architecture:domain`, the feature `domain` modules, the `testing` modules (see
+[testing-module](testing-module.md)) and `:architecture-tests`: code that must be usable from every layer and has no
 reason to know about Android.
 
 - **`:core:architecture:domain`** holds `Outcome`, `DataError` and `UseCase`. They are plain types and contracts,
   so a JVM module enforces at compile time that no Android class (`Context`, `Log`, resources) can creep in. It
   also builds faster and its tests run on the plain JVM without Android stubs.
+- **Feature `domain` modules** (`:feature:shows:domain`, `:feature:settings:domain`) hold entities, ports and use
+  cases for the same reason (#82): `LayerRulesTest` also checks it, but the compiler fails first.
 - **`:core:common`** holds `AppDispatchers` and cross-cutting utilities. Coroutines are pure Kotlin, so nothing
   forces Android here either.
 - Choose this type whenever a module needs neither Android APIs, resources nor Hilt modules. If it must declare
