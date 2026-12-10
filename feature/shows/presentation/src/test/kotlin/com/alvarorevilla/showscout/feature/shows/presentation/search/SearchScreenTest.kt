@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextRange
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
@@ -39,7 +40,7 @@ class SearchScreenTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val events = mutableListOf<SearchEvent>()
 
-    private val field = TextFieldState()
+    private var field = TextFieldState()
 
     private fun render(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) =
         composeRule.setContent {
@@ -78,6 +79,24 @@ class SearchScreenTest {
 
         // Then
         assertEquals(LETTER.repeat(MAX_LENGTH), field.text.toString())
+    }
+
+    @Test
+    fun `GIVEN text WHEN pasting in the middle beyond the limit THEN only the paste is cut`() {
+        // Given: 90 letters and a tail (95 characters, room for 5), the cursor at 10
+        field = TextFieldState(LETTER.repeat(LETTERS) + TAIL, TextRange(CURSOR))
+        render(SearchState())
+
+        // When: ten characters pasted at the cursor, five more than fit
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(PASTE.repeat(PASTED))
+
+        // Then: the tail is kept, the paste is cut to the room left, the cursor stays after it
+        val room = MAX_LENGTH - LETTERS - TAIL.length
+        assertEquals(
+            LETTER.repeat(CURSOR) + PASTE.repeat(room) + LETTER.repeat(LETTERS - CURSOR) + TAIL,
+            field.text.toString()
+        )
+        assertEquals(TextRange(CURSOR + room), field.selection)
     }
 
     @Test
@@ -260,6 +279,11 @@ class SearchScreenTest {
         const val LETTER = "a"
         const val EMOJI = "\uD83D\uDE00"
         const val MAX_LENGTH = 100
+        const val TAIL = "ZZZZZ"
+        const val PASTE = "X"
+        const val PASTED = 10
+        const val CURSOR = 10
+        const val LETTERS = 90
         const val QUERY = "girls"
         const val MORE_TEXT = " and"
         const val SPANISH = "es"
