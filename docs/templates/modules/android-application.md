@@ -17,10 +17,16 @@ plugins {
     alias(libs.plugins.showscout.android.application.compose)  // Compose for MainActivity and NavDisplay
     alias(libs.plugins.showscout.hilt)                         // Hilt graph root
 }
+/** Version of the release being prepared. versionCode is derived so it always grows with it. */
+val appVersionName = "0.6.0"
+
 android {
     defaultConfig {
-        // versionName follows the release being prepared (first app build: 0.2.0); versionCode increments per release
-        versionCode = 1; versionName = "0.2.0"
+        // versionName follows the release being prepared; versionCode is derived from it so it always grows
+        versionName = appVersionName
+        versionCode = appVersionName.split(".").map(String::toInt).let { (major, minor, patch) ->
+            major * 10_000 + minor * 100 + patch
+        }
         // Custom runner that swaps the Application for HiltTestApplication in E2E tests.
         testInstrumentationRunner = "com.alvarorevilla.showscout.HiltTestRunner"
     }
@@ -32,7 +38,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)  // one ViewModel store per nav entry
-    androidTestImplementation(projects.core.testing)
     androidTestImplementation(libs.hilt.android.testing)  // @HiltAndroidTest, @TestInstallIn
     androidTestImplementation(libs.okhttp.mockwebserver)  // replaces the base URL for deterministic E2E
 }
