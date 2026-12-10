@@ -36,7 +36,7 @@ already show real data; the tests should speak the same language.
 |---|---|---|
 | A1 | **GIVEN** the new FROM data **WHEN** the full check runs **THEN** it is green (R2, R4, R5) | pre-push check (`spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify`) |
 | A2 | **GIVEN** the FROM fixtures on the device **WHEN** the E2E suite runs **THEN** it is green, waiting only for titles unique to each result set (R3, R4) | `connectedDebugAndroidTest` on the phone |
-| A3 | **GIVEN** the repository **WHEN** `grep -ri "girls\|gilmore"` runs outside closed specs **THEN** it finds nothing (R1) | command |
+| A3 | **GIVEN** the repository **WHEN** `grep -ri "girls\|gilmore"` runs outside the specs of closed issues and this spec **THEN** it finds nothing (R1) | command |
 
 ## Decisions
 None: a data change requested by the owner.

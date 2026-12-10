@@ -5,7 +5,7 @@ Location: `:feature:shows:domain/src/test` · tools: JUnit4, coroutines-test (`r
 ## What it proves
 `SearchShowsUseCase` holds the business rules of a search and nothing else ([use case](../classes/use-case.md)):
 - A valid query returns exactly what the repository returns, **success and failure alike** (use cases do not catch or rewrite errors, see [errors](../../architecture/errors.md)).
-- A query shorter than two characters after trimming returns an empty success **without calling the repository** (no network for "g").
+- A query shorter than two characters after trimming returns an empty success **without calling the repository** (no network for "f").
 - The query handed to the repository is **trimmed**.
 - A `CancellationException` coming from below is propagated, never turned into an `Outcome.Failure`.
 
@@ -84,7 +84,7 @@ class SearchShowsUseCaseTest {
     private companion object {
         const val QUERY = "from"
         const val PADDED_QUERY = "  $QUERY  "
-        const val ONE_CHAR_QUERY = " g "
+        const val ONE_CHAR_QUERY = " f "
         const val CANCELLED_MESSAGE = "cancelled"
     }
 }

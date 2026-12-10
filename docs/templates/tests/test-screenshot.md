@@ -73,7 +73,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val ERROR = "search_error"
         private const val SUCCESS = "search_success"
         private const val QUERY = "from"
-        private const val ONE_CHARACTER = "g"
+        private const val ONE_CHARACTER = "f"
         private const val NO_RESULTS_QUERY = "zzzz"
         // … row fixtures
     }
