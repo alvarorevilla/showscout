@@ -22,7 +22,7 @@ SearchScreen ◄── state (collectAsStateWithLifecycle)
 Step by step:
 1. The field edits the ViewModel's `TextFieldState` directly; the ViewModel reads it with `snapshotFlow`, saves it in `SavedStateHandle` and reduces it into `state.query` (internal `QueryChanged`).
 2. A changed trimmed text becomes a new `Load` (a trailing space restarts nothing); a typed load waits 350 ms of silence first, keyboard Search and Retry do not.
-3. A new text replaces the load: `flatMapLatest` cancels the running one at once, and the reducer shows `TooShort` (one character) or the skeleton. After the debounce, a blank query loads the top-rated shows and a longer one searches: `TopRatedLoaded` / `Loaded` or `Failed`, each tied to its query (the blank field for the top-rated list); the reducer drops a stale one.
+3. A new text replaces the load: `flatMapLatest` cancels the running one at once, and the reducer shows `TooShort` (one character) or the skeleton. Then (after the debounce, for a typed query) a blank query loads the top-rated shows and a longer one searches: `TopRatedLoaded` / `Loaded` or `Failed`, each tied to its query (the blank field for the top-rated list); the reducer drops a stale one.
 4. The use case normalizes the query once (`SearchShowsUseCase.normalize`: trimmed, single spaces), applies the business rule and delegates to `ShowRepository`.
 5. `ShowRepositoryImpl.search` receives the query normalized by the use case (trimmed, single spaces) and keys it `query.lowercase()`. A valid cache entry returns without network; otherwise `ShowRemoteDataSource.search` calls TVMaze, maps `SearchResultDto` → `Show` (invalid items dropped), and only a `Success` is saved.
 6. Each event goes through `dispatch` → `reduce`. `Loaded` with an empty list becomes `SearchContent.Empty`; a non-empty list is mapped to `ShowUiModel`; `Failed` becomes `SearchContent.Error(ErrorUi)`.
@@ -36,15 +36,15 @@ Tapping a row sends `ShowClicked(id, name)`, which becomes `SearchEffect.Navigat
 | Network → data | `SearchResultDto` / `ShowDto` (all fields nullable) |
 | Data → domain | `Show` inside `Outcome<T, DataError>` |
 | Domain → presentation | `ShowOutcome<List<Show>>` |
-| ViewModel → UI | `SearchState` with `ShowUiModel` (pre-formatted strings) |
+| ViewModel → UI | `SearchState` with `ShowUiModel` (raw values: the composables format them in the user's language) |
 
 ## Why
 - **Results come back as events, not direct state writes**, so every state transition lives in one pure `reduce` and is testable without coroutines.
-- **Map at each boundary** so a TVMaze schema change touches only DTOs and mappers, and the UI never formats data itself.
+- **Map at each boundary** so a TVMaze schema change touches only DTOs and mappers, and the UI never sees a DTO or a domain entity. The UI model keeps raw values and the composables format them with the current locale (decision "Numbers in the UI").
 - **Cache below the repository interface**: domain and presentation do not know a cache exists; it can change without touching them.
 
 ## Rules
-- The UI MUST only call `onEvent`; it MUST NOT call use cases or read the repository.
+- The UI MUST only call `onEvent` (and the search field edits the ViewModel's `TextFieldState`); it MUST NOT call use cases or read the repository.
 - Every async result MUST re-enter the ViewModel as an event and go through `reduce`.
 - DTOs MUST be mapped to domain inside data; domain MUST be mapped to `ShowUiModel` inside presentation.
 - The repository MUST store only `Success` values.

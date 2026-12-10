@@ -8,15 +8,15 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 ## How it works
 | Module | Type | Contents |
 |---|---|---|
-| `:app` | android application | `App`, `MainActivity` (applies the stored theme), `NavDisplay` host, Hilt graph |
-| `:core:common` | kotlin-jvm | `AppDispatchers`, `NetworkMonitor` and `Logger` interfaces, cross-cutting utilities |
+| `:app` | android application | `ShowScoutApplication` (Hilt root, Coil image loader), `MainActivity` and `WindowTheme` (apply the stored theme), `ShowScoutApp` (`NavDisplay` host, screen transitions), `Logger` and `ImagePreloader` adapters |
+| `:core:common` | kotlin-jvm | `AppDispatchers` (+ `DefaultAppDispatchers`), `NetworkMonitor` (+ `retryWhenOnline`) and `Logger` interfaces |
 | `:core:architecture:domain` | kotlin-jvm | `Outcome`, `DataError`, `UseCase` |
 | `:core:architecture:data` | android-library + hilt | `BaseDataSource`, `BaseRepository`, `InMemoryCache`, core bindings (dispatchers, clock) |
-| `:core:architecture:presentation` | android-library | `BaseMviViewModel` |
+| `:core:architecture:presentation` | android-library | `BaseMviViewModel`, `withDelayedLoading` (skeleton only after 150 ms), the `ImagePreloader` port and `preloadImages` |
 | `:core:network` | android-library + hilt | OkHttp, Json, Retrofit, base URL, `ConnectivityManagerNetworkMonitor` |
-| `:core:designsystem` | android-library + compose | `ScoutTheme` and the `Scout*` component wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`) |
+| `:core:designsystem` | android-library + compose | `ScoutTheme`, `ScoutSystemColors` and the `Scout*` component wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`, …); test fixtures for screenshots and touch targets |
 | `:core:ui` | android-library + compose | Reusable screen states (`ScoutEmpty`, `ScoutError` with Retry), `ObserveEffects`, `DataError` → message |
-| `:core:testing` | kotlin-jvm | `MainDispatcherRule`, clock helpers, `TestNetworkMonitor`, `RecordingLogger` |
+| `:core:testing` | kotlin-jvm | `MainDispatcherRule`, `TestAppDispatchers`, `TestNetworkMonitor`, `RecordingLogger` (the cache clock in tests is the standard library's `TestTimeSource`) |
 | `:feature:shows:domain` | kotlin-jvm | `Show`, `ShowRepository`, use cases |
 | `:feature:shows:data` | android-library + hilt | API, DTOs, mappers, data sources, caches, repository, DI |
 | `:feature:shows:presentation` | android feature | State/Event/Effect, ViewModels, screens, navigation entries |
@@ -29,14 +29,17 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 
 ### Dependency graph
 ```
-:app ──► :feature:shows:{presentation, data, domain}, :feature:settings:{presentation, data, domain}, :core:*
-:feature:shows:presentation ──► domain, :core:architecture:presentation, :core:ui, :core:designsystem, :core:common
+:app ──► :feature:shows:{presentation, data}, :feature:settings:{presentation, data, domain}, :core:{designsystem, common, architecture:presentation}
+:feature:shows:presentation ──► domain, :core:architecture:{domain, presentation}, :core:ui, :core:designsystem, :core:common
 :feature:shows:data ─────────► domain, :core:architecture:data, :core:network, :core:common
 :feature:shows:domain ───────► :core:architecture:domain
 :feature:settings:presentation ► domain, :core:architecture:presentation, :core:designsystem
-:feature:settings:data ──────► domain (DataStore)
+:feature:settings:data ──────► domain, :core:common (DataStore)
 :feature:settings:domain ────► :core:architecture:domain
 :core:architecture:data ─────► :core:architecture:domain, :core:common
+:core:architecture:presentation ► :core:architecture:domain
+:core:ui ────────────────────► :core:designsystem, :core:architecture:domain
+:core:network ───────────────► :core:common
 *:testing ───────────────────► consumed only from test source sets
 ```
 Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see [settings and conventions](../templates/modules/settings-and-conventions.md).
@@ -54,9 +57,10 @@ Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see
 - **Each feature adds its layer modules and touches no existing one** beyond the line that wires it in `:app`.
 
 ## Rules
+Among project modules (libraries such as DataStore or Navigation 3 are added where used):
 - Feature `domain` MUST depend only on `:core:architecture:domain`.
-- Feature `data` MUST depend only on feature `domain`, `:core:architecture:data`, `:core:network`, `:core:common`.
-- Feature `presentation` MUST depend only on feature `domain`, `:core:architecture:presentation`, `:core:ui`, `:core:designsystem`.
+- Feature `data` MUST depend only on its feature's `domain`, `:core:architecture:data`, `:core:network`, `:core:common`.
+- Feature `presentation` MUST depend only on its feature's `domain`, `:core:architecture:{domain, presentation}`, `:core:ui`, `:core:designsystem`, `:core:common`.
 - `*:testing` modules MUST be added only with `testImplementation` / `androidTestImplementation`.
 - A feature MUST NOT depend on another feature; `core` MUST NOT depend on a feature.
 - A new module MUST be created from a [module template](../templates/modules/dependency-rules.md) and registered in `settings.gradle.kts`.
@@ -64,7 +68,7 @@ Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see
 
 ## Pitfalls
 - Domain and testing modules are JVM modules: an Android or AndroidX dependency there does not resolve. A fake that needs Android belongs in the `src/test` of the Android module that uses it.
-- Adding `api(...)` instead of `implementation(...)` leaks transitive types across layers; use `api` only in testing modules.
+- Adding `api(...)` instead of `implementation(...)` leaks transitive types across layers; use `api` only for a module whose types appear in the public API (`Outcome` in a domain port, `CoroutineDispatcher` in `AppDispatchers`, Material in the design system), and in testing modules.
 - Forgetting `:feature:shows:data` in `:app` compiles fine but fails at runtime with a missing `ShowRepository` binding.
 - Putting a fake in `:core:testing`: feature-specific fakes belong in `:feature:shows:testing`.
 

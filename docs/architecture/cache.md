@@ -1,20 +1,22 @@
 # Architecture — cache
 
 ## Summary
-Search results and show details are cached in memory for **5 minutes**. A valid entry is returned without network; failures are never cached.
+Search results, show details and the start screen's index page are cached in memory for **5 minutes**. A valid entry is returned without network; failures are never cached.
 Three separate, typed cache data sources (search, detail, start-screen index) delegate to one generic engine, `InMemoryCache<K, V>`, which uses a `Mutex` and an injected `TimeSource`.
 
 ## How it works
 ```
 ShowRepositoryImpl (extends BaseRepository)
   ├─ search(query) ─ cacheFirst(key = query.lowercase()) ─► ShowSearchCacheDataSource ─┐
-  └─ getById(id)   ─ cacheFirst(key = id)                         ─► ShowDetailCacheDataSource ─┤
-                                                                                               ▼
-                                              InMemoryCache<K, V>(ttl = 5.minutes, timeSource)
-                                              Mutex · Entry(value, storedAt: ComparableTimeMark)
+  ├─ getIndex()    ─ cacheFirst(key = 0)                 ─► ShowIndexCacheDataSource  ─┤
+  └─ getById(id)   ─ cacheFirst(key = id)                ─► ShowDetailCacheDataSource ─┤
+                                                                                       ▼
+                                  InMemoryCache<K, V>(ttl = CACHE_TTL, timeSource), at most 50 entries
+                                  Mutex · Entry(value, storedAt: ComparableTimeMark)
 ```
 - `ShowSearchCacheDataSource`: query normalized by the use case (trimmed, single spaces), lowercased → `List<Show>`.
 - `ShowDetailCacheDataSource`: show id → `Show`.
+- `ShowIndexCacheDataSource`: index page (always 0, the start screen) → `List<Show>`.
 - All three live in `:feature:shows:data` (pkg `data.cache`), are `@Singleton` (app scope, so the cache survives screen recreation) and expose `get` / `save`.
 - `InMemoryCache` (`:core:architecture:data`): a `Mutex` guards every read and write; expiry is checked on read (`storedAt.elapsedNow() < ttl`) and expired entries are removed.
 - `TimeSource.WithComparableMarks` is bound to `ElapsedRealtimeTimeSource` (`SystemClock.elapsedRealtimeNanos()`, counts deep sleep) in `CoreDataModule`; tests use `TestTimeSource`.

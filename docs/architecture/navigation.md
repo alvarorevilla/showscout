@@ -35,7 +35,7 @@ Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.Navigate
 - The ViewModel-store entry decorator scopes one ViewModel per back-stack entry, so popping Detail clears its ViewModel.
 - Transitions (`:app`, `ScreenTransitions.kt`): screens slide side by side, the reverse on back and on the predictive
   back gesture (`ScreenTransitionsTest`).
-- `DetailViewModel` is `@HiltViewModel(assistedFactory = DetailViewModel.Factory::class)` with `@AssistedInject constructor(@Assisted showId: Int, getShow: GetShowUseCase)`.
+- `DetailViewModel` is `@HiltViewModel(assistedFactory = DetailViewModel.Factory::class)` with `@AssistedInject constructor(@Assisted showId: Int, getShow: GetShowUseCase, networkMonitor: NetworkMonitor, imagePreloader: ImagePreloader)`.
 
 ## Why
 - **Navigation 3 vs a `NavController` graph.** The back stack is a `List` the app owns, so navigating is `add` / `removeLastOrNull`, routes are typed objects (no string routes), and it fits Compose state naturally.
@@ -43,7 +43,7 @@ Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.Navigate
 - **Navigation as an `Effect`** keeps the ViewModel free of navigation APIs and makes "tap → navigate" a unit test on effects.
 - **Pass the id, plus the name for the top bar**: keys stay small and serializable for saved state; the data is
   loaded by id, so it is never duplicated or stale. The name only fills the bar while loading (#67).
-- **Assisted injection vs `SavedStateHandle`.** `SavedStateHandle["showId"]` is an untyped string lookup coupled to navigation args. An assisted `showId: Int` is a typed constructor parameter, so the test is simply `DetailViewModel(showId = 1, getShow)`.
+- **Assisted injection vs `SavedStateHandle`.** `SavedStateHandle["showId"]` is an untyped string lookup coupled to navigation args. An assisted `showId: Int` is a typed constructor parameter, so the test simply constructs `DetailViewModel(SHOW_ID, GetShowUseCase(repository), networkMonitor, imagePreloader)`.
 
 ## Guards
 - `navigateToDetail` pushes only when `SearchKey` is on top: a double tap or two quick rows open one detail.
