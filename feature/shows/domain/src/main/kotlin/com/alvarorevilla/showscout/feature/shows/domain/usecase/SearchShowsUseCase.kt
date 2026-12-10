@@ -17,8 +17,7 @@ private val WHITESPACE = Regex(WHITESPACE_PATTERN)
  * Business rule: queries shorter than [MIN_QUERY_LENGTH] after trimming are not searched and yield
  * an empty success, so the repository and the network are never called for them; queries
  * longer than [MAX_QUERY_LENGTH] are cut ([cap]) before the request, never ending in a space.
- * Failures from the repository are propagated
- * untouched; this class never catches.
+ * Failures from the repository are propagated untouched; this class never catches.
  */
 class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) :
     UseCase<String, ShowOutcome<List<Show>>> {
