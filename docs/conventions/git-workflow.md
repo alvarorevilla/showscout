@@ -11,11 +11,12 @@ Commits and PRs are authored by the repository owner only; no co-author trailers
 | `develop` | Integration | `main` | `release/*` |
 | `feature/issue-<n>-<slug>` | New functionality | `develop` | `develop` |
 | `bugfix/issue-<n>-<slug>` | Fix on `develop` | `develop` | `develop` |
+| `refactor/issue-<n>-<slug>` | Behaviour-preserving changes | `develop` | `develop` |
 | `docs/issue-<n>-<slug>` | Documentation only | `develop` | `develop` |
 | `release/<version>` | Stabilize a release | `develop` | `main` (tag) and back into `develop` |
 
 Naming: `<issue>` is the issue number, `<slug>` is kebab-case, short and descriptive.
-Examples: `feature/issue-12-search-screen`, `bugfix/issue-27-stale-search-results`, `docs/issue-21-error-handling`, `release/0.2.0`.
+Examples: `feature/issue-12-search-screen`, `bugfix/issue-27-stale-search-results`, `refactor/issue-99-review-fixes`, `docs/issue-21-error-handling`, `release/0.2.0`.
 
 Branches are created **from the issue** (`gh issue develop <n> --name <branch> --base develop`), so GitHub lists them in the issue's *Development* section and links the PR automatically. `develop` is the default branch on GitHub, so merged PRs close their issue.
 

@@ -56,7 +56,7 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
 ### Content
 - **List row:** small poster + name + year · genres + rating.
 - **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links.
-- Missing optional fields are hidden, not shown as "null" or empty labels.
+- Missing optional fields are hidden, not shown as "null" or empty labels; a blank string from TVMaze counts as missing (the mapper turns it into `null`).
 - Posters use `ScoutAsyncImage` with placeholder and error images; a missing poster shows the placeholder.
 - TVMaze is credited in the app (data licensed CC BY-SA): a "Show data from TVMaze" link at the end of the
   top-rated list (owner decision). A link no app can open shows a snackbar.

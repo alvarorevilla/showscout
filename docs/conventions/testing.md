@@ -73,7 +73,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Double tap opens one detail; two quick backs never empty the stack | `ShowsNavigationTest`, `BackStackTest` | presentation, app |
 | Back stack survives rotation and process death | `BackStackRestorationTest` (real saver) + device check | presentation |
 | Every `DataError` has a message and a recovery | `ErrorUiTest` | core ui |
-| Invalid items dropped, HTML stripped | mapper tests | data |
+| Invalid items dropped, HTML stripped, blank strings (status, language, network, site, IMDb id) as `null` | `ShowMapperTest` | data |
 | A message effect never delays a navigation effect (snackbar in its own coroutine) | `SearchScreenTest`, `DetailScreenTest` "message effect then a navigation effect" | presentation |
 | Observed-only work stops 5 s after the last observer and restarts with the next; no automatic retry with no observer | `BaseMviViewModelTest` "observed work", `SearchViewModelTest`, `DetailViewModelTest` "no observer" | core presentation, presentation |
 | A row's TalkBack action reads "open details"; the air time follows the 12/24 h setting | `SearchScreenTest` "click action", `DetailFormattingTest` (Robolectric) | presentation |
