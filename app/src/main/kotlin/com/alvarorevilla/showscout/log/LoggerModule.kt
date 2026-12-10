@@ -8,8 +8,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
 /**
- * Binds the [Logger] port in `:app`, the only module that knows the build type (owner decision).
- * Stateless, so not scoped.
+ * Binds the [Logger] port in `:app`, the only module that knows the build type, next to the
+ * repository that needs it, so the graph is complete as soon as the repository exists. Stateless,
+ * so not scoped.
  */
 @Module
 @InstallIn(SingletonComponent::class)

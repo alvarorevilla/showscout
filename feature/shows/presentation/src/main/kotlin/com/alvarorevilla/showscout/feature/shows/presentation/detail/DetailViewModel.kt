@@ -36,6 +36,9 @@ class DetailViewModel @AssistedInject constructor(
     /** The load in flight; a Retry cancels it, so only the last attempt can update the screen. */
     private var loadJob: Job? = null
 
+    /** Whether the screen was observed before: coming back to it may need the missed retry. */
+    private var observedBefore = false
+
     override fun onInitialize() = load()
 
     /**
@@ -55,9 +58,6 @@ class DetailViewModel @AssistedInject constructor(
             retry = { onEvent(DetailEvent.Retry) }
         )
     }
-
-    /** Whether the screen was observed before: coming back to it may need the missed retry. */
-    private var observedBefore = false
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.Retry -> load()

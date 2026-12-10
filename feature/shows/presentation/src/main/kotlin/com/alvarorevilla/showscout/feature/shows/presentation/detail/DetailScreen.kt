@@ -169,7 +169,10 @@ internal fun DetailScreen(
     }
 }
 
-/** Poster beside name, years, rating · network and genres (owner decision). */
+/**
+ * Poster beside name, years, rating · network and genres: the important data fits on the first
+ * screen, also in landscape and at 200 % font.
+ */
 @Composable
 private fun Header(show: ShowDetailUiModel) {
     Row(horizontalArrangement = Arrangement.spacedBy(ScreenPadding)) {

@@ -5,7 +5,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Longest wait for images before a screen is shown anyway (owner decision). */
+/** Longest wait for images before a screen is shown anyway, so a slow image never blocks it. */
 const val IMAGE_WAIT_MS = 3_000L
 
 /**

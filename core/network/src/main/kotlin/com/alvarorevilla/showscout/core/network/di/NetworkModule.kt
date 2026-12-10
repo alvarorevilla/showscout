@@ -43,8 +43,8 @@ internal object NetworkModule {
 }
 
 /**
- * OkHttp's default timeouts (owner decision). In debug builds a `BASIC` logging interceptor
- * records method, URL, status and duration; release builds log nothing.
+ * OkHttp's default timeouts: no app-specific value to maintain. In debug builds a `BASIC` logging
+ * interceptor records method, URL, status and duration; release builds log nothing.
  */
 internal fun buildOkHttpClient(isDebug: Boolean): OkHttpClient = OkHttpClient.Builder()
     .apply {

@@ -10,7 +10,8 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
 /**
  * The theme switch, for the top bar of the main screen. Shows the icon of the theme applied
- * ([darkTheme], worked out once by `MainActivity`; owner decision: it shows what is active), and a
+ * ([darkTheme], worked out once by `MainActivity`; the icon shows what is active, the label what a
+ * tap does), and a
  * label with the state and what the tap does. A tap asks for the opposite.
  */
 @Composable
