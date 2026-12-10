@@ -125,7 +125,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Inheritance: use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
 - Naming and packages: cache data sources live in a `cache` package and are `@Singleton`; each MVI `State`, `Event` and `Effect` lives in its own file.
 - Design system: features never import `androidx.compose.material3` or Coil; they use `Scout*` components.
-- Concurrency and errors: only `DefaultAppDispatchers` references `Dispatchers`; use cases never catch; no `!!` anywhere.
+- Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`; use cases never catch; no `!!` anywhere.
 - Strings: no string literal outside a `const val`, in production, tests and build-logic.
 - Docs: every relative link in the README and the docs points to a file that exists; the README links the screenshot-test references, so it shows the verified UI.
 

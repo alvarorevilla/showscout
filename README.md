@@ -33,8 +33,8 @@ TVMaze is credited in the app.
 Chosen because it needs no key, answers a search with posters, ratings and genres, and has a detail endpoint by id.
 
 ## How to run
-Requirements: Android Studio 2026.2 or newer (the project uses AGP 9.5) and Android SDK 37. Gradle runs on JDK 21 and
-downloads it if missing.
+Requirements: Android Studio 2026.2 or newer (checked with 2026.2.3; the project uses AGP 9.5) and Android SDK 37.
+Gradle runs on JDK 21 and downloads it if missing.
 
 ```
 ./gradlew installDebug                    # install the app on a connected device or emulator
@@ -46,9 +46,9 @@ downloads it if missing.
 ```
 
 ## Cancellation
-- **Cancelled at the keystroke.** Each change of the trimmed text (and a keyboard Search or a Retry) is a new load;
-  `flatMapLatest` over the loads cancels the running one at once. The 350 ms debounce is the first step inside the new
-  load, so fast typing still sends one request.
+- **Cancelled at the keystroke.** Each change of the trimmed text is a new load, and so is a keyboard Search or a Retry
+  that has something to redo; `flatMapLatest` over the loads cancels the running one at once. A typed load waits the
+  350 ms debounce as its first step, so fast typing still sends one request; Search and Retry run at once.
 - **Strict:** the previous content goes at once (skeleton, or "type at least 2 characters"), never under a new text.
 - **Results carry their query** and the reducer drops any that is not the field's: a safety net.
 - **The HTTP call is really cancelled** (OkHttp closes the request), and `CancellationException` is never swallowed:
@@ -57,8 +57,8 @@ downloads it if missing.
 More in [cancellation](docs/architecture/cancellation.md).
 
 ## Cache
-- **In memory, per normalized query** (trimmed, single spaces, case ignored: "FROM", " from " and "from" share an entry),
-  in the data layer under the repository; the detail and the start screen have their own caches.
+- **In memory, per query**, normalized once by the use case (trimmed, single spaces) and lowercased by the repository:
+  "FROM", " from " and "from" share an entry. The detail and the start screen have their own caches.
 - **TTL 5 minutes**, counted with `SystemClock.elapsedRealtime`, so it keeps counting while the phone sleeps and a clock
   change cannot expire or extend an entry. Tests advance an injected clock.
 - **Valid → no network; expired → fetched and updated.** Only successes are stored, so a failure is retried next time.
@@ -82,10 +82,10 @@ More in [modules](docs/architecture/modules.md); every decision with its reason 
 
 ## Tests
 Unit tests with virtual time (ViewModels, use cases, repository, caches, data sources against MockWebServer with real
-TVMaze responses); fakes over mocks, and MockK where the statement asks for mocked repositories; Compose UI and screenshot
-tests in light and dark; Konsist architecture tests; E2E on a phone against MockWebServer. Line coverage of at least 80 %
-is enforced by `koverVerify`. Every requirement of the statement and the test that proves it:
-[requirements](docs/requirements.md).
+TVMaze responses); fakes over mocks, and MockK where the statement asks for mocked repositories; Compose UI and
+screenshot tests in light and dark; Konsist architecture tests; E2E on a phone against MockWebServer. Line coverage of
+at least 80 % on the logic modules is enforced by `koverVerify`. Every requirement of the statement and the test that
+proves it: [requirements](docs/requirements.md).
 
 ## Beyond the statement
 - Top-rated shows on the start screen.

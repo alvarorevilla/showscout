@@ -38,7 +38,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 
 ## Rules
 - One type per file: `XState.kt`, `XEvent.kt`, `XEffect.kt`.
-- The UI calls `onEvent(event)` (a text field edits the ViewModel's `TextFieldState` instead: Google's text-field guidance); state changes only through `reduce(state, event)`; one-off actions are `Effect`s (navigation, snackbar messages).
+- The UI calls `onEvent(event)` (a text field edits the ViewModel's `TextFieldState` instead: the official text-field guidance); state changes only through `reduce(state, event)`; one-off actions are `Effect`s (navigation, snackbar messages).
 - `reduce` MUST be pure: no coroutines, no I/O, no `Context`.
 - Initial loading MUST start in `onInitialize()`, never in `init {}`.
 - Stateful route (`XRoute`) owns the ViewModel and collects effects with `ObserveEffects` (non-suspending handler: a snackbar runs in the route's own `rememberCoroutineScope`); stateless `XScreen(state, onEvent, modifier, …)` is `internal` and previewed once per state.
