@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- allowBackup=false: the app stores no user data worth restoring (cache is in memory). -->
+    <!-- allowBackup=false: the app stores no user data worth restoring (cache is in memory).
+         supportsRtl=false: the app is English only, so it is always left to right; mirrored on an
+         Arabic or Hebrew phone, its English text would sit in a right-to-left layout. -->
     <application
         android:name=".ShowScoutApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:supportsRtl="true"
+        android:supportsRtl="false"
         android:theme="@style/Theme.ShowScout.Starting">
 
-        <!-- configChanges: a change of the phone's language or of light/dark only redraws what changes
-             (Compose reads the new configuration); the screen is not recreated, so nothing flickers and it
-             keeps its state. screenLayout: a language change can change it too (text direction). -->
+        <!-- configChanges: a change of light/dark, or of the phone's language (the app stays English and
+             left to right), only redraws what changes (Compose reads the new configuration); the screen is
+             not recreated, so nothing flickers and it keeps its state. A language change also reports
+             layoutDirection and screenLayout, so they are handled too. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="locale|layoutDirection|screenLayout|uiMode"
