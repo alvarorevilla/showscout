@@ -45,6 +45,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 /** TVMaze asks for a link back (data under CC BY-SA). */
 private const val TVMAZE_URL = "https://www.tvmaze.com/"
 private const val PREVIEW_QUERY = "girls"
+private const val NO_TEXT = ""
 private val ScreenPadding = 16.dp
 private val HeadingPadding = 8.dp
 private const val HEADING_KEY = "top_rated_heading"
@@ -230,77 +231,36 @@ private fun LoadingContent() {
     }
 }
 
-@PreviewLightDark
+/**
+ * One preview: [content] under a field showing [text]. The screen reads the text only from the field
+ * (the state's own copy is for the reducer), so it is given once, here.
+ */
 @Composable
-private fun SearchTopRatedPreview() = ScoutTheme {
-    SearchScreen(
-        TextFieldState(),
-        SearchState(
-            content = SearchContent.TopRated(PreviewRows)
-        ),
-        onEvent = {
-        }
-    )
+private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) = ScoutTheme {
+    SearchScreen(TextFieldState(text), SearchState(content = content), onEvent = {})
 }
 
 @PreviewLightDark
 @Composable
-private fun SearchNoRatedShowsPreview() = ScoutTheme {
-    SearchScreen(
-        TextFieldState(),
-        SearchState(
-            content = SearchContent.TopRated(emptyList())
-        ),
-        onEvent = {
-        }
-    )
-}
+private fun SearchTopRatedPreview() = SearchPreview(SearchContent.TopRated(PreviewRows), NO_TEXT)
 
 @PreviewLightDark
 @Composable
-private fun SearchLoadingPreview() = ScoutTheme {
-    SearchScreen(
-        TextFieldState(
-            PREVIEW_QUERY
-        ),
-        SearchState(PREVIEW_QUERY, SearchContent.Loading),
-        onEvent = {
-        }
-    )
-}
+private fun SearchNoRatedShowsPreview() =
+    SearchPreview(SearchContent.TopRated(emptyList()), NO_TEXT)
 
 @PreviewLightDark
 @Composable
-private fun SearchEmptyPreview() = ScoutTheme {
-    SearchScreen(
-        TextFieldState(
-            PREVIEW_QUERY
-        ),
-        SearchState(PREVIEW_QUERY, SearchContent.Empty(PREVIEW_QUERY)),
-        onEvent = {
-        }
-    )
-}
+private fun SearchLoadingPreview() = SearchPreview(SearchContent.Loading)
 
 @PreviewLightDark
 @Composable
-private fun SearchErrorPreview() = ScoutTheme {
-    SearchScreen(
-        TextFieldState(PREVIEW_QUERY),
-        SearchState(PREVIEW_QUERY, SearchContent.Error(DataError.Network.toErrorUi())),
-        onEvent = {}
-    )
-}
+private fun SearchEmptyPreview() = SearchPreview(SearchContent.Empty(PREVIEW_QUERY))
 
 @PreviewLightDark
 @Composable
-private fun SearchSuccessPreview() = ScoutTheme {
-    SearchScreen(
-        TextFieldState(
-            PREVIEW_QUERY
-        ),
-        SearchState(PREVIEW_QUERY, SearchContent.Success(PreviewRows)),
-        onEvent = {
-        }
-    )
-}
+private fun SearchErrorPreview() = SearchPreview(SearchContent.Error(DataError.Network.toErrorUi()))
+
+@PreviewLightDark
+@Composable
+private fun SearchSuccessPreview() = SearchPreview(SearchContent.Success(PreviewRows))
