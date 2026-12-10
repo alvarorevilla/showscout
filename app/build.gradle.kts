@@ -19,8 +19,9 @@ android {
         testInstrumentationRunner = "com.alvarorevilla.showscout.HiltTestRunner"
     }
     androidResources {
-        // Only the app's two languages: AppCompat and other libraries ship dozens.
-        localeFilters += listOf("en", "es")
+        // English only, so library strings (Material, Compose, TalkBack labels) match the app's
+        // text on a phone in any language; AppCompat and other libraries ship dozens.
+        localeFilters += "en"
     }
     buildFeatures {
         // BuildConfig.DEBUG chooses the Logger: Logcat in debug, nothing in release.
