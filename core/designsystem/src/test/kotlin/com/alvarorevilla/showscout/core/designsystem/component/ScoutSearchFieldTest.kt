@@ -106,7 +106,6 @@ class ScoutSearchFieldTest {
         const val QUERY = "girls"
         const val LETTER = "a"
         const val EMOJI = "📺"
-        const val LIMIT = 100
         const val PLACEHOLDER = "Search for a show"
     }
 }
