@@ -1,5 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
@@ -56,7 +58,14 @@ abstract class SearchViewModelTestBase {
         return contents
     }
 
-    protected fun type(query: String) = viewModel.onEvent(SearchEvent.QueryChanged(query))
+    /**
+     * Types into the field as the user does: the field edits the ViewModel's `TextFieldState`, and the
+     * snapshot change is announced, as Compose does on screen, so `snapshotFlow` sees it.
+     */
+    protected fun type(query: String) {
+        viewModel.query.setTextAndPlaceCursorAtEnd(query)
+        Snapshot.sendApplyNotifications()
+    }
 
     /** Like [subscribe], recording whole states (query and content together). */
     protected fun TestScope.subscribeStates(): List<SearchState> {

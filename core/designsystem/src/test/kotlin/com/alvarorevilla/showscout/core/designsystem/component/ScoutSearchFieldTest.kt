@@ -1,9 +1,6 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertTextEquals
@@ -22,7 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec A3–A5: the field caps its input, searches from the keyboard and clears itself. */
+/** Spec A3–A5: the field searches from the keyboard and clears itself; its text is a `TextFieldState`. */
 @RunWith(AndroidJUnit4::class)
 class ScoutSearchFieldTest {
 
@@ -33,18 +30,13 @@ class ScoutSearchFieldTest {
         ApplicationProvider.getApplicationContext<android.content.Context>()
             .getString(R.string.scout_cd_clear_search)
 
-    private var query by mutableStateOf(EMPTY)
+    private val field = TextFieldState()
     private var searches = 0
 
     private fun setField() = composeRule.setContent {
         ScoutTheme {
-            var text by remember { mutableStateOf(EMPTY) }
             ScoutSearchField(
-                query = text,
-                onQueryChange = {
-                    text = it
-                    query = it
-                },
+                state = field,
                 onSearch = { searches++ },
                 placeholder = PLACEHOLDER,
                 modifier = Modifier.testTag(FIELD)
@@ -84,7 +76,7 @@ class ScoutSearchFieldTest {
         composeRule.onNodeWithContentDescription(clearDescription).performClick()
 
         // Then
-        assertEquals(EMPTY, query)
+        assertEquals(EMPTY, field.text.toString())
         composeRule.onNodeWithContentDescription(clearDescription).assertDoesNotExist()
     }
 
@@ -104,8 +96,6 @@ class ScoutSearchFieldTest {
         const val FIELD = "field"
         const val EMPTY = ""
         const val QUERY = "girls"
-        const val LETTER = "a"
-        const val EMOJI = "📺"
         const val PLACEHOLDER = "Search for a show"
     }
 }

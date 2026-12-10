@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.testing.Capture
@@ -70,7 +71,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     private fun capture(name: String, state: SearchState) =
         composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
-            SearchScreen(state = state, onEvent = {})
+            SearchScreen(query = TextFieldState(state.query), state = state, onEvent = {})
         }
 
     companion object {
