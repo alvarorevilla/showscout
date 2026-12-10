@@ -16,7 +16,7 @@ Single entry point for show data. It decides where data comes from (cache or net
 - **Extends `BaseRepository` and uses `cacheFirst`.** The read-cache → fetch → store-only-on-success policy is
   written and tested once in the [base](../archetype/base-repository.md). Every repository gets the same guarantee:
   failures are never cached, so a retry always reaches the network.
-- **Key normalization lives here:** `trim().lowercase()` makes `"Lost"`, `" lost "` and `"LOST"` share one cache
+- **Only the case is normalized here:** the use case already trimmed and collapsed the spaces; `lowercase()` makes `"Lost"` and `"LOST"` share one cache
   entry. The remote call still sends the trimmed (not lowercased) query, matching what the user typed.
 - **No try/catch.** Errors are already values (`Outcome`) produced by the remote data source; the repository only
   composes sources.
@@ -55,10 +55,10 @@ internal class ShowRepositoryImpl @Inject constructor(
 
     /** Cache key is case- and whitespace-insensitive; the request keeps the user's casing. */
     override suspend fun search(query: String) = cacheFirst(
-        key = query.trim().lowercase(),
+        key = query.lowercase(),
         read = searchCache::get,
         write = searchCache::save,
-        fetch = { remote.search(query.trim()) },
+        fetch = { remote.search(query) },
     )
 
     override suspend fun getById(id: Int) = cacheFirst(

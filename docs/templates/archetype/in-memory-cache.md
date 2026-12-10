@@ -14,7 +14,7 @@ thread safety and clock handling are written and tested once (see [cache](../../
   read-only: it removes an expired entry. Concurrent searches on the IO pool could otherwise corrupt the map.
   A coroutine `Mutex` suspends instead of blocking a thread, unlike `synchronized`.
 - **Expiry checked on read (lazy).** No timers or background jobs: an entry is evicted the first time it is read
-  after its TTL. With at most a handful of entries, memory held by stale entries is negligible.
+  after its TTL. At most `maxEntries` (50 by default) are kept: when full, the least recently used goes first (access-ordered `LinkedHashMap`). Test it with a small explicit size: the entry read last survives, the least recently used goes.
 - **Injected `TimeSource.WithComparableMarks`.** Production uses `ElapsedRealtimeTimeSource` (counts deep sleep), which is immune to
   wall-clock changes (unlike `System.currentTimeMillis()`). Tests inject `TestTimeSource` and advance time
   explicitly, so TTL behaviour is verified instantly with no real waits.

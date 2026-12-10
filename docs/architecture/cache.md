@@ -7,13 +7,13 @@ Three separate, typed cache data sources (search, detail, start-screen index) de
 ## How it works
 ```
 ShowRepositoryImpl (extends BaseRepository)
-  ├─ search(query) ─ cacheFirst(key = query.trim().lowercase()) ─► ShowSearchCacheDataSource ─┐
+  ├─ search(query) ─ cacheFirst(key = query.lowercase()) ─► ShowSearchCacheDataSource ─┐
   └─ getById(id)   ─ cacheFirst(key = id)                         ─► ShowDetailCacheDataSource ─┤
                                                                                                ▼
                                               InMemoryCache<K, V>(ttl = 5.minutes, timeSource)
                                               Mutex · Entry(value, storedAt: ComparableTimeMark)
 ```
-- `ShowSearchCacheDataSource`: normalized query (`trim().lowercase()`) → `List<Show>`.
+- `ShowSearchCacheDataSource`: query normalized by the use case (trimmed, single spaces), lowercased → `List<Show>`.
 - `ShowDetailCacheDataSource`: show id → `Show`.
 - All three live in `:feature:shows:data` (pkg `data.cache`), are `@Singleton` (app scope, so the cache survives screen recreation) and expose `get` / `save`.
 - `InMemoryCache` (`:core:architecture:data`): a `Mutex` guards every read and write; expiry is checked on read (`storedAt.elapsedNow() < ttl`) and expired entries are removed.
@@ -33,7 +33,7 @@ ShowRepositoryImpl (extends BaseRepository)
 ## Rules
 - A new cached resource MUST get its own `XCacheDataSource` delegating to `InMemoryCache`; MUST NOT reuse another data source's cache.
 - Cache data sources MUST be `@Singleton` (Konsist) and receive `TimeSource.WithComparableMarks` by injection.
-- Search keys MUST be normalized with `trim().lowercase()`; the remote call uses `query.trim()`.
+- The query MUST be normalized once, by `SearchShowsUseCase.normalize` (also used by the search screen); the repository only lowercases the key and sends the query as received.
 - Repositories MUST go through `cacheFirst`; MUST NOT write a `Failure` to a cache.
 - TTL MUST be a named constant (`CACHE_TTL = 5.minutes`).
 

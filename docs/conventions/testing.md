@@ -35,7 +35,9 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Valid cache entry → no network (4:59) | `ShowRepositoryImplTest` "just before the TTL", "cached detail" | data |
 | Entry expires at 5 min and is replaced | `InMemoryCacheTest`, `ShowRepositoryImplTest` "exactly at the TTL", "expired detail" | core data, data |
 | Failures are not cached | `ShowRepositoryImplTest` "failed search", "failed detail" | data |
-| `"FROM"` and `" from "` share one entry; queries cached independently; detail cache separate | `ShowRepositoryImplTest` | data |
+| One normalization (trimmed, single spaces) in the domain; `"FROM"` and `"from"` share one entry; the remote gets the query as sent; queries cached independently; detail cache separate | `SearchShowsUseCaseTest`, `ShowRepositoryImplTest` | domain, data |
+| The cache clock counts deep sleep | `ElapsedRealtimeTimeSourceTest` (Robolectric) | core data |
+| Each cache keeps at most 50 entries, least recently used first | `InMemoryCacheTest` | core data |
 | A cancelled request reaches the caller as cancellation and caches nothing | `ShowRepositoryImplTest` "cancelled" | data |
 | App graph provides the repository (shared) and the Logger per build type | `AppGraphTest`, `LogcatLoggerTest` (Robolectric, Hilt) | app |
 | Each `DataError` → one message and the only recovery that works (Back for `NotFound`, auto-retry for `Network`) | `ErrorUiTest`, `ScoutErrorTest` | core ui |
