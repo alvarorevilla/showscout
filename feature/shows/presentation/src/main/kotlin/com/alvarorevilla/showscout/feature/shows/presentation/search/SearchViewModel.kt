@@ -98,15 +98,18 @@ class SearchViewModel @Inject constructor(
             }
             .onEach(::dispatch)
             .launchIn(viewModelScope)
+    }
 
-        // Automatic recovery: back online after a network error → retry once. A new text has
-        // already replaced the error with its own content, so only the field's query is retried.
-        networkMonitor.reconnections()
-            .onEach {
-                val error = (currentState.content as? SearchContent.Error)?.error
-                if (error?.retriesWhenOnline == true) onEvent(SearchEvent.Retry)
-            }
-            .launchIn(viewModelScope)
+    /**
+     * Automatic recovery: back online after a network error → retry once, through the same Retry as
+     * the button. Only while the screen is observed: nobody gets a request they cannot see. A new
+     * text has already replaced the error with its own content, so only the field's query is retried.
+     */
+    override suspend fun whileObserved() {
+        networkMonitor.reconnections().collect {
+            val error = (currentState.content as? SearchContent.Error)?.error
+            if (error?.retriesWhenOnline == true) onEvent(SearchEvent.Retry)
+        }
     }
 
     /** Routes events: side effects here, state changes through [reduce]. */

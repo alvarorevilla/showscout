@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -19,6 +21,11 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * Base for MVI ViewModels: exposes [state] and [effect], applies events through a pure reducer,
  * and starts screen work lazily on first observation.
  *
+ * What `WhileSubscribed` stops: only what is collected in the [state] upstream, that is the copy of
+ * the state and [whileObserved], 5 s after the last observer leaves. What it does not stop: work
+ * started from [onInitialize] or [onEvent] in `viewModelScope`, which runs until it ends, a newer
+ * load cancels it, or the ViewModel is cleared.
+ *
  * @param S immutable screen state.
  * @param E events (from the UI and internal results).
  * @param F one-off effects (navigation, transient messages).
@@ -28,15 +35,19 @@ abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
     private val _state = MutableStateFlow(initialState)
     private var initialized = false
 
-    /** Starts the screen once when first observed (lazy, idempotent). Survives short re-subscriptions. */
-    val state: StateFlow<S> = _state
-        .onStart {
+    /**
+     * Starts the screen once when first observed (lazy, idempotent). Survives short re-subscriptions.
+     * [whileObserved] is merged in, so it shares the upstream's lifetime; it never emits.
+     */
+    val state: StateFlow<S> = merge(
+        _state.onStart {
             if (!initialized) {
                 initialized = true
                 onInitialize()
             }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState)
+        },
+        flow<Nothing> { whileObserved() }
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState)
 
     /** Unlimited so sending never suspends or drops; effects are few and the route drains them. */
     private val _effect = Channel<F>(Channel.UNLIMITED)
@@ -60,6 +71,13 @@ abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
 
     /** Called once, when [state] is first collected. Override instead of using `init {}`. */
     protected open fun onInitialize() = Unit
+
+    /**
+     * Work that only makes sense while someone looks at the screen (the reconnect watcher): starts
+     * with the first observer, is cancelled 5 s after the last one leaves and starts again with the
+     * next. Suspend for as long as it should run; do not launch from here.
+     */
+    protected open suspend fun whileObserved() = Unit
 
     /** Applies [event] through [reduce] atomically. */
     protected fun dispatch(event: E) = _state.update { reduce(it, event) }
