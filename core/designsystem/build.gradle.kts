@@ -13,6 +13,8 @@ dependencies {
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.ui)
     implementation(libs.coil.compose) // ScoutAsyncImage
+    // ScoutAsyncImage collects the painter state with the lifecycle, as every screen does.
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     testFixturesApi(platform(libs.androidx.compose.bom))
     // ComposeContentTestRule is part of the helpers' API.

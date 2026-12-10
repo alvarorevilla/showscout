@@ -119,7 +119,7 @@ internal fun SearchScreen(
 private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
     when (val content = state.content) {
         is SearchContent.TopRated -> if (content.shows.isEmpty()) {
-            IdleContent(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+            NoRatedShowsContent(onLinkError = { onEvent(SearchEvent.LinkFailed) })
         } else {
             ShowList(content.shows, onEvent, isTopRated = true)
         }
@@ -194,13 +194,13 @@ private fun Credit(onLinkError: () -> Unit) = ScoutLinkButton(
 
 /** No rated show to list: what to do, and the TVMaze credit. */
 @Composable
-private fun IdleContent(onLinkError: () -> Unit) {
+private fun NoRatedShowsContent(onLinkError: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(ScreenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Hint(stringResource(R.string.search_idle_hint))
+        Hint(stringResource(R.string.search_no_rated_shows_hint))
         Credit(onLinkError)
     }
 }

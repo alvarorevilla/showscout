@@ -3,7 +3,7 @@
     <!-- Search screen. -->
     <string name="search_title" translatable="false">ShowScout</string>
     <string name="search_placeholder">Search for a show</string>
-    <string name="search_idle_hint">Find any TV show by its name.</string>
+    <string name="search_no_rated_shows_hint">Find any TV show by its name.</string>
     <plurals name="search_too_short">
         <item quantity="one">Type at least %d character</item>
         <item quantity="other">Type at least %d characters</item>

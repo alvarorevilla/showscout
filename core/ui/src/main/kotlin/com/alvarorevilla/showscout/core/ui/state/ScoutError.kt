@@ -2,8 +2,6 @@ package com.alvarorevilla.showscout.core.ui.state
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +14,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutButton
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R
@@ -54,16 +53,16 @@ fun ScoutError(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(NoteSpacing)
         ) {
-            Text(
+            ScoutText(
                 text = stringResource(error.messageRes),
-                style = MaterialTheme.typography.bodyLarge,
+                style = ScoutTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center
             )
             if (error.retriesWhenOnline) {
-                Text(
+                ScoutText(
                     text = stringResource(R.string.error_retry_when_online),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
+                    color = ScoutTheme.colors.onSurfaceVariant,
+                    style = ScoutTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center
                 )
             }

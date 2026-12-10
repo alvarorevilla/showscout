@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_placeholder">Busca una serie</string>
-    <string name="search_idle_hint">Encuentra cualquier serie por su nombre.</string>
+    <string name="search_no_rated_shows_hint">Encuentra cualquier serie por su nombre.</string>
     <plurals name="search_too_short">
         <item quantity="one">Escribe al menos %d carácter</item>
         <item quantity="many">Escribe al menos %d caracteres</item>
