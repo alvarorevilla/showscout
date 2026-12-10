@@ -304,6 +304,26 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN TVMaze values WHEN shown THEN as received, title-case spellings in sentence case`() {
+        // Given
+        val tbd = aShow(
+            genres = listOf(SCIENCE_FICTION, UNKNOWN_GENRE),
+            status = TBD_STATUS,
+            language = UNKNOWN_LANGUAGE
+        ).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(tbd)))
+
+        // Then
+        composeRule.onNodeWithText(GENRES_SENTENCE_CASE, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText(TBD_SENTENCE_CASE, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+        composeRule.onNodeWithText(UNKNOWN_LANGUAGE, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
     @Config(qualifiers = SPANISH)
     fun `GIVEN the phone in Spanish WHEN the detail is shown THEN labels, dates and numbers in English`() {
         // When
@@ -345,6 +365,12 @@ class DetailScreenTest {
         const val RUNNING_STATUS = "Running"
         const val ENGLISH_LANGUAGE = "English"
         const val GENRES_EN = "Drama, Horror"
+        const val SCIENCE_FICTION = "Science-Fiction"
+        const val UNKNOWN_GENRE = "Telenovela"
+        const val GENRES_SENTENCE_CASE = "Science fiction, Telenovela"
+        const val TBD_STATUS = "To Be Determined"
+        const val TBD_SENTENCE_CASE = "To be determined"
+        const val UNKNOWN_LANGUAGE = "Scottish Gaelic"
         const val RATING = 7.8
         const val RATING_EN = "7.8"
         const val RATING_LABEL_EN = "Rating 7.8"

@@ -47,7 +47,7 @@ import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
-import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGenres
+import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
 import kotlinx.coroutines.launch
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
@@ -199,7 +199,7 @@ private fun Header(show: ShowDetailUiModel) {
             ) {
                 show.years?.let { DetailText(secondary = true, text = it) }
                 RatingAndNetwork(show)
-                localizedGenres(show.genres)?.let { DetailText(secondary = true, text = it) }
+                genresText(show.genres)?.let { DetailText(secondary = true, text = it) }
             }
         }
     }

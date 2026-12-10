@@ -22,11 +22,9 @@ import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
-import com.alvarorevilla.showscout.core.designsystem.locale.AppLocale
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
-import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedLanguage
-import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedStatus
+import com.alvarorevilla.showscout.feature.shows.presentation.common.statusText
 
 // The sections below the header: summary, details and links. The header and its skeleton live in
 // DetailScreen.kt because they share sizes.
@@ -41,13 +39,11 @@ private const val LARGE_FONT_SCALE = 1.5f
 internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifier) {
     // The phone's 12/24 h setting, read when the section is composed.
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    // Scans every installed locale: once per language shown, not on each recomposition.
-    val language = show.language?.let { remember(it) { localizedLanguage(it, AppLocale) } }
     val rows = listOfNotNull(
-        show.status?.let { stringResource(R.string.detail_status) to localizedStatus(it) },
+        show.status?.let { stringResource(R.string.detail_status) to statusText(it) },
         show.premiered?.let { stringResource(R.string.detail_premiered) to it.formatted() },
         show.ended?.let { stringResource(R.string.detail_ended) to it.formatted() },
-        language?.let { stringResource(R.string.detail_language) to it },
+        show.language?.let { stringResource(R.string.detail_language) to it },
         show.runtimeMinutes?.let {
             stringResource(R.string.detail_runtime) to
                 pluralStringResource(R.plurals.detail_minutes, it, it)

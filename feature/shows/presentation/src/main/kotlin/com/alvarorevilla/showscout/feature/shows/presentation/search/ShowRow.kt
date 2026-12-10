@@ -25,7 +25,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
-import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGenres
+import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
 
 // Shared by ShowRow and ShowRowSkeleton, so the skeleton always has the row's shape.
 private val PosterWidth = 56.dp
@@ -122,6 +122,6 @@ private fun ShowRowPreview() = ScoutTheme {
 /** "2022 · Drama, Horror" in the user's language; `null` when there is neither year nor genre. */
 @Composable
 private fun subtitle(show: ShowUiModel): String? =
-    listOfNotNull(show.year?.toString(), localizedGenres(show.genres))
+    listOfNotNull(show.year?.toString(), genresText(show.genres))
         .takeIf { it.isNotEmpty() }
         ?.joinToString(PART_SEPARATOR)
