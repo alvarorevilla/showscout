@@ -1,6 +1,6 @@
 // Shows domain: Show, ShowRepository (port) and use cases. No infrastructure.
 plugins {
-    alias(libs.plugins.showscout.android.library)
+    alias(libs.plugins.showscout.jvm.library)
 }
 
 dependencies {
