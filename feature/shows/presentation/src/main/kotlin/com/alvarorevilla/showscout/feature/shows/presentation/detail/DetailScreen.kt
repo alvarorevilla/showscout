@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +47,7 @@ import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
 import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGenres
+import kotlinx.coroutines.launch
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
 private val ScreenPadding = 16.dp
@@ -85,10 +87,14 @@ fun DetailRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberScoutSnackbarState()
     val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             DetailEffect.NavigateBack -> onBack()
-            is DetailEffect.ShowMessage -> snackbar.show(resources.getString(effect.messageRes))
+
+            is DetailEffect.ShowMessage ->
+                // Its own coroutine: the snackbar waits until dismissed, the next effect must not.
+                scope.launch { snackbar.show(resources.getString(effect.messageRes)) }
         }
     }
     DetailScreen(
