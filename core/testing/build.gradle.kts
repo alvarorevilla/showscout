@@ -1,7 +1,7 @@
 // Shared test utilities (rules, test dispatchers, fakes of core contracts).
 // Consumed only from test source sets: testImplementation(projects.core.testing).
 plugins {
-    alias(libs.plugins.showscout.android.library)
+    alias(libs.plugins.showscout.jvm.library)
 }
 
 dependencies {

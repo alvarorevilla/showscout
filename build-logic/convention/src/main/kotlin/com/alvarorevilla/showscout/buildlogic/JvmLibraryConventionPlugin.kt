@@ -15,7 +15,10 @@ private const val VERIFICATION_GROUP = "verification"
 private const val UNIT_TEST_TASK_DESCRIPTION =
     "Runs the unit tests (alias of `test`, so one command covers JVM and Android modules)."
 
-/** Pure Kotlin/JVM modules (`:core:common`, `:core:architecture:domain`, `:architecture-tests`). */
+/**
+ * Pure Kotlin/JVM modules: `:core:common`, `:core:testing`, `:core:architecture:domain`, the feature `domain` and
+ * `testing` modules and `:architecture-tests`. No Android plugin, so an Android import does not compile.
+ */
 class JvmLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {

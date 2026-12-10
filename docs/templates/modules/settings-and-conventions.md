@@ -30,8 +30,8 @@ Convention plugins (`build-logic`, prefix `showscout.*`):
 
 | Plugin | Applied by |
 |---|---|
-| `jvm.library` | [jvm-library](jvm-library.md) |
-| `android.library` | [android-library](android-library.md), [testing-module](testing-module.md) |
+| `jvm.library` | [jvm-library](jvm-library.md), [testing-module](testing-module.md) |
+| `android.library` | [android-library](android-library.md) |
 | `android.library.compose` | [android-library-compose](android-library-compose.md) |
 | `android.feature` | [android-feature](android-feature.md) |
 | `android.application`, `android.application.compose` | [android-application](android-application.md) |

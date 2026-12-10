@@ -16,13 +16,13 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:core:network` | android-library + hilt | OkHttp, Json, Retrofit, base URL, `ConnectivityManagerNetworkMonitor` |
 | `:core:designsystem` | android-library + compose | `ScoutTheme` and the `Scout*` component wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`) |
 | `:core:ui` | android-library + compose | Reusable screen states (`ScoutEmpty`, `ScoutError` with Retry), `ObserveEffects`, `DataError` → message |
-| `:core:testing` | android-library | `MainDispatcherRule`, clock helpers, `TestNetworkMonitor`, `RecordingLogger` |
-| `:feature:shows:domain` | android-library | `Show`, `ShowRepository`, use cases |
+| `:core:testing` | kotlin-jvm | `MainDispatcherRule`, clock helpers, `TestNetworkMonitor`, `RecordingLogger` |
+| `:feature:shows:domain` | kotlin-jvm | `Show`, `ShowRepository`, use cases |
 | `:feature:shows:data` | android-library + hilt | API, DTOs, mappers, data sources, caches, repository, DI |
 | `:feature:shows:presentation` | android feature | State/Event/Effect, ViewModels, screens, navigation entries |
-| `:feature:shows:testing` | android-library | `FakeShowRepository`, `Show` fixtures |
-| `:feature:settings:domain` | android-library | `AppSettings` (with the theme rule `isDark`), `SettingsRepository`, theme use cases |
-| `:feature:settings:testing` | android-library | `FakeSettingsRepository` |
+| `:feature:shows:testing` | kotlin-jvm | `FakeShowRepository`, `Show` fixtures |
+| `:feature:settings:domain` | kotlin-jvm | `AppSettings` (with the theme rule `isDark`), `SettingsRepository`, theme use cases |
+| `:feature:settings:testing` | kotlin-jvm | `FakeSettingsRepository` |
 | `:feature:settings:data` | android-library + hilt | Stored theme (DataStore), repository, DI |
 | `:feature:settings:presentation` | android feature | `SettingsViewModel`, `SettingsActions` (the theme switch) |
 | `:architecture-tests` | kotlin-jvm | Konsist tests that verify layer, naming, inheritance and visibility rules across all modules |
@@ -46,6 +46,7 @@ Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see
 - **Archetype split by layer** (`:core:architecture:{domain,data,presentation}`). Each layer sees only its own base classes, so domain stays free of Retrofit and `ViewModel`. Rejected: a single `:core:architecture` module that would leak Android and Retrofit into domain.
 - **`:feature:shows:data` is an android-library hosting its own Hilt module** (`ShowDataModule`). Bindings live next to the `internal` implementations, so `ShowRepositoryImpl`, `ShowRemoteDataSourceImpl` and `TvMazeApi` stay invisible to other modules. `:app` depends on data only to put that module in the graph. Rejected: bindings in `:app`, which would force those classes to be public.
 - **`:feature:shows:testing`** shares `FakeShowRepository` and `Show` fixtures between domain and presentation tests. Rejected: duplicating the fake in each `src/test`, which drifts.
+- **Every `domain` and `testing` module is pure Kotlin/JVM** (owner decision, #82). The compiler rejects an `android.*` import in the domain, and their tests run on the plain JVM. The testing modules follow because a JVM module cannot depend on an Android one, and they only hold fakes, fixtures and coroutine rules. Rejected: Android libraries for uniformity, with only the Konsist rule keeping Android out.
 - **`:architecture-tests`** turns the architecture rules into tests (Konsist scans the whole project from one JVM module, as recommended for multi-module builds). Rejected: rules only in documentation.
 - **Settings is a feature of its own** (#64): the theme affects the whole app, not the shows. Its switches
   reach the search top bar through a slot (`showsEntries(searchActions = …)`), so shows knows nothing about settings.
@@ -62,7 +63,7 @@ Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see
 - Implementation classes MUST be `internal` unless another module needs the type.
 
 ## Pitfalls
-- `:feature:shows:domain` is an android-library for build uniformity, but it MUST NOT use Android APIs.
+- Domain and testing modules are JVM modules: an Android or AndroidX dependency there does not resolve. A fake that needs Android belongs in the `src/test` of the Android module that uses it.
 - Adding `api(...)` instead of `implementation(...)` leaks transitive types across layers; use `api` only in testing modules.
 - Forgetting `:feature:shows:data` in `:app` compiles fine but fails at runtime with a missing `ShowRepository` binding.
 - Putting a fake in `:core:testing`: feature-specific fakes belong in `:feature:shows:testing`.
