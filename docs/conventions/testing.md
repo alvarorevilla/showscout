@@ -42,7 +42,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | App graph provides the repository (shared) and the Logger per build type | `AppGraphTest`, `LogcatLoggerTest` (Robolectric, Hilt) | app |
 | Each `DataError` → one message and the only recovery that works (Back for `NotFound`, auto-retry for `Network`) | `ErrorUiTest`, `ScoutErrorTest` | core ui |
 | Search field: keyboard Search, clear button; 100-character cap while typing (`SearchQueryCap`) | `ScoutSearchFieldTest`, `SearchScreenTest` | design system, presentation |
-| Touch targets ≥ 48 dp, headings, live region, loading description | `ScoutButtonTest`, `ScoutTopAppBarTest`, `ScoutErrorTest` | design system, core ui |
+| Touch targets ≥ 48 dp, headings, live region, loading description | `ScoutButtonTest`, `ScoutTopAppBarTest`, `ScoutErrorTest`, `SettingsActionsTest` (one assertion: `assertTouchTargetIsAtLeast`) | design system, core ui |
 | Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
 | Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |
 | English and Spanish strings match | `StringsParityTest` | architecture tests |
@@ -60,7 +60,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing | `SearchViewModelTest`, `SearchCancellationTest` | presentation |
 | Image preloading: parallel, once per URL, at most 3 s | `PreloadImagesTest` | core presentation |
 | Skeleton until the posters on screen are ready (search, top rated, detail) | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
-| Theme switch: toggle, stored theme, ViewModel, label and event; one-frame switch; splash colors | `ToggleUseCasesTest`, `DataStoreThemeSourceTest`, `SettingsViewModelTest`, `SettingsActionsTest`, `ScoutThemeTest`, `ScoutTopAppBarTest`, `SplashThemeTest`, `ThemeSwitchTest` (E2E) | settings |
+| Theme switch: toggle, stored theme, ViewModel, label and event; one-frame switch; splash colors | `SettingsUseCasesTest`, `DataStoreThemeSourceTest`, `SettingsViewModelTest`, `SettingsActionsTest`, `ScoutThemeTest`, `ScoutTopAppBarTest`, `SplashThemeTest`, `ThemeSwitchTest` (E2E) | settings |
 | Reconnections: only a return to online counts | `NetworkMonitorTest` | core common |
 | Loading only after 150 ms, once, never after the work ends | `DelayedLoadingTest` | core presentation |
 | A link opens its URL or reports the failure, never crashes | `ScoutLinkButtonTest` | design system |
@@ -139,7 +139,7 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - **Coroutines:** `runTest` everywhere; `MainDispatcherRule(StandardTestDispatcher())` from `:core:testing` for ViewModels; advance with `advanceTimeBy` / `advanceUntilIdle`.
 - **Clock:** `TestTimeSource` for TTL tests (`timeSource += 5.minutes`); MUST NOT use `Thread.sleep` or real `delay`.
 - **Fakes over mocks** for stateful collaborators; MockK only to verify interactions.
-- **Where fakes live:** generic helpers in `:core:testing`; `FakeShowRepository` and `Show` fixtures (`aShow(...)`) in `:feature:shows:testing`; `FakeShowRemoteDataSource` in the data module's `src/test`.
+- **Where fakes live:** generic helpers in `:core:testing`; `FakeShowRepository` and `Show` fixtures (`aShow(...)`) in `:feature:shows:testing`; `FakeShowRemoteDataSource` in the data module's `src/test`. Shared Compose assertions and screenshot helpers (`assertTouchTargetIsAtLeast`, `captureScout`) live in `:core:designsystem` test fixtures.
 - **Assertions over `Outcome`** values and `State`, not over log output or message text.
 - **ViewModel state:** start collection with `backgroundScope.launch { viewModel.state.collect {} }` (state starts lazily); use Turbine for effects.
 - **E2E:** instrumented on the connected phone; `@HiltAndroidTest` + `@TestInstallIn` replaces `BaseUrlModule` with a `MockWebServer`; JSON fixtures in `src/androidTest/assets`; nodes found by test tags (`SearchTestTags`, `DetailTestTags`); never call the live API.
