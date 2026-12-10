@@ -63,6 +63,7 @@ class DetailFormattingTest {
         const val TIME_24 = "21:00"
         const val TIME_12 = "9:00"
         const val PM = "PM"
-        val SPANISH: Locale = Locale.forLanguageTag("es-ES")
+        const val SPANISH_TAG = "es-ES"
+        val SPANISH: Locale = Locale.forLanguageTag(SPANISH_TAG)
     }
 }

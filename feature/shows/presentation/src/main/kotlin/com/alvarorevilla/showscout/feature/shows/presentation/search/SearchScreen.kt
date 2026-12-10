@@ -51,6 +51,12 @@ private val HeadingPadding = 8.dp
 private const val HEADING_KEY = "top_rated_heading"
 private const val CREDIT_KEY = "tvmaze_credit"
 
+// Content types of the list items: the lazy list reuses an item's composition only for one of the
+// same type, so a row is never recycled into the heading or the credit.
+private const val HEADING_TYPE = "heading"
+private const val ROW_TYPE = "row"
+private const val CREDIT_TYPE = "credit"
+
 /**
  * Stateful entry point: gets the ViewModel, collects state with the lifecycle and turns effects
  * into navigation and snackbars. No rendering logic.
@@ -160,7 +166,7 @@ private fun ShowList(
 ) {
     LazyColumn(Modifier.fillMaxSize().testTag(SearchTestTags.LIST)) {
         if (isTopRated) {
-            item(key = HEADING_KEY) {
+            item(key = HEADING_KEY, contentType = HEADING_TYPE) {
                 ScoutSectionTitle(
                     text = stringResource(R.string.search_top_rated),
                     modifier = Modifier
@@ -169,11 +175,11 @@ private fun ShowList(
                 )
             }
         }
-        items(shows, key = ShowUiModel::id) { show ->
+        items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
             ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
         }
         if (isTopRated) {
-            item(key = CREDIT_KEY) {
+            item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
                 Box(
                     Modifier.fillMaxWidth().padding(ScreenPadding),
                     contentAlignment = Alignment.Center

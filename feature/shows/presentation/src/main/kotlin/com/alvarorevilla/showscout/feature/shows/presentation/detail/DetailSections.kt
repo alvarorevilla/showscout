@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -38,6 +40,8 @@ private const val LARGE_FONT_SCALE = 1.5f
 @Composable
 internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
+    // The phone's 12/24 h setting, read when the section is composed.
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     // Scans every installed locale: once per language shown, not on each recomposition.
     val language = show.language?.let { remember(it, locale) { localizedLanguage(it, locale) } }
     val rows = listOfNotNull(
@@ -49,7 +53,10 @@ internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifi
             stringResource(R.string.detail_runtime) to
                 pluralStringResource(R.plurals.detail_minutes, it, it)
         },
-        show.schedule?.formatted(locale)?.let { stringResource(R.string.detail_schedule) to it }
+        show.schedule?.formatted(locale, is24Hour)?.let {
+            stringResource(R.string.detail_schedule) to
+                it
+        }
     )
     if (rows.isEmpty()) return
     Section(title = stringResource(R.string.detail_details), modifier = modifier) {

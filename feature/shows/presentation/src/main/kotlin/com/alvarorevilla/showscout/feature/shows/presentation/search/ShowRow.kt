@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -23,6 +23,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutRating
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
 import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGenres
 
@@ -42,16 +43,19 @@ private const val TITLE_WIDTH = 0.7f
 private const val SUBTITLE_WIDTH = 0.5f
 
 /**
- * One search result: poster, name, "year · genres" and rating. One merged, clickable node for
- * TalkBack (name, subtitle, "Rating 7.8"); the poster is decorative because the name says it all.
+ * One search result: poster, name, "year · genres" and rating. `clickable` makes it one merged node
+ * for TalkBack (name, subtitle, "Rating 7.8"), announced as "double-tap to open details"; the poster
+ * is decorative because the name says it all.
  */
 @Composable
 internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .semantics(mergeDescendants = true) {}
+            .clickable(
+                onClickLabel = stringResource(R.string.search_open_details),
+                onClick = onClick
+            )
             .padding(horizontal = HorizontalPadding, vertical = VerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(PosterToText),
         verticalAlignment = Alignment.CenterVertically
