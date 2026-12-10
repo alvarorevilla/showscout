@@ -11,7 +11,7 @@ Location: `:feature:shows:domain/src/test` · tools: JUnit4, coroutines-test (`r
 
 ## Why it is written this way
 - **Fake first**: `FakeShowRepository` gives a configurable `Outcome` and records `searchedQueries`, so most cases assert on returned values and recorded state, not on interactions. These tests survive refactors that do not change behaviour.
-- **One MockK test** verifies the interaction itself (`coVerify` that `search("girls")` is called exactly once with the trimmed value). This is the convention: MockK only where the interaction *is* the requirement ([testing conventions](../../conventions/testing.md)).
+- **One MockK test** verifies the interaction itself (`coVerify` that `search("from")` is called exactly once with the trimmed value). This is the convention: MockK only where the interaction *is* the requirement ([testing conventions](../../conventions/testing.md)).
 - **`runTest`** because `invoke` is `suspend`; no dispatcher rule is needed, the use case does not launch coroutines.
 - **Failures are asserted by equality** on `Outcome.Failure(DataError.X)`, so a use case that swallowed or re-mapped an error would fail the test.
 - **Cancellation**: the repository mock throws `CancellationException`; `assertFailsWith` proves the use case contains no `try/catch` or `runCatching` that would convert it.
@@ -82,7 +82,7 @@ class SearchShowsUseCaseTest {
     }
 
     private companion object {
-        const val QUERY = "girls"
+        const val QUERY = "from"
         const val PADDED_QUERY = "  $QUERY  "
         const val ONE_CHAR_QUERY = " g "
         const val CANCELLED_MESSAGE = "cancelled"

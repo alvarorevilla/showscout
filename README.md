@@ -82,7 +82,7 @@ text changed → Load(query) → flatMapLatest { wait 350 ms if typed → search
 - **Where:** in the data layer, under the repository (`ShowSearchCacheDataSource`, `ShowDetailCacheDataSource` and
   `ShowIndexCacheDataSource` for the start screen), all built on `InMemoryCache<K, V>`. Singletons, so they outlive
   screens and ViewModels. Cache policy belongs to data, not to the ViewModel.
-- **Key:** the normalized query (`trim`, lowercase), so "Girls" and " girls " share an entry; the detail cache is keyed by
+- **Key:** the normalized query (`trim`, lowercase), so "FROM" and " from " share an entry; the detail cache is keyed by
   id.
 - **TTL:** 5 minutes, measured with an injected `TimeSource`. It is monotonic, so changing the phone's clock cannot expire
   or extend entries, and tests advance time without waiting.

@@ -168,28 +168,28 @@ class SearchViewModelTest {
     fun `GIVEN a result WHEN show clicked THEN NavigateToDetail effect`() = runTest {
         viewModel.effect.test {
             // When
-            viewModel.onEvent(SearchEvent.ShowClicked(showId = 139, name = SHOW_NAME))
+            viewModel.onEvent(SearchEvent.ShowClicked(showId = 54723, name = SHOW_NAME))
             // Then
-            assertEquals(SearchEffect.NavigateToDetail(139, SHOW_NAME), awaitItem())
+            assertEquals(SearchEffect.NavigateToDetail(54723, SHOW_NAME), awaitItem())
             expectNoEvents()
         }
     }
 
     private companion object {
-        const val QUERY = "girls"
-        const val PARTIAL_QUERY = "gi"
+        const val QUERY = "from"
+        const val PARTIAL_QUERY = "fr"
         const val BLANK_QUERY = "  "
         const val NO_RESULTS_QUERY = "zzzz"
-        const val NEWER_QUERY = "gossip"
-        const val SHOW_NAME = "Girls"
-        const val NEWER_SHOW_NAME = "Gossip Girl"
+        const val NEWER_QUERY = "lost"
+        const val SHOW_NAME = "FROM"
+        const val NEWER_SHOW_NAME = "Lost"
     }
 }
 ```
 
 ## Checklist of cases
 - Debounce: nothing searched before 350 ms; only the last query is searched.
-- Same query after trim (`"girls"` → `"girls "`) does not search again.
+- Same query after trim (`"from"` → `"from "`) does not search again.
 - Loading is shown while the request is ongoing, then Success with mapped UI models.
 - Blank query → the top-rated list, at once on first launch; one character → TooShort, no request.
 - Empty result → Empty.

@@ -13,7 +13,7 @@ A fake proves nothing by itself; it is the controllable collaborator that lets t
 - **Results keyed by query** (`searchResults`) with a default (`searchResult`): a cancellation test needs the old and the new query to answer differently, otherwise "a stale result overwrote the new one" would be invisible.
 - **`delay()` instead of `Thread.sleep`**: under `runTest` the delay is virtual, so a 2-second response costs nothing and is cancellable, exactly like a Retrofit suspend call.
 - **Where each fake lives**: `FakeShowRepository` is shared by domain and presentation tests, so it sits in `:feature:shows:testing`; `FakeShowRemoteDataSource` is only used by the repository test, so it stays in the data module `src/test`. The testing modules are consumed only with `testImplementation` / `androidTestImplementation` ([testing module](../modules/testing-module.md)).
-- **Fixtures with defaults** (`aShow(id = 1, name = "Girls")`): each test overrides only the field it cares about, which keeps the intent visible.
+- **Fixtures with defaults** (`aShow(id = 1, name = "FROM")`): each test overrides only the field it cares about, which keeps the intent visible.
 - **`MainDispatcherRule(StandardTestDispatcher())`**: `viewModelScope` uses `Dispatchers.Main`; replacing it with a standard (non-eager) test dispatcher makes coroutines run only when the test advances time, which is what debounce tests require.
 
 ## Template
@@ -41,25 +41,28 @@ class FakeShowRepository : ShowRepository {
 
 // :feature:shows:testing · ShowFixtures.kt
 private const val DEFAULT_ID = 1
-private const val DEFAULT_NAME = "Girls"
+private const val DEFAULT_NAME = "FROM"
 private const val DEFAULT_GENRE = "Drama"
-private const val DEFAULT_STATUS = "Ended"
+private const val DEFAULT_STATUS = "Running"
 private const val DEFAULT_LANGUAGE = "English"
-private const val DEFAULT_RUNTIME_MINUTES = 30
-private const val DEFAULT_RATING = 6.7
-private const val DEFAULT_NETWORK = "HBO"
-private const val DEFAULT_SUMMARY = "Lena Dunham's comedy about four twentysomething women."
-private val DEFAULT_PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
-private val DEFAULT_ENDED: LocalDate = LocalDate.of(2017, 4, 16)
-private val DEFAULT_SCHEDULE = Schedule(days = listOf(DayOfWeek.SUNDAY), time = LocalTime.of(22, 0))
+private const val DEFAULT_RUNTIME_MINUTES = 51
+private const val DEFAULT_RATING = 7.8
+private const val DEFAULT_NETWORK = "MGM+"
+private const val DEFAULT_SUMMARY =
+    "FROM unravels the mystery of a nightmarish town that traps all those who enter."
+private val DEFAULT_PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
+private val DEFAULT_SCHEDULE = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null)
 
-/** A valid [Show] with every field set; override only what the test is about. */
+/**
+ * A valid [Show] with the real data of FROM (TVMaze 54723); override only what the test is about.
+ * Like the real show it is still running (no end date) and TVMaze gives no air time.
+ */
 fun aShow(
     id: Int = DEFAULT_ID,
     name: String = DEFAULT_NAME,
     genres: List<String> = listOf(DEFAULT_GENRE),
     premiered: LocalDate? = DEFAULT_PREMIERED,
-    ended: LocalDate? = DEFAULT_ENDED,
+    ended: LocalDate? = null,
     rating: Double? = DEFAULT_RATING,
     schedule: Schedule? = DEFAULT_SCHEDULE,
     posterSmallUrl: String? = null,
