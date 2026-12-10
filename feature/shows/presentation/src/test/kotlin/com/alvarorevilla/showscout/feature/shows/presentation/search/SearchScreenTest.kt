@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import android.content.Context
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextRange
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
@@ -38,11 +40,13 @@ class SearchScreenTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val events = mutableListOf<SearchEvent>()
 
+    private var field = TextFieldState()
+
     private fun render(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) =
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
-                    SearchScreen(state = state, onEvent = {
+                    SearchScreen(query = field, state = state, onEvent = {
                         events +=
                             it
                     })
@@ -51,7 +55,7 @@ class SearchScreenTest {
         }
 
     @Test
-    fun `GIVEN the field WHEN typing THEN QueryChanged`() {
+    fun `GIVEN the field WHEN typing THEN the query state holds the text, no event`() {
         // Given
         render(SearchState())
 
@@ -59,7 +63,53 @@ class SearchScreenTest {
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(QUERY)
 
         // Then
-        assertEquals(listOf<SearchEvent>(SearchEvent.QueryChanged(QUERY)), events)
+        assertEquals(QUERY, field.text.toString())
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN the field WHEN 101 characters are typed THEN 100 kept`() {
+        // Given
+        render(SearchState())
+
+        // When
+        composeRule.onNodeWithTag(
+            SearchTestTags.FIELD
+        ).performTextInput(LETTER.repeat(MAX_LENGTH + 1))
+
+        // Then
+        assertEquals(LETTER.repeat(MAX_LENGTH), field.text.toString())
+    }
+
+    @Test
+    fun `GIVEN text WHEN pasting in the middle beyond the limit THEN only the paste is cut`() {
+        // Given: 90 letters and a tail (95 characters, room for 5), the cursor at 10
+        field = TextFieldState(LETTER.repeat(LETTERS) + TAIL, TextRange(CURSOR))
+        render(SearchState())
+
+        // When: ten characters pasted at the cursor, five more than fit
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(PASTE.repeat(PASTED))
+
+        // Then: the tail is kept, the paste is cut to the room left, the cursor stays after it
+        val room = MAX_LENGTH - LETTERS - TAIL.length
+        assertEquals(
+            LETTER.repeat(CURSOR) + PASTE.repeat(room) + LETTER.repeat(LETTERS - CURSOR) + TAIL,
+            field.text.toString()
+        )
+        assertEquals(TextRange(CURSOR + room), field.selection)
+    }
+
+    @Test
+    fun `GIVEN the field WHEN an emoji crosses the limit THEN it is dropped whole`() {
+        // Given: 99 letters plus a two-char emoji is 101 characters
+        render(SearchState())
+
+        // When
+        composeRule.onNodeWithTag(SearchTestTags.FIELD)
+            .performTextInput(LETTER.repeat(MAX_LENGTH - 1) + EMOJI)
+
+        // Then
+        assertEquals(LETTER.repeat(MAX_LENGTH - 1), field.text.toString())
     }
 
     @Test
@@ -226,6 +276,14 @@ class SearchScreenTest {
     }
 
     private companion object {
+        const val LETTER = "a"
+        const val EMOJI = "\uD83D\uDE00"
+        const val MAX_LENGTH = 100
+        const val TAIL = "ZZZZZ"
+        const val PASTE = "X"
+        const val PASTED = 10
+        const val CURSOR = 10
+        const val LETTERS = 90
         const val QUERY = "girls"
         const val MORE_TEXT = " and"
         const val SPANISH = "es"

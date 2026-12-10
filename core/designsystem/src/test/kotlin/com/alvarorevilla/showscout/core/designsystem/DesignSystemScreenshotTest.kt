@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -62,10 +63,10 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
     @Test
     fun `GIVEN search fields WHEN rendered THEN match the reference`() = capture(SEARCH_FIELDS) {
         Column(Modifier.width(BAR_WIDTH)) {
-            ScoutSearchField(EMPTY, onQueryChange = {
-            }, onSearch = {}, placeholder = HINT, Modifier.fillMaxWidth())
-            ScoutSearchField(QUERY, onQueryChange = {
-            }, onSearch = {}, placeholder = HINT, Modifier.fillMaxWidth())
+            ScoutSearchField(TextFieldState(EMPTY), onSearch = {
+            }, placeholder = HINT, Modifier.fillMaxWidth())
+            ScoutSearchField(TextFieldState(QUERY), onSearch = {
+            }, placeholder = HINT, Modifier.fillMaxWidth())
         }
     }
 

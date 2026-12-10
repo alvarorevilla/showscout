@@ -43,26 +43,25 @@ fun SearchRoute(onShowClick: (showId: Int, name: String) -> Unit, viewModel: Sea
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) { is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name) }
     }
-    SearchScreen(state = state, onEvent = viewModel::onEvent)
+    SearchScreen(query = viewModel.query, state = state, onEvent = viewModel::onEvent)
 }
 
 /**
- * Stateless rendering of [SearchState]. Previewable and UI-testable without DI; every user
- * action is reported as a [SearchEvent].
+ * Stateless rendering of [SearchState]. Previewable and UI-testable without DI. The field edits
+ * [query] directly; every other user action is reported as a [SearchEvent].
  */
 @Composable
 internal fun SearchScreen(
+    query: TextFieldState,
     state: SearchState,
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val keyboard = LocalSoftwareKeyboardController.current
     // ScoutSearchField(
-    //     value = state.query,
-    //     onValueChange = { onEvent(SearchEvent.QueryChanged(it)) }, // the ViewModel caps it (SearchShowsUseCase.cap),
-    //                                                                // the source of truth; the field is generic
-    //     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-    //     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onEvent(SearchEvent.Submitted) }),
+    //     state = query,                       // the ViewModel's TextFieldState: the field edits it
+    //     onSearch = { onEvent(SearchEvent.Submitted) },
+    //     placeholder = stringResource(R.string.search_placeholder),
+    //     inputTransformation = SearchQueryCap // 100 characters while typing (the domain's cap)
     // )
     // when (state.content) {
     //     TopRated → heading + rows + TVMaze credit (hint if empty); TooShort → plural R.plurals.search_too_short;

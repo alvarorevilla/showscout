@@ -27,14 +27,14 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 | Piece | Role |
 |---|---|
 | `XState` | Immutable `data class`; `SearchContent` = `TopRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(ErrorUi)` |
-| `XEvent` | Sealed: user events (`QueryChanged`, `Retry`, `ShowClicked`) + internal results (`TopRatedLoaded`, `Loading`, `Loaded`, `Failed`; each belongs to a query, the blank field for the top-rated list) |
+| `XEvent` | Sealed: user events (`Submitted`, `Retry`, `ShowClicked`, `LinkFailed`) + internal ones (`QueryChanged`, read from the field's `TextFieldState`; `TopRatedLoaded`, `Loading`, `Loaded`, `Failed`; each belongs to a query, the blank field for the top-rated list) |
 | `XEffect` | One-off actions through a `Channel` (`NavigateToDetail(showId, name)`) |
 | `onEvent` | Only UI entry point |
 | `reduce` | Pure `(state, event) -> state`, exhaustive `when` |
 
 ## Rules
 - One type per file: `XState.kt`, `XEvent.kt`, `XEffect.kt`.
-- The UI calls `onEvent(event)`; state changes only through `reduce(state, event)`; one-off actions are `Effect`s (navigation).
+- The UI calls `onEvent(event)` (a text field edits the ViewModel's `TextFieldState` instead: Google's text-field guidance); state changes only through `reduce(state, event)`; one-off actions are `Effect`s (navigation).
 - `reduce` MUST be pure: no coroutines, no I/O, no `Context`.
 - Initial loading MUST start in `onInitialize()`, never in `init {}`.
 - Stateful route (`XRoute`) owns the ViewModel and collects effects with `ObserveEffects`; stateless `XScreen(state, onEvent, modifier)` is `internal` and previewed once per state.
@@ -48,7 +48,7 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 - Formatting (`"2012 · Drama"`, rating text) inside a composable: do it in `toUiModel()`.
 - Passing the ViewModel down into `XScreen` breaks previews and tests; pass `state` and `onEvent`.
 - Storing a resolved `String` error in state: store `@StringRes` so it follows the locale.
-- Forgetting the `QueryChanged` reduce: the field must update immediately, independent of debounce.
+- Feeding a text field from a `StateFlow` (`value` + `onValueChange`): the round trip can lose characters or move the cursor; give it a `TextFieldState`.
 - Using `LaunchedEffect` to collect effects can lose them across lifecycle changes; use `ObserveEffects`.
 - Adding `@Immutable` without a compiler stability report (strong skipping is on).
 

@@ -42,8 +42,10 @@ class SearchViewModelTest : SearchViewModelTestBase() {
     }
 
     @Test
-    fun `GIVEN typing WHEN a key is pressed THEN the field updates at once`() = runTest {
+    fun `GIVEN typing WHEN the text changes THEN it is saved for process death`() = runTest {
         // Given
+        val handle = SavedStateHandle()
+        viewModel = createViewModel(handle)
         subscribe()
 
         // When
@@ -51,7 +53,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         runCurrent()
 
         // Then
-        assertEquals(QUERY, state.query)
+        assertEquals(QUERY, handle.get<String>(KEY_QUERY))
     }
 
     @Test
@@ -303,6 +305,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: no 350 ms of top-rated list over a query the user already typed
+            assertEquals(QUERY, viewModel.query.text.toString())
             assertEquals(QUERY, state.query)
             assertEquals(listOf(QUERY), immediately)
             assertEquals(listOf(QUERY), repository.searchedQueries)
@@ -557,36 +560,6 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         // Then
         assertEquals(listOf(listOf(POSTER)), imagePreloader.batches)
     }
-
-    @Test
-    fun `GIVEN 101 characters WHEN typed THEN 100 kept, also in saved state`() = runTest {
-        // Given
-        val handle = SavedStateHandle()
-        viewModel = createViewModel(handle)
-        subscribe()
-
-        // When
-        type(LETTER.repeat(MAX_LENGTH + 1))
-        runCurrent()
-
-        // Then
-        assertEquals(LETTER.repeat(MAX_LENGTH), state.query)
-        assertEquals(LETTER.repeat(MAX_LENGTH), handle.get<String>(KEY_QUERY))
-    }
-
-    @Test
-    fun `GIVEN an emoji across the limit WHEN typed THEN dropped whole, never cut in half`() =
-        runTest {
-            // Given
-            subscribe()
-
-            // When: 99 letters plus a two-char emoji is 101 characters.
-            type(LETTER.repeat(MAX_LENGTH - 1) + EMOJI)
-            runCurrent()
-
-            // Then
-            assertEquals(LETTER.repeat(MAX_LENGTH - 1), state.query)
-        }
 
     @Test
     fun `GIVEN results WHEN a show is clicked THEN one NavigateToDetail effect`() = runTest {

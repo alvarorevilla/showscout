@@ -39,7 +39,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | A cancelled request reaches the caller as cancellation and caches nothing | `ShowRepositoryImplTest` "cancelled" | data |
 | App graph provides the repository (shared) and the Logger per build type | `AppGraphTest`, `LogcatLoggerTest` (Robolectric, Hilt) | app |
 | Each `DataError` → one message and the only recovery that works (Back for `NotFound`, auto-retry for `Network`) | `ErrorUiTest`, `ScoutErrorTest` | core ui |
-| Search field: 100-character cap, keyboard Search, clear button | `ScoutSearchFieldTest` | design system |
+| Search field: keyboard Search, clear button; 100-character cap while typing (`SearchQueryCap`) | `ScoutSearchFieldTest`, `SearchScreenTest` | design system, presentation |
 | Touch targets ≥ 48 dp, headings, live region, loading description | `ScoutButtonTest`, `ScoutTopAppBarTest`, `ScoutErrorTest` | design system, core ui |
 | Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
 | Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |

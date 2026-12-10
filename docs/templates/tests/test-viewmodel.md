@@ -31,7 +31,10 @@ class SearchViewModelTest {
     /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
     @Before
     fun setUp() {
-        viewModel = SearchViewModel(SavedStateHandle(), SearchShowsUseCase(repository), networkMonitor)
+        viewModel = SearchViewModel(
+            SavedStateHandle(), SearchShowsUseCase(repository), GetTopRatedShowsUseCase(repository),
+            networkMonitor, FakeImagePreloader()
+        )
     }
     private val content get() = viewModel.state.value.content
 
@@ -44,13 +47,22 @@ class SearchViewModelTest {
         runCurrent()
     }
 
+    /**
+     * Types as the user does: the field edits the ViewModel's `TextFieldState`; Compose announces the
+     * change on screen, a test does it by hand so `snapshotFlow` sees it.
+     */
+    private fun type(text: String) {
+        viewModel.query.setTextAndPlaceCursorAtEnd(text)
+        Snapshot.sendApplyNotifications()
+    }
+
     @Test
     fun `GIVEN fast typing WHEN debounce elapses THEN searches only the last query`() = runTest {
         // Given
         subscribe()
-        viewModel.onEvent(QueryChanged(PARTIAL_QUERY)); advanceTimeBy(100)
+        type(PARTIAL_QUERY); advanceTimeBy(100)
         // When
-        viewModel.onEvent(QueryChanged(QUERY)); advanceTimeBy(349); runCurrent()
+        type(QUERY); advanceTimeBy(349); runCurrent()
         val beforeDebounce = repository.searchedQueries.toList()
         advanceUntilIdle()
         // Then
@@ -65,7 +77,7 @@ class SearchViewModelTest {
         repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
         subscribe()
         // When
-        viewModel.onEvent(QueryChanged(QUERY)); advanceTimeBy(351); runCurrent()
+        type(QUERY); advanceTimeBy(351); runCurrent()
         // Then
         assertEquals(SearchContent.Loading, content)
         advanceUntilIdle()
@@ -78,9 +90,9 @@ class SearchViewModelTest {
         repository.searchResult = Outcome.Success(listOf(aShow()))
         repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
         subscribe()
-        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
+        type(QUERY); advanceUntilIdle()
         // When
-        viewModel.onEvent(QueryChanged(BLANK_QUERY)); advanceUntilIdle()
+        type(BLANK_QUERY); advanceUntilIdle()
         // Then
         assertEquals(listOf(SECOND_ID), assertIs<SearchContent.TopRated>(content).shows.map { it.id })
     }
@@ -91,7 +103,7 @@ class SearchViewModelTest {
         repository.searchResult = Outcome.Success(emptyList())
         subscribe()
         // When
-        viewModel.onEvent(QueryChanged(NO_RESULTS_QUERY)); advanceUntilIdle()
+        type(NO_RESULTS_QUERY); advanceUntilIdle()
         // Then
         assertEquals(SearchContent.Empty, content)
     }
@@ -102,7 +114,7 @@ class SearchViewModelTest {
         repository.searchResult = Outcome.Failure(DataError.Network)
         subscribe()
         // When
-        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
+        type(QUERY); advanceUntilIdle()
         // Then
         assertEquals(SearchContent.Error(DataError.Network.toErrorUi()), content)
     }
@@ -116,9 +128,9 @@ class SearchViewModelTest {
             NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME))),
         )
         subscribe()
-        viewModel.onEvent(QueryChanged(QUERY)); advanceTimeBy(500)
+        type(QUERY); advanceTimeBy(500)
         // When
-        viewModel.onEvent(QueryChanged(NEWER_QUERY)); advanceUntilIdle()
+        type(NEWER_QUERY); advanceUntilIdle()
         // Then
         assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
         assertEquals(NEWER_SHOW_NAME, (content as SearchContent.Success).shows.single().name)
@@ -129,7 +141,7 @@ class SearchViewModelTest {
         // Given
         repository.searchResult = Outcome.Failure(DataError.Network)
         subscribe()
-        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
+        type(QUERY); advanceUntilIdle()
         repository.searchResult = Outcome.Success(listOf(aShow()))
         // When
         viewModel.onEvent(SearchEvent.Retry); advanceUntilIdle()
@@ -143,7 +155,7 @@ class SearchViewModelTest {
         // Given
         repository.searchResult = Outcome.Failure(DataError.Network)
         subscribe()
-        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
+        type(QUERY); advanceUntilIdle()
         repository.searchResult = Outcome.Success(listOf(aShow()))
         // When
         networkMonitor.setOnline(false); networkMonitor.setOnline(true); advanceUntilIdle()
