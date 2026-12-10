@@ -103,7 +103,9 @@ the header ("2012–2017", "2012–") and full dates in English ("Feb 20, 2022")
 ## i18n
 - English only (owner decision, #103): `values/` alone, and the APK keeps only English resources
   (`androidResources.localeFilters += "en"`), so library strings (Material, Compose, TalkBack labels) are English too.
-  Why: TVMaze serves summaries and most titles in English, so a Spanish interface read half translated.
+  Why: the API has no Spanish (TVMaze has no language parameter; summaries and most titles come in English), so a
+  Spanish interface read half translated. If the API served Spanish, the app would ship both languages with a
+  language selector.
 - No hardcoded user-facing text: strings live in resources (`contentDescription` included); placeholders (`%1$s`,
   `%1$d`) for dynamic values, never concatenated fragments; `<plurals>` for counts (runtime minutes).
 - Strings with a number (`<plurals>`: runtime minutes, the too-short hint) go through `appPluralStringResource`

@@ -94,8 +94,9 @@ proves it: [requirements](docs/requirements.md).
 - Automatic retry when the connection returns.
 - Edge-to-edge screens.
 - TalkBack labels, 48 dp touch targets and text up to 200 %.
-- English only, dates and numbers included, whatever the phone's language: TVMaze serves summaries and most titles
-  in English, so a Spanish interface showed half-translated screens.
+- English only, dates and numbers included, whatever the phone's language. The reason is the API: TVMaze has no
+  Spanish (no language parameter; summaries and most titles come in English), so a Spanish interface showed
+  half-translated screens. If the API served Spanish, the app would ship both languages with a language selector.
 - Screens that slide side by side.
 
 **Shows without a poster:** some shows have no image in TVMaze; they show a poster placeholder, never an empty box. It is
