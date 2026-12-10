@@ -1,0 +1,104 @@
+package com.alvarorevilla.showscout.feature.shows.presentation.search
+
+import androidx.lifecycle.SavedStateHandle
+import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
+import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
+import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import org.junit.Before
+import org.junit.Rule
+
+/**
+ * Shared by the search ViewModel tests: the fakes, the ViewModel built after `MainDispatcherRule`,
+ * helpers to observe it, and the test values. One class per topic extends it.
+ */
+abstract class SearchViewModelTestBase {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
+
+    protected val repository = FakeShowRepository()
+    protected val networkMonitor = TestNetworkMonitor(online = true)
+    protected val imagePreloader = FakeImagePreloader()
+    protected lateinit var viewModel: SearchViewModel
+
+    /**
+     * After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one.
+     */
+    @Before
+    fun setUp() {
+        viewModel = createViewModel(SavedStateHandle())
+    }
+
+    protected fun createViewModel(handle: SavedStateHandle) = SearchViewModel(
+        handle,
+        SearchShowsUseCase(repository),
+        GetTopRatedShowsUseCase(repository),
+        networkMonitor,
+        imagePreloader
+    )
+
+    protected val state get() = viewModel.state.value
+    protected val content get() = state.content
+
+    /** Starts the pipeline (it begins on first observation) and records every content. */
+    protected fun TestScope.subscribe(): List<SearchContent> {
+        val contents = mutableListOf<SearchContent>()
+        backgroundScope.launch { viewModel.state.collect { contents += it.content } }
+        // Runs the collector now: the pipeline is listening before the test sends events, as it is
+        // on screen (a keyboard Search sent with nobody listening would be dropped).
+        runCurrent()
+        return contents
+    }
+
+    protected fun type(query: String) = viewModel.onEvent(SearchEvent.QueryChanged(query))
+
+    /** Like [subscribe], recording whole states (query and content together). */
+    protected fun TestScope.subscribeStates(): List<SearchState> {
+        val states = mutableListOf<SearchState>()
+        backgroundScope.launch { viewModel.state.collect { states += it } }
+        runCurrent()
+        return states
+    }
+
+    protected fun SearchState.shows(): List<String> = when (val body = content) {
+        is SearchContent.Success -> body.shows.map(ShowUiModel::name)
+        is SearchContent.TopRated -> body.shows.map(ShowUiModel::name)
+        else -> emptyList()
+    }
+
+    protected companion object {
+        const val KEY_QUERY = "query"
+        const val QUERY = "girls"
+        const val PARTIAL_QUERY = "gi"
+        const val NEWER_QUERY = "gossip"
+        const val BLANK_QUERY = "  "
+        const val EMPTY_QUERY = ""
+        const val ONE_CHARACTER = "g"
+        const val NO_RESULTS_QUERY = "zzzz"
+        const val SHOW_NAME = "Girls"
+        const val NEWER_SHOW_NAME = "Gossip Girl"
+        const val LETTER = "a"
+        const val POSTER = "https://static.tvmaze.com/poster"
+        const val TEN = 10
+        const val VISIBLE_ROWS = 8
+        const val EMOJI = "\uD83D\uDE00"
+        const val MAX_LENGTH = 100
+        const val FIRST_ID = 139
+        const val SECOND_ID = 525
+        const val SERVER_ERROR = 503
+        const val DEBOUNCE_MS = 350L
+        const val TYPING_GAP_MS = 100L
+        const val FAST_MS = 100L
+        const val SLOW_MS = 2_000L
+
+        /** An answer that takes longer than a typing pause: still running when the user types again. */
+        const val RUNNING_MS = 200L
+        const val SPACE = " "
+    }
+}
