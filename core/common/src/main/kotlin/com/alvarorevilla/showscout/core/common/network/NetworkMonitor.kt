@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.core.common.network
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
@@ -24,3 +25,19 @@ fun NetworkMonitor.reconnections(): Flow<Unit> = isOnline
     .drop(1)
     .filter { online -> online }
     .map { }
+
+/**
+ * Automatic retry while a screen is observed: on every reconnection, and once at once when the user
+ * is [returning] to the screen and the device is already online, because a reconnection that
+ * happened while nobody observed it was not seen. [shouldRetry] says whether the visible error waits
+ * for the network. Not on the first observation: an error that happened while online must not be
+ * repeated just because the screen appeared.
+ */
+suspend fun NetworkMonitor.retryWhenOnline(
+    returning: Boolean,
+    shouldRetry: () -> Boolean,
+    retry: () -> Unit
+) {
+    if (returning && isOnline.first() && shouldRetry()) retry()
+    reconnections().collect { if (shouldRetry()) retry() }
+}

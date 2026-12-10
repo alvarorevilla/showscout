@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -22,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +37,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarStat
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
+import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -41,6 +45,7 @@ import com.alvarorevilla.showscout.core.ui.state.ScoutEmpty
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import kotlinx.coroutines.launch
 
 /** TVMaze asks for a link back (data under CC BY-SA). */
 private const val TVMAZE_URL = "https://www.tvmaze.com/"
@@ -50,6 +55,12 @@ private val ScreenPadding = 16.dp
 private val HeadingPadding = 8.dp
 private const val HEADING_KEY = "top_rated_heading"
 private const val CREDIT_KEY = "tvmaze_credit"
+
+// Content types of the list items: the lazy list reuses an item's composition only for one of the
+// same type, so a row is never recycled into the heading or the credit.
+private const val HEADING_TYPE = "heading"
+private const val ROW_TYPE = "row"
+private const val CREDIT_TYPE = "credit"
 
 /**
  * Stateful entry point: gets the ViewModel, collects state with the lifecycle and turns effects
@@ -64,10 +75,14 @@ fun SearchRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberScoutSnackbarState()
     val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name)
-            is SearchEffect.ShowMessage -> snackbar.show(resources.getString(effect.messageRes))
+
+            is SearchEffect.ShowMessage ->
+                // Its own coroutine: the snackbar waits until dismissed, the next effect must not.
+                scope.launch { snackbar.show(resources.getString(effect.messageRes)) }
         }
     }
     SearchScreen(
@@ -99,7 +114,8 @@ internal fun SearchScreen(
         },
         snackbarState = snackbarState
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside it.
+        Column(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
             ScoutSearchField(
                 state = query,
                 onSearch = { onEvent(SearchEvent.Submitted) },
@@ -110,18 +126,31 @@ internal fun SearchScreen(
                     .testTag(SearchTestTags.FIELD),
                 inputTransformation = SearchQueryCap
             )
-            SearchBody(state = state, onEvent = onEvent)
+            SearchBody(
+                state = state,
+                onEvent = onEvent,
+                bottomInset = padding.calculateBottomPadding()
+            )
         }
     }
 }
 
+/**
+ * The content under the field. [bottomInset] (navigation bar or keyboard) is the lists' content
+ * padding; states that do not scroll pad by it, so they never sit behind the bar or the keyboard. The
+ * skeleton is decorative and may run under the bar, as the list it stands for does.
+ */
 @Composable
-private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
+private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) {
+    val clearOfBar = Modifier.padding(bottom = bottomInset)
     when (val content = state.content) {
         is SearchContent.TopRated -> if (content.shows.isEmpty()) {
-            IdleContent(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+            NoRatedShowsContent(
+                onLinkError = { onEvent(SearchEvent.LinkFailed) },
+                modifier = clearOfBar
+            )
         } else {
-            ShowList(content.shows, onEvent, isTopRated = true)
+            ShowList(content.shows, onEvent, isTopRated = true, bottomInset = bottomInset)
         }
 
         SearchContent.TooShort -> Hint(
@@ -129,22 +158,26 @@ private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
                 R.plurals.search_too_short,
                 SearchShowsUseCase.MIN_QUERY_LENGTH,
                 SearchShowsUseCase.MIN_QUERY_LENGTH
-            )
+            ),
+            modifier = clearOfBar
         )
 
         SearchContent.Loading -> LoadingContent()
 
         is SearchContent.Empty -> ScoutEmpty(
-            message = stringResource(R.string.search_empty, content.query)
+            message = stringResource(R.string.search_empty, content.query),
+            modifier = clearOfBar
         )
 
         is SearchContent.Error -> ScoutError(
             error = content.error,
-            onRetry = { onEvent(SearchEvent.Retry) }
+            onRetry = { onEvent(SearchEvent.Retry) },
+            modifier = clearOfBar
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
 
-        is SearchContent.Success -> ShowList(content.shows, onEvent, isTopRated = false)
+        is SearchContent.Success ->
+            ShowList(content.shows, onEvent, isTopRated = false, bottomInset = bottomInset)
     }
 }
 
@@ -156,11 +189,15 @@ private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
 private fun ShowList(
     shows: List<ShowUiModel>,
     onEvent: (SearchEvent) -> Unit,
-    isTopRated: Boolean
+    isTopRated: Boolean,
+    bottomInset: Dp
 ) {
-    LazyColumn(Modifier.fillMaxSize().testTag(SearchTestTags.LIST)) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST),
+        contentPadding = PaddingValues(bottom = bottomInset)
+    ) {
         if (isTopRated) {
-            item(key = HEADING_KEY) {
+            item(key = HEADING_KEY, contentType = HEADING_TYPE) {
                 ScoutSectionTitle(
                     text = stringResource(R.string.search_top_rated),
                     modifier = Modifier
@@ -169,11 +206,11 @@ private fun ShowList(
                 )
             }
         }
-        items(shows, key = ShowUiModel::id) { show ->
+        items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
             ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
         }
         if (isTopRated) {
-            item(key = CREDIT_KEY) {
+            item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
                 Box(
                     Modifier.fillMaxWidth().padding(ScreenPadding),
                     contentAlignment = Alignment.Center
@@ -194,20 +231,20 @@ private fun Credit(onLinkError: () -> Unit) = ScoutLinkButton(
 
 /** No rated show to list: what to do, and the TVMaze credit. */
 @Composable
-private fun IdleContent(onLinkError: () -> Unit) {
+private fun NoRatedShowsContent(onLinkError: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(ScreenPadding),
+        modifier = modifier.fillMaxSize().padding(ScreenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Hint(stringResource(R.string.search_idle_hint))
+        Hint(stringResource(R.string.search_no_rated_shows_hint))
         Credit(onLinkError)
     }
 }
 
 @Composable
-private fun Hint(text: String) {
-    Box(Modifier.fillMaxWidth().padding(ScreenPadding), contentAlignment = Alignment.Center) {
+private fun Hint(text: String, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(ScreenPadding), contentAlignment = Alignment.Center) {
         ScoutText(
             text = text,
             style = ScoutTheme.typography.bodyLarge,

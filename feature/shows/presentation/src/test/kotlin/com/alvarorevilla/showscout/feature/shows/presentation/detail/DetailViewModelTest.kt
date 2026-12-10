@@ -28,7 +28,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec A1–A5: loading by id with virtual time; the repository is a fake with a configurable delay. */
+/**
+ * Spec A1–A5 (and #86 A2, A4): loading by id with virtual time; the repository is a fake with a
+ * configurable delay.
+ */
 class DetailViewModelTest {
 
     @get:Rule
@@ -262,6 +265,51 @@ class DetailViewModelTest {
     }
 
     @Test
+    fun `GIVEN a network error and no observer WHEN the connection returns THEN no request`() =
+        runTest {
+            // Given: the screen saw the error, then left more than 5 s ago (state no longer shared)
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            val screen = launch { viewModel.state.collect {} }
+            advanceUntilIdle()
+            screen.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            repository.detailResult = Outcome.Success(aShow())
+
+            // When
+            networkMonitor.setOnline(false)
+            runCurrent()
+            networkMonitor.setOnline(true)
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(listOf(SHOW_ID), repository.requestedIds)
+        }
+
+    @Test
+    fun `GIVEN a network error and the connection back while away WHEN observed again THEN one retry`() =
+        runTest {
+            // Given: the error seen, the screen left, and the connection back while nobody watched
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            val screen = launch { viewModel.state.collect {} }
+            advanceUntilIdle()
+            screen.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            networkMonitor.setOnline(false)
+            runCurrent()
+            networkMonitor.setOnline(true)
+            runCurrent()
+            repository.detailResult = Outcome.Success(aShow())
+
+            // When: the user comes back
+            val back = launch { viewModel.state.collect {} }
+            advanceUntilIdle()
+            back.cancel()
+
+            // Then
+            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+        }
+
+    @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
         runTest {
             // Given
@@ -322,6 +370,9 @@ class DetailViewModelTest {
         const val SHOW_ID = 54723
         const val NAME = "FROM"
         const val SERVER_ERROR = 503
+
+        /** Past the 5 s `WhileSubscribed` timeout: the state is no longer shared. */
+        const val UPSTREAM_STOPPED_MS = 6_000L
         const val FAST_MS = 100L
         const val SLOW_MS = 2_000L
     }

@@ -11,16 +11,25 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
   The Route is the only composable that knows the ViewModel; the Screen receives plain data and a lambda.
   This makes the Screen previewable once per state and testable with Compose UI tests without Hilt.
   *Rejected:* passing the ViewModel down into the screen — previews and UI tests would need a ViewModel and DI.
-- **`collectAsStateWithLifecycle`,** not `collectAsState`: collection stops when the UI is not visible, so the
-  upstream `WhileSubscribed` flows stop too and no work runs in the background.
+- **`collectAsStateWithLifecycle`,** not `collectAsState`: collection stops when the UI is not visible, and 5 s
+  later `WhileSubscribed` stops the state's upstream and the ViewModel's `whileObserved()` work (the reconnect
+  watcher). Loads already started in `viewModelScope` are not stopped: they finish, and their result waits in the
+  state ([base ViewModel](../archetype/base-mvi-viewmodel.md)).
 - **Effects are collected by `ObserveEffects`** (`:core:ui`, `repeatOnLifecycle(STARTED)`) and translated into
   callbacks like `onShowClick`. The Route does not know about back stacks or keys; the feature's
-  [navigation entries](navigation-entries.md) decide what a click means.
+  [navigation entries](navigation-entries.md) decide what a click means. The handler cannot suspend: a snackbar
+  is shown in the Route's own `rememberCoroutineScope`, so a navigation sent after a message never waits for it.
+- **Edge-to-edge lists:** the Screen pads by `padding.withoutBottom()` and gives the bottom inset (navigation bar
+  or keyboard) to the scrolling content as `contentPadding` (detail: bottom padding inside the scroll), so content
+  scrolls under the navigation bar and the last item clears it. States that do not scroll pad by it.
 - **A single `onEvent: (SearchEvent) -> Unit`** instead of one lambda per action: the signature stays stable as
   events are added, and it mirrors the ViewModel's single entry point.
 - **Exhaustive `when (state.content)`** renders exactly one of TopRated / TooShort / Loading / Empty / Error / Success
   ([ux](../../conventions/ux.md)).
-- **`LazyColumn` items keyed by id:** Compose keeps item state and animations correct when results change.
+- **`LazyColumn` items keyed by id, with a `contentType`** (heading, row, credit): Compose keeps item state and
+  animations correct when results change, and reuses a row's composition only for another row.
+- **Rows are `clickable` with an `onClickLabel`** ("open details"): `clickable` already merges the row into one
+  TalkBack node, which says "double-tap to open details"; no extra `semantics(mergeDescendants = true)`.
 - **`SearchScreen` is `internal`;** only the Route is the module's public entry point.
 
 ## Rules
@@ -40,10 +49,17 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
 @Composable
 fun SearchRoute(onShowClick: (showId: Int, name: String) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbar = rememberScoutSnackbarState()
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     ObserveEffects(viewModel.effect) { effect ->
-        when (effect) { is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name) }
+        when (effect) {
+            is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name)
+            // Its own coroutine: the snackbar waits until dismissed, the next effect must not.
+            is SearchEffect.ShowMessage -> scope.launch { snackbar.show(resources.getString(effect.messageRes)) }
+        }
     }
-    SearchScreen(query = viewModel.query, state = state, onEvent = viewModel::onEvent)
+    SearchScreen(query = viewModel.query, state = state, onEvent = viewModel::onEvent, snackbarState = snackbar)
 }
 
 /**
@@ -67,8 +83,11 @@ internal fun SearchScreen(
     //     TopRated → heading + rows + TVMaze credit (hint if empty); TooShort → plural R.plurals.search_too_short;
     //     Loading → repeat(n) { ShowRowSkeleton() }; Empty → ScoutEmpty();
     //     is Error → ScoutError(content.error, onRetry = { onEvent(Retry) }); // no onBack: start screen
-    //     is Success → LazyColumn { items(shows, key = { it.id }) { ShowRow(it) { onEvent(ShowClicked(it.id, it.name)) } } }
-    // }
+    //     is Success → LazyColumn(contentPadding = PaddingValues(bottom = bottomInset)) {
+    //         items(shows, key = { it.id }, contentType = { ROW_TYPE }) { ShowRow(it) { onEvent(ShowClicked(it.id, it.name)) } }
+    //     }
+    // }   // inside ScoutScaffold { padding -> Column(Modifier.padding(padding.withoutBottom())) { … } },
+    //     // bottomInset = padding.calculateBottomPadding(); Empty / Error / hint pad by it (they do not scroll)
 }
 
 /** Detail links: `ScoutLinkButton` opens the URL and reports a failure (no app for it) instead of crashing. */
@@ -81,7 +100,7 @@ private fun Links(links: List<Pair<String, String>>, onEvent: (DetailEvent) -> U
     }
 }
 ```
-`ObserveEffects` lives in `:core:ui` (collects with `repeatOnLifecycle(STARTED)`).
+`ObserveEffects` lives in `:core:ui` (collects with `repeatOnLifecycle(STARTED)`; the handler is `(F) -> Unit`).
 
 ### Test tags
 UI and E2E tests find nodes through stable tags, never through translated text that changes with the language.
@@ -105,14 +124,18 @@ internal object DetailTestTags {
 - `ScoutError` shows Retry, or Back when the recovery is `GoBack`; network errors also say the app will retry when
   the connection returns.
 - External links: `ScoutLinkButton` turns `openUri` failures into a snackbar message, never a crash.
-- `DetailRoute` hosts a `SnackbarHostState` and shows `DetailEffect.ShowMessage` once.
+- `DetailRoute` hosts a `ScoutSnackbarState` and shows `DetailEffect.ShowMessage` once, in its own coroutine.
 
 ## How to test it
 `SearchScreen` is exercised with previews and Compose UI tests by passing states directly; the full Route with Hilt
-and MockWebServer is covered by the E2E flow search → list → detail ([test-e2e](../tests/test-e2e.md)).
+and MockWebServer is covered by the E2E flow search → list → detail ([test-e2e](../tests/test-e2e.md)). The Route's
+effect handling is tested with a real ViewModel over fakes passed as `viewModel`: with the clock stopped
+(`mainClock.autoAdvance = false`), a navigation sent after a message is delivered while the snackbar is still up.
 
 ## Common mistakes it prevents
 - Screens that cannot be previewed or tested without a ViewModel and DI.
 - Flows collected while the app is in the background.
 - Navigation logic and back-stack access inside composables.
 - List rows losing state or animating wrongly because items were not keyed.
+- A navigation waiting seconds behind a snackbar.
+- A list whose last item stops above the navigation bar, or hides behind it.

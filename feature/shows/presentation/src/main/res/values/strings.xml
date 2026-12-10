@@ -3,7 +3,7 @@
     <!-- Search screen. -->
     <string name="search_title" translatable="false">ShowScout</string>
     <string name="search_placeholder">Search for a show</string>
-    <string name="search_idle_hint">Find any TV show by its name.</string>
+    <string name="search_no_rated_shows_hint">Find any TV show by its name.</string>
     <plurals name="search_too_short">
         <item quantity="one">Type at least %d character</item>
         <item quantity="other">Type at least %d characters</item>
@@ -12,6 +12,8 @@
     <string name="search_loading">Loading results</string>
     <string name="search_top_rated">Top rated</string>
     <string name="search_credit">Show data from TVMaze</string>
+    <!-- TalkBack: "Double-tap to open details". -->
+    <string name="search_open_details">open details</string>
 
     <!-- Shared by the screens of this feature. -->
     <string name="error_no_app_for_link">No app can open this link</string>

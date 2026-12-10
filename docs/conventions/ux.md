@@ -88,8 +88,9 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
   label above the value from 1.5×; checked by a 200 % screenshot).
 - [ ] Visual separators ("·") are hidden from TalkBack; related lines are one merged item.
 - [ ] Contrast from Material 3 color roles only; never encode meaning in color alone.
-- [ ] Rows are a single merged, clickable node with a clear label (`Modifier.semantics(mergeDescendants = true)`).
-- [ ] Focus order follows reading order; TalkBack reads the list row as one item.
+- [ ] Rows are a single merged, clickable node with a clear label (`clickable(onClickLabel = …)` already merges the row).
+- [ ] Focus order follows reading order; TalkBack reads the list row as one item and its action as "double-tap to
+  open details" (`onClickLabel`, `search_open_details`).
 
 ## i18n
 - English (`values/`) and Spanish (`values-es/`). No hardcoded user-facing text.
@@ -102,6 +103,8 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
   decision): they are closed sets of values, not content. Genres and statuses through strings (`genre_*`,
   `status_*`), languages through the platform's names ("English" → "Inglés"). An unknown value is shown as received.
 - Numbers are formatted in the user's language by the UI (rating "8.0" / "8,0"); UI models keep the raw value.
+- The air time follows the phone's 12/24 h setting as well as the language ("9:00 PM" or "21:00"):
+  `DateFormat.is24HourFormat` picks the skeleton, `getBestDateTimePattern` localizes it.
 
 ## Loading skeletons
 Each screen has its own skeleton, shaped like its content (owner decision). The common skeleton guidance of design
@@ -126,6 +129,13 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   could loop.
 - **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centred on screen (an
   error's Retry) stays above the keyboard. Found on the device check of #12.
+- **Edge-to-edge lists** (owner decision, #86): the search list and the detail content scroll under the navigation
+  bar; the bottom inset (bar or keyboard) is their content padding, so the last item clears it. Empty, error and
+  hint states do not scroll and pad by it. The JVM screenshots have no system bars, so this is checked on the phone
+  (gesture and 3-button navigation, keyboard open).
+- **Automatic retry only while the screen is observed** (#86): a reconnection while the app is in the background
+  (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it
+  retries once at once (`NetworkMonitor.retryWhenOnline`), so "we'll try again when you're back online" holds.
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.

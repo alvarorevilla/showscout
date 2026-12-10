@@ -11,7 +11,7 @@ import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
-import com.alvarorevilla.showscout.core.common.network.reconnections
+import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
@@ -98,16 +98,28 @@ class SearchViewModel @Inject constructor(
             }
             .onEach(::dispatch)
             .launchIn(viewModelScope)
-
-        // Automatic recovery: back online after a network error → retry once. A new text has
-        // already replaced the error with its own content, so only the field's query is retried.
-        networkMonitor.reconnections()
-            .onEach {
-                val error = (currentState.content as? SearchContent.Error)?.error
-                if (error?.retriesWhenOnline == true) onEvent(SearchEvent.Retry)
-            }
-            .launchIn(viewModelScope)
     }
+
+    /**
+     * Automatic recovery: back online after a network error → retry once, through the same Retry as
+     * the button. Only while the screen is observed: nobody gets a request they cannot see. A new
+     * text has already replaced the error with its own content, so only the field's query is retried.
+     */
+    override suspend fun whileObserved() {
+        val returning = observedBefore
+        observedBefore = true
+        networkMonitor.retryWhenOnline(
+            returning,
+            shouldRetry = {
+                (currentState.content as? SearchContent.Error)?.error?.retriesWhenOnline ==
+                    true
+            },
+            retry = { onEvent(SearchEvent.Retry) }
+        )
+    }
+
+    /** Whether the screen was observed before: coming back to it may need the missed retry. */
+    private var observedBefore = false
 
     /** Routes events: side effects here, state changes through [reduce]. */
     override fun onEvent(event: SearchEvent) {

@@ -8,7 +8,7 @@ import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
-import com.alvarorevilla.showscout.core.common.network.reconnections
+import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.R
@@ -18,8 +18,6 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 /**
@@ -38,19 +36,28 @@ class DetailViewModel @AssistedInject constructor(
     /** The load in flight; a Retry cancels it, so only the last attempt can update the screen. */
     private var loadJob: Job? = null
 
-    override fun onInitialize() {
-        load()
-        // Automatic recovery: back online after a network error → reload once.
-        networkMonitor.reconnections()
-            .onEach {
-                if ((currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline ==
+    override fun onInitialize() = load()
+
+    /**
+     * Automatic recovery: back online after a network error → reload once, through the same Retry as
+     * the button (as search does). Only while the screen is observed: nobody gets a request they
+     * cannot see.
+     */
+    override suspend fun whileObserved() {
+        val returning = observedBefore
+        observedBefore = true
+        networkMonitor.retryWhenOnline(
+            returning,
+            shouldRetry = {
+                (currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline ==
                     true
-                ) {
-                    load()
-                }
-            }
-            .launchIn(viewModelScope)
+            },
+            retry = { onEvent(DetailEvent.Retry) }
+        )
     }
+
+    /** Whether the screen was observed before: coming back to it may need the missed retry. */
+    private var observedBefore = false
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.Retry -> load()
@@ -84,7 +91,8 @@ class DetailViewModel @AssistedInject constructor(
     private fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val result = withDelayedLoading(onLoading = { onEvent(DetailEvent.Loading) }) {
+            // Internal results go straight to the reducer, as in search; `onEvent` is the UI's door.
+            val result = withDelayedLoading(onLoading = { dispatch(DetailEvent.Loading) }) {
                 getShow(showId).also { outcome ->
                     // The skeleton stays until the poster is ready too (at most 3 s).
                     (outcome as? Outcome.Success)?.value?.posterLargeUrl?.let { poster ->
@@ -94,7 +102,7 @@ class DetailViewModel @AssistedInject constructor(
             }
             // A cancelled load (a newer Retry) never reaches the screen.
             ensureActive()
-            onEvent(result.fold(onSuccess = DetailEvent::Loaded, onFailure = DetailEvent::Failed))
+            dispatch(result.fold(onSuccess = DetailEvent::Loaded, onFailure = DetailEvent::Failed))
         }
     }
 

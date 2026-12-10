@@ -4,10 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -21,6 +18,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import coil3.imageLoader
@@ -46,7 +44,7 @@ internal object ScoutAsyncImageTestTags {
 @Composable
 fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier) {
     val painter = rememberAsyncImagePainter(model = url)
-    val state by painter.state.collectAsState()
+    val state by painter.state.collectAsStateWithLifecycle()
     // A poster already in memory (preloaded before the screen showed) needs no placeholder: the
     // painter only reports Success a frame later, which would flash the icon over the poster.
     val context = LocalContext.current
@@ -63,7 +61,7 @@ fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifie
     }
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(ScoutTheme.colors.surfaceVariant)
             .then(described),
         contentAlignment = Alignment.Center
     ) {
@@ -83,7 +81,7 @@ fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifie
             else -> ScoutIcons.Poster
         }
         if (icon != null) {
-            Icon(
+            ScoutIcon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.testTag(
@@ -95,7 +93,7 @@ fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifie
                         ScoutAsyncImageTestTags.PLACEHOLDER
                     }
                 ),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = ScoutTheme.colors.onSurfaceVariant
             )
         }
     }

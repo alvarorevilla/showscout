@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +40,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarStat
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
+import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -46,6 +48,7 @@ import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
 import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGenres
+import kotlinx.coroutines.launch
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
 private val ScreenPadding = 16.dp
@@ -85,10 +88,14 @@ fun DetailRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberScoutSnackbarState()
     val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             DetailEffect.NavigateBack -> onBack()
-            is DetailEffect.ShowMessage -> snackbar.show(resources.getString(effect.messageRes))
+
+            is DetailEffect.ShowMessage ->
+                // Its own coroutine: the snackbar waits until dismissed, the next effect must not.
+                scope.launch { snackbar.show(resources.getString(effect.messageRes)) }
         }
     }
     DetailScreen(
@@ -122,7 +129,10 @@ internal fun DetailScreen(
         },
         snackbarState = snackbarState
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes inside
+        // the scroll; the error, which does not scroll, pads by it.
+        val bottomInset = padding.calculateBottomPadding()
+        Box(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
             when (content) {
                 // The first 150 ms: nothing, so a cached show appears without a skeleton flash.
                 DetailContent.Starting -> Unit
@@ -132,6 +142,7 @@ internal fun DetailScreen(
                 is DetailContent.Error -> ScoutError(
                     error = content.error,
                     onRetry = { onEvent(DetailEvent.Retry) },
+                    modifier = Modifier.padding(bottom = bottomInset),
                     onBack = { onEvent(DetailEvent.BackClicked) }
                 )
 
@@ -139,7 +150,8 @@ internal fun DetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(ScreenPadding),
+                        .padding(ScreenPadding)
+                        .padding(bottom = bottomInset),
                     verticalArrangement = Arrangement.spacedBy(SectionSpacing)
                 ) {
                     val show = content.show

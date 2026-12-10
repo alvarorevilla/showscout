@@ -22,11 +22,12 @@ import kotlinx.coroutines.withContext
  *
  * Contracts: [effects] must be one stable, non-replaying flow (the ViewModel's `effect`, a
  * `receiveAsFlow()` of its channel); a replaying `SharedFlow` would deliver again after every
- * restart. A suspending [onEffect] (e.g. showing a snackbar) is cancelled if the screen stops
- * while it runs.
+ * restart. [onEffect] cannot suspend: effects are handled one after another, so a handler that
+ * waited (a snackbar stays about 4 s) would hold back the next effect, such as a navigation. Work
+ * that takes time is launched by the route in its own scope (`rememberCoroutineScope`).
  */
 @Composable
-fun <F> ObserveEffects(effects: Flow<F>, onEffect: suspend (F) -> Unit) {
+fun <F> ObserveEffects(effects: Flow<F>, onEffect: (F) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnEffect by rememberUpdatedState(onEffect)
     LaunchedEffect(effects, lifecycleOwner) {

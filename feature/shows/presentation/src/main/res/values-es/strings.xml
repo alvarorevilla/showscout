@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_placeholder">Busca una serie</string>
-    <string name="search_idle_hint">Encuentra cualquier serie por su nombre.</string>
+    <string name="search_no_rated_shows_hint">Encuentra cualquier serie por su nombre.</string>
     <plurals name="search_too_short">
         <item quantity="one">Escribe al menos %d carácter</item>
         <item quantity="many">Escribe al menos %d caracteres</item>
@@ -11,6 +11,7 @@
     <string name="search_loading">Cargando resultados</string>
     <string name="search_top_rated">Mejor valoradas</string>
     <string name="search_credit">Datos de series de TVMaze</string>
+    <string name="search_open_details">abrir detalle</string>
 
     <string name="error_no_app_for_link">Ninguna app puede abrir este enlace</string>
     <string name="detail_summary">Resumen</string>
