@@ -2,8 +2,8 @@
 
 ## When to use
 Used by `:core:common`, `:core:architecture:domain`, the feature `domain` modules, the `testing` modules (see
-[testing-module](testing-module.md)) and `:architecture-tests`: code that must be usable from every layer and has no
-reason to know about Android.
+[testing-module](testing-module.md)) and `:architecture-tests`: code usable from every layer, or test support, with no
+reason to know about Android. The compiler then rejects an `android.*` import.
 
 - **`:core:architecture:domain`** holds `Outcome`, `DataError` and `UseCase`. They are plain types and contracts,
   so a JVM module enforces at compile time that no Android class (`Context`, `Log`, resources) can creep in. It
@@ -26,6 +26,7 @@ dependencies {
     // Coroutines: suspend contracts (UseCase) and dispatchers (AppDispatchers).
     implementation(libs.kotlinx.coroutines.core)
     // :core:architecture:domain also: implementation(libs.javax.inject)
+    // feature domain: api(projects.core.architecture.domain); implementation(libs.javax.inject)
     // javax.inject gives @Inject for constructor injection without pulling Hilt/Android into domain.
 }
 ```
