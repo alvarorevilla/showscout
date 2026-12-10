@@ -41,7 +41,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Spec A7–A8: actions become events, links open (or fail gracefully), values follow the language.
+ * Spec A7–A8: actions become events, links open (or fail gracefully). #103 A1: labels, dates and
+ * numbers in English whatever the phone's language.
  * #86 A1: going back never waits for the snackbar.
  */
 @RunWith(AndroidJUnit4::class)
@@ -288,18 +289,6 @@ class DetailScreenTest {
     }
 
     @Test
-    @Config(qualifiers = SPANISH)
-    fun `GIVEN an ended show with an air time WHEN shown in Spanish THEN end date and time`() {
-        // When
-        render(DetailState(DetailContent.Success(endedShow)))
-
-        // Then
-        composeRule.onNodeWithText(ENDED_ES).performScrollTo().assertExists()
-        composeRule.onNodeWithText(SCHEDULE_ES + SEPARATOR + TIME_ES, substring = true)
-            .performScrollTo().assertExists()
-    }
-
-    @Test
     fun `GIVEN English WHEN shown THEN dates, schedule and rating in English`() {
         // When
         render(success())
@@ -316,26 +305,30 @@ class DetailScreenTest {
 
     @Test
     @Config(qualifiers = SPANISH)
-    fun `GIVEN Spanish WHEN shown THEN dates, schedule and rating in Spanish`() {
+    fun `GIVEN the phone in Spanish WHEN the detail is shown THEN labels, dates and numbers in English`() {
         // When
         render(success())
 
         // Then
-        composeRule.onNodeWithText(PREMIERED_ES).performScrollTo().assertExists()
-        composeRule.onNodeWithText(GENRES_ES, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithText(
-            STATUS_ES,
-            useUnmergedTree = true
-        ).performScrollTo().assertExists()
-        composeRule.onNodeWithText(
-            LANGUAGE_ES,
-            useUnmergedTree = true
-        ).performScrollTo().assertExists()
-        composeRule.onNodeWithText(SCHEDULE_ES, substring = true).performScrollTo().assertExists()
-        composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_rating, RATING_ES)
-        )
-            .assertExists()
+        composeRule.onNodeWithText(PREMIERED_LABEL_EN).performScrollTo().assertExists()
+        composeRule.onNodeWithText(PREMIERED_EN).performScrollTo().assertExists()
+        composeRule.onNodeWithText(GENRES_EN, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText(RUNNING_STATUS, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+        composeRule.onNodeWithText(ENGLISH_LANGUAGE, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+        composeRule.onNodeWithText(SCHEDULE_EN, substring = true).performScrollTo().assertExists()
+        composeRule.onNodeWithContentDescription(RATING_LABEL_EN).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = SPANISH)
+    fun `GIVEN the phone in Spanish WHEN an ended show is shown THEN the end date in English`() {
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then
+        composeRule.onNodeWithText(ENDED_EN).performScrollTo().assertExists()
     }
 
     private companion object {
@@ -352,28 +345,21 @@ class DetailScreenTest {
         const val RUNNING_STATUS = "Running"
         const val ENGLISH_LANGUAGE = "English"
         const val GENRES_EN = "Drama, Horror"
-        const val GENRES_ES = "Drama, Terror"
-        const val STATUS_ES = "En emisión"
-        const val LANGUAGE_ES = "Inglés"
         const val RATING = 7.8
         const val RATING_EN = "7.8"
-        const val RATING_ES = "7,8"
+        const val RATING_LABEL_EN = "Rating 7.8"
         const val OFFICIAL_SITE = "https://www.mgmplus.com/series/from"
         const val IMDB_ID = "tt9813792"
         const val IMDB_URL = "https://www.imdb.com/title/tt9813792/"
         const val PREMIERED_EN = "Feb 20, 2022"
-        const val PREMIERED_ES = "20 feb 2022"
+        const val PREMIERED_LABEL_EN = "Premiered"
         const val SCHEDULE_EN = "Sunday"
-        const val SCHEDULE_ES = "domingo"
         const val ENDED_NAME = "From Darkness"
         const val ENDED_EN = "Oct 25, 2015"
-        const val ENDED_ES = "25 oct 2015"
         const val AIR_HOUR = 21
 
         /** Only the digits: the English time ends in a narrow no-break space and "PM". */
         const val TIME_EN = "9:00"
-        const val TIME_ES = "21:00"
-        const val SEPARATOR = " · "
         const val SPANISH = "es"
         val PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
     }

@@ -223,23 +223,13 @@ class SearchScreenTest {
 
     @Test
     @Config(qualifiers = SPANISH)
-    fun `GIVEN Spanish WHEN a row is shown THEN genres in Spanish, unknown ones as sent`() {
-        // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
-
-        // Then
-        composeRule.onNodeWithText(SUBTITLE_ES, useUnmergedTree = true).assertExists()
-    }
-
-    @Test
-    @Config(qualifiers = SPANISH)
-    fun `GIVEN Spanish WHEN a rating is shown THEN decimal comma`() {
+    fun `GIVEN the phone in Spanish WHEN a rating is shown THEN decimal point`() {
         // When
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
         composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_rating, RATING_ES)
+            context.getString(DesignSystemR.string.scout_rating, RATING_EN)
         )
             .assertExists()
     }
@@ -387,7 +377,6 @@ class SearchScreenTest {
         const val MORE_TEXT = " and"
         const val SPANISH = "es"
         const val RATING_EN = "7.8"
-        const val RATING_ES = "7,8"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
         const val NAME = "FROM"
         const val YEAR = 2022
@@ -395,7 +384,6 @@ class SearchScreenTest {
         const val HORROR = "Horror"
         const val UNKNOWN_GENRE = "Telenovela"
         const val SUBTITLE_EN = "2022 · Drama, Horror, Telenovela"
-        const val SUBTITLE_ES = "2022 · Drama, Terror, Telenovela"
         const val RATING = 7.8
         val ROW =
             ShowUiModel(
