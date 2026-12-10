@@ -1,7 +1,7 @@
 # Architecture — data flow of a search
 
 ## Summary
-A keystroke becomes an event, the event feeds a cancellable flow, the flow calls a use case, the repository answers from cache or network, and the result returns as an internal result that the reducer turns into new state.
+A keystroke changes the field's text, the text feeds a cancellable flow, the flow calls a use case, the repository answers from cache or network, and the answer returns as an internal result that the reducer turns into new state.
 Data flows one way; errors flow as values.
 
 ## How it works

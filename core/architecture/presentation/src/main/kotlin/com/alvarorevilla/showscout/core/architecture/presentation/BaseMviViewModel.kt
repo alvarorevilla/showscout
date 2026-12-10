@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.update
 private const val STOP_TIMEOUT_MS = 5_000L
 
 /**
- * Base for MVI ViewModels: exposes [state] and [effect], applies events through a pure reducer,
+ * Base for MVI ViewModels: exposes [state] and [effect], applies results through a pure reducer,
  * and starts screen work lazily on first observation.
  *
  * What `WhileSubscribed` stops: only what is collected in the [state] upstream, that is the copy of
@@ -74,7 +74,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     /** Single public entry point for the UI: starts work, sends effects and [dispatch]es results. */
     abstract fun onEvent(event: E)
 
-    /** Pure: (state, result) -> new state. No I/O, no coroutines, so it is testable as a plain function. */
+    /** Pure: (state, result) -> new state. No I/O, no coroutines: the same input always gives the same state. */
     protected abstract fun reduce(state: S, result: R): S
 
     /** Called once, when [state] is first collected. Override instead of using `init {}`. */

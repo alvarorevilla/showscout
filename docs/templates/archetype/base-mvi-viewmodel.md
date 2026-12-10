@@ -11,7 +11,7 @@ state, how they change it and which effects they send.
 - **Unidirectional flow.** The UI sends events and renders state; it never mutates state. This follows the official
   Android UI layer guidance and makes every state change traceable to an event.
 - **Reducer as a method `reduce(state, result)`.** Keeping it pure (no I/O, no coroutines) means all state logic can
-  be tested with plain function calls, and `dispatch` applies it with `_state.update`, which is atomic even if
+  be followed result by result with no timing involved, and `dispatch` applies it with `_state.update`, which is atomic even if
   two results arrive concurrently.
 - **User events and results are two types** (decision "Internal results"). `onEvent(E)` is the UI's door and takes
   only what the user did; `dispatch(R)` and `reduce(state, R)` are `protected` and take only results (loaded,
@@ -88,7 +88,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     /** Single public entry point for the UI: starts work, sends effects and [dispatch]es results. */
     abstract fun onEvent(event: E)
 
-    /** Pure: (state, result) -> new state. No I/O, no coroutines, so it is testable as a plain function. */
+    /** Pure: (state, result) -> new state. No I/O, no coroutines: the same input always gives the same state. */
     protected abstract fun reduce(state: S, result: R): S
 
     /** Called once, when [state] is first collected. Override instead of using `init {}`. */
