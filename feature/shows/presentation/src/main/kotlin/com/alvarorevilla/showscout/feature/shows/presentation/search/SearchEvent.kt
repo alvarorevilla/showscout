@@ -10,7 +10,6 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
  */
 sealed interface SearchEvent {
     // User
-
     /** Keyboard Search action: search the current query now, skipping the debounce. */
     data object Submitted : SearchEvent
 

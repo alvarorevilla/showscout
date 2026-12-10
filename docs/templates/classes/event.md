@@ -16,9 +16,9 @@ the search pipeline. It is the input type of `onEvent(event)` and of the pure `r
 - **Sealed, so `when` is exhaustive without `else`.** Adding an event forces both `onEvent` and `reduce` to handle it
   at compile time ([code-style](../../conventions/code-style.md)).
 - **Events carry data, not behavior:** `ShowClicked(showId, name)`; the field's text is not an event from the UI (the field edits a `TextFieldState`), the ViewModel turns it into the internal `QueryChanged`. The ViewModel decides what they
-  mean (update the query flow, send an effect).
-- **`Retry` is an object, not a re-sent query.** It starts a new immediate load of the field's text, with an `attempt`
-  counter so a repeat is a new value ([cancellation](../../architecture/cancellation.md)).
+  mean (replace the load, send an effect).
+- **`Retry` is an object, not a re-sent query.** It starts a new immediate load of the field's text, with the next
+  `generation`, so a repeat is a new value ([cancellation](../../architecture/cancellation.md)).
 - **`Failed` carries `DataError`, not a message:** the reducer maps it to an `ErrorUi`, keeping the event
   independent of resources.
 - **`Submitted` is separate from `QueryChanged`.** The keyboard's Search action means "I finished typing": it skips the

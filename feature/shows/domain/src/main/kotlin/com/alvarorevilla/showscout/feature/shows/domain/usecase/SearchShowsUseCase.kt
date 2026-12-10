@@ -29,7 +29,7 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
 
         /**
          * [query] cut to [MAX_QUERY_LENGTH] characters, never splitting an emoji (a surrogate pair)
-         * at the limit. Applied by the search ViewModel, the source of truth of the query.
+         * at the limit. Applied while typing by the search field (`SearchQueryCap`).
          */
         fun cap(query: String): String {
             val capped = query.take(MAX_QUERY_LENGTH)

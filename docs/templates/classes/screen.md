@@ -43,20 +43,20 @@ fun SearchRoute(onShowClick: (showId: Int, name: String) -> Unit, viewModel: Sea
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) { is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name) }
     }
-    SearchScreen(state = state, onEvent = viewModel::onEvent)
+    SearchScreen(query = viewModel.query, state = state, onEvent = viewModel::onEvent)
 }
 
 /**
- * Stateless rendering of [SearchState]. Previewable and UI-testable without DI; every user
- * action is reported as a [SearchEvent].
+ * Stateless rendering of [SearchState]. Previewable and UI-testable without DI. The field edits
+ * [query] directly; every other user action is reported as a [SearchEvent].
  */
 @Composable
 internal fun SearchScreen(
+    query: TextFieldState,
     state: SearchState,
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val keyboard = LocalSoftwareKeyboardController.current
     // ScoutSearchField(
     //     state = query,                       // the ViewModel's TextFieldState: the field edits it
     //     onSearch = { onEvent(SearchEvent.Submitted) },

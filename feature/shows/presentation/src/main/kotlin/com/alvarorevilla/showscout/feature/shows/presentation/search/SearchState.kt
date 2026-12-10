@@ -4,7 +4,8 @@ private const val EMPTY_QUERY = ""
 
 /**
  * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is
- * separate from [content] so the text field never flickers while results load.
+ * separate from [content] so the text field never flickers while results load. [query] mirrors the
+ * field's `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it.
  */
 data class SearchState(
     val query: String = EMPTY_QUERY,

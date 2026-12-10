@@ -6,7 +6,7 @@ Data flows one way; errors flow as values.
 
 ## How it works
 ```
-SearchScreen ── onEvent(QueryChanged) ──► SearchViewModel
+SearchScreen ── edits TextFieldState ──► SearchViewModel (snapshotFlow → QueryChanged)
   Load(query) → flatMapLatest { debounce 350 if typed → search }   (a new text cancels at once)
     → SearchShowsUseCase(query)                 (< 2 chars → Success(emptyList()))
     → ShowRepository (interface, domain)
@@ -21,11 +21,11 @@ SearchScreen ◄── state (collectAsStateWithLifecycle)
 
 Step by step:
 1. The field edits the ViewModel's `TextFieldState` directly; the ViewModel reads it with `snapshotFlow`, saves it in `SavedStateHandle` and reduces it into `state.query` (internal `QueryChanged`).
-2. The pipeline waits 350 ms of silence, trims, drops duplicates and combines with the `retry` counter.
+2. A changed trimmed text becomes a new `Load` (a trailing space restarts nothing); a typed load waits 350 ms of silence first, keyboard Search and Retry do not.
 3. A new text replaces the load: `flatMapLatest` cancels the running one at once, and the reducer shows `TooShort` (one character) or the skeleton. After the debounce, a blank query loads the top-rated shows and a longer one searches: `TopRatedLoaded` / `Loaded` or `Failed`, each tied to its query (the blank field for the top-rated list); the reducer drops a stale one.
 4. The use case applies the business rule and delegates to `ShowRepository`.
 5. `ShowRepositoryImpl.search` uses key `query.trim().lowercase()`. A valid cache entry returns without network; otherwise `ShowRemoteDataSource.search` calls TVMaze, maps `SearchResultDto` → `Show` (invalid items dropped), and only a `Success` is saved.
-6. Each event goes through `dispatch` → `reduce`. `Loaded` with an empty list becomes `SearchContent.Empty`; a non-empty list is mapped to `ShowUiModel`; `Failed` becomes `SearchContent.Error(messageRes)`.
+6. Each event goes through `dispatch` → `reduce`. `Loaded` with an empty list becomes `SearchContent.Empty`; a non-empty list is mapped to `ShowUiModel`; `Failed` becomes `SearchContent.Error(ErrorUi)`.
 7. The screen collects `state` with `collectAsStateWithLifecycle` and renders one of `TopRated`, `TooShort`, `Loading`, `Empty`, `Error`, `Success`.
 
 Tapping a row sends `ShowClicked(id, name)`, which becomes `SearchEffect.NavigateToDetail(id, name)`; the route pushes `DetailKey(id, name)` (the name fills the detail's top bar while it loads). See [navigation](navigation.md).

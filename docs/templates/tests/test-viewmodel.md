@@ -22,13 +22,6 @@ The search pipeline (a `StateFlow` of loads → `flatMapLatest`, debounce inside
 
 ## Template
 ```kotlin
-// Types as the user does: the field edits the ViewModel's TextFieldState; Compose announces the
-// change on screen, a test does it by hand so snapshotFlow sees it.
-private fun type(text: String) {
-    viewModel.query.setTextAndPlaceCursorAtEnd(text)
-    Snapshot.sendApplyNotifications()
-}
-
 class SearchViewModelTest {
     @get:Rule val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
     private val repository = FakeShowRepository()
@@ -38,7 +31,10 @@ class SearchViewModelTest {
     /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
     @Before
     fun setUp() {
-        viewModel = SearchViewModel(SavedStateHandle(), SearchShowsUseCase(repository), networkMonitor)
+        viewModel = SearchViewModel(
+            SavedStateHandle(), SearchShowsUseCase(repository), GetTopRatedShowsUseCase(repository),
+            networkMonitor, FakeImagePreloader()
+        )
     }
     private val content get() = viewModel.state.value.content
 
@@ -49,6 +45,15 @@ class SearchViewModelTest {
     private fun TestScope.subscribe() {
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
+    }
+
+    /**
+     * Types as the user does: the field edits the ViewModel's `TextFieldState`; Compose announces the
+     * change on screen, a test does it by hand so `snapshotFlow` sees it.
+     */
+    private fun type(text: String) {
+        viewModel.query.setTextAndPlaceCursorAtEnd(text)
+        Snapshot.sendApplyNotifications()
     }
 
     @Test

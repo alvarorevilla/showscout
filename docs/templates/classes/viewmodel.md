@@ -19,7 +19,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
     call) at the keystroke. *Rejected:* `debounce` before `flatMapLatest` — the old search survives the debounce
     window and its answer can land under the new text.
   - A typed load waits 350 ms first, so one request is made per typing pause; a trailing space restarts nothing.
-  - The restored query, keyboard Search and Retry are immediate loads; an `attempt` counter makes a repeat a new value.
+  - The restored query, keyboard Search and Retry are immediate loads; every load gets the next `generation`, so a repeat is a new value.
   - Strict while waiting: the reducer replaces the content at once (`TooShort` or the skeleton).
   - Results carry their query; the reducer drops any that is not the field's (safety net).
   - *Rejected:* `launch` per query or `flatMapConcat` / `flatMapMerge` — they either race or wait for obsolete requests.
@@ -43,7 +43,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   never the initial value) and sends `Retry` only if
   the visible error's recovery is `RetryWhenOnline` ([network-monitor](../archetype/network-monitor.md)). The retry
   goes through the same cancellable pipeline as a manual one.
-- **Repeated Retry taps are harmless.** Each tap bumps the counter; `flatMapLatest` cancels the previous attempt, so
+- **Repeated Retry taps are harmless.** Each tap is a new load (next `generation`); `flatMapLatest` cancels the previous attempt, so
   only the last one can produce a result.
 - **Assisted injection for the detail id.** The id is a runtime argument coming from `DetailKey`; Hilt cannot
   provide it. `@AssistedInject` makes it a constructor parameter (`val`, never null, no default) while Hilt still
