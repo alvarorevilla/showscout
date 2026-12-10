@@ -15,13 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
+import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.statusText
@@ -46,7 +46,7 @@ internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifi
         show.language?.let { stringResource(R.string.detail_language) to it },
         show.runtimeMinutes?.let {
             stringResource(R.string.detail_runtime) to
-                pluralStringResource(R.plurals.detail_minutes, it, it)
+                appPluralStringResource(R.plurals.detail_minutes, it, it)
         },
         remember(show.scheduleDays, show.airTime, is24Hour) {
             formattedSchedule(show.scheduleDays, show.airTime, is24Hour)
