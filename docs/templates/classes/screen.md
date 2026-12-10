@@ -33,21 +33,25 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
 - **`SearchScreen` is `internal`;** only the Route is the module's public entry point.
 
 ## Rules
-- `XRoute(callbacks..., viewModel = hiltViewModel())` public; `internal fun XScreen(state, onEvent, modifier)`.
+- `XRoute(callbacks..., viewModel = hiltViewModel())` public; `internal fun XScreen(state, onEvent, modifier, …)` (search also takes the field's `TextFieldState`, the snackbar state and the top-bar actions).
 - The Screen never reads a ViewModel, `Flow` or `Context`-derived logic; it only renders `state`.
 - Use `collectAsStateWithLifecycle`; collect effects with `ObserveEffects` and an exhaustive `when`.
-- Strings from resources; images with `ScoutAsyncImage` (Coil wrapper with placeholder/error); only `Scout*` components, never `material3` directly; meaningful `contentDescription`.
+- Strings from resources; images with `ScoutAsyncImage` (Coil painter with placeholder/error icons); only `Scout*` components, never `material3` directly; meaningful `contentDescription`.
 - One `@Preview` per content state.
 - No string literals: named constants (user text in `strings.xml`).
 
 ## Template
 ```kotlin
 /**
- * Stateful entry point: obtains the ViewModel, collects state with the lifecycle and turns
- * effects into navigation callbacks. Contains no rendering logic.
+ * Stateful entry point: gets the ViewModel, collects state with the lifecycle and turns effects
+ * into navigation and snackbars. No rendering logic.
  */
 @Composable
-fun SearchRoute(onShowClick: (showId: Int, name: String) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
+fun SearchRoute(
+    onShowClick: (showId: Int, name: String) -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    viewModel: SearchViewModel = hiltViewModel()
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberScoutSnackbarState()
     val resources = LocalResources.current
@@ -55,16 +59,24 @@ fun SearchRoute(onShowClick: (showId: Int, name: String) -> Unit, viewModel: Sea
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name)
-            // Its own coroutine: the snackbar waits until dismissed, the next effect must not.
-            is SearchEffect.ShowMessage -> scope.launch { snackbar.show(resources.getString(effect.messageRes)) }
+
+            is SearchEffect.ShowMessage ->
+                // Its own coroutine: the snackbar waits until dismissed, the next effect must not.
+                scope.launch { snackbar.show(resources.getString(effect.messageRes)) }
         }
     }
-    SearchScreen(query = viewModel.query, state = state, onEvent = viewModel::onEvent, snackbarState = snackbar)
+    SearchScreen(
+        query = viewModel.query,
+        state = state,
+        onEvent = viewModel::onEvent,
+        snackbarState = snackbar,
+        actions = actions
+    )
 }
 
 /**
- * Stateless rendering of [SearchState]. Previewable and UI-testable without DI. The field edits
- * [query] directly; every other user action is reported as a [SearchEvent].
+ * Stateless rendering of [SearchState]: previewable and testable without DI. The field edits [query]
+ * directly; every other user action is reported as a [SearchEvent].
  */
 @Composable
 internal fun SearchScreen(
@@ -72,48 +84,134 @@ internal fun SearchScreen(
     state: SearchState,
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
+    snackbarState: ScoutSnackbarState? = null,
+    actions: @Composable RowScope.() -> Unit = {}
 ) {
-    // ScoutSearchField(
-    //     state = query,                       // the ViewModel's TextFieldState: the field edits it
-    //     onSearch = { onEvent(SearchEvent.Submitted) },
-    //     placeholder = stringResource(R.string.search_placeholder),
-    //     inputTransformation = SearchQueryCap // 100 characters while typing (the domain's cap)
-    // )
-    // when (state.content) {
-    //     TopRated → heading + rows + TVMaze credit (hint if empty); TooShort → plural R.plurals.search_too_short;
-    //     Loading → repeat(n) { ShowRowSkeleton() }; Empty → ScoutEmpty();
-    //     is Error → ScoutError(content.error, onRetry = { onEvent(Retry) }); // no onBack: start screen
-    //     is Success → LazyColumn(contentPadding = PaddingValues(bottom = bottomInset)) {
-    //         items(shows, key = { it.id }, contentType = { ROW_TYPE }) { ShowRow(it) { onEvent(ShowClicked(it.id, it.name)) } }
-    //     }
-    // }   // inside ScoutScaffold { padding -> Column(Modifier.padding(padding.withoutBottom())) { … } },
-    //     // bottomInset = padding.calculateBottomPadding(); Empty / Error / hint pad by it (they do not scroll)
-}
-
-/** Detail links: `ScoutLinkButton` opens the URL and reports a failure (no app for it) instead of crashing. */
-@Composable
-private fun Links(links: List<Pair<String, String>>, onEvent: (DetailEvent) -> Unit) {
-    FlowRow {
-        links.forEach { (label, url) ->
-            ScoutLinkButton(text = label, url = url, onLinkError = { onEvent(DetailEvent.LinkFailed) }) // → snackbar
+    ScoutScaffold(
+        modifier = modifier,
+        topBar = {
+            ScoutTopAppBar(title = stringResource(R.string.search_title), actions = actions)
+        },
+        snackbarState = snackbarState
+    ) { padding ->
+        // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside it.
+        Column(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
+            ScoutSearchField(
+                state = query,
+                onSearch = { onEvent(SearchEvent.Submitted) },
+                placeholder = stringResource(R.string.search_placeholder),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ScreenPadding)
+                    .testTag(SearchTestTags.FIELD),
+                inputTransformation = SearchQueryCap
+            )
+            SearchBody(
+                state = state,
+                onEvent = onEvent,
+                bottomInset = padding.calculateBottomPadding()
+            )
         }
     }
 }
+
+/**
+ * The content under the field. [bottomInset] (navigation bar or keyboard) is the lists' content
+ * padding; states that do not scroll pad by it, so they never sit behind the bar or the keyboard.
+ */
+@Composable
+private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) {
+    val clearOfBar = Modifier.padding(bottom = bottomInset)
+    when (val content = state.content) {
+        is SearchContent.TopRated -> if (content.shows.isEmpty()) {
+            NoRatedShowsContent(
+                onLinkError = { onEvent(SearchEvent.LinkFailed) },
+                modifier = clearOfBar
+            )
+        } else {
+            ShowList(content.shows, onEvent, isTopRated = true, bottomInset = bottomInset)
+        }
+
+        SearchContent.TooShort -> Hint(
+            pluralStringResource(
+                R.plurals.search_too_short,
+                SearchShowsUseCase.MIN_QUERY_LENGTH,
+                SearchShowsUseCase.MIN_QUERY_LENGTH
+            ),
+            modifier = clearOfBar
+        )
+
+        SearchContent.Loading -> LoadingContent()
+
+        is SearchContent.Empty -> ScoutEmpty(
+            message = stringResource(R.string.search_empty, content.query),
+            modifier = clearOfBar
+        )
+
+        is SearchContent.Error -> ScoutError(
+            error = content.error,
+            onRetry = { onEvent(SearchEvent.Retry) },
+            modifier = clearOfBar
+            // No onBack: search is the start screen, so a GoBack error offers Retry.
+        )
+
+        is SearchContent.Success ->
+            ShowList(content.shows, onEvent, isTopRated = false, bottomInset = bottomInset)
+    }
+}
+
+/** Rows keyed by id, with a content type, so a row is never recycled into the heading or the credit. */
+@Composable
+private fun ShowList(
+    shows: List<ShowUiModel>,
+    onEvent: (SearchEvent) -> Unit,
+    isTopRated: Boolean,
+    bottomInset: Dp
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST),
+        contentPadding = PaddingValues(bottom = bottomInset)
+    ) {
+        if (isTopRated) {
+            item(key = HEADING_KEY, contentType = HEADING_TYPE) {
+                ScoutSectionTitle(text = stringResource(R.string.search_top_rated))
+            }
+        }
+        items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
+            ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
+        }
+        // Top rated only: the TVMaze credit at the end (a ScoutLinkButton reporting LinkFailed).
+    }
+}
+
+/** One preview per content state, light and dark. */
+@PreviewLightDark
+@Composable
+private fun SearchSuccessPreview() = ScoutTheme {
+    SearchScreen(TextFieldState(PREVIEW_QUERY), SearchState(content = SearchContent.Success(PreviewRows)), onEvent = {})
+}
 ```
+The detail follows the same shape: `DetailRoute(showId, title, onBack)` gets its ViewModel with assisted injection
+(`hiltViewModel<DetailViewModel, DetailViewModel.Factory>(creationCallback = { it.create(showId) })`), and its links
+are `ScoutLinkButton`s that report `DetailEvent.LinkFailed` (a snackbar) instead of crashing.
+
 `ObserveEffects` lives in `:core:ui` (collects with `repeatOnLifecycle(STARTED)`; the handler is `(F) -> Unit`).
 
 ### Test tags
 UI and E2E tests find nodes through stable tags, never through translated text that changes with the language.
-One `object` per screen, next to it:
+One `object` per screen, next to it, public because the E2E tests in `:app` read them:
 ```kotlin
-/** Stable identifiers for UI/E2E tests; independent of language and copy changes. */
-internal object SearchTestTags {
+/**
+ * Stable identifiers for UI and E2E tests, independent of language and copy changes. Public: the
+ * E2E tests in `:app` read them.
+ */
+object SearchTestTags {
     const val FIELD = "search_field"
-    const val RETRY = "search_retry"
     const val LIST = "search_list"
+    const val TOP_RATED_HEADING = "search_top_rated_heading"
 }
 
-internal object DetailTestTags {
+object DetailTestTags {
     const val TITLE = "detail_title"
 }
 // usage: Modifier.testTag(SearchTestTags.FIELD)

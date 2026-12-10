@@ -8,11 +8,11 @@ The cache-first policy of [`BaseRepository.cacheFirst`](../archetype/base-reposi
 - An **expired entry refetches and the new value replaces** the old one.
 - **Failures are not cached**: the next call goes to the network again.
 - The search key is the received query **lowercased**, so `"FROM"` and `"from"` share one entry, while the remote receives the query exactly as the use case sent it (normalizing is the use case's job).
-- **Detail has its own cache** keyed by id, with the same rules, independent from the search cache.
+- **Detail and the start-screen index have their own caches** (keyed by id and by page), with the same rules, independent from the search cache.
 - A **cancelled request stores nothing** and the `CancellationException` reaches the caller.
 
 ## Why it is written this way
-- **Fake remote, real caches**: the remote is the only boundary (network), so it is faked with a call counter; `ShowSearchCacheDataSource(timeSource)` and `ShowDetailCacheDataSource(timeSource)` are the production classes, so the test covers the real wiring of key, read, write and TTL.
+- **Fake remote, real caches**: the remote is the only boundary (network), so it is faked with a call counter; `ShowSearchCacheDataSource(timeSource)`, `ShowDetailCacheDataSource(timeSource)` and `ShowIndexCacheDataSource(timeSource)` are the production classes, so the test covers the real wiring of key, read, write and TTL.
 - **Assert on the call counter**, not on mocks: "remote called once" is the observable meaning of "served from cache".
 - **`TestTimeSource`** moves time past the 5-minute TTL instantly; no real waits.
 - **Cancellation with virtual time**: the fake remote delays, the test cancels the job after `advanceTimeBy`, then checks that the next call hits the network again (nothing was cached) and the job ended cancelled, not with a `Failure`.
@@ -27,6 +27,7 @@ class ShowRepositoryImplTest {
         remote = remote,
         searchCache = ShowSearchCacheDataSource(timeSource),
         detailCache = ShowDetailCacheDataSource(timeSource),
+        indexCache = ShowIndexCacheDataSource(timeSource)
     )
 
     @Test
@@ -39,7 +40,7 @@ class ShowRepositoryImplTest {
         val result = repository.search(QUERY)
         // Then
         assertEquals(Outcome.Success(listOf(aShow())), result)
-        assertEquals(1, remote.searchCalls)
+        assertEquals(1, remote.searchedQueries.size)
     }
 
     @Test
@@ -55,7 +56,7 @@ class ShowRepositoryImplTest {
         // Then
         assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), refreshed)
         assertEquals(refreshed, cached)
-        assertEquals(2, remote.searchCalls)
+        assertEquals(2, remote.searchedQueries.size)
     }
 
     @Test
@@ -69,7 +70,7 @@ class ShowRepositoryImplTest {
         // Then
         assertEquals(Outcome.Failure(DataError.Network), first)
         assertEquals(Outcome.Success(listOf(aShow())), second)
-        assertEquals(2, remote.searchCalls)
+        assertEquals(2, remote.searchedQueries.size)
     }
 
     @Test
@@ -80,7 +81,7 @@ class ShowRepositoryImplTest {
         repository.search(PADDED_MIXED_CASE_QUERY)
         repository.search(QUERY)
         // Then
-        assertEquals(1, remote.searchCalls)
+        assertEquals(1, remote.searchedQueries.size)
         assertEquals(listOf(TRIMMED_MIXED_CASE_QUERY), remote.searchedQueries)
     }
 
@@ -93,7 +94,7 @@ class ShowRepositoryImplTest {
         val result = repository.getById(54723)
         // Then
         assertEquals(Outcome.Success(aShow(id = 54723)), result)
-        assertEquals(1, remote.detailCalls)
+        assertEquals(1, remote.requestedIds.size)
     }
 
     @Test
@@ -104,7 +105,7 @@ class ShowRepositoryImplTest {
         // When
         repository.getById(54723)
         // Then
-        assertEquals(2, remote.detailCalls)
+        assertEquals(2, remote.requestedIds.size)
     }
 
     @Test
@@ -120,7 +121,7 @@ class ShowRepositoryImplTest {
         repository.search(QUERY)
         // Then
         assertTrue(job.isCancelled)
-        assertEquals(2, remote.searchCalls)
+        assertEquals(2, remote.searchedQueries.size)
     }
 
     private companion object {

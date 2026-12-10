@@ -38,7 +38,8 @@ private const val EMPTY_QUERY = ""
 
 /**
  * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is
- * separate from [content] so the text field never flickers while results load.
+ * separate from [content] so the text field never flickers while results load. [query] mirrors the
+ * field's `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it.
  */
 data class SearchState(
     val query: String = EMPTY_QUERY,
@@ -59,13 +60,14 @@ sealed interface SearchContent {
     /** One character: tells the user why nothing is searched yet. */
     data object TooShort : SearchContent
 
-    /** Only if the answer takes longer than 150 ms, so cache hits never flash the skeleton. */
+    /**
+     * The skeleton: from the moment the text changes, or from the start with a restored query, until
+     * the answer (strict: the previous content never stays under a new text). On a Retry the error
+     * stays for 150 ms first, so a fast answer never flashes it.
+     */
     data object Loading : SearchContent
 
-    /**
-     * The search for [query] succeeded with no results. Carries the searched
-     * text, not the field's: the user may have kept typing.
-     */
+    /** The search for [query] (the trimmed text in the field) succeeded with no results. */
     data class Empty(val query: String) : SearchContent
 
     data class Success(val shows: List<ShowUiModel>) : SearchContent

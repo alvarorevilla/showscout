@@ -23,35 +23,67 @@ Holds one business operation and its rules. `SearchShowsUseCase` decides when a 
 
 ## Rules
 - One operation per class, named `<Verb><Noun>UseCase`; implement `UseCase<P, R>` with `R` = `ShowOutcome<T>`.
-- Normalize input (`trim()`), apply rules, then delegate to the repository.
+- Normalize input once (`normalize`: trimmed, single spaces), apply rules, then delegate to the repository.
 - No `try/catch`, no `runCatching`, no `withContext`, no Android or UI types.
 - Thresholds and limits are named constants.
 
 ## Template
 ```kotlin
-/** Shortest query worth a request; shorter ones match almost everything. */
-private const val MIN_QUERY_LENGTH = 2
-
 /**
  * Searches shows by free text.
  *
- * Business rule: queries shorter than [MIN_QUERY_LENGTH] after trimming are not searched and
- * yield an empty success, so the repository and the network are never called for them.
- * Failures from the repository are propagated untouched; this class never catches.
+ * Business rule: queries shorter than [MIN_QUERY_LENGTH] after trimming are not searched and yield
+ * an empty success, so the repository and the network are never called for them. Failures from the
+ * repository are propagated untouched; this class never catches.
  */
-class SearchShowsUseCase @Inject constructor(
-    private val repository: ShowRepository,
-) : UseCase<String, ShowOutcome<List<Show>>> {
+private const val WHITESPACE_PATTERN = "\\s+"
+private const val SPACE = " "
+private val WHITESPACE = Regex(WHITESPACE_PATTERN)
+
+class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) :
+    UseCase<String, ShowOutcome<List<Show>>> {
+
+    companion object {
+        /**
+         * Shortest query worth a request; shorter ones match almost everything. Public so the
+         * search screen applies the same business rule (TooShort) instead of a copy.
+         */
+        const val MIN_QUERY_LENGTH = 2
+
+        /** Longest query accepted: keeps requests bounded. */
+        const val MAX_QUERY_LENGTH = 100
+
+        /**
+         * The one normalization of a query: trimmed, repeated inner spaces collapsed. Used here and
+         * by the search screen, so both agree on when two texts are the same search.
+         */
+        fun normalize(query: String): String = query.trim().replace(WHITESPACE, SPACE)
+
+        /**
+         * [query] cut to [MAX_QUERY_LENGTH] characters, never splitting an emoji (a surrogate pair)
+         * at the limit. Applied while typing by the search field (`SearchQueryCap`).
+         */
+        fun cap(query: String): String {
+            val capped = query.take(MAX_QUERY_LENGTH)
+            return if (capped.length < query.length &&
+                capped.last().isHighSurrogate()
+            ) {
+                capped.dropLast(1)
+            } else {
+                capped
+            }
+        }
+    }
 
     override suspend fun invoke(params: String): ShowOutcome<List<Show>> {
-        val query = params.trim()
+        val query = normalize(params)
         if (query.length < MIN_QUERY_LENGTH) return Outcome.Success(emptyList())
         return repository.search(query)
     }
-
 }
 ```
-`GetShowUseCase` follows the same shape: `UseCase<Int, ShowOutcome<Show>>` delegating to `repository.getById(params)`.
+`GetShowUseCase` follows the same shape: `UseCase<Int, ShowOutcome<Show>>` delegating to `repository.getById(params)`;
+`GetTopRatedShowsUseCase` (`UseCase<Unit, …>`) ranks the index page in the domain.
 
 ## How to test it
 Instantiate with `FakeShowRepository`, call `invoke` inside `runTest` and assert the `Outcome`; verify short queries

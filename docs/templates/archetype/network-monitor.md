@@ -19,10 +19,13 @@ the connection comes back after a `DataError.Network` failure.
 - **`callbackFlow` + `conflate` + `distinctUntilChanged`.** Unregisters the callback when collection stops
   (`awaitClose`); `conflate` first so `trySend` never fails on a full buffer, then repeated values are dropped.
 - **Starts with the current value.** Collectors get an immediate answer instead of waiting for the first callback.
+- **Reconnections, not states.** `reconnections()` drops the first value (the current state), so a request that
+  just failed while online is not repeated; `retryWhenOnline` adds one retry when the user comes back to a screen
+  already online, because a reconnection nobody observed was not seen. Both screens share it.
 - **Fake with a `MutableStateFlow`.** Tests switch connectivity on and off synchronously.
 
 ## Rules
-- Only ViewModels collect it, inside `whileObserved()` (so only while the screen is observed); composables never observe connectivity.
+- Only ViewModels collect it, through `retryWhenOnline` inside `whileObserved()` (so only while the screen is observed); composables never observe connectivity.
 - Auto-retry only when the visible error is retryable on reconnection (`Recovery.RetryWhenOnline`); never retry
   successful or non-network states.
 - Never block a request because the monitor says "offline": the request itself is the source of truth (the monitor
@@ -39,6 +42,32 @@ the connection comes back after a `DataError.Network` failure.
 interface NetworkMonitor {
     /** `true` while the device has a validated internet connection; emits only on changes. */
     val isOnline: Flow<Boolean>
+}
+
+/**
+ * Emits each time the device comes back online. The monitor's first value is the current state,
+ * not a reconnection: reacting to it would repeat a request that just failed while the device was
+ * already online (found by the detail tests). Shared by every screen with automatic retry.
+ */
+fun NetworkMonitor.reconnections(): Flow<Unit> = isOnline
+    .drop(1)
+    .filter { online -> online }
+    .map { }
+
+/**
+ * Automatic retry while a screen is observed: on every reconnection, and once at once when the user
+ * is [returning] to the screen and the device is already online, because a reconnection that
+ * happened while nobody observed it was not seen. [shouldRetry] says whether the visible error waits
+ * for the network. Not on the first observation: an error that happened while online must not be
+ * repeated just because the screen appeared.
+ */
+suspend fun NetworkMonitor.retryWhenOnline(
+    returning: Boolean,
+    shouldRetry: () -> Boolean,
+    retry: () -> Unit
+) {
+    if (returning && isOnline.first() && shouldRetry()) retry()
+    reconnections().collect { if (shouldRetry()) retry() }
 }
 
 // :core:network

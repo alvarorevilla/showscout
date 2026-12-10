@@ -5,7 +5,7 @@ Location: `:feature:shows:testing` (`FakeShowRepository`, `Show` fixtures), `:fe
 ## What it proves
 A fake proves nothing by itself; it is the controllable collaborator that lets the other tests prove behaviour:
 - **Configurable outcome** per call (`Outcome.Success` / `Outcome.Failure`) so every branch of a use case, repository or ViewModel can be reached.
-- **Recorded calls** (`searchedQueries`, `searchCalls`) so a test can assert "the network was not hit" or "the same query ran twice" by observing state, not by mocking.
+- **Recorded calls** (`searchedQueries`, `requestedIds`, `cancelledQueries`) so a test can assert "the network was not hit" or "the same query ran twice" by observing state, not by mocking.
 - **Virtual delays** (`delay` on the test scheduler) so a slow response can be simulated without real waiting, which is what the cancellation tests need.
 
 ## Why it is written this way
@@ -19,23 +19,70 @@ A fake proves nothing by itself; it is the controllable collaborator that lets t
 ## Template
 ```kotlin
 // :feature:shows:testing · FakeShowRepository.kt
+/**
+ * [ShowRepository] for domain and presentation tests: records every call and returns configured
+ * results. Delays use `delay`, so they run on virtual time and can be cancelled. No business logic.
+ */
 class FakeShowRepository : ShowRepository {
+    /** Result for any query without an entry in [searchResults]. Neutral by default. */
     var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+
+    /** Per-query results, for tests with several queries (cancellation). */
     var searchResults: Map<String, ShowOutcome<List<Show>>> = emptyMap()
+
+    /** A failure by default, so a test that forgets to set it notices. */
     var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
+
+    /** Result of [getIndex]. Empty success by default. */
+    var indexResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+
+    /** Virtual delay of every index request, in milliseconds (Loading and cancellation tests). */
+    var indexDelayMs: Long = NO_DELAY
+
+    /** How many times [getIndex] was called. */
+    var indexRequests = 0
+        private set
+
+    /** Virtual delay of every detail request, in milliseconds (Loading and cancellation tests). */
+    var detailDelayMs: Long = NO_DELAY
+
+    /** Virtual delay per query, in milliseconds. */
     var searchDelayMs: Map<String, Long> = emptyMap()
+
+    /** Queries received by [search], in order. */
     val searchedQueries = mutableListOf<String>()
+
+    /** Queries whose [search] was cancelled before answering, in order: cancellation asserted, not inferred. */
+    val cancelledQueries = mutableListOf<String>()
+
+    /** Ids received by [getById], in order. */
     val requestedIds = mutableListOf<Int>()
 
     override suspend fun search(query: String): ShowOutcome<List<Show>> {
         searchedQueries += query
-        delay(searchDelayMs[query] ?: 0)
+        try {
+            delay(searchDelayMs[query] ?: NO_DELAY)
+        } catch (cancelled: CancellationException) {
+            cancelledQueries += query
+            throw cancelled
+        }
         return searchResults[query] ?: searchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
         requestedIds += id
+        delay(detailDelayMs)
         return detailResult
+    }
+
+    override suspend fun getIndex(): ShowOutcome<List<Show>> {
+        indexRequests++
+        delay(indexDelayMs)
+        return indexResult
+    }
+
+    private companion object {
+        const val NO_DELAY = 0L
     }
 }
 
@@ -87,36 +134,56 @@ fun aShow(
 )
 
 // :feature:shows:data/src/test · FakeShowRemoteDataSource.kt
-class FakeShowRemoteDataSource : ShowRemoteDataSource {
+/**
+ * Controllable remote for repository tests: configurable results, recorded calls, virtual delay.
+ * Lives in this module's tests because only the repository test uses it.
+ */
+internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
+    var searchResults: Map<String, ShowOutcome<List<Show>>> = emptyMap()
     var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
     var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
+    var indexResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+
+    /** Virtual delay of every search; lets a test cancel a request in flight. */
     var searchDelayMs: Long = 0
+
     val searchedQueries = mutableListOf<String>()
-    val searchCalls get() = searchedQueries.size
-    var detailCalls = 0; private set
+    val requestedIds = mutableListOf<Int>()
+    val requestedPages = mutableListOf<Int>()
 
     override suspend fun search(query: String): ShowOutcome<List<Show>> {
         searchedQueries += query
         delay(searchDelayMs)
-        return searchResult
+        return searchResults[query] ?: searchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
-        detailCalls++
+        requestedIds += id
         return detailResult
+    }
+
+    override suspend fun getIndex(page: Int): ShowOutcome<List<Show>> {
+        requestedPages += page
+        return indexResult
     }
 }
 
 // :core:testing · MainDispatcherRule.kt
 /**
  * Replaces `Dispatchers.Main` (used by `viewModelScope`) with [testDispatcher] for each test.
- * `setMain`/`resetMain` are still experimental, but they are the official way to do it.
+ *
+ * A `StandardTestDispatcher` runs nothing until the test advances virtual time, so debounce,
+ * delays and cancellation are deterministic. Pass the same dispatcher to `runTest` to share its
+ * scheduler.
+ *
+ * `setMain`/`resetMain` are still marked experimental in kotlinx-coroutines-test, but they are the
+ * official way to replace `Dispatchers.Main` in tests (the Android testing guide uses them).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class MainDispatcherRule(
-    val testDispatcher: TestDispatcher = StandardTestDispatcher(),
-) : TestWatcher() {
+class MainDispatcherRule(val testDispatcher: TestDispatcher = StandardTestDispatcher()) :
+    TestWatcher() {
     override fun starting(description: Description) = Dispatchers.setMain(testDispatcher)
+
     override fun finished(description: Description) = Dispatchers.resetMain()
 }
 ```
