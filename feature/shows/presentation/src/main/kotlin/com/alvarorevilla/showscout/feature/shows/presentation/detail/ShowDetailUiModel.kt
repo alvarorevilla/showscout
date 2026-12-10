@@ -1,8 +1,9 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
-import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 
 private const val YEAR_RANGE = "%d–%d"
 private const val OPEN_YEAR_RANGE = "%d–"
@@ -12,7 +13,8 @@ private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
  * Everything the detail shows. Text derived without language rules (years, URLs) is built here;
  * dates, days, time, numbers, genres, status and language stay raw so the UI shows them in the
  * user's language.
- * `null` means "hide this element".
+ * `null` means "hide this element". Only presentation values: the domain entity stays in the mapper,
+ * so a change in the domain model never reaches a composable unseen.
  */
 data class ShowDetailUiModel(
     val id: Int,
@@ -31,7 +33,13 @@ data class ShowDetailUiModel(
     val ended: LocalDate?,
     val language: String?,
     val runtimeMinutes: Int?,
-    val schedule: Schedule?,
+    /**
+     * Air days and time, kept as `java.time` values (the screen names the days in the user's
+     * language). Empty and `null` when TVMaze gives no schedule. *Rejected:* the domain `Schedule`,
+     * which would tie composables to the domain model.
+     */
+    val scheduleDays: List<DayOfWeek>,
+    val airTime: LocalTime?,
     val officialSite: String?,
     val imdbUrl: String?
 )
@@ -50,7 +58,8 @@ internal fun Show.toDetailUiModel() = ShowDetailUiModel(
     ended = ended,
     language = language,
     runtimeMinutes = runtimeMinutes,
-    schedule = schedule,
+    scheduleDays = schedule?.days.orEmpty(),
+    airTime = schedule?.time,
     officialSite = officialSite,
     imdbUrl = imdbId?.let { IMDB_TITLE_URL.format(it) }
 )

@@ -71,8 +71,8 @@ More in [cache](docs/architecture/cache.md).
 - **Clean Architecture:** data, domain and presentation are separate Gradle modules (`presentation → domain ← data`). The
   domain is pure Kotlin/JVM, so the compiler rejects Android there; it defines the `ShowRepository` port and data
   implements it.
-- **MVI with a reducer:** the UI sends events; every state change, async results included, goes through one pure
-  `reduce(state, event)`.
+- **MVI with a reducer:** the UI sends user events only; every state change is an internal result (async ones
+  included) that goes through one pure `reduce(state, result)`.
 - **Errors are values:** `Outcome<T, DataError>` from data to presentation; each error maps to a message and the recovery
   that works (Retry, automatic retry when back online, or Back).
 - **Enforced by tests:** Konsist architecture tests check the layer rules, naming and the base classes.

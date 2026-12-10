@@ -1,9 +1,13 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
+import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Test
 
 /**
@@ -78,6 +82,26 @@ class ShowDetailUiModelTest {
         assertEquals(ENDED, detail.ended)
     }
 
+    @Test
+    fun `GIVEN a show with a schedule WHEN mapped THEN its days and air time`() {
+        // When
+        val detail = aShow(schedule = Schedule(AIR_DAYS, AIR_TIME)).toDetailUiModel()
+
+        // Then: presentation values, formatted by the screen in the user's language
+        assertEquals(AIR_DAYS, detail.scheduleDays)
+        assertEquals(AIR_TIME, detail.airTime)
+    }
+
+    @Test
+    fun `GIVEN no schedule WHEN mapped THEN no days and no time`() {
+        // When
+        val detail = aShow(schedule = null).toDetailUiModel()
+
+        // Then
+        assertTrue(detail.scheduleDays.isEmpty())
+        assertNull(detail.airTime)
+    }
+
     private companion object {
         const val ID = 64860
         const val ENDED_YEARS = "2022–2026"
@@ -93,5 +117,7 @@ class ShowDetailUiModelTest {
         val PREMIERED: LocalDate = LocalDate.of(2022, 12, 1)
         val ENDED: LocalDate = LocalDate.of(2026, 9, 7)
         val SAME_YEAR_END: LocalDate = LocalDate.of(2022, 12, 31)
+        val AIR_DAYS = listOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)
+        val AIR_TIME: LocalTime = LocalTime.of(21, 0)
     }
 }

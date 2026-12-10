@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
-import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -39,7 +38,8 @@ internal val PreviewShow = ShowDetailUiModel(
     ended = null,
     language = LANGUAGE,
     runtimeMinutes = RUNTIME,
-    schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null),
+    scheduleDays = listOf(DayOfWeek.SUNDAY),
+    airTime = null,
     officialSite = SITE,
     imdbUrl = IMDB
 )

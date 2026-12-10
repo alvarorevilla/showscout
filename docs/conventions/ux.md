@@ -88,6 +88,9 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
   40 dp and extends their touch area.
 - [ ] Headings marked with `semantics { heading() }` (detail title, section titles).
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
+- [ ] Messages that replace the content without moving focus are polite live regions too: "No results"
+  (`ScoutEmpty`) and the search hints ("type at least 2 characters", no rated shows), so TalkBack reads them after
+  the typed letter.
 - [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping or broken words (detail rows put the
   label above the value from 1.5×; checked by a 200 % screenshot).
 - [ ] Visual separators ("·") are hidden from TalkBack; related lines are one merged item.

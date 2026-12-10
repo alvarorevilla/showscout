@@ -20,8 +20,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -67,7 +70,7 @@ private const val CREDIT_TYPE = "credit"
  * into navigation and snackbars. No rendering logic.
  */
 @Composable
-fun SearchRoute(
+internal fun SearchRoute(
     onShowClick: (showId: Int, name: String) -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()
@@ -242,11 +245,17 @@ private fun NoRatedShowsContent(onLinkError: () -> Unit, modifier: Modifier = Mo
     }
 }
 
+/**
+ * Why there is nothing to list. It replaces the content as the user types, so it is a polite live
+ * region (as errors and "No results" are): TalkBack reads it after the typed letter, without moving
+ * focus off the field.
+ */
 @Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(ScreenPadding), contentAlignment = Alignment.Center) {
         ScoutText(
             text = text,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = ScoutTheme.typography.bodyLarge,
             color = ScoutTheme.colors.onSurfaceVariant,
             textAlign = TextAlign.Center

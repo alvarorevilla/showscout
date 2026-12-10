@@ -42,7 +42,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | App graph provides the repository (shared) and the Logger per build type | `AppGraphTest`, `LogcatLoggerTest` (Robolectric, Hilt) | app |
 | Each `DataError` → one message and the only recovery that works (Back for `NotFound`, auto-retry for `Network`) | `ErrorUiTest`, `ScoutErrorTest` | core ui |
 | Search field: keyboard Search, clear button; 100-character cap while typing (`SearchQueryCap`) | `ScoutSearchFieldTest`, `SearchScreenTest` | design system, presentation |
-| Touch targets ≥ 48 dp, headings, live region, loading description | `ScoutButtonTest`, `ScoutTopAppBarTest`, `ScoutErrorTest`, `SettingsActionsTest` (one assertion: `assertTouchTargetIsAtLeast`) | design system, core ui |
+| Touch targets ≥ 48 dp, headings, live regions (errors, no results, search hint), loading description | `ScoutButtonTest`, `ScoutTopAppBarTest`, `ScoutErrorTest`, `SearchScreenTest` "polite live region", `SettingsActionsTest` (one assertion: `assertTouchTargetIsAtLeast`) | design system, core ui |
 | Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
 | Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |
 | English and Spanish strings match | `StringsParityTest` | architecture tests |
@@ -53,7 +53,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
 | Every search state in light and dark; skeleton aligned with the rows | `SearchScreenScreenshotTest` | presentation |
 | Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load; NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest` | presentation |
-| Detail years, genres and IMDb URL; missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
+| Detail years, genres, IMDb URL and schedule as presentation values (no domain type in a UI model: `LayerRulesTest`); missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
 | Detail dates, schedule and rating in English and Spanish; links open or report failure | `DetailScreenTest` | presentation |
 | Rating in the user's language with a label | `ScoutRatingTest` | design system |
 | Top rated: by rating, unrated out, ties in index order, at most 50 | `GetTopRatedShowsUseCaseTest` | domain |

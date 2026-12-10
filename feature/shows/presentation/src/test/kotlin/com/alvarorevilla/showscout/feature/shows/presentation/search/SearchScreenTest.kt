@@ -5,7 +5,9 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -337,6 +339,35 @@ class SearchScreenTest {
 
         // Then
         composeRule.onNodeWithText(context.getString(R.string.search_empty, QUERY)).assertExists()
+    }
+
+    @Test
+    fun `GIVEN no results WHEN read by TalkBack THEN the message is a polite live region`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Empty(QUERY)))
+
+        // Then: it replaces the content, so TalkBack says it as it does an error
+        composeRule.onNodeWithText(context.getString(R.string.search_empty, QUERY))
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
+    }
+
+    @Test
+    fun `GIVEN one character WHEN read by TalkBack THEN the hint is a polite live region`() {
+        // When
+        render(SearchState(query = LETTER, content = SearchContent.TooShort))
+
+        // Then
+        composeRule.onNodeWithText(
+            context.resources.getQuantityString(
+                R.plurals.search_too_short,
+                SearchShowsUseCase.MIN_QUERY_LENGTH,
+                SearchShowsUseCase.MIN_QUERY_LENGTH
+            )
+        ).assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        )
     }
 
     private companion object {
