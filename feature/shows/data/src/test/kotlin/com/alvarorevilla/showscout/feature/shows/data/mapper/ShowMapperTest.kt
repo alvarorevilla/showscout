@@ -3,12 +3,14 @@ package com.alvarorevilla.showscout.feature.shows.data.mapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.feature.shows.data.TvMazeFixtures
 import com.alvarorevilla.showscout.feature.shows.data.fixture
+import com.alvarorevilla.showscout.feature.shows.data.remote.dto.SearchResultDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
 import com.alvarorevilla.showscout.feature.shows.data.testJson
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.Test
@@ -28,6 +30,27 @@ class ShowMapperTest {
 
         // Then
         assertEquals(FROM, show)
+    }
+
+    @Test
+    fun `GIVEN a real result with a network and an air time WHEN mapping THEN both are mapped`() {
+        // Given: From Darkness in the real "from" search: BBC One, Sundays at 21:00, ended
+        val dto = testJson.decodeFromString<List<SearchResultDto>>(
+            fixture(TvMazeFixtures.SEARCH_FROM)
+        )
+            .mapNotNull(SearchResultDto::show)
+            .first { it.id == FROM_DARKNESS_ID }
+
+        // When
+        val show = checkNotNull(dto.toDomain())
+
+        // Then: the network field (not the web channel), a parsed time and the end date
+        assertEquals(BBC_ONE, show.network)
+        assertEquals(
+            Schedule(days = listOf(DayOfWeek.SUNDAY), time = LocalTime.of(AIR_HOUR, 0)),
+            show.schedule
+        )
+        assertEquals(LocalDate.of(2015, 10, 25), show.ended)
     }
 
     @Test
@@ -134,6 +157,9 @@ class ShowMapperTest {
     }
 
     private companion object {
+        const val FROM_DARKNESS_ID = 4771
+        const val BBC_ONE = "BBC One"
+        const val AIR_HOUR = 21
         const val ID = 1
         const val NAME = "FROM"
         const val BLANK = "  "

@@ -29,6 +29,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -70,6 +71,14 @@ class DetailScreenTest {
         }
 
     private fun success() = DetailState(DetailContent.Success(show))
+
+    /** From Darkness, real data: ended, and aired Sundays at 21:00. */
+    private val endedShow = aShow(
+        name = ENDED_NAME,
+        premiered = LocalDate.of(2015, 10, 4),
+        ended = LocalDate.of(2015, 10, 25),
+        schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = LocalTime.of(AIR_HOUR, 0))
+    ).toDetailUiModel()
 
     @Test
     fun `GIVEN the detail just opened WHEN rendered THEN the known name is in the top bar`() {
@@ -224,6 +233,28 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN an ended show with an air time WHEN shown in English THEN end date and time`() {
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then
+        composeRule.onNodeWithText(ENDED_EN).performScrollTo().assertExists()
+        composeRule.onNodeWithText(TIME_EN, substring = true).performScrollTo().assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = SPANISH)
+    fun `GIVEN an ended show with an air time WHEN shown in Spanish THEN end date and time`() {
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then
+        composeRule.onNodeWithText(ENDED_ES).performScrollTo().assertExists()
+        composeRule.onNodeWithText(SCHEDULE_ES + SEPARATOR + TIME_ES, substring = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
     fun `GIVEN English WHEN shown THEN dates, schedule and rating in English`() {
         // When
         render(success())
@@ -285,6 +316,15 @@ class DetailScreenTest {
         const val PREMIERED_ES = "20 feb 2022"
         const val SCHEDULE_EN = "Sunday"
         const val SCHEDULE_ES = "domingo"
+        const val ENDED_NAME = "From Darkness"
+        const val ENDED_EN = "Oct 25, 2015"
+        const val ENDED_ES = "25 oct 2015"
+        const val AIR_HOUR = 21
+
+        /** Only the digits: the English time ends in a narrow no-break space and "PM". */
+        const val TIME_EN = "9:00"
+        const val TIME_ES = "21:00"
+        const val SEPARATOR = " · "
         const val SPANISH = "es"
         val PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
     }
