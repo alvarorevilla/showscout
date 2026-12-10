@@ -255,7 +255,8 @@ class ShowRepositoryImplTest {
             job.cancel()
             runCurrent()
 
-            // Then: not swallowed into a Failure
+            // Then: not swallowed into a Failure. Guards the repository: wrapping the fetch in a
+            // try/catch (or runCatching) that turns exceptions into a Failure makes this fail.
             assertTrue(cancellationReachedCaller)
         }
 

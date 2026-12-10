@@ -5,22 +5,18 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,7 +89,7 @@ class ScoutErrorTest {
 
         // Then
         composeRule.onNodeWithText(text(R.string.action_retry))
-            .assertTouchHeightIsAtLeast(MIN_TARGET, composeRule.density)
+            .assertTouchTargetIsAtLeast(composeRule.density)
         composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertDoesNotExist()
     }
 
@@ -111,14 +107,5 @@ class ScoutErrorTest {
 
     private companion object {
         const val SERVER_ERROR = 500
-        val MIN_TARGET = 48.dp
     }
 }
-
-/** Touch area (what a finger can hit), which Material extends beyond the drawn size. */
-private fun SemanticsNodeInteraction.assertTouchHeightIsAtLeast(min: Dp, density: Density) {
-    val height = with(density) { fetchSemanticsNode().touchBoundsInRoot.height.toDp() }
-    assertTrue(height >= min, "$TOUCH_TOO_SMALL$height")
-}
-
-private const val TOUCH_TOO_SMALL = "Touch target below 48 dp: "

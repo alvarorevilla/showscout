@@ -1,17 +1,14 @@
 package com.alvarorevilla.showscout.feature.settings.presentation
 
 import android.content.Context
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +44,7 @@ class SettingsActionsTest {
         composeRule.onNodeWithContentDescription(
             themeLabel(R.string.settings_theme_light, R.string.settings_theme_dark)
         )
-            .assertTouchSizeIsAtLeast(MIN_TOUCH).performClick()
+            .assertTouchTargetIsAtLeast(composeRule.density).performClick()
 
         // Then
         assertEquals(listOf<SettingsEvent>(SettingsEvent.SetDarkTheme(dark = true)), events)
@@ -66,24 +63,5 @@ class SettingsActionsTest {
 
         // Then
         assertEquals(listOf<SettingsEvent>(SettingsEvent.SetDarkTheme(dark = false)), events)
-    }
-
-    /** Touch area (what a finger can hit), which Material extends beyond the drawn 40 dp. */
-    private fun SemanticsNodeInteraction.assertTouchSizeIsAtLeast(
-        min: Dp
-    ): SemanticsNodeInteraction {
-        val bounds = fetchSemanticsNode().touchBoundsInRoot
-        with(composeRule.density) {
-            assertTrue(
-                bounds.width.toDp() >= min && bounds.height.toDp() >= min,
-                TOUCH_TOO_SMALL + bounds
-            )
-        }
-        return this
-    }
-
-    private companion object {
-        const val TOUCH_TOO_SMALL = "Touch target below 48 dp: "
-        val MIN_TOUCH = 48.dp
     }
 }

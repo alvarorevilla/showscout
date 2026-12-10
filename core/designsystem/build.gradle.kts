@@ -22,6 +22,7 @@ dependencies {
     testFixturesImplementation(libs.coil.compose) // ScoutPosters in Coil's memory cache
     // ApplicationProvider (androidx.test:core, through ext.junit), to seed the posters early.
     testFixturesImplementation(libs.androidx.test.ext.junit)
+    testFixturesImplementation(libs.kotlin.test) // assertTouchTargetIsAtLeast
     testFixturesImplementation(libs.roborazzi)
     testFixturesImplementation(libs.roborazzi.compose)
 }

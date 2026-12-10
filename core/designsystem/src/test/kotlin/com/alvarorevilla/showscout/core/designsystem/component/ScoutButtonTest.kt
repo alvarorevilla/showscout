@@ -1,16 +1,12 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,19 +33,10 @@ class ScoutButtonTest {
         assertEquals(1, clicks)
         composeRule.onNodeWithText(
             LABEL
-        ).assertTouchHeightIsAtLeast(MIN_TARGET, composeRule.density)
+        ).assertTouchTargetIsAtLeast(composeRule.density)
     }
 
     private companion object {
         const val LABEL = "Retry"
-        val MIN_TARGET = 48.dp
     }
 }
-
-/** Touch area (what a finger can hit), which Material extends beyond the drawn size. */
-private fun SemanticsNodeInteraction.assertTouchHeightIsAtLeast(min: Dp, density: Density) {
-    val height = with(density) { fetchSemanticsNode().touchBoundsInRoot.height.toDp() }
-    assertTrue(height >= min, "$TOUCH_TOO_SMALL$height")
-}
-
-private const val TOUCH_TOO_SMALL = "Touch target below 48 dp: "
