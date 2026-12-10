@@ -19,6 +19,10 @@ class InMemoryCache<K : Any, V : Any>(
     private val timeSource: TimeSource.WithComparableMarks,
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES
 ) {
+    init {
+        require(maxEntries > 0) { MAX_ENTRIES_NOT_POSITIVE }
+    }
+
     /** Value plus the instant it was stored, used to compute its age. */
     private data class Entry<V>(val value: V, val storedAt: ComparableTimeMark)
 
@@ -46,5 +50,6 @@ class InMemoryCache<K : Any, V : Any>(
         private const val INITIAL_CAPACITY = 16
         private const val LOAD_FACTOR = 0.75f
         private const val ACCESS_ORDER = true
+        private const val MAX_ENTRIES_NOT_POSITIVE = "maxEntries must be positive"
     }
 }

@@ -32,6 +32,12 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
         const val MAX_QUERY_LENGTH = 100
 
         /**
+         * The one normalization of a query: trimmed, repeated inner spaces collapsed. Used here and
+         * by the search screen, so both agree on when two texts are the same search.
+         */
+        fun normalize(query: String): String = query.trim().replace(WHITESPACE, SPACE)
+
+        /**
          * [query] cut to [MAX_QUERY_LENGTH] characters, never splitting an emoji (a surrogate pair)
          * at the limit. Applied while typing by the search field (`SearchQueryCap`).
          */
@@ -48,8 +54,7 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
     }
 
     override suspend fun invoke(params: String): ShowOutcome<List<Show>> {
-        // The one normalization of the query: trimmed, repeated inner spaces collapsed.
-        val query = params.trim().replace(WHITESPACE, SPACE)
+        val query = normalize(params)
         if (query.length < MIN_QUERY_LENGTH) return Outcome.Success(emptyList())
         return repository.search(query)
     }
