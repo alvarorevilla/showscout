@@ -190,7 +190,7 @@ private fun Header(show: ShowDetailUiModel) {
     }
 }
 
-/** "★ 6.4 · HBO"; the separator is visual only, TalkBack skips it. */
+/** "★ 7.8 · MGM+"; the separator is visual only, TalkBack skips it. */
 @Composable
 private fun RatingAndNetwork(show: ShowDetailUiModel) {
     val rating = show.rating

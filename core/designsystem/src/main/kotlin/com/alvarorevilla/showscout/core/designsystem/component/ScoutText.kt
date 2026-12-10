@@ -11,7 +11,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
-private const val PREVIEW_TEXT = "Girls"
+private const val PREVIEW_TEXT = "FROM"
 
 /**
  * Text of the app. Wraps Material's [Text] so features get the theme's content color and text

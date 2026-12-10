@@ -10,7 +10,7 @@ data class ShowUiModel(
     /** Stable key for the list and payload of the navigation. */
     val id: Int,
     val name: String,
-    /** Premiere year; the row shows "2012 · Drama, Comedy", omitting what is missing. */
+    /** Premiere year; the row shows "2022 · Drama, Horror", omitting what is missing. */
     val year: Int?,
     /** As TVMaze sends them (English); the row shows them in the user's language. */
     val genres: List<String>,

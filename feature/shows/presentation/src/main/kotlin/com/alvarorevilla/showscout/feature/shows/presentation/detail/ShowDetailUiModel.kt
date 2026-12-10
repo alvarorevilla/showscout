@@ -19,7 +19,7 @@ data class ShowDetailUiModel(
     val name: String,
     /** The large poster: the detail has room for it. */
     val posterUrl: String?,
-    /** "2012–2017", "2012–" while running, "2012" when it ended the same year. */
+    /** "2022–2026", "2022–" while running, "2015" when it ended the same year. */
     val years: String?,
     val rating: Double?,
     val network: String?,
