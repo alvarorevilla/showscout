@@ -23,17 +23,16 @@ sealed interface SearchEvent {
     /** No app could open a link (the TVMaze credit); reported instead of crashing. */
     data object LinkFailed : SearchEvent
 
-    // Internal results of the pipeline
+    // Internal results of the pipeline. Each belongs to a query (its own, or the blank field for the
+    // top-rated list): the reducer drops a result whose query is no longer the field's.
 
-    /** One character: below the minimum length, nothing is searched. */
-    data object QueryTooShort : SearchEvent
-
-    /** The blank query's list: the top-rated shows. */
+    /** The blank query's list: the top-rated shows. Applied only while the field is blank. */
     data class TopRatedLoaded(val shows: List<Show>) : SearchEvent
 
-    data object Loading : SearchEvent
+    /** [query]'s answer takes longer than the loading delay: show the skeleton. */
+    data class Loading(val query: String) : SearchEvent
 
     data class Loaded(val query: String, val shows: List<Show>) : SearchEvent
 
-    data class Failed(val error: DataError) : SearchEvent
+    data class Failed(val query: String, val error: DataError) : SearchEvent
 }

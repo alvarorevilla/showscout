@@ -34,11 +34,11 @@ Every requirement of the statement, where it is solved and the test that proves 
 | Requirement | Solved in | Proven by |
 |---|---|---|
 | Search screen with a text field; results in a list | [`SearchScreen`](feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchScreen.kt), [`SearchViewModel`](feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchViewModel.kt) | [`SearchViewModelTest`](feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchViewModelTest.kt) "GIVEN results WHEN searched THEN Success with rows in order"; [`SearchScreenTest`](feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchScreenTest.kt); E2E [`SearchToDetailTest`](app/src/androidTest/kotlin/com/alvarorevilla/showscout/e2e/SearchToDetailTest.kt) |
-| A new search cancels the previous one; old results are never shown | `flatMapLatest` in `SearchViewModel`; `safeCall` rethrows `CancellationException` | `SearchViewModelTest` "GIVEN a slow search WHEN a newer query arrives THEN only newer results"; [`ShowRemoteDataSourceImplTest`](feature/shows/data/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/data/remote/ShowRemoteDataSourceImplTest.kt) "GIVEN a held response WHEN the search is cancelled THEN the HTTP call is cancelled too"; E2E "GIVEN a slow search WHEN a new query THEN only its results ever show" |
+| A new search cancels the previous one; old results are never shown | `flatMapLatest` in `SearchViewModel`; `safeCall` rethrows `CancellationException` | [`SearchCancellationTest`](feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchCancellationTest.kt) "GIVEN a running search WHEN the text changes THEN it is cancelled at once and never shown"; [`ShowRemoteDataSourceImplTest`](feature/shows/data/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/data/remote/ShowRemoteDataSourceImplTest.kt) "GIVEN a held response WHEN the search is cancelled THEN the HTTP call is cancelled too"; E2E "GIVEN a slow search WHEN a new query THEN only its results ever show" |
 | Detail screen when a result is selected, with at least three fields | [`DetailScreen`](feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/detail/DetailScreen.kt) (poster, years, rating, network, genres, summary, status, dates, language, runtime, schedule, links) | [`DetailViewModelTest`](feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/detail/DetailViewModelTest.kt) "GIVEN an id WHEN the screen is observed THEN that show is loaded and shown"; [`DetailScreenTest`](feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/detail/DetailScreenTest.kt); E2E "GIVEN results WHEN a show is tapped THEN its detail and back to the list" |
 | Data, Domain and Presentation separated | 18 Gradle modules, `presentation → domain ← data` ([modules](docs/architecture/modules.md)) | [`LayerRulesTest`](architecture-tests/src/test/kotlin/com/alvarorevilla/showscout/architecture/LayerRulesTest.kt) (Konsist) and the compiler: a forbidden import does not build |
 | Declarative UI | Jetpack Compose: stateless `XScreen` + stateful `XRoute` | Compose UI tests and 24 screenshot tests, light and dark |
-| Search logic supports task cancellation | One cancellable pipeline: `merge(restored, debounce, submitted) → trim → distinctUntilChanged → combine(retry) → flatMapLatest` | `SearchViewModelTest` "GIVEN fast typing WHEN the debounce elapses THEN only the last query runs", "GIVEN a slow retry WHEN Retry again THEN only the last attempt counts" |
+| Search logic supports task cancellation | One cancellable pipeline: each new text, keyboard Search or Retry is a new load; `flatMapLatest` cancels the running one at once | `SearchCancellationTest` "GIVEN an error WHEN a new query is typed and Search pressed THEN only the new one, at once", "GIVEN a slow retry WHEN Retry again THEN only the last attempt counts" |
 | Cache per query for a limited time (5 min) | [`InMemoryCache`](core/architecture/data/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/data/cache/InMemoryCache.kt) (TTL 5 min) under the repository | [`InMemoryCacheTest`](core/architecture/data/src/test/kotlin/com/alvarorevilla/showscout/core/architecture/data/cache/InMemoryCacheTest.kt) "GIVEN a stored value WHEN read exactly at the ttl THEN returns null" |
 | Valid cache → no network call | `BaseRepository.cacheFirst` | [`ShowRepositoryImplTest`](feature/shows/data/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/data/repository/ShowRepositoryImplTest.kt) "GIVEN a cached query just before the TTL WHEN searching THEN cached value, no network" |
 | Expired cache → network call and cache updated | `cacheFirst` stores every new `Success` | `ShowRepositoryImplTest` "GIVEN a cached query exactly at the TTL WHEN searching THEN fetched again and replaced" |
@@ -60,20 +60,21 @@ Chosen over other public APIs because it needs no key (the reviewer can run the 
 posters, ratings and genres, and has a detail endpoint by id.
 
 ## Cancellation
-Typing produces a query flow, processed by one pipeline in `SearchViewModel`:
+Each change of the trimmed text (and a keyboard Search or a Retry) becomes a new load in `SearchViewModel`:
 
 ```
-merge(restored, query.debounce(350 ms), keyboard Search) → trim → distinctUntilChanged
-    → combine(retry) → flatMapLatest { search(query) } → events → reducer → state
+text changed → Load(query) → flatMapLatest { wait 350 ms if typed → search(query) } → events → reducer → state
 ```
 
-- **`flatMapLatest` cancels the running search** when a newer query arrives. The cancellation reaches the Retrofit call, so
-  OkHttp closes the request. A slow old answer can never overwrite a newer one, because its coroutine no longer exists.
-- **Cancellation is never swallowed.** `safeCall` maps exceptions to `DataError` values but rethrows `CancellationException`,
-  and there is no `runCatching` in suspend code.
-- **The debounce saves requests, it does not provide correctness.** Cancellation is what guarantees no stale results;
-  debounce and `distinctUntilChanged` only avoid requests the user would never see.
-- **Retry runs the same query again** through `combine(retry)`, so it is cancelled the same way.
+- **`flatMapLatest` cancels the running search at the keystroke**, not when the debounce ends. The cancellation reaches
+  the Retrofit call, so OkHttp closes the request; the old answer never arrives.
+- **Strict while waiting:** the previous results go at once (skeleton, or "type at least 2 characters"), so they never
+  show under a new text.
+- **Results carry their query** and the reducer drops any that is not the field's: a safety net.
+- **Cancellation is never swallowed.** `safeCall` maps exceptions to `DataError` values but rethrows
+  `CancellationException`, and there is no `runCatching` in suspend code.
+- **The debounce only saves requests**: one request per typing pause. Keyboard Search, Retry and the restored query skip
+  it.
 - Proven at three levels: the ViewModel (virtual time), the data source (MockWebServer holds the answer and the HTTP call
   is cancelled), and E2E on a phone. More in [cancellation](docs/architecture/cancellation.md).
 

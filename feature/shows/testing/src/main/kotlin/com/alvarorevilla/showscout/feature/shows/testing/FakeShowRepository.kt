@@ -5,6 +5,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /**
@@ -40,12 +41,20 @@ class FakeShowRepository : ShowRepository {
     /** Queries received by [search], in order. */
     val searchedQueries = mutableListOf<String>()
 
+    /** Queries whose [search] was cancelled before answering, in order: cancellation asserted, not inferred. */
+    val cancelledQueries = mutableListOf<String>()
+
     /** Ids received by [getById], in order. */
     val requestedIds = mutableListOf<Int>()
 
     override suspend fun search(query: String): ShowOutcome<List<Show>> {
         searchedQueries += query
-        delay(searchDelayMs[query] ?: NO_DELAY)
+        try {
+            delay(searchDelayMs[query] ?: NO_DELAY)
+        } catch (cancelled: CancellationException) {
+            cancelledQueries += query
+            throw cancelled
+        }
         return searchResults[query] ?: searchResult
     }
 
