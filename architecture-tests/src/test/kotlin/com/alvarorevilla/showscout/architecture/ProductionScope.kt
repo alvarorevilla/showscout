@@ -34,6 +34,17 @@ internal const val REMOTE_DATA_SOURCE_IMPL_SUFFIX = "RemoteDataSourceImpl"
 internal const val BASE_DATA_SOURCE = "BaseDataSource"
 internal const val CACHE_DATA_SOURCE_SUFFIX = "CacheDataSource"
 internal const val CACHE_PACKAGE_PATTERN = "..cache.."
+internal const val UI_MODEL_SUFFIX = "UiModel"
+
+/** Package segment of the domain entities (`feature.shows.domain.model`). */
+internal const val MODEL_PACKAGE = "model"
+
+/** Separates a simple name from its package in an import. */
+internal const val PACKAGE_SEPARATOR = '.'
+
+/** A Kotlin identifier, to read the type names out of `List<Show>` or `Schedule?`. */
+private const val IDENTIFIER_PATTERN = "\\w+"
+internal val identifier = Regex(IDENTIFIER_PATTERN)
 
 /** Coroutine dispatchers: only the production `AppDispatchers` may reference them. */
 internal const val DISPATCHERS_IMPORT = "kotlinx.coroutines.Dispatchers"
