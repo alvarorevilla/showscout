@@ -44,8 +44,8 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   (only a return to online, never the initial value) in `whileObserved()`, so it runs only while the screen's state
   is observed: no request is sent for a screen nobody sees. It sends `onEvent(Retry)` only if the visible error's
   recovery is `RetryWhenOnline` ([network-monitor](../archetype/network-monitor.md)); both screens use this one path,
-  so the automatic retry is the manual one. A reconnection while nobody watches is not replayed: the error keeps
-  its Retry and the next reconnection retries. *Rejected:* the detail calling `load()` from the watcher (two paths
+  so the automatic retry is the manual one, through `NetworkMonitor.retryWhenOnline`: on every reconnection, and
+  once when the user comes back to the screen already online (a reconnection while nobody watched was not seen). *Rejected:* the detail calling `load()` from the watcher (two paths
   for one action).
 - **Repeated Retry taps are harmless.** Each tap is a new load (next `generation`); `flatMapLatest` cancels the previous attempt, so
   only the last one can produce a result.

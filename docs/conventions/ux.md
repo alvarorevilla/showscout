@@ -88,7 +88,7 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
   label above the value from 1.5×; checked by a 200 % screenshot).
 - [ ] Visual separators ("·") are hidden from TalkBack; related lines are one merged item.
 - [ ] Contrast from Material 3 color roles only; never encode meaning in color alone.
-- [ ] Rows are a single merged, clickable node with a clear label (`Modifier.semantics(mergeDescendants = true)`).
+- [ ] Rows are a single merged, clickable node with a clear label (`clickable(onClickLabel = …)` already merges the row).
 - [ ] Focus order follows reading order; TalkBack reads the list row as one item and its action as "double-tap to
   open details" (`onClickLabel`, `search_open_details`).
 
@@ -134,7 +134,8 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   hint states do not scroll and pad by it. The JVM screenshots have no system bars, so this is checked on the phone
   (gesture and 3-button navigation, keyboard open).
 - **Automatic retry only while the screen is observed** (#86): a reconnection while the app is in the background
-  (more than 5 s) sends nothing and is not replayed on return; the error keeps its Retry.
+  (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it
+  retries once at once (`NetworkMonitor.retryWhenOnline`), so "we'll try again when you're back online" holds.
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.

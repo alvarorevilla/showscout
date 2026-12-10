@@ -32,8 +32,6 @@ had no click label, air times ignored the phone's 12/24 h setting, and `:core:ui
 ## Out of scope
 - Loads already started (a search, a detail load, the field's `snapshotFlow`) keep running in `viewModelScope` when
   nobody observes: they finish or are cancelled by a newer load or by `onCleared`.
-- A reconnection that happens while nobody observes is not replayed when the screen returns; the error keeps its
-  Retry and the next reconnection retries.
 
 ## Requirements
 | Id | Requirement |
@@ -44,6 +42,7 @@ had no click label, air times ignored the phone's 12/24 h setting, and `:core:ui
 | R4 | The search list and the detail content draw behind the navigation bar; the bottom inset is content padding, so the last item clears the bar. Top bar and keyboard handling unchanged. |
 | R5 | Search list items declare `contentType`; a row has the click label "open details" (English and Spanish); the detail air time follows the 12/24 h setting. |
 | R6 | `:core:ui` and `ScoutButton` use `ScoutText` / `ScoutIcon` / `ScoutTheme`; `IdleContent` and its string are named after the no-rated-shows state; no `collectAsState` remains. Screenshots unchanged by this requirement. |
+| R7 | Coming back to a screen whose error waits for the network, when the connection returned while away: one retry at once (owner decision after review). Not on the first observation. |
 
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
@@ -57,6 +56,7 @@ had no click label, air times ignored the phone's 12/24 h setting, and `:core:ui
 | A7 | **GIVEN** 21:00 **WHEN** formatted with 24 h **THEN** "21:00"; with 12 h **THEN** "9:00 PM" style | `DetailFormattingTest` |
 | A8 | **GIVEN** no rated shows **WHEN** rendered **THEN** the renamed hint and the credit | `SearchScreenTest` |
 | A9 | Every `:core:ui` and design system screenshot unchanged by R6 | `verifyRoborazziDebug` |
+| A10 | **GIVEN** a network error and the connection back while nobody observed **WHEN** the screen is observed again **THEN** one retry | `SearchViewModelTest`, `DetailViewModelTest` |
 
 ## Decisions
 [Effect handler, Observed work, Reconnect path, Edge-to-edge lists, Air time format](../../docs/architecture/decisions.md)
