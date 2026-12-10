@@ -40,6 +40,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarStat
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
+import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -128,7 +129,10 @@ internal fun DetailScreen(
         },
         snackbarState = snackbarState
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes inside
+        // the scroll; the error, which does not scroll, pads by it.
+        val bottomInset = padding.calculateBottomPadding()
+        Box(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
             when (content) {
                 // The first 150 ms: nothing, so a cached show appears without a skeleton flash.
                 DetailContent.Starting -> Unit
@@ -138,6 +142,7 @@ internal fun DetailScreen(
                 is DetailContent.Error -> ScoutError(
                     error = content.error,
                     onRetry = { onEvent(DetailEvent.Retry) },
+                    modifier = Modifier.padding(bottom = bottomInset),
                     onBack = { onEvent(DetailEvent.BackClicked) }
                 )
 
@@ -145,7 +150,8 @@ internal fun DetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(ScreenPadding),
+                        .padding(ScreenPadding)
+                        .padding(bottom = bottomInset),
                     verticalArrangement = Arrangement.spacedBy(SectionSpacing)
                 ) {
                     val show = content.show

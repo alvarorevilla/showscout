@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +37,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarStat
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
+import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -111,7 +114,8 @@ internal fun SearchScreen(
         },
         snackbarState = snackbarState
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside it.
+        Column(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
             ScoutSearchField(
                 state = query,
                 onSearch = { onEvent(SearchEvent.Submitted) },
@@ -122,18 +126,31 @@ internal fun SearchScreen(
                     .testTag(SearchTestTags.FIELD),
                 inputTransformation = SearchQueryCap
             )
-            SearchBody(state = state, onEvent = onEvent)
+            SearchBody(
+                state = state,
+                onEvent = onEvent,
+                bottomInset = padding.calculateBottomPadding()
+            )
         }
     }
 }
 
+/**
+ * The content under the field. [bottomInset] (navigation bar or keyboard) is the lists' content
+ * padding; states that do not scroll pad by it, so they never sit behind the bar or the keyboard. The
+ * skeleton is decorative and may run under the bar, as the list it stands for does.
+ */
 @Composable
-private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
+private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) {
+    val clearOfBar = Modifier.padding(bottom = bottomInset)
     when (val content = state.content) {
         is SearchContent.TopRated -> if (content.shows.isEmpty()) {
-            NoRatedShowsContent(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+            NoRatedShowsContent(
+                onLinkError = { onEvent(SearchEvent.LinkFailed) },
+                modifier = clearOfBar
+            )
         } else {
-            ShowList(content.shows, onEvent, isTopRated = true)
+            ShowList(content.shows, onEvent, isTopRated = true, bottomInset = bottomInset)
         }
 
         SearchContent.TooShort -> Hint(
@@ -141,22 +158,26 @@ private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
                 R.plurals.search_too_short,
                 SearchShowsUseCase.MIN_QUERY_LENGTH,
                 SearchShowsUseCase.MIN_QUERY_LENGTH
-            )
+            ),
+            modifier = clearOfBar
         )
 
         SearchContent.Loading -> LoadingContent()
 
         is SearchContent.Empty -> ScoutEmpty(
-            message = stringResource(R.string.search_empty, content.query)
+            message = stringResource(R.string.search_empty, content.query),
+            modifier = clearOfBar
         )
 
         is SearchContent.Error -> ScoutError(
             error = content.error,
-            onRetry = { onEvent(SearchEvent.Retry) }
+            onRetry = { onEvent(SearchEvent.Retry) },
+            modifier = clearOfBar
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
 
-        is SearchContent.Success -> ShowList(content.shows, onEvent, isTopRated = false)
+        is SearchContent.Success ->
+            ShowList(content.shows, onEvent, isTopRated = false, bottomInset = bottomInset)
     }
 }
 
@@ -168,9 +189,13 @@ private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit) {
 private fun ShowList(
     shows: List<ShowUiModel>,
     onEvent: (SearchEvent) -> Unit,
-    isTopRated: Boolean
+    isTopRated: Boolean,
+    bottomInset: Dp
 ) {
-    LazyColumn(Modifier.fillMaxSize().testTag(SearchTestTags.LIST)) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST),
+        contentPadding = PaddingValues(bottom = bottomInset)
+    ) {
         if (isTopRated) {
             item(key = HEADING_KEY, contentType = HEADING_TYPE) {
                 ScoutSectionTitle(
@@ -206,9 +231,9 @@ private fun Credit(onLinkError: () -> Unit) = ScoutLinkButton(
 
 /** No rated show to list: what to do, and the TVMaze credit. */
 @Composable
-private fun NoRatedShowsContent(onLinkError: () -> Unit) {
+private fun NoRatedShowsContent(onLinkError: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(ScreenPadding),
+        modifier = modifier.fillMaxSize().padding(ScreenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -218,8 +243,8 @@ private fun NoRatedShowsContent(onLinkError: () -> Unit) {
 }
 
 @Composable
-private fun Hint(text: String) {
-    Box(Modifier.fillMaxWidth().padding(ScreenPadding), contentAlignment = Alignment.Center) {
+private fun Hint(text: String, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(ScreenPadding), contentAlignment = Alignment.Center) {
         ScoutText(
             text = text,
             style = ScoutTheme.typography.bodyLarge,
