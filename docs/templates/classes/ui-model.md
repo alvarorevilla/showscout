@@ -3,7 +3,7 @@
 `:feature:shows:presentation` · pkg `presentation.search` (and `presentation.detail`) · `data class` + `Show.toUiModel()` mapper
 
 ## Purpose
-`ShowUiModel` is what a list row shows: only the fields it needs, with raw values (a year, the genres as sent, the
+`ShowUiModel` is what a list row shows: only the fields it needs, with raw values (a year, the genres as received, the
 rating as a number). It is built from the domain `Show` by the `internal` extension `Show.toUiModel()`, next to it in
 the screen's package. The composables format those values in English (`AppLocale`).
 
@@ -48,7 +48,7 @@ data class ShowUiModel(
     val year: Int?,
     /** As TVMaze sends them (English); the row shows them as received. */
     val genres: List<String>,
-    /** Formatted by the UI with `AppLocale` ("7.8"). */
+    /** Formatted by the UI with `AppLocale` ("7.8" on any phone). */
     val rating: Double?,
     val posterUrl: String?
 )
@@ -76,7 +76,7 @@ private fun subtitle(show: ShowUiModel): String? =
 
 ## How to test it
 Pure unit test of the mapper (`ShowUiModelTest`): map a `Show` fixture with and without premiere date and rating and
-assert the raw values. The formatting is tested where it happens: `SearchScreenTest` (genres as sent, decimal point
+assert the raw values. The formatting is tested where it happens: `SearchScreenTest` (genres as received, decimal point
 also on a phone in Spanish). It is also covered by the `SearchContent.Success` assertions in
 [test-viewmodel](../tests/test-viewmodel.md).
 

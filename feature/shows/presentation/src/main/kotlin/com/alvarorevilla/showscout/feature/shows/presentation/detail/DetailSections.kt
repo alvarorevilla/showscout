@@ -69,7 +69,7 @@ internal fun Links(
         show.imdbUrl?.let { stringResource(R.string.detail_imdb) to it }
     )
     if (links.isEmpty()) return
-    // Wraps to a second line when the labels do not fit (large text, long translations).
+    // Wraps to a second line when the labels do not fit (large text, narrow screens).
     FlowRow(modifier) {
         links.forEach { (label, url) ->
             ScoutLinkButton(text = label, url = url, onLinkError = onLinkError)

@@ -48,12 +48,13 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | README and docs never link to a missing file; the README shows the screenshot references (search, detail, error; light and dark) | `DocsLinksTest` | architecture tests |
 | Keyboard Search searches at once and only once; Loading never shown on fast answers | `SearchViewModelTest` | presentation |
 | Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
-| Row model keeps raw values (year, genres as sent, rating, small poster); missing ones are `null` | `ShowUiModelTest` | presentation |
+| Row model keeps raw values (year, genres as received, rating, small poster); missing ones are `null` | `ShowUiModelTest` | presentation |
 | Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
 | Every search state in light and dark; skeleton aligned with the rows | `SearchScreenScreenshotTest` | presentation |
 | Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load; NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest` | presentation |
 | Detail years, genres, IMDb URL and schedule as presentation values (no domain type in a UI model: `LayerRulesTest`); missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
-| Detail labels, dates, schedule and rating in English, also on a phone in Spanish; links open or report failure | `DetailScreenTest` | presentation |
+| Detail labels, dates, schedule and rating in English, also on a phone in Spanish; plurals and digits in English on a phone in Russian or Arabic; links open or report failure | `DetailScreenTest`, `SearchScreenTest` (hint on a phone in Arabic) | presentation |
+| Only the locale package reads or picks a locale | `LocaleRulesTest` | architecture tests |
 | Rating with a decimal point and a label, also on a phone in Spanish | `ScoutRatingTest`, `SearchScreenTest` | design system, presentation |
 | Top rated: by rating, unrated out, ties in index order, at most 50 | `GetTopRatedShowsUseCaseTest` | domain |
 | Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing | `SearchViewModelTest`, `SearchCancellationTest` | presentation |
@@ -126,6 +127,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Design system: features never import `androidx.compose.material3` or Coil; they use `Scout*` components.
 - Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`; use cases never catch; no `!!` anywhere.
 - Strings: no string literal outside a `const val`, in production, tests and build-logic.
+- Locale: only `:core:designsystem`'s `locale` package chooses a locale (`AppLocale`, `appResources`).
 - Docs: every relative link in the README and the docs points to a file that exists; the README links the screenshot-test references, so it shows the verified UI.
 
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).

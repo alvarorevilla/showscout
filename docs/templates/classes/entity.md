@@ -32,21 +32,25 @@ it and of how the UI displays it. Repositories, use cases and caches all speak i
 ## Template
 ```kotlin
 /**
- * When a show airs. Typed so presentation renders days and time with its locale and the 12/24 h setting.
+ * When a show airs. Typed so presentation renders the days and time in English with the phone's
+ * 12/24 h setting ("Sunday · 10:00 PM") instead of re-parsing English text from the API.
+ *
+ * @param days empty when the source gives no days.
+ * @param time `null` when the source gives no time.
  */
 data class Schedule(val days: List<DayOfWeek>, val time: LocalTime?)
 
 /**
  * A TV show as understood by the app.
  *
- * [id] and [name] are guaranteed valid by the data-layer mapper; nullable fields mean the
- * source did not provide the information and the UI must handle its absence.
+ * [id] and [name] are guaranteed valid by the data-layer mapper. Nullable fields mean the source did
+ * not provide the information, and the UI hides them. Dates are typed (`java.time`), so an invalid
+ * value never reaches the UI and presentation formats them in English.
  */
 data class Show(
     val id: Int,
     val name: String,
     val genres: List<String>,
-    /** Typed: an invalid date is dropped by the mapper; presentation formats it. */
     val premiered: LocalDate?,
     val ended: LocalDate?,
     val status: String?,
@@ -62,7 +66,7 @@ data class Show(
     val posterSmallUrl: String?,
     val posterLargeUrl: String?,
     /** Plain text; HTML was stripped by the mapper. Empty when absent. */
-    val summary: String,
+    val summary: String
 )
 ```
 
@@ -75,4 +79,4 @@ Entities have no logic to test. Tests build them through the `Show` fixtures in 
 - DTOs or Android types leaking into business logic.
 - Fake default values hiding missing data.
 - Shared mutable state between the cache and the UI.
-- Display formatting baked into the domain, which breaks localization.
+- Display formatting baked into the domain, which ties it to one screen and one locale.

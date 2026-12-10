@@ -19,7 +19,7 @@ data class ShowUiModel(
     val posterUrl: String?
 )
 
-/** Builds the row; formatting and translation belong to the UI. */
+/** Builds the row; formatting belongs to the UI. */
 internal fun Show.toUiModel() = ShowUiModel(
     id = id,
     name = name,

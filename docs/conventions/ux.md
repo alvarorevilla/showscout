@@ -24,6 +24,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutTextButton` | `:core:designsystem` | `TextButton`: low-emphasis action with a 48 dp target |
 | `ScoutLinkButton` | `:core:designsystem` | A `ScoutTextButton` that opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb) |
 | `ScoutIconButton` | `:core:designsystem` | `IconButton` for top-bar actions (the theme switch), 48 dp target |
+| `AppLocale` / `appResources()` / `appPluralStringResource` | `:core:designsystem` | Not a component: the one formatting locale (`Locale.US`) and the app's resources resolved with it, for every string with a number |
 | `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
 | `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0" (search row and detail) |
 | `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
@@ -105,13 +106,20 @@ the header ("2012–2017", "2012–") and full dates in English ("Feb 20, 2022")
   Why: TVMaze serves summaries and most titles in English, so a Spanish interface read half translated.
 - No hardcoded user-facing text: strings live in resources (`contentDescription` included); placeholders (`%1$s`,
   `%1$d`) for dynamic values, never concatenated fragments; `<plurals>` for counts (runtime minutes).
+- Strings with a number (`<plurals>`: runtime minutes, the too-short hint) go through `appPluralStringResource`
+  (`appResources()`, the resources resolved with `AppLocale`): the plural category and the digits of `%d` come from
+  the resources' locale, so a phone in Russian would read "51 minute" and one in Arabic non-Latin digits. The
+  activity's locale is not overridden, because the air time reads the phone's 12/24 h setting from it.
 - State stores `@StringRes`, not resolved strings: the reducer stays free of `Context`.
 - Names, summaries, genres, statuses and languages from TVMaze are shown as received. Only three title-case spellings
   go through strings in sentence case ("Science-Fiction" → "Science fiction", "To Be Determined" → "To be determined",
   "In Development" → "In development"); any other value, known or not, is shown as received.
 - Dates, day names, times and numbers are formatted by the UI with one constant locale, `AppLocale` (`Locale.US`,
   `:core:designsystem`), whatever the phone's language: "Feb 20, 2022", "Sunday", rating "7.8". UI models keep the raw
-  value.
+  value; the detail's years ("2008–2013") are built with `Int.toString`, never `String.format` (the phone's locale).
+  `LocaleRulesTest` keeps every file outside the locale package from reading or picking a locale.
+- Layout is always left to right (`supportsRtl="false"`): an English interface is not mirrored on an Arabic or
+  Hebrew phone.
 - The air time follows the phone's 12/24 h setting, a user setting rather than a language ("9:00 PM" or "21:00"):
   `DateFormat.is24HourFormat` picks the skeleton, `getBestDateTimePattern` gives `AppLocale`'s pattern for it.
 
