@@ -11,7 +11,7 @@ Retrofit throws ─► BaseDataSource.safeCall ─► Outcome.Failure(DataError)
                                               │
 use case (no catch, propagates) ◄─────────────┘
                                               │
-ViewModel: fold(onFailure = SearchEvent::Failed)
+ViewModel: fold(onFailure = SearchResult::Failed)
                                               │
 reduce: SearchContent.Error(error.toErrorUi())   // message + recovery, from :core:ui
                                               │
@@ -30,7 +30,7 @@ Screen: ScoutError(message, Retry | Back); Network errors also retry when the de
 - `DataError` is a sealed interface: `Network`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown`.
 - `safeCall` also sends the original exception to the injected `Logger` (debug builds only), so `Unknown` can be diagnosed.
 - Use cases do not catch; they apply business rules and propagate the `Outcome`.
-- The ViewModel turns `Failure` into an internal event; the reducer stores the `ErrorUi` from `DataError.toErrorUi()` (`:core:ui`): a localized message plus the **recovery** the screen offers.
+- The ViewModel turns `Failure` into an internal result (`Failed`); the reducer stores the `ErrorUi` from `DataError.toErrorUi()` (`:core:ui`): a localized message plus the **recovery** the screen offers.
 
 | `DataError` | Message | Recovery |
 |---|---|---|

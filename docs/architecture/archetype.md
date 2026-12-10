@@ -13,7 +13,7 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 | `BaseDataSource` | `:core:architecture:data` | `safeCall { }`: IO dispatcher, rethrows cancellation, maps exceptions → `DataError` |
 | `BaseRepository` | `:core:architecture:data` | `cacheFirst(...)`: read cache → fetch → store only `Success` |
 | `InMemoryCache<K, V>` | `:core:architecture:data` | TTL + at most 50 entries (LRU) + `Mutex` + injected `TimeSource` |
-| `BaseMviViewModel<S, E, F>` | `:core:architecture:presentation` | State, reducer, one-off effects, idempotent `onInitialize()`, `whileObserved()` |
+| `BaseMviViewModel<S, E, R, F>` | `:core:architecture:presentation` | State, user events apart from results, reducer, one-off effects, idempotent `onInitialize()`, `whileObserved()` |
 | `withDelayedLoading` · `ImagePreloader` | `:core:architecture:presentation` (impl. `:app`, Coil) | Loading only after 150 ms; posters loaded before a screen shows (at most 3 s) |
 | `AppDispatchers` | `:core:common` | Injectable dispatchers: only `io` (the one `safeCall` needs; `Dispatchers.Main` is replaced by `MainDispatcherRule` in tests) |
 | `NetworkMonitor` | `:core:common` (impl. `:core:network`) | `isOnline: Flow<Boolean>`, triggers automatic retry |
@@ -27,14 +27,15 @@ ObserveSettingsUseCase, SetDarkThemeUseCase ────── implements ─►
 ShowRemoteDataSourceImpl ────────────────────────── extends ───► BaseDataSource
 ShowRepositoryImpl ──────────────────────────────── extends ───► BaseRepository
 Show{Search,Detail,Index}CacheDataSource ────────── delegates ─► InMemoryCache<K, V>
-SearchViewModel, DetailViewModel, SettingsViewModel ─ extends ─► BaseMviViewModel<S, E, F>
+SearchViewModel, DetailViewModel, SettingsViewModel ─ extends ─► BaseMviViewModel<S, E, R, F>
 ```
 
 ### `BaseMviViewModel` contract
 - `state: StateFlow<S>` — starts lazily on first subscription and calls `onInitialize()` exactly once.
 - `effect: Flow<F>` — one-off actions through an unlimited `Channel`, delivered once, in order, to one collector.
-- `onEvent(event)` — the only public entry point for the UI.
-- `reduce(state, event)` — pure; `dispatch(event)` applies it atomically with `update`.
+- `onEvent(event: E)` — the only public entry point for the UI; it takes user events only.
+- `reduce(state, result: R)` — pure; `dispatch(result)` applies it atomically with `update`. Both `protected`: only
+  the ViewModel produces results, so the UI cannot inject one, and `R` can stay `internal` (decision "Internal results").
 - `whileObserved()` — suspending work that runs only while the screen is observed (the reconnect watcher).
 
 ## Why

@@ -19,26 +19,28 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 ## Packages
 | Package | Contents |
 |---|---|
-| `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchEffect`, `SearchViewModel`, `SearchRoute` / `SearchScreen`, `ShowRow`, `ShowUiModel` + `Show.toUiModel()` |
-| `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` + `Show.toDetailUiModel()`, `DetailFormatting` |
+| `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchRoute` / `SearchScreen`, `ShowRow`, `ShowUiModel` + `Show.toUiModel()` |
+| `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` + `Show.toDetailUiModel()`, `DetailFormatting` |
 | `common` | `ShowTexts`: genres, status and language in the user's language |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
-The settings feature has one package: `SettingsState`, `SettingsEvent`, `SettingsEffect`, `SettingsViewModel` and
+The settings feature has one package: `SettingsState`, `SettingsEvent`, `SettingsResult`, `SettingsEffect`, `SettingsViewModel` and
 `SettingsActions` (the theme switch, placed in the search top bar by `:app`).
 
 ## MVI contract
 | Piece | Role |
 |---|---|
 | `XState` | Immutable `data class`; `SearchContent` = `TopRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(ErrorUi)` |
-| `XEvent` | Sealed: user events (search: `Submitted`, `Retry`, `ShowClicked`, `LinkFailed`; detail: `Retry`, `BackClicked`, `LinkFailed`) + internal ones (search: `QueryChanged`, read from the field's `TextFieldState`; `TopRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the top-rated list; detail: `Loading`, `Loaded`, `Failed`) |
+| `XEvent` | Public sealed type of user events only, what the screen sends (search: `Submitted`, `Retry`, `ShowClicked`, `LinkFailed`; detail: `Retry`, `BackClicked`, `LinkFailed`) |
+| `XResult` | `internal` sealed type of what changes the state, dispatched only by the ViewModel (search: `QueryChanged`, read from the field's `TextFieldState`; `TopRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the top-rated list; detail: `Loading`, `Loaded`, `Failed`). The UI cannot send one, and no public signature carries domain types (decision "Internal results") |
 | `XEffect` | One-off actions through a `Channel`: navigation (`NavigateToDetail(showId, name)`, `NavigateBack`) and snackbar messages (`ShowMessage(messageRes)`) |
-| `onEvent` | Only UI entry point |
-| `reduce` | Pure `(state, event) -> state`, exhaustive `when` |
+| `onEvent` | Only UI entry point; routes user events to work, effects and results |
+| `reduce` | Pure `(state, result) -> state`, exhaustive `when` |
 
 ## Rules
-- One type per file: `XState.kt`, `XEvent.kt`, `XEffect.kt`.
-- The UI calls `onEvent(event)` (a text field edits the ViewModel's `TextFieldState` instead: the official text-field guidance); state changes only through `reduce(state, event)`; one-off actions are `Effect`s (navigation, snackbar messages).
+- One type per file: `XState.kt`, `XEvent.kt`, `XResult.kt`, `XEffect.kt`.
+- The shows ViewModels, their results and their routes are `internal`: the module's public entry point is `showsEntries`. Settings' ViewModel is public (read by `MainActivity`), so `SettingsResult` is too.
+- The UI calls `onEvent(event)` (a text field edits the ViewModel's `TextFieldState` instead: the official text-field guidance); state changes only through `reduce(state, result)`; one-off actions are `Effect`s (navigation, snackbar messages).
 - `reduce` MUST be pure: no coroutines, no I/O, no `Context`.
 - Initial loading MUST start in `onInitialize()`, never in `init {}`.
 - Stateful route (`XRoute`) owns the ViewModel and collects effects with `ObserveEffects` (non-suspending handler: a snackbar runs in the route's own `rememberCoroutineScope`); stateless `XScreen(state, onEvent, modifier, …)` is `internal` and previewed once per state.
@@ -48,7 +50,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 - Composables MUST receive UI models (`ShowUiModel`, `ShowDetailUiModel`), never `Show` or DTOs; all text from string resources.
 - Interactive elements under test MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
 - Scrolling content draws edge to edge: the screen pads by `padding.withoutBottom()` and the bottom inset is the list's `contentPadding` (or bottom padding inside a `verticalScroll`); content that does not scroll pads by it.
-- Internal results come back with `dispatch`, not `onEvent`; work that must not run unobserved (the reconnect watcher) goes in `whileObserved()`.
+- Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher) goes in `whileObserved()`.
 
 ## Pitfalls
 - Formatting numbers, dates or genres in `toUiModel()` with a fixed locale: UI models keep raw values (`rating: Double?`, `LocalDate`, genres as sent) and composables format them with the current locale (decision "Numbers in the UI"). Only text without language rules (the years range, URLs) is built in the mapper.
@@ -73,7 +75,8 @@ Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the
 - a presentation file imports anything from data;
 - a feature imports `androidx.compose.material3` instead of `Scout*` components;
 - a ViewModel does not extend `BaseMviViewModel`;
-- `State`, `Event` and `Effect` types do not live in their own files.
+- `State`, `Event`, `Result` and `Effect` types do not live in their own files;
+- a `*UiModel`'s properties hold a domain model type.
 Other rules on this page are checked in review.
 
 ## Tests

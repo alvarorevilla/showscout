@@ -20,7 +20,7 @@ errors but not the "No results" message nor the "type at least 2 characters" hin
   `SettingsResult` hold what the ViewModel produces. The shows ViewModels, their results and their routes are
   `internal`.
 - A Konsist rule: a UI model's properties hold no domain model type; results types in their own files.
-- `ScoutEmpty` and the search hint are polite live regions.
+- `ScoutEmpty` and the search hints are polite live regions.
 - Templates, `presentation.md`, `archetype.md`, `ux.md` and a `decisions.md` row ("Internal results").
 
 ## Out of scope
@@ -37,7 +37,7 @@ errors but not the "No results" message nor the "type at least 2 characters" hin
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
 |---|---|---|
-| A1 | **GIVEN** a show with a schedule **WHEN** mapped to the detail UI model **THEN** it holds the days and the time, and the formatted text is unchanged (R1) | `ShowDetailUiModelTest` "GIVEN a show with a schedule WHEN mapped THEN its days and air time", "GIVEN no schedule WHEN mapped THEN no days and no time"; `UiModelRulesTest`; `DetailScreenTest`, `DetailFormattingTest`, screenshots verified |
+| A1 | **GIVEN** a show with a schedule **WHEN** mapped to the detail UI model **THEN** it holds the days and the time, and the formatted text is unchanged (R1) | `ShowDetailUiModelTest` "GIVEN a show with a schedule WHEN mapped THEN its days and air time", "GIVEN no schedule WHEN mapped THEN no days and no time"; `LayerRulesTest` "GIVEN UI models WHEN inspecting their properties THEN no domain model type"; `DetailScreenTest`, `DetailFormattingTest`, screenshots verified |
 | A2 | **GIVEN** the screen **WHEN** it sends events **THEN** only user actions compile (enforced by the type; ViewModel tests drive results through the fake repository) (R2) | `SearchViewModelTest`, `SearchCancellationTest` "GIVEN a new text WHEN an older result arrives THEN the reducer drops it", `DetailViewModelTest`, `SettingsViewModelTest`, `BaseMviViewModelTest` |
 | A3 | **GIVEN** a search with no results **WHEN** shown **THEN** the message is a polite live region (R3) | `SearchScreenTest` "GIVEN no results WHEN read by TalkBack THEN the message is a polite live region" |
 | A4 | **GIVEN** a one-character query **WHEN** shown **THEN** the hint is a polite live region (R3) | `SearchScreenTest` "GIVEN one character WHEN read by TalkBack THEN the hint is a polite live region" |

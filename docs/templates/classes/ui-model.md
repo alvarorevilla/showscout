@@ -30,7 +30,9 @@ the screen's package. The composables format and translate those values in the u
 - Mapper `internal fun <Entity>.toUiModel()` next to it; pure and synchronous.
 - No `Context`, resources or `Locale` in the mapper: anything that depends on the language is formatted by the
   composables.
-- Never expose domain types from a UI model (typed values such as `LocalDate` or `Schedule` are fine).
+- Never expose domain types from a UI model: the detail keeps the schedule as `scheduleDays: List<DayOfWeek>` and
+  `airTime: LocalTime?`, not the domain `Schedule` (`java.time` values such as `LocalDate` are fine). Enforced by
+  `LayerRulesTest`: a `*UiModel`'s properties hold no type imported from a domain `model` package.
 
 ## Template
 ```kotlin

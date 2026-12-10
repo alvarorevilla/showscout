@@ -4,15 +4,21 @@
 
 ## Purpose
 The shared MVI skeleton for every screen: one immutable `state` stream, one `onEvent` entry point, a pure reducer,
-and a separate stream of one-off effects (navigation). Subclasses only describe events, how they change state and
-which effects they send.
+and a separate stream of one-off effects (navigation). Subclasses only describe user events, the results that change
+state, how they change it and which effects they send.
 
 ## Why it is designed this way
 - **Unidirectional flow.** The UI sends events and renders state; it never mutates state. This follows the official
   Android UI layer guidance and makes every state change traceable to an event.
-- **Reducer as a method `reduce(state, event)`.** Keeping it pure (no I/O, no coroutines) means all state logic can
+- **Reducer as a method `reduce(state, result)`.** Keeping it pure (no I/O, no coroutines) means all state logic can
   be tested with plain function calls, and `dispatch` applies it with `_state.update`, which is atomic even if
-  two events arrive concurrently.
+  two results arrive concurrently.
+- **User events and results are two types** (decision "Internal results"). `onEvent(E)` is the UI's door and takes
+  only what the user did; `dispatch(R)` and `reduce(state, R)` are `protected` and take only results (loaded,
+  failed, loading, and what a user event changes on screen). The type, not a convention, keeps the screen from
+  injecting a result, and a ViewModel can keep `R` `internal`, so no public signature carries domain types. One
+  reducer still owns every state change. *Rejected:* one event type `E` for both, with internal results by
+  convention; a wrapper `Mutation` type over both (the reducer would still accept user events it ignores).
 - **Lazy, idempotent `onInitialize()` instead of `init {}`.** Work in `init` starts at construction, before anything
   observes the state, and runs during tests before they can set up fakes. Here it starts when `state` is first
   collected, and the `initialized` flag guarantees it runs once even when the UI re-subscribes (configuration
@@ -31,16 +37,16 @@ which effects they send.
 - **`Channel` for effects, not `StateFlow`/`SharedFlow`.** An effect must be handled exactly once. A `StateFlow`
   would replay the last navigation on re-subscription; a `SharedFlow` without replay drops effects sent while no
   collector is active. An unlimited `Channel` keeps them until the UI collects and delivers each, in order, to its single collector (the route); `trySend` queues synchronously, without a coroutine per effect.
-- **Three type parameters `S, E, F`.** State, event and effect are distinct types per screen (one file each), so
-  the compiler rejects sending an event of another screen.
+- **Four type parameters `S, E, R, F`.** State, event, result and effect are distinct types per screen (one file
+  each), so the compiler rejects sending an event of another screen, or a result from the UI.
 - **`currentState` is protected.** Subclasses can read the latest state to decide side effects; the UI only sees
   the `StateFlow`.
 
 ## Rules
 - No work in `init {}`; start loading in `onInitialize()`.
 - `reduce` is pure: no coroutines, no repository calls, no effects. Side effects go in `onEvent`; results of the
-  work it starts come back with `dispatch` and internal events (e.g. `Loading`, `Loaded`, `Failed`), never through
-  `onEvent`, which is the UI's entry point.
+  work it starts come back with `dispatch` and the results type (e.g. `Loading`, `Loaded`, `Failed`); `onEvent`, the
+  UI's entry point, cannot take them.
 - Work that must not run unobserved goes in `whileObserved()` (suspend for as long as it runs; do not launch).
 - Navigation and other one-shot actions go through `sendEffect`, never through state.
 - Collect `state` with `collectAsStateWithLifecycle` and `effect` with `ObserveEffects` (`repeatOnLifecycle(STARTED)` on `Dispatchers.Main.immediate`, `:core:ui`, so an effect taken from the channel is never lost on STOP) in the route; a plain `LaunchedEffect` can collect while the app is in the background. Pass the ViewModel's `effect` itself (one non-replaying flow). The handler is `(F) -> Unit`: effects are handled one after another, so a suspending one (a snackbar) would hold back the next; the route shows the snackbar in its own `rememberCoroutineScope`.
@@ -49,12 +55,14 @@ which effects they send.
 ## Template
 ```kotlin
 /**
- * Base for MVI ViewModels: exposes [state] and [effect], applies events through a pure reducer,
- * and starts screen work lazily on first observation.
+ * Base for MVI ViewModels: exposes [state] and [effect], applies results through a pure reducer,
+ * and starts screen work lazily on first observation. The UI sends only user events ([E]); results
+ * ([R]) are dispatched by the ViewModel alone, so the screen cannot inject one.
  *
- * @param S immutable screen state. @param E events (from the UI and internal). @param F one-off effects.
+ * @param S immutable screen state. @param E user events. @param R results, read only by [reduce].
+ * @param F one-off effects.
  */
-abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
+abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
 
     private val _state = MutableStateFlow(initialState)
     private var initialized = false
@@ -77,11 +85,11 @@ abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
     /** Latest state, for subclasses deciding side effects. Never expose it to the UI. */
     protected val currentState: S get() = _state.value
 
-    /** Single public entry point for the UI. Handles side effects and calls [dispatch]. */
+    /** Single public entry point for the UI: starts work, sends effects and [dispatch]es results. */
     abstract fun onEvent(event: E)
 
-    /** Pure: (state, event) -> new state. No I/O, no coroutines, so it is testable as a plain function. */
-    protected abstract fun reduce(state: S, event: E): S
+    /** Pure: (state, result) -> new state. No I/O, no coroutines, so it is testable as a plain function. */
+    protected abstract fun reduce(state: S, result: R): S
 
     /** Called once, when [state] is first collected. Override instead of using `init {}`. */
     protected open fun onInitialize() = Unit
@@ -89,8 +97,8 @@ abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
     /** Work only while observed: starts with the first observer, cancelled 5 s after the last one leaves. */
     protected open suspend fun whileObserved() = Unit
 
-    /** Applies [event] through [reduce] atomically. */
-    protected fun dispatch(event: E) = _state.update { reduce(it, event) }
+    /** Applies [result] through [reduce] atomically. */
+    protected fun dispatch(result: R) = _state.update { reduce(it, result) }
 
     /** Queues a one-off [effect] (e.g. navigation) for the UI. */
     protected fun sendEffect(effect: F) {

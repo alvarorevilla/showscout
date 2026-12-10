@@ -30,10 +30,11 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
   animations correct when results change, and reuses a row's composition only for another row.
 - **Rows are `clickable` with an `onClickLabel`** ("open details"): `clickable` already merges the row into one
   TalkBack node, which says "double-tap to open details"; no extra `semantics(mergeDescendants = true)`.
-- **`SearchScreen` is `internal`;** only the Route is the module's public entry point.
+- **The Route and the Screen are `internal`;** the module's public entry point is its navigation entries
+  (`showsEntries`). The Route takes the ViewModel, which is `internal` with its results (decision "Internal results").
 
 ## Rules
-- `XRoute(callbacks..., viewModel = hiltViewModel())` public; `internal fun XScreen(state, onEvent, modifier, …)` (search also takes the field's `TextFieldState`, the snackbar state and the top-bar actions).
+- `internal fun XRoute(callbacks..., viewModel = hiltViewModel())`; `internal fun XScreen(state, onEvent, modifier, …)` (search also takes the field's `TextFieldState`, the snackbar state and the top-bar actions).
 - The Screen never reads a ViewModel, `Flow` or `Context`-derived logic; it only renders `state`.
 - Use `collectAsStateWithLifecycle`; collect effects with `ObserveEffects` and an exhaustive `when`.
 - Strings from resources; images with `ScoutAsyncImage` (Coil painter with placeholder/error icons); only `Scout*` components, never `material3` directly; meaningful `contentDescription`.
@@ -47,7 +48,7 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
  * into navigation and snackbars. No rendering logic.
  */
 @Composable
-fun SearchRoute(
+internal fun SearchRoute(
     onShowClick: (showId: Int, name: String) -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()
