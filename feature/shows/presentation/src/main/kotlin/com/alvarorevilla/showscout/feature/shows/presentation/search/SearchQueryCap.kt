@@ -6,9 +6,11 @@ import androidx.compose.foundation.text.input.delete
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 
 /**
- * Caps the search field while typing at the domain's limit ([SearchShowsUseCase.MAX_QUERY_LENGTH]).
- * Only what was just typed or pasted is cut, from its end, so the rest of the text and the cursor
- * stay where they were; an emoji across the limit is dropped whole, never cut in half.
+ * Mirrors the domain's limit ([SearchShowsUseCase.MAX_QUERY_LENGTH]) in the search field while
+ * typing, so the field never shows more than is searched; the use case still caps every request.
+ * It does not call [SearchShowsUseCase.cap], which cuts the end of the whole text: only the range
+ * just typed or pasted is trimmed, from its end, so the rest of the text and the cursor stay where
+ * they were. Same emoji rule: one across the limit is dropped whole, never cut in half.
  */
 internal object SearchQueryCap : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
