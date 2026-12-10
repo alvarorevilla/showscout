@@ -8,7 +8,10 @@ import com.alvarorevilla.showscout.feature.settings.data.di.settingsCorruptionHa
 import java.io.File
 import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -61,7 +64,7 @@ class DataStoreThemeSourceTest {
         source.setDarkTheme(true)
 
         // Then
-        assertEquals(true, source.darkTheme.first())
+        assertTrue(assertNotNull(source.darkTheme.first()))
     }
 
     @Test
@@ -75,7 +78,7 @@ class DataStoreThemeSourceTest {
         val darkTheme = source().darkTheme.first()
 
         // Then
-        assertEquals(false, darkTheme)
+        assertFalse(assertNotNull(darkTheme))
     }
 
     @Test

@@ -42,7 +42,9 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 ## Pitfalls
 - A non-null DTO field turns one missing JSON key into a failed search; keep everything nullable.
 - Forgetting `stripHtml()` (`HtmlCompat`) on `summary` shows raw `<p>` tags and entities in Detail.
-- `network?.name ?: webChannel?.name`: streaming shows have no `network`; keep the fallback.
+- `network?.name.nonBlank() ?: webChannel?.name.nonBlank()`: streaming shows have no `network`; keep the fallback.
+- Blank optional strings (status, language, network, official site, IMDb id) map to `null`: an empty string would
+  show an empty row or a broken link.
 - `getById` uses `requireNotNull(...toDomain())`: an invalid DTO becomes `DataError.Unknown`, not a crash.
 - Forgetting the `@Singleton` on a cache data source silently disables caching.
 - Calling `api` outside `safeCall` leaks raw exceptions to the use case.
@@ -66,7 +68,7 @@ Other rules on this page are checked in review.
 
 ## Tests
 - `ShowRepositoryImplTest`: `FakeShowRemoteDataSource` (in this module's `src/test`, counts calls) + real cache data sources with `TestTimeSource` — hit within TTL, refetch after TTL, failure not cached, for search, detail and index.
-- Mapper tests: invalid items dropped, HTML stripped, `webChannel` fallback.
+- Mapper tests: invalid items dropped, HTML stripped, `webChannel` fallback, blank strings as `null`.
 
 ## Related
 Templates: [dto](../templates/classes/dto.md) · [mapper](../templates/classes/mapper.md) · [api](../templates/classes/api.md) · [remote data source](../templates/classes/remote-data-source.md) · [cache data source](../templates/classes/cache-data-source.md) · [repository](../templates/classes/repository.md) · [di module](../templates/classes/di-module.md) · tests: [test-repository](../templates/tests/test-repository.md) · architecture: [cache](../architecture/cache.md) · [errors](../architecture/errors.md)

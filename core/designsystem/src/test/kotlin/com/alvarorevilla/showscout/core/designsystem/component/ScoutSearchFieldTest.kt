@@ -58,7 +58,7 @@ class ScoutSearchFieldTest {
     }
 
     @Test
-    fun `GIVEN an empty field THEN there is no clear button`() {
+    fun `GIVEN an empty field WHEN shown THEN there is no clear button`() {
         // When
         setField()
 

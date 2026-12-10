@@ -35,18 +35,22 @@ entries in a `NavDisplay` with a back stack. Navigation 3 1.2.2 API names are ve
 ## Template
 ```kotlin
 // :feature:shows:presentation · presentation.navigation
+// SearchKey.kt
 /** Start destination. An object: it has no arguments. */
 @Serializable
 data object SearchKey : NavKey
 
+// DetailKey.kt
 /**
- * The id, which the detail loads the show by (from the detail cache if opened in the last 5 minutes, else the network), and the [name] already known from
- * the tapped row, so the top bar shows it from the first frame. Small and serializable, so the saved
- * back stack restores both after process death.
+ * The id, which the detail loads the show by (from the detail cache if opened in the last 5 minutes,
+ * else the network), and the [name] already known from the tapped row, so the top bar shows it from
+ * the first frame. Small and serializable, so the saved back stack restores both after process
+ * death.
  */
 @Serializable
 data class DetailKey(val showId: Int, val name: String) : NavKey
 
+// ShowsNavigation.kt
 /**
  * Entries owned by the shows feature: `:app` calls this inside its `entryProvider` and knows
  * nothing about the screens. The only place that changes the back stack for this feature.

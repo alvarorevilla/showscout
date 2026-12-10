@@ -27,11 +27,10 @@ internal fun LocalDate.formatted(locale: Locale): String =
  * both are testable.
  */
 internal fun Schedule.formatted(locale: Locale, is24Hour: Boolean): String? = listOfNotNull(
-    days.takeIf {
-        it.isNotEmpty()
-    }?.joinToString(LIST_SEPARATOR) { it.getDisplayName(TextStyle.FULL, locale) },
+    days.takeIf { dayList -> dayList.isNotEmpty() }
+        ?.joinToString(LIST_SEPARATOR) { day -> day.getDisplayName(TextStyle.FULL, locale) },
     time?.formatted(locale, is24Hour)
-).takeIf { it.isNotEmpty() }?.joinToString(PART_SEPARATOR)
+).takeIf { parts -> parts.isNotEmpty() }?.joinToString(PART_SEPARATOR)
 
 /**
  * The locale's hour and minute order and separators, with the hour cycle the user chose. Formatted by

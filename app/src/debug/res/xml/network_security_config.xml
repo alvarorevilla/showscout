@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Debug builds only (owner decision): the E2E tests run MockWebServer on the phone over plain http.
+  Debug builds only: the E2E tests run MockWebServer on the phone over plain http.
   Cleartext is allowed to localhost and nothing else; release builds keep the platform default
   (HTTPS only).
 -->

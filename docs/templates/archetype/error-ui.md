@@ -17,6 +17,7 @@ automatically when online, or go back). It is the only place where errors become
 
 ## Template
 ```kotlin
+// Recovery.kt
 /** How the user gets out of an error state. */
 enum class Recovery {
     /** Show a Retry button. */
@@ -29,6 +30,7 @@ enum class Recovery {
     GoBack
 }
 
+// ErrorUi.kt
 /**
  * Render model of an error: a localized message plus the recovery the UI must offer. Message and
  * recovery travel together so no screen offers a Retry that can never succeed. `@StringRes`, not

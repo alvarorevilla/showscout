@@ -6,7 +6,9 @@ import com.alvarorevilla.showscout.feature.settings.domain.usecase.ObserveSettin
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.SetDarkThemeUseCase
 import com.alvarorevilla.showscout.feature.settings.testing.FakeSettingsRepository
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -73,8 +75,8 @@ class SettingsViewModelTest {
             runCurrent()
 
             // Then: the screen switches on the next frame, not after the disk write
-            assertEquals(true, settings?.darkTheme)
+            assertTrue(assertNotNull(settings?.darkTheme))
             advanceUntilIdle()
-            assertEquals(true, repository.settings.value.darkTheme)
+            assertTrue(assertNotNull(repository.settings.value.darkTheme))
         }
 }

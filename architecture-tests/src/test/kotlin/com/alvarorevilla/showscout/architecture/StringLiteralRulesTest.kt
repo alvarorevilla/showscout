@@ -2,7 +2,7 @@ package com.alvarorevilla.showscout.architecture
 
 import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
-import org.junit.Assert.assertTrue
+import kotlin.test.assertTrue
 import org.junit.Test
 
 /** Kotlin sources only; Gradle scripts (`.kts`) declare build configuration, not code. */
@@ -39,8 +39,8 @@ class StringLiteralRulesTest {
 
         // Then
         assertTrue(
-            VIOLATIONS_MESSAGE + violations.joinToString(VIOLATION_SEPARATOR),
-            violations.isEmpty()
+            violations.isEmpty(),
+            VIOLATIONS_MESSAGE + violations.joinToString(VIOLATION_SEPARATOR)
         )
     }
 

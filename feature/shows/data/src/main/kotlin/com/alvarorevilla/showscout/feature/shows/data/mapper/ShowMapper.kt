@@ -14,10 +14,11 @@ import java.time.format.DateTimeParseException
  * Turns a wire show into a domain [Show], or `null` when it cannot be used: without an `id` it
  * cannot be opened, without a name it cannot be shown. Callers drop `null`s from lists.
  * Everything else is cleaned here, once: HTML stripped, `webChannel` fallback, typed dates,
- * invalid values turned into `null` instead of reaching the UI.
+ * blank or invalid values turned into `null` instead of reaching the UI as an empty row or a
+ * broken link.
  */
 internal fun ShowDto.toDomain(): Show? {
-    val validName = name?.takeIf { it.isNotBlank() }
+    val validName = name.nonBlank()
     if (id == null || validName == null) return null
     return Show(
         id = id,
@@ -25,14 +26,14 @@ internal fun ShowDto.toDomain(): Show? {
         genres = genres.orEmpty().filterNotNull(),
         premiered = premiered.toLocalDateOrNull(),
         ended = ended.toLocalDateOrNull(),
-        status = status,
-        language = language,
+        status = status.nonBlank(),
+        language = language.nonBlank(),
         runtimeMinutes = runtime ?: averageRuntime,
         rating = rating?.average,
-        network = network?.name ?: webChannel?.name,
+        network = network?.name.nonBlank() ?: webChannel?.name.nonBlank(),
         schedule = schedule?.toDomain(),
-        officialSite = officialSite,
-        imdbId = externals?.imdb,
+        officialSite = officialSite.nonBlank(),
+        imdbId = externals?.imdb.nonBlank(),
         posterSmallUrl = image?.medium,
         posterLargeUrl = image?.original,
         summary = summary?.stripHtml().orEmpty()
@@ -41,7 +42,7 @@ internal fun ShowDto.toDomain(): Show? {
 
 /** Unknown day names are dropped; an empty time means "not given". */
 private fun ScheduleDto.toDomain() = Schedule(
-    days = days.orEmpty().mapNotNull { it?.toDayOfWeekOrNull() },
+    days = days.orEmpty().mapNotNull { day -> day?.toDayOfWeekOrNull() },
     time = time.toLocalTimeOrNull()
 )
 
@@ -52,23 +53,26 @@ private fun ScheduleDto.toDomain() = Schedule(
 private fun String.stripHtml(): String =
     HtmlCompat.fromHtml(this, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim()
 
+/** The API may send a blank string for a missing value: like `null`, it means "not given". */
+private fun String?.nonBlank(): String? = this?.takeIf { text -> text.isNotBlank() }
+
 // Parsing helpers: an invalid value from the API becomes null, it never throws. Only the parse
 // exception is caught, so a real bug still surfaces.
-private fun String?.toLocalDateOrNull(): LocalDate? = this?.let {
+private fun String?.toLocalDateOrNull(): LocalDate? = this?.let { text ->
     try {
-        LocalDate.parse(it)
+        LocalDate.parse(text)
     } catch (_: DateTimeParseException) {
         null
     }
 }
 
-private fun String?.toLocalTimeOrNull(): LocalTime? = this?.takeIf { it.isNotBlank() }?.let {
+private fun String?.toLocalTimeOrNull(): LocalTime? = nonBlank()?.let { text ->
     try {
-        LocalTime.parse(it)
+        LocalTime.parse(text)
     } catch (_: DateTimeParseException) {
         null
     }
 }
 
 private fun String.toDayOfWeekOrNull(): DayOfWeek? =
-    DayOfWeek.entries.firstOrNull { it.name.equals(this, ignoreCase = true) }
+    DayOfWeek.entries.firstOrNull { day -> day.name.equals(this, ignoreCase = true) }

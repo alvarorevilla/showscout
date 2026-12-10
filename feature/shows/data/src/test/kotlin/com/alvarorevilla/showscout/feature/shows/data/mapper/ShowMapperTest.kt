@@ -3,6 +3,8 @@ package com.alvarorevilla.showscout.feature.shows.data.mapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.feature.shows.data.TvMazeFixtures
 import com.alvarorevilla.showscout.feature.shows.data.fixture
+import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ExternalsDto
+import com.alvarorevilla.showscout.feature.shows.data.remote.dto.NetworkDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.SearchResultDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
 import com.alvarorevilla.showscout.feature.shows.data.testJson
@@ -16,7 +18,7 @@ import kotlin.test.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec R3/A7: one place decides what is valid and cleans the data. Robolectric: HtmlCompat. */
+/** One place decides what is valid and cleans the data. Robolectric: HtmlCompat. */
 @RunWith(AndroidJUnit4::class)
 class ShowMapperTest {
 
@@ -79,6 +81,48 @@ class ShowMapperTest {
     @Test
     fun `GIVEN a blank name WHEN mapping THEN null`() {
         assertNull(ShowDto(id = ID, name = BLANK).toDomain())
+    }
+
+    @Test
+    fun `GIVEN a show whose text fields are blank WHEN mapped THEN they are null`() {
+        // Given: no empty row and no broken link may reach the detail
+        val dto = ShowDto(
+            id = ID,
+            name = NAME,
+            status = BLANK,
+            language = BLANK,
+            network = NetworkDto(name = BLANK),
+            webChannel = NetworkDto(name = BLANK),
+            officialSite = BLANK,
+            externals = ExternalsDto(imdb = BLANK)
+        )
+
+        // When
+        val show = checkNotNull(dto.toDomain())
+
+        // Then
+        assertNull(show.status)
+        assertNull(show.language)
+        assertNull(show.network)
+        assertNull(show.officialSite)
+        assertNull(show.imdbId)
+    }
+
+    @Test
+    fun `GIVEN a blank network and a web channel WHEN mapped THEN the web channel names it`() {
+        // Given
+        val dto = ShowDto(
+            id = ID,
+            name = NAME,
+            network = NetworkDto(name = BLANK),
+            webChannel = NetworkDto(name = WEB_CHANNEL)
+        )
+
+        // When
+        val show = checkNotNull(dto.toDomain())
+
+        // Then
+        assertEquals(WEB_CHANNEL, show.network)
     }
 
     @Test
