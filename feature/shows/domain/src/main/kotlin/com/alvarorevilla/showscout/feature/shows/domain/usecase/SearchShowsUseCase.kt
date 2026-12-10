@@ -14,6 +14,10 @@ import javax.inject.Inject
  * an empty success, so the repository and the network are never called for them. Failures from the
  * repository are propagated untouched; this class never catches.
  */
+private const val WHITESPACE_PATTERN = "\\s+"
+private const val SPACE = " "
+private val WHITESPACE = Regex(WHITESPACE_PATTERN)
+
 class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) :
     UseCase<String, ShowOutcome<List<Show>>> {
 
@@ -44,7 +48,8 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
     }
 
     override suspend fun invoke(params: String): ShowOutcome<List<Show>> {
-        val query = params.trim()
+        // The one normalization of the query: trimmed, repeated inner spaces collapsed.
+        val query = params.trim().replace(WHITESPACE, SPACE)
         if (query.length < MIN_QUERY_LENGTH) return Outcome.Success(emptyList())
         return repository.search(query)
     }
