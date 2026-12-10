@@ -6,7 +6,8 @@ Screens are stateless functions of `State`, so each state below has a preview an
 
 ## Theme
 - Material 3 with the brand palette on every Android version (no dynamic color), Manrope titles; light and dark (`ScoutTheme`, `:core:designsystem`).
-- Colors and typography come only from `MaterialTheme`; no hardcoded colors or text sizes in features.
+- Colors and typography come only from `ScoutTheme.colors` / `ScoutTheme.typography` (the `MaterialTheme` roles, read without importing Material); no hardcoded colors or text sizes in features.
+- Light and dark switch in one frame, as the system's own switch does: a per-color fade turned the whole screen grey half-way.
 
 ## Design system
 Every visual building block comes from the design system, prefixed `Scout` (as Now in Android prefixes its components with `Nia`). **A component used in two places moves to the design system** (owner rule):
@@ -17,10 +18,13 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
 | `ScoutSearchField` | `:core:designsystem` | State-based `OutlinedTextField(TextFieldState)` configured for search (single line, IME search, clear button, optional `InputTransformation`: search passes the 100-character cap); width and test tag come from the caller's modifier |
 | `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |
-| `ScoutAsyncImage` | `:core:designsystem` | Coil `AsyncImage` with placeholder, error and content description |
+| `ScoutAsyncImage` | `:core:designsystem` | Coil's `rememberAsyncImagePainter` in an `Image`, with a poster placeholder (loading or no URL), a broken-image icon on error, and an optional content description |
 | `ScoutIcons` / `ScoutIcon` | `:core:designsystem` | The icon set used by the app, and the icon composable |
 | `ScoutText` / `ScoutTheme.typography` / `ScoutTheme.colors` | `:core:designsystem` | Text and the theme's text styles and color roles, without importing Material |
-| `ScoutTextButton` | `:core:designsystem` | Low-emphasis action with a 48 dp target, for links |
+| `ScoutTextButton` | `:core:designsystem` | `TextButton`: low-emphasis action with a 48 dp target |
+| `ScoutLinkButton` | `:core:designsystem` | A `ScoutTextButton` that opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb) |
+| `ScoutIconButton` | `:core:designsystem` | `IconButton` for top-bar actions (the theme switch), 48 dp target |
+| `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
 | `ScoutRating` | `:core:designsystem` | Star + rating in the user's language, read as "Rating 8.0" (search row and detail) |
 | `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
 | `ScoutSkeleton` | `:core:designsystem` | Grey block with shimmer: the building block of every loading skeleton |
