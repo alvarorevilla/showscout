@@ -43,7 +43,7 @@ private const val SUBTITLE_WIDTH = 0.5f
 
 /**
  * One search result: poster, name, "year · genres" and rating. One merged, clickable node for
- * TalkBack (name, subtitle, "Rating 6.4"); the poster is decorative because the name says it all.
+ * TalkBack (name, subtitle, "Rating 7.8"); the poster is decorative because the name says it all.
  */
 @Composable
 internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -115,7 +115,7 @@ private fun ShowRowPreview() = ScoutTheme {
     }
 }
 
-/** "2012 · Drama, Comedy" in the user's language; `null` when there is neither year nor genre. */
+/** "2022 · Drama, Horror" in the user's language; `null` when there is neither year nor genre. */
 @Composable
 private fun subtitle(show: ShowUiModel): String? =
     listOfNotNull(show.year?.toString(), localizedGenres(show.genres))

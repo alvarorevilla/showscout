@@ -31,11 +31,11 @@ content never stays under a new text.
 
 Timeline for a slow first request:
 ```
-t=0     "girls"  → load(girls) waits the debounce
-t=350            → request for "girls" starts (slow)
-t=450   "gossip" → load(girls) CANCELLED, its HTTP request dropped; skeleton at once
-t=800            → request for "gossip" starts → Loaded(gossip) → results
-"girls" results are never dispatched; if one ever were, the reducer would drop it (query ≠ field).
+t=0     "from"   → load(from) waits the debounce
+t=350            → request for "from" starts (slow)
+t=450   "lost"   → load(from) CANCELLED, its HTTP request dropped; skeleton at once
+t=800            → request for "lost" starts → Loaded(lost) → results
+"from" results are never dispatched; if one ever were, the reducer would drop it (query ≠ field).
 ```
 - Retrofit `suspend` calls are cancelled cooperatively: the HTTP request is dropped.
 - `BaseDataSource.safeCall` catches `CancellationException` first and rethrows it, so cancellation is never turned into a `Failure`.

@@ -16,14 +16,14 @@ class ShowUiModelTest {
             id = ID,
             name = NAME,
             premiered = PREMIERED,
-            genres = listOf(DRAMA, COMEDY),
+            genres = listOf(DRAMA, HORROR),
             rating = RATING,
             posterSmallUrl = SMALL,
             posterLargeUrl = LARGE
         ).toUiModel()
 
         // Then
-        assertEquals(ShowUiModel(ID, NAME, YEAR, listOf(DRAMA, COMEDY), RATING, SMALL), row)
+        assertEquals(ShowUiModel(ID, NAME, YEAR, listOf(DRAMA, HORROR), RATING, SMALL), row)
     }
 
     @Test
@@ -37,14 +37,14 @@ class ShowUiModelTest {
     }
 
     private companion object {
-        const val ID = 139
-        const val NAME = "Girls"
+        const val ID = 54723
+        const val NAME = "FROM"
         const val DRAMA = "Drama"
-        const val COMEDY = "Comedy"
-        const val YEAR = 2012
-        const val RATING = 6.4
+        const val HORROR = "Horror"
+        const val YEAR = 2022
+        const val RATING = 7.8
         const val SMALL = "https://static.tvmaze.com/small.jpg"
         const val LARGE = "https://static.tvmaze.com/large.jpg"
-        val PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
+        val PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
     }
 }

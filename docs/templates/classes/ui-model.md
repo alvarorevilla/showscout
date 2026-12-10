@@ -40,7 +40,7 @@ data class ShowUiModel(
     val name: String,
     /** "2012 · Drama, Comedy"; missing parts are omitted, `null` when there are none. */
     val subtitle: String?,
-    /** One decimal, as TVMaze rates ("6.4", "8.0"). */
+    /** One decimal, as TVMaze rates ("7.8", "8.0"). */
     val rating: String?,
     val posterUrl: String?
 )

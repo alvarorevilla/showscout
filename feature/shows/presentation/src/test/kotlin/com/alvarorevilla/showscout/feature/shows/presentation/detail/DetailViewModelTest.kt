@@ -316,11 +316,11 @@ class DetailViewModelTest {
     }
 
     private companion object {
-        const val OTHER_NAME = "Girls (updated)"
+        const val OTHER_NAME = "FROM (updated)"
         const val POSTER = "https://static.tvmaze.com/poster_large.jpg"
         const val SLOW_POSTER_MS = 1_000L
-        const val SHOW_ID = 139
-        const val NAME = "Girls"
+        const val SHOW_ID = 54723
+        const val NAME = "FROM"
         const val SERVER_ERROR = 503
         const val FAST_MS = 100L
         const val SLOW_MS = 2_000L

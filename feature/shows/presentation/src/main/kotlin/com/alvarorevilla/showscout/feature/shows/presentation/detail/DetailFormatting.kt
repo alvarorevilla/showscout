@@ -11,7 +11,7 @@ import java.util.Locale
 
 // Formatting in the user's language; the UI model keeps raw values (decision "Numbers in the UI").
 
-/** "Apr 15, 2012" / "15 abr 2012". */
+/** "Feb 20, 2022" / "20 feb 2022". */
 internal fun LocalDate.formatted(locale: Locale): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(this)
 

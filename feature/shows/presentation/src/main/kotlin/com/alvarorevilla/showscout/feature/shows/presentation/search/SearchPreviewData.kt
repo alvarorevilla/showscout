@@ -1,33 +1,35 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
-private const val GIRLS_ID = 139
-private const val GILMORE_ID = 525
-private const val GIRLS = "Girls"
-private const val GILMORE = "Gilmore Girls"
-private const val GIRLS_YEAR = 2012
-private const val GILMORE_YEAR = 2000
+private const val FROM_ID = 54723
+private const val STRANGERS_ID = 40651
+private const val FROM = "FROM"
+private const val STRANGERS = "Strangers from Hell"
+private const val FROM_YEAR = 2022
+private const val STRANGERS_YEAR = 2019
 private const val DRAMA = "Drama"
-private const val COMEDY = "Comedy"
-private const val ROMANCE = "Romance"
-private const val GIRLS_RATING = 6.4
-private const val GILMORE_RATING = 8.0
+private const val HORROR = "Horror"
+private const val SCIENCE_FICTION = "Science-Fiction"
+private const val THRILLER = "Thriller"
+private const val MYSTERY = "Mystery"
+private const val FROM_RATING = 7.8
+private const val STRANGERS_RATING = 7.7
 
 /** Sample rows for previews only; screens get real data from the ViewModel. */
 internal val PreviewRows = listOf(
     ShowUiModel(
-        GIRLS_ID,
-        GIRLS,
-        GIRLS_YEAR,
-        listOf(DRAMA, ROMANCE),
-        GIRLS_RATING,
+        FROM_ID,
+        FROM,
+        FROM_YEAR,
+        listOf(DRAMA, HORROR, SCIENCE_FICTION),
+        FROM_RATING,
         posterUrl = null
     ),
     ShowUiModel(
-        GILMORE_ID,
-        GILMORE,
-        GILMORE_YEAR,
-        listOf(DRAMA, COMEDY, ROMANCE),
-        GILMORE_RATING,
+        STRANGERS_ID,
+        STRANGERS,
+        STRANGERS_YEAR,
+        listOf(DRAMA, THRILLER, MYSTERY),
+        STRANGERS_RATING,
         posterUrl = null
     )
 )

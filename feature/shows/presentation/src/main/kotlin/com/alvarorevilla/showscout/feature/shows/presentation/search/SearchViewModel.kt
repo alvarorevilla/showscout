@@ -239,7 +239,7 @@ class SearchViewModel @Inject constructor(
     /**
      * What the screen wants: the trimmed [query] and whether it waits the debounce first. Every new
      * load gets the next [generation], so two loads are equal only if they are the same load: typing
-     * "girl" and back to "girls", or a Retry, is always a new value (a `StateFlow` drops repeats).
+     * "fro" and back to "from", or a Retry, is always a new value (a `StateFlow` drops repeats).
      */
     private data class Load(val query: String, val debounced: Boolean, val generation: Int = 0)
 }

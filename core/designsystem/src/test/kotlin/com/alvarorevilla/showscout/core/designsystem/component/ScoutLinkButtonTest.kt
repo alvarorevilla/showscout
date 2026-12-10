@@ -60,6 +60,6 @@ class ScoutLinkButtonTest {
 
     private companion object {
         const val LABEL = "IMDb"
-        const val URL = "https://www.imdb.com/title/tt1723816/"
+        const val URL = "https://www.imdb.com/title/tt9813792/"
     }
 }

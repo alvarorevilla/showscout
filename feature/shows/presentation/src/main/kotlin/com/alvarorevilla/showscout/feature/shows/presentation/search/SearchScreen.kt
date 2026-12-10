@@ -44,7 +44,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 
 /** TVMaze asks for a link back (data under CC BY-SA). */
 private const val TVMAZE_URL = "https://www.tvmaze.com/"
-private const val PREVIEW_QUERY = "girls"
+private const val PREVIEW_QUERY = "from"
 private const val NO_TEXT = ""
 private val ScreenPadding = 16.dp
 private val HeadingPadding = 8.dp

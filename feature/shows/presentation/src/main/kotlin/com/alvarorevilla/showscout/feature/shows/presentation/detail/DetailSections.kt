@@ -89,7 +89,7 @@ internal fun Section(
 }
 
 /**
- * Read by TalkBack as one item: "Premiered, Apr 15, 2012". Label beside the value; with large
+ * Read by TalkBack as one item: "Premiered, Feb 20, 2022". Label beside the value; with large
  * text (font scale ≥ 1.5) the fixed label column would break words ("Premiere-d"), so the label
  * goes above the value instead (found on the phone at 200 %).
  */

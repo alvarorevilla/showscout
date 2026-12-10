@@ -48,16 +48,13 @@ class DetailScreenTest {
     private val show = aShow(
         name = NAME,
         premiered = PREMIERED,
-        ended = ENDED,
+        ended = null,
         rating = RATING,
-        schedule = Schedule(
-            days = listOf(DayOfWeek.SUNDAY),
-            time = LocalTime.of(22, 0)
-        ),
+        schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null),
         officialSite = OFFICIAL_SITE,
         imdbId = IMDB_ID,
-        genres = listOf(DRAMA, COMEDY),
-        status = ENDED_STATUS,
+        genres = listOf(DRAMA, HORROR),
+        status = RUNNING_STATUS,
         language = ENGLISH_LANGUAGE
     ).toDetailUiModel()
 
@@ -74,6 +71,14 @@ class DetailScreenTest {
         }
 
     private fun success() = DetailState(DetailContent.Success(show))
+
+    /** From Darkness, real data: ended, and aired Sundays at 21:00. */
+    private val endedShow = aShow(
+        name = ENDED_NAME,
+        premiered = LocalDate.of(2015, 10, 4),
+        ended = LocalDate.of(2015, 10, 25),
+        schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = LocalTime.of(AIR_HOUR, 0))
+    ).toDetailUiModel()
 
     @Test
     fun `GIVEN the detail just opened WHEN rendered THEN the known name is in the top bar`() {
@@ -228,6 +233,28 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN an ended show with an air time WHEN shown in English THEN end date and time`() {
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then
+        composeRule.onNodeWithText(ENDED_EN).performScrollTo().assertExists()
+        composeRule.onNodeWithText(TIME_EN, substring = true).performScrollTo().assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = SPANISH)
+    fun `GIVEN an ended show with an air time WHEN shown in Spanish THEN end date and time`() {
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then
+        composeRule.onNodeWithText(ENDED_ES).performScrollTo().assertExists()
+        composeRule.onNodeWithText(SCHEDULE_ES + SEPARATOR + TIME_ES, substring = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
     fun `GIVEN English WHEN shown THEN dates, schedule and rating in English`() {
         // When
         render(success())
@@ -267,30 +294,38 @@ class DetailScreenTest {
     }
 
     private companion object {
-        const val NAME = "Girls"
-        const val KNOWN_TITLE = "Girls (from the list)"
-        const val YEARS = "2012–2017"
-        const val NETWORK = "HBO"
+        const val NAME = "FROM"
+        const val KNOWN_TITLE = "FROM (from the list)"
+        const val YEARS = "2022–"
+        const val NETWORK = "MGM+"
         const val DRAMA = "Drama"
-        const val COMEDY = "Comedy"
-        const val ENDED_STATUS = "Ended"
+        const val HORROR = "Horror"
+        const val RUNNING_STATUS = "Running"
         const val ENGLISH_LANGUAGE = "English"
-        const val GENRES_EN = "Drama, Comedy"
-        const val GENRES_ES = "Drama, Comedia"
-        const val STATUS_ES = "Finalizada"
+        const val GENRES_EN = "Drama, Horror"
+        const val GENRES_ES = "Drama, Terror"
+        const val STATUS_ES = "En emisión"
         const val LANGUAGE_ES = "Inglés"
-        const val RATING = 6.4
-        const val RATING_EN = "6.4"
-        const val RATING_ES = "6,4"
-        const val OFFICIAL_SITE = "https://www.hbo.com/girls"
-        const val IMDB_ID = "tt1723816"
-        const val IMDB_URL = "https://www.imdb.com/title/tt1723816/"
-        const val PREMIERED_EN = "Apr 15, 2012"
-        const val PREMIERED_ES = "15 abr 2012"
+        const val RATING = 7.8
+        const val RATING_EN = "7.8"
+        const val RATING_ES = "7,8"
+        const val OFFICIAL_SITE = "https://www.mgmplus.com/series/from"
+        const val IMDB_ID = "tt9813792"
+        const val IMDB_URL = "https://www.imdb.com/title/tt9813792/"
+        const val PREMIERED_EN = "Feb 20, 2022"
+        const val PREMIERED_ES = "20 feb 2022"
         const val SCHEDULE_EN = "Sunday"
         const val SCHEDULE_ES = "domingo"
+        const val ENDED_NAME = "From Darkness"
+        const val ENDED_EN = "Oct 25, 2015"
+        const val ENDED_ES = "25 oct 2015"
+        const val AIR_HOUR = 21
+
+        /** Only the digits: the English time ends in a narrow no-break space and "PM". */
+        const val TIME_EN = "9:00"
+        const val TIME_ES = "21:00"
+        const val SEPARATOR = " · "
         const val SPANISH = "es"
-        val PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
-        val ENDED: LocalDate = LocalDate.of(2017, 4, 16)
+        val PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
     }
 }

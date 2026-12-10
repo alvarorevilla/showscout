@@ -67,7 +67,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN rows missing optional fields WHEN rendered THEN matches the reference`() =
-        capture(EDGE_CASES, SearchState(query = GIRLS_QUERY, content = SearchContent.Success(ROWS)))
+        capture(EDGE_CASES, SearchState(query = FROM_QUERY, content = SearchContent.Success(ROWS)))
 
     private fun capture(name: String, state: SearchState) =
         composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
@@ -87,63 +87,64 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val ERROR = "search_error"
         private const val SUCCESS = "search_success"
         private const val QUERY = ScreenshotShows.DARK_QUERY
-        private const val GIRLS_QUERY = "girls"
+        private const val FROM_QUERY = "from"
         private const val EDGE_CASES = "search_rows_edge_cases"
-        private const val ONE_CHARACTER = "g"
+        private const val ONE_CHARACTER = "f"
         private const val NO_RESULTS_QUERY = "zzzz"
-        private const val GIRLS = "Girls"
-        private const val GILMORE = "Gilmore Girls"
-        private const val UPPER_GIRLS = "GIRLS"
-        private const val SUNSHINE = "Sunshine Girls"
+        private const val FROM = "FROM"
+        private const val STRANGERS = "Strangers from Hell"
+        private const val FROM_SCRATCH = "From Scratch"
+        private const val PICTURES_FROM = "Pictures from..."
         private const val LONG_NAME = "A show with a name too long for one line of the list"
         private const val DRAMA = "Drama"
         private const val COMEDY = "Comedy"
-        private const val ROMANCE = "Romance"
+        private const val HORROR = "Horror"
+        private const val THRILLER = "Thriller"
         private const val FAMILY = "Family"
         private const val MYSTERY = "Mystery"
         private const val SCIENCE_FICTION = "Science-Fiction"
-        private const val GIRLS_RATING = 6.4
-        private const val GILMORE_RATING = 8.0
-        private const val LONG_RATING = 7.8
+        private const val FROM_RATING = 7.8
+        private const val STRANGERS_RATING = 7.7
+        private const val LONG_RATING = 5.4
 
         /** Full row, no rating, no genres, nothing optional, no poster, and text that must ellipsize. */
         private val ROWS = listOf(
             ShowUiModel(
-                139,
-                GIRLS,
-                year = 2012,
-                genres = listOf(DRAMA, ROMANCE),
-                GIRLS_RATING,
+                54723,
+                FROM,
+                year = 2022,
+                genres = listOf(DRAMA, HORROR, SCIENCE_FICTION),
+                FROM_RATING,
                 posterUrl = null
             ),
             ShowUiModel(
-                id = 525,
-                name = GILMORE,
-                year = 2000,
-                genres = listOf(DRAMA, COMEDY, ROMANCE),
-                rating = GILMORE_RATING,
+                id = 40651,
+                name = STRANGERS,
+                year = 2019,
+                genres = listOf(DRAMA, THRILLER, MYSTERY),
+                rating = STRANGERS_RATING,
                 posterUrl = null
             ),
             ShowUiModel(
-                41734,
-                UPPER_GIRLS,
-                year = 2018,
+                59029,
+                FROM_SCRATCH,
+                year = 2020,
                 genres = emptyList(),
                 rating = null,
                 posterUrl = null
             ),
             ShowUiModel(
-                93570,
-                SUNSHINE,
+                62698,
+                PICTURES_FROM,
                 year = null,
                 genres = emptyList(),
                 rating = null,
                 posterUrl = null
             ),
             ShowUiModel(
-                id = 33320,
+                id = 37989,
                 name = LONG_NAME,
-                year = 2018,
+                year = 2020,
                 genres = listOf(COMEDY, DRAMA, FAMILY, MYSTERY, SCIENCE_FICTION),
                 rating = LONG_RATING,
                 posterUrl = null

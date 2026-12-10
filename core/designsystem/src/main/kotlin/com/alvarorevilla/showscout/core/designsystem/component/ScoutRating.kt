@@ -18,7 +18,7 @@ import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
 private const val RATING_FORMAT = "%.1f"
-private const val PREVIEW_RATING = 6.4
+private const val PREVIEW_RATING = 7.8
 private val StarSize = 16.dp
 private val Spacing = 4.dp
 

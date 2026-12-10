@@ -1,19 +1,20 @@
 {
-  "id": 139,
-  "url": "https://www.tvmaze.com/shows/139/girls",
-  "name": "Girls",
+  "id": 54723,
+  "url": "https://www.tvmaze.com/shows/54723/from",
+  "name": "FROM",
   "type": "Scripted",
   "language": "English",
   "genres": [
     "Drama",
-    "Romance"
+    "Horror",
+    "Science-Fiction"
   ],
   "status": "Running",
-  "runtime": 30,
-  "averageRuntime": 30,
+  "runtime": null,
+  "averageRuntime": 51,
   "premiered": "not-a-date",
   "ended": null,
-  "officialSite": "http://www.hbo.com/girls",
+  "officialSite": "https://www.mgmplus.com/series/from",
   "schedule": {
     "time": "",
     "days": [
@@ -24,27 +25,34 @@
   "rating": {
     "average": null
   },
-  "weight": 98,
+  "weight": 100,
   "network": null,
   "webChannel": {
-    "name": "HBO Max"
+    "id": 503,
+    "name": "MGM+",
+    "country": {
+      "name": "United States",
+      "code": "US",
+      "timezone": "America/New_York"
+    },
+    "officialSite": "https://www.mgmplus.com/browse"
   },
   "dvdCountry": null,
   "externals": {
-    "tvrage": 30124,
-    "thetvdb": 220411,
-    "imdb": "tt1723816"
+    "tvrage": null,
+    "thetvdb": 401003,
+    "imdb": "tt9813792"
   },
   "image": null,
-  "summary": "<p><b>Girls</b> is a comedy &amp; drama about &quot;growing up&quot; &eacute;</p>",
-  "updated": 1791923577,
+  "summary": "<p><b>FROM</b> is a horror &amp; mystery about &quot;a town that traps&quot; &eacute;</p>",
+  "updated": 1794611347,
   "_links": {
     "self": {
-      "href": "https://api.tvmaze.com/shows/139"
+      "href": "https://api.tvmaze.com/shows/54723"
     },
     "previousepisode": {
-      "href": "https://api.tvmaze.com/episodes/1079686",
-      "name": "Latching"
+      "href": "https://api.tvmaze.com/episodes/3540336",
+      "name": "If a Tree Falls in the Forest..."
     }
   }
 }

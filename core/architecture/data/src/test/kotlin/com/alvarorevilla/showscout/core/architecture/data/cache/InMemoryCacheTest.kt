@@ -133,8 +133,8 @@ class InMemoryCacheTest {
 
     private companion object {
         val TTL = 5.minutes
-        const val KEY = "girls"
-        const val OTHER_KEY = "gossip"
+        const val KEY = "from"
+        const val OTHER_KEY = "lost"
         const val FIRST_VALUE = 1
         const val SECOND_VALUE = 2
         const val CONCURRENT_WRITES = 1_000

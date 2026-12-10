@@ -171,7 +171,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN a running search WHEN the text changes THEN it is cancelled at once and never shown`() =
         runTest {
-            // Given: "girls" is being searched and answers 200 ms after its debounce
+            // Given: "from" is being searched and answers 200 ms after its debounce
             repository.searchDelayMs = mapOf(QUERY to RUNNING_MS)
             repository.searchResults = mapOf(
                 QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
@@ -181,11 +181,11 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             type(QUERY)
             advanceTimeBy(DEBOUNCE_MS + TYPING_GAP_MS)
 
-            // When: a new text while "girls" is still running, before its own debounce ends
+            // When: a new text while "from" is still running, before its own debounce ends
             type(NEWER_QUERY)
             runCurrent()
 
-            // Then: "girls" was cancelled by the keystroke, and its results never showed
+            // Then: "from" was cancelled by the keystroke, and its results never showed
             assertEquals(listOf(QUERY), repository.cancelledQueries)
             advanceUntilIdle()
             assertTrue(states.none { it.shows().contains(SHOW_NAME) })
@@ -288,7 +288,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
     @Test
     fun `GIVEN a new text WHEN an older result arrives THEN the reducer drops it`() = runTest {
-        // Given: "gossip" in the field, after "girls"
+        // Given: "lost" in the field, after "from"
         subscribe()
         advanceUntilIdle()
         type(QUERY)
@@ -296,7 +296,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         runCurrent()
         val before = state
 
-        // When: results of "girls" and of the blank field arrive late (as a buffered emission would)
+        // When: results of "from" and of the blank field arrive late (as a buffered emission would)
         viewModel.onEvent(SearchEvent.Loading(QUERY))
         viewModel.onEvent(SearchEvent.Loaded(QUERY, listOf(aShow(name = SHOW_NAME))))
         viewModel.onEvent(SearchEvent.Failed(QUERY, DataError.Network))
@@ -347,7 +347,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN results WHEN the text goes back to it and Search is pressed THEN searched at once`() =
         runTest {
-            // Given: "girls" searched, then edited to "girl" and back
+            // Given: "from" searched, then edited to "fro" and back
             repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
             subscribe()
             type(QUERY)

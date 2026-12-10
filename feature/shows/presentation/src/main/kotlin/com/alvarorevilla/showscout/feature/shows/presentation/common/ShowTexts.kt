@@ -82,10 +82,10 @@ private val statusNames = mapOf(
     STATUS_IN_DEVELOPMENT to R.string.status_in_development
 )
 
-/** Between the parts of a line: "2012 · Drama", "Sunday · 22:00". */
+/** Between the parts of a line: "2022 · Drama", "Sunday · 22:00". */
 internal const val PART_SEPARATOR = " · "
 
-/** The same mark on its own, between two separate texts ("★ 6.4 · HBO"). */
+/** The same mark on its own, between two separate texts ("★ 7.8 · MGM+"). */
 internal const val PART_MARK = "·"
 
 /** Between the items of a list: "Drama, Comedy". */

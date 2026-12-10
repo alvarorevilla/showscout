@@ -95,7 +95,7 @@ class ScoutSearchFieldTest {
     private companion object {
         const val FIELD = "field"
         const val EMPTY = ""
-        const val QUERY = "girls"
+        const val QUERY = "from"
         const val PLACEHOLDER = "Search for a show"
     }
 }

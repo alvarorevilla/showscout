@@ -19,7 +19,7 @@ import com.alvarorevilla.showscout.core.designsystem.R
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
-private const val PREVIEW_QUERY = "girls"
+private const val PREVIEW_QUERY = "from"
 private const val PREVIEW_HINT = "Search for a show"
 
 /**

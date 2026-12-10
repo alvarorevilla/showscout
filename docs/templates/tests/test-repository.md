@@ -7,7 +7,7 @@ The cache-first policy of [`BaseRepository.cacheFirst`](../archetype/base-reposi
 - A **cache hit within the TTL avoids the network**.
 - An **expired entry refetches and the new value replaces** the old one.
 - **Failures are not cached**: the next call goes to the network again.
-- The search key is **normalized** (`trim().lowercase()`), so `"Girls "` and `"girls"` share one entry, while the remote receives the trimmed original.
+- The search key is **normalized** (`trim().lowercase()`), so `"FROM "` and `"from"` share one entry, while the remote receives the trimmed original.
 - **Detail has its own cache** keyed by id, with the same rules, independent from the search cache.
 - A **cancelled request stores nothing** and the `CancellationException` reaches the caller.
 
@@ -87,12 +87,12 @@ class ShowRepositoryImplTest {
     @Test
     fun `GIVEN cached detail within ttl WHEN getById THEN remote not called`() = runTest {
         // Given
-        remote.detailResult = Outcome.Success(aShow(id = 139))
-        repository.getById(139)
+        remote.detailResult = Outcome.Success(aShow(id = 54723))
+        repository.getById(54723)
         // When
-        val result = repository.getById(139)
+        val result = repository.getById(54723)
         // Then
-        assertEquals(Outcome.Success(aShow(id = 139)), result)
+        assertEquals(Outcome.Success(aShow(id = 54723)), result)
         assertEquals(1, remote.detailCalls)
     }
 
@@ -100,9 +100,9 @@ class ShowRepositoryImplTest {
     fun `GIVEN detail failure WHEN getById again THEN remote is called again`() = runTest {
         // Given
         remote.detailResult = Outcome.Failure(DataError.Server(503))
-        repository.getById(139)
+        repository.getById(54723)
         // When
-        repository.getById(139)
+        repository.getById(54723)
         // Then
         assertEquals(2, remote.detailCalls)
     }
@@ -124,9 +124,9 @@ class ShowRepositoryImplTest {
     }
 
     private companion object {
-        const val QUERY = "girls"
-        const val PADDED_MIXED_CASE_QUERY = "  Girls "
-        const val TRIMMED_MIXED_CASE_QUERY = "Girls"
+        const val QUERY = "from"
+        const val PADDED_MIXED_CASE_QUERY = "  FROM "
+        const val TRIMMED_MIXED_CASE_QUERY = "FROM"
         const val OLD_NAME = "Old"
         const val NEW_NAME = "New"
     }

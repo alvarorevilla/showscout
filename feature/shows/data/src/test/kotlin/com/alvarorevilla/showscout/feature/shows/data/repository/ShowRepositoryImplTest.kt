@@ -86,7 +86,7 @@ class ShowRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN Girls cached WHEN searching padded lowercase girls THEN cache hit`() = runTest {
+    fun `GIVEN FROM cached WHEN searching padded lowercase from THEN cache hit`() = runTest {
         // Given
         remote.searchResult = Outcome.Success(listOf(aShow()))
         repository.search(PADDED_QUERY)
@@ -268,9 +268,9 @@ class ShowRepositoryImplTest {
         }
 
     private companion object {
-        const val QUERY = "Girls"
-        const val PADDED_QUERY = "  Girls "
-        const val OTHER_CASING_QUERY = " girls "
+        const val QUERY = "FROM"
+        const val PADDED_QUERY = "  FROM "
+        const val OTHER_CASING_QUERY = " from "
         const val OTHER_QUERY = "Lost"
         const val OLD_NAME = "Old"
         const val NEW_NAME = "New"

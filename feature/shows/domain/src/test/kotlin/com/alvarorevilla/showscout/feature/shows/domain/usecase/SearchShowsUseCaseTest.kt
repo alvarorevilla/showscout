@@ -137,13 +137,13 @@ class SearchShowsUseCaseTest {
         const val EXPECTED_MAX = 100
         const val LETTER = "a"
         const val EMOJI = "\uD83D\uDE00"
-        const val QUERY = "girls"
-        const val PADDED_QUERY = "  girls  "
+        const val QUERY = "from"
+        const val PADDED_QUERY = "  from  "
         const val EMPTY_QUERY = ""
         const val BLANK_QUERY = "   "
-        const val ONE_CHARACTER_QUERY = " g "
-        const val TWO_CHARACTER_QUERY = "gi"
-        const val PADDED_TWO_CHARACTER_QUERY = " gi "
+        const val ONE_CHARACTER_QUERY = " f "
+        const val TWO_CHARACTER_QUERY = "fr"
+        const val PADDED_TWO_CHARACTER_QUERY = " fr "
         const val CANCELLED = "superseded by a newer query"
     }
 }

@@ -68,7 +68,7 @@ class BaseRepositoryTest {
     }
 
     private companion object {
-        const val KEY = "girls"
+        const val KEY = "from"
         const val CACHED_VALUE = 1
         const val FRESH_VALUE = 2
     }

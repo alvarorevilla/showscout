@@ -70,8 +70,8 @@ class ShowsNavigationTest {
     }
 
     private companion object {
-        const val FIRST_ID = 139
-        const val NAME = "Girls"
-        const val SECOND_ID = 525
+        const val FIRST_ID = 54723
+        const val NAME = "FROM"
+        const val SECOND_ID = 4771
     }
 }

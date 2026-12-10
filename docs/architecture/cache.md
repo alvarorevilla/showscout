@@ -38,7 +38,7 @@ ShowRepositoryImpl (extends BaseRepository)
 ## Pitfalls
 - Forgetting `@Singleton`: each injection gets a fresh, empty cache and every call hits the network.
 - Using `TimeSource.Monotonic` directly instead of injecting it makes TTL tests require real waits.
-- Normalizing the key but not the request (or the reverse) breaks hits for `"Girls "` vs `"girls"`.
+- Normalizing the key but not the request (or the reverse) breaks hits for `"FROM "` vs `"from"`.
 - Two concurrent identical queries both miss and both fetch; request de-duplication is out of scope.
 - TTL is strict: an entry read at exactly 5 minutes is expired (`elapsedNow() < ttl`).
 

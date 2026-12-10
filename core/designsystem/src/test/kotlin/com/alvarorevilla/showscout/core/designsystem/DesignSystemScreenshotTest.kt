@@ -119,7 +119,7 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         private const val LABEL = "Retry"
         private const val TITLE = "ShowScout"
         private const val EMPTY = ""
-        private const val QUERY = "girls"
+        private const val QUERY = "from"
         private const val HINT = "Search for a show"
         private val BAR_WIDTH = 360.dp
         private val POSTER = 96.dp

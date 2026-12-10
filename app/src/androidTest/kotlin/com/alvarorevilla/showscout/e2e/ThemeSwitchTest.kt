@@ -84,7 +84,7 @@ class ThemeSwitchTest {
 
     private companion object {
         const val ENGLISH = "en"
-        const val QUERY = "girls"
+        const val QUERY = "from"
         const val EMPTY_LIST = "[]"
         const val THEME_PREFIX = "Theme:"
         const val LIGHT_LABEL = "Theme: light. Switch to dark"

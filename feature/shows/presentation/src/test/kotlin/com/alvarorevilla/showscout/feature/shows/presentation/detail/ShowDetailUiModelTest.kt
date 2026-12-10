@@ -6,7 +6,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.Test
 
-/** Spec A6: what the mapper derives; dates, days and numbers stay raw for the UI to format. */
+/**
+ * Spec A6: what the mapper derives; dates, days and numbers stay raw for the UI to format. Dates
+ * of Colin From Accounts (TVMaze 64860), a "from" result that has ended.
+ */
 class ShowDetailUiModelTest {
 
     @Test
@@ -41,8 +44,8 @@ class ShowDetailUiModelTest {
     @Test
     fun `GIVEN genres WHEN mapped THEN kept as sent, for the screen to translate`() {
         assertEquals(
-            listOf(DRAMA, ROMANCE),
-            aShow(genres = listOf(DRAMA, ROMANCE)).toDetailUiModel().genres
+            listOf(COMEDY, ROMANCE),
+            aShow(genres = listOf(COMEDY, ROMANCE)).toDetailUiModel().genres
         )
     }
 
@@ -76,19 +79,19 @@ class ShowDetailUiModelTest {
     }
 
     private companion object {
-        const val ID = 139
-        const val ENDED_YEARS = "2012–2017"
-        const val RUNNING_YEARS = "2012–"
-        const val SAME_YEAR = "2012"
-        const val DRAMA = "Drama"
+        const val ID = 64860
+        const val ENDED_YEARS = "2022–2026"
+        const val RUNNING_YEARS = "2022–"
+        const val SAME_YEAR = "2022"
+        const val COMEDY = "Comedy"
         const val ROMANCE = "Romance"
-        const val IMDB_ID = "tt1723816"
-        const val IMDB_URL = "https://www.imdb.com/title/tt1723816/"
+        const val IMDB_ID = "tt18228732"
+        const val IMDB_URL = "https://www.imdb.com/title/tt18228732/"
         const val BLANK = "  "
         const val SMALL = "https://static.tvmaze.com/small.jpg"
         const val LARGE = "https://static.tvmaze.com/large.jpg"
-        val PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
-        val ENDED: LocalDate = LocalDate.of(2017, 4, 16)
-        val SAME_YEAR_END: LocalDate = LocalDate.of(2012, 12, 1)
+        val PREMIERED: LocalDate = LocalDate.of(2022, 12, 1)
+        val ENDED: LocalDate = LocalDate.of(2026, 9, 7)
+        val SAME_YEAR_END: LocalDate = LocalDate.of(2022, 12, 31)
     }
 }
