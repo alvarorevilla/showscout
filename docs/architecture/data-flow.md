@@ -20,7 +20,7 @@ SearchScreen ◄── state (collectAsStateWithLifecycle)
 ```
 
 Step by step:
-1. `SearchScreen` calls `onEvent(SearchEvent.QueryChanged(text))`. The ViewModel writes the text to the `query` flow and reduces it into `state.query` immediately, so the text field never lags.
+1. The field edits the ViewModel's `TextFieldState` directly; the ViewModel reads it with `snapshotFlow`, saves it in `SavedStateHandle` and reduces it into `state.query` (internal `QueryChanged`).
 2. The pipeline waits 350 ms of silence, trims, drops duplicates and combines with the `retry` counter.
 3. A new text replaces the load: `flatMapLatest` cancels the running one at once, and the reducer shows `TooShort` (one character) or the skeleton. After the debounce, a blank query loads the top-rated shows and a longer one searches: `TopRatedLoaded` / `Loaded` or `Failed`, each tied to its query (the blank field for the top-rated list); the reducer drops a stale one.
 4. The use case applies the business rule and delegates to `ShowRepository`.

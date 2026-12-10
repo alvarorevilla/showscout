@@ -58,11 +58,10 @@ internal fun SearchScreen(
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     // ScoutSearchField(
-    //     value = state.query,
-    //     onValueChange = { onEvent(SearchEvent.QueryChanged(it)) }, // the ViewModel caps it (SearchShowsUseCase.cap),
-    //                                                                // the source of truth; the field is generic
-    //     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-    //     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onEvent(SearchEvent.Submitted) }),
+    //     state = query,                       // the ViewModel's TextFieldState: the field edits it
+    //     onSearch = { onEvent(SearchEvent.Submitted) },
+    //     placeholder = stringResource(R.string.search_placeholder),
+    //     inputTransformation = SearchQueryCap // 100 characters while typing (the domain's cap)
     // )
     // when (state.content) {
     //     TopRated → heading + rows + TVMaze credit (hint if empty); TooShort → plural R.plurals.search_too_short;

@@ -15,7 +15,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 |---|---|---|
 | `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with the brand palette and type scale, light/dark |
 | `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
-| `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, 100-character cap, IME search, clear button); width and test tag come from the caller's modifier |
+| `ScoutSearchField` | `:core:designsystem` | State-based `OutlinedTextField(TextFieldState)` configured for search (single line, IME search, clear button, optional `InputTransformation`: search passes the 100-character cap); width and test tag come from the caller's modifier |
 | `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |
 | `ScoutAsyncImage` | `:core:designsystem` | Coil `AsyncImage` with placeholder, error and content description |
 | `ScoutIcons` / `ScoutIcon` | `:core:designsystem` | The icon set used by the app, and the icon composable |
@@ -62,7 +62,7 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
 |---|---|---|
 | Search field | Empty / 1 character | Top-rated list (cache-first) / "Type at least 2 characters", no request |
 | Search field | Only spaces | Trimmed → treated as empty |
-| Search field | More than 100 characters | Capped at 100 (ViewModel and field) |
+| Search field | More than 100 characters | Capped at 100 while typing (`SearchQueryCap`, the domain's `cap`): an emoji across the limit is dropped whole |
 | Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
 | Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
 | Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the top-rated list over a typed query |

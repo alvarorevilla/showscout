@@ -83,7 +83,7 @@ internal const val VISIBLE_ROWS = 8
  */
 @HiltViewModel
 class SearchViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val searchShows: SearchShowsUseCase,
     private val getTopRatedShows: GetTopRatedShowsUseCase,
     private val networkMonitor: NetworkMonitor,
@@ -92,20 +92,31 @@ class SearchViewModel @Inject constructor(
     // Restores the typed text after process death; the pipeline then searches it again.
     initialState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
 ) {
-    /** Raw text as typed, persisted in SavedStateHandle so it survives process death. */
-    private val query = savedStateHandle.getMutableStateFlow(KEY_QUERY, EMPTY_QUERY)
+    /**
+     * The search field's text. The field edits it directly (state-based text field, so no keystroke is
+     * lost in a round trip); the pipeline reads it with `snapshotFlow`. Saved in [savedStateHandle] on
+     * every change, so it survives process death.
+     */
+    val query = TextFieldState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
 
     /**
      * The load the screen wants now. Replacing it cancels the previous one. The starting query
      * (blank on first launch, or restored after process death) runs at once, without the debounce.
      */
-    private val load = MutableStateFlow(Load(query.value.trim(), debounced = false))
+    private val load = MutableStateFlow(Load(query.text.trim().toString(), debounced = false))
 
-    /** The load whose request has started (its debounce is over): the rest are still waiting. */
+    /**
+     * The load whose request has started (its debounce is over): the rest are still waiting. Only
+     * touched on the main thread (`viewModelScope`, no `flowOn`), so it needs no synchronization.
+     */
     private var started: Load? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
+        snapshotFlow { query.text.toString() }
+            .onEach { text -> onEvent(SearchEvent.QueryChanged(text)) }
+            .launchIn(viewModelScope)
+
         load
             .flatMapLatest { next ->
                 flow {
@@ -130,30 +141,31 @@ class SearchViewModel @Inject constructor(
     /** Routes events: side effects here, state changes through [reduce]. */
     override fun onEvent(event: SearchEvent) {
         when (event) {
+            // The field's text changed (from `snapshotFlow`, or synced by keyboard Search).
             is SearchEvent.QueryChanged -> {
-                // The field updates at once (capped); the previous content goes at once too.
-                val capped = SearchShowsUseCase.cap(event.query)
-                query.value = capped
-                dispatch(SearchEvent.QueryChanged(capped))
-                val trimmed = capped.trim()
+                savedStateHandle[KEY_QUERY] = event.query
+                // The previous content goes at once (reducer).
+                dispatch(event)
+                val trimmed = event.query.trim()
                 // A trailing space keeps the same search: nothing restarts.
                 if (trimmed != load.value.query) {
-                    load.value =
-                        Load(
-                            trimmed,
-                            debounced =
-                                trimmed.length >= SearchShowsUseCase.MIN_QUERY_LENGTH
-                        )
+                    load.value = Load(
+                        trimmed,
+                        debounced = trimmed.length >= SearchShowsUseCase.MIN_QUERY_LENGTH,
+                        generation = load.value.generation + 1
+                    )
                 }
             }
 
             // Keyboard Search: the text in the field, now. Nothing to do if that search already ran and
             // succeeded; on an error it acts as Retry.
             SearchEvent.Submitted -> {
+                // Synced first, so it searches what the field shows even before `snapshotFlow` emits.
+                onEvent(SearchEvent.QueryChanged(query.text.toString()))
                 val current = load.value
                 val waiting = current != started
                 val failed = currentState.content is SearchContent.Error
-                if (query.value.trim() != current.query || waiting || failed) restart()
+                if (waiting || failed) restart()
             }
 
             SearchEvent.Retry -> restart()
@@ -176,7 +188,11 @@ class SearchViewModel @Inject constructor(
 
     /** Runs the field's query again, now, cancelling whatever is in flight. */
     private fun restart() {
-        load.value = Load(query.value.trim(), debounced = false, attempt = load.value.attempt + 1)
+        load.value = Load(
+            query.text.trim().toString(),
+            debounced = false,
+            generation = load.value.generation + 1
+        )
     }
 
     /** Pure transition function. Results of a query that is no longer the field's are dropped. */
@@ -253,10 +269,11 @@ class SearchViewModel @Inject constructor(
     }
 
     /**
-     * What the screen wants: the trimmed [query], whether it waits the debounce first, and an
-     * [attempt] counter so a Retry of the same query is a new value (a `StateFlow` drops repeats).
+     * What the screen wants: the trimmed [query] and whether it waits the debounce first. Every new
+     * load gets the next [generation], so two loads are equal only if they are the same load: typing
+     * "girl" and back to "girls", or a Retry, is always a new value (a `StateFlow` drops repeats).
      */
-    private data class Load(val query: String, val debounced: Boolean, val attempt: Int = 0)
+    private data class Load(val query: String, val debounced: Boolean, val generation: Int = 0)
 }
 
 /**
