@@ -7,6 +7,7 @@ import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -288,23 +289,24 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
     @Test
     fun `GIVEN a new text WHEN an older result arrives THEN the reducer drops it`() = runTest {
-        // Given: "lost" in the field, after "from"
-        subscribe()
+        // Given: "from" is answered at the very instant "lost" is typed. Time stops just before the
+        // answer runs; the typing is queued behind it, so the answer is already buffered on its way
+        // to the reducer when `flatMapLatest` cancels the search, as can happen on a device.
+        repository.searchDelayMs = mapOf(QUERY to SLOW_MS)
+        repository.searchResults = mapOf(QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))))
+        val states = subscribeStates()
         advanceUntilIdle()
         type(QUERY)
-        type(NEWER_QUERY)
-        runCurrent()
-        val before = state
+        advanceTimeBy(DEBOUNCE_MS + SLOW_MS)
 
-        // When: results of "from" and of the blank field arrive late (as a buffered emission would)
-        viewModel.onEvent(SearchEvent.Loading(QUERY))
-        viewModel.onEvent(SearchEvent.Loaded(QUERY, listOf(aShow(name = SHOW_NAME))))
-        viewModel.onEvent(SearchEvent.Failed(QUERY, DataError.Network))
-        viewModel.onEvent(SearchEvent.TopRatedLoaded(listOf(aShow(name = SHOW_NAME))))
-        runCurrent()
+        // When
+        launch { type(NEWER_QUERY) }
+        advanceUntilIdle()
 
-        // Then
-        assertEquals(before, state)
+        // Then: "from" answered (it was not cancelled), yet its shows never reached the screen
+        assertTrue(QUERY !in repository.cancelledQueries)
+        assertTrue(states.none { it.shows() == listOf(SHOW_NAME) })
+        assertEquals(NEWER_QUERY, state.query)
     }
 
     @Test

@@ -26,11 +26,19 @@ private const val STOP_TIMEOUT_MS = 5_000L
  * started from [onInitialize] or [onEvent] in `viewModelScope`, which runs until it ends, a newer
  * load cancels it, or the ViewModel is cleared.
  *
+ * User events and results are two types: the UI holds [onEvent] and can only send what the user
+ * did; results ([R]: loaded, failed, loading, and what a user event changes on screen) are produced
+ * by the ViewModel's own work, applied with [dispatch] and read only by [reduce], the one place
+ * that changes the state. The type, not a convention, keeps the screen from injecting a result,
+ * and a ViewModel can keep its results `internal`, so no public signature carries domain types.
+ * *Rejected:* one event type with results that the UI must not send by convention.
+ *
  * @param S immutable screen state.
- * @param E events (from the UI and internal results).
+ * @param E user events: the only input the UI can send.
+ * @param R results: what the ViewModel's work and the user's events change; only [reduce] reads them.
  * @param F one-off effects (navigation, transient messages).
  */
-abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
+abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
 
     private val _state = MutableStateFlow(initialState)
     private var initialized = false
@@ -63,11 +71,11 @@ abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
     protected val currentState: S
         get() = _state.value
 
-    /** Single public entry point for the UI. Handles side effects and calls [dispatch]. */
+    /** Single public entry point for the UI: starts work, sends effects and [dispatch]es results. */
     abstract fun onEvent(event: E)
 
-    /** Pure: (state, event) -> new state. No I/O, no coroutines, so it is testable as a plain function. */
-    protected abstract fun reduce(state: S, event: E): S
+    /** Pure: (state, result) -> new state. No I/O, no coroutines, so it is testable as a plain function. */
+    protected abstract fun reduce(state: S, result: R): S
 
     /** Called once, when [state] is first collected. Override instead of using `init {}`. */
     protected open fun onInitialize() = Unit
@@ -79,8 +87,8 @@ abstract class BaseMviViewModel<S, E, F>(initialState: S) : ViewModel() {
      */
     protected open suspend fun whileObserved() = Unit
 
-    /** Applies [event] through [reduce] atomically. */
-    protected fun dispatch(event: E) = _state.update { reduce(it, event) }
+    /** Applies [result] through [reduce] atomically. */
+    protected fun dispatch(result: R) = _state.update { reduce(it, result) }
 
     /** Queues a one-off [effect] (e.g. navigation) for the UI, synchronously and in order. */
     protected fun sendEffect(effect: F) {

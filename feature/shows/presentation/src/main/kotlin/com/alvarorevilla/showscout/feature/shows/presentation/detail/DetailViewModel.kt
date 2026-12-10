@@ -24,14 +24,17 @@ import kotlinx.coroutines.launch
  * Detail screen. [showId] comes from navigation at runtime, so it is assisted: typed, non-null and
  * impossible to forget; the use case and the monitor come from Hilt. Only the id travels: the show
  * is read from the repository (cached for 5 minutes), so the screen also works after process death.
+ * Internal, like its [DetailResult]s: only this module's route creates it.
  */
 @HiltViewModel(assistedFactory = DetailViewModel.Factory::class)
-class DetailViewModel @AssistedInject constructor(
+internal class DetailViewModel @AssistedInject constructor(
     @Assisted private val showId: Int,
     private val getShow: GetShowUseCase,
     private val networkMonitor: NetworkMonitor,
     private val imagePreloader: ImagePreloader
-) : BaseMviViewModel<DetailState, DetailEvent, DetailEffect>(DetailState()) {
+) : BaseMviViewModel<DetailState, DetailEvent, DetailResult, DetailEffect>(
+    DetailState()
+) {
 
     /** The load in flight; a Retry cancels it, so only the last attempt can update the screen. */
     private var loadJob: Job? = null
@@ -68,20 +71,18 @@ class DetailViewModel @AssistedInject constructor(
         DetailEvent.LinkFailed -> sendEffect(
             DetailEffect.ShowMessage(R.string.error_no_app_for_link)
         )
-
-        DetailEvent.Loading, is DetailEvent.Loaded, is DetailEvent.Failed -> dispatch(event)
     }
 
-    override fun reduce(state: DetailState, event: DetailEvent): DetailState = when (event) {
-        DetailEvent.Loading -> state.copy(content = DetailContent.Loading)
+    override fun reduce(state: DetailState, result: DetailResult): DetailState = when (result) {
+        DetailResult.Loading -> state.copy(content = DetailContent.Loading)
 
-        is DetailEvent.Loaded -> state.copy(
-            content = DetailContent.Success(event.show.toDetailUiModel())
+        is DetailResult.Loaded -> state.copy(
+            content = DetailContent.Success(result.show.toDetailUiModel())
         )
 
-        is DetailEvent.Failed -> state.copy(content = DetailContent.Error(event.error.toErrorUi()))
-
-        DetailEvent.Retry, DetailEvent.BackClicked, DetailEvent.LinkFailed -> state
+        is DetailResult.Failed -> state.copy(
+            content = DetailContent.Error(result.error.toErrorUi())
+        )
     }
 
     /**
@@ -92,7 +93,7 @@ class DetailViewModel @AssistedInject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             // Internal results go straight to the reducer, as in search; `onEvent` is the UI's door.
-            val result = withDelayedLoading(onLoading = { dispatch(DetailEvent.Loading) }) {
+            val result = withDelayedLoading(onLoading = { dispatch(DetailResult.Loading) }) {
                 getShow(showId).also { outcome ->
                     // The skeleton stays until the poster is ready too (at most 3 s).
                     (outcome as? Outcome.Success)?.value?.posterLargeUrl?.let { poster ->
@@ -102,7 +103,9 @@ class DetailViewModel @AssistedInject constructor(
             }
             // A cancelled load (a newer Retry) never reaches the screen.
             ensureActive()
-            dispatch(result.fold(onSuccess = DetailEvent::Loaded, onFailure = DetailEvent::Failed))
+            dispatch(
+                result.fold(onSuccess = DetailResult::Loaded, onFailure = DetailResult::Failed)
+            )
         }
     }
 

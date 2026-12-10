@@ -59,12 +59,14 @@ internal const val TEST_SUPPORT_PACKAGE_PATTERN =
     "com\\.alvarorevilla\\.showscout\\.(core|feature\\.[a-z]+)\\.testing(\\..+)?"
 internal val testSupportPackage = Regex(TEST_SUPPORT_PACKAGE_PATTERN)
 
-/** MVI types that must each live in their own file. */
+/** MVI types that must each live in their own file (results included). */
 internal const val STATE_SUFFIX = "State"
 internal const val EVENT_SUFFIX = "Event"
 internal const val EFFECT_SUFFIX = "Effect"
 internal const val CONTENT_SUFFIX = "Content"
-internal val MVI_TYPE_SUFFIXES = listOf(STATE_SUFFIX, EVENT_SUFFIX, EFFECT_SUFFIX, CONTENT_SUFFIX)
+internal const val RESULT_SUFFIX = "Result"
+internal val MVI_TYPE_SUFFIXES =
+    listOf(STATE_SUFFIX, EVENT_SUFFIX, RESULT_SUFFIX, EFFECT_SUFFIX, CONTENT_SUFFIX)
 
 /**
  * Production sources of every module. Test sources are excluded on purpose:

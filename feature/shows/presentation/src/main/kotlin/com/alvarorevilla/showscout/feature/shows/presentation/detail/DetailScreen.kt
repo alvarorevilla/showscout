@@ -77,7 +77,7 @@ private const val SKELETON_WIDE_LINE = 0.9f
  * and snackbars. No rendering logic.
  */
 @Composable
-fun DetailRoute(
+internal fun DetailRoute(
     showId: Int,
     title: String,
     onBack: () -> Unit,

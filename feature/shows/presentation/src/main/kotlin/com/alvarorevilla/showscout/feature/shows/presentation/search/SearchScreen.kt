@@ -70,7 +70,7 @@ private const val CREDIT_TYPE = "credit"
  * into navigation and snackbars. No rendering logic.
  */
 @Composable
-fun SearchRoute(
+internal fun SearchRoute(
     onShowClick: (showId: Int, name: String) -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()

@@ -224,6 +224,11 @@ class BaseMviViewModelTest {
         data object ReportCount : CounterEvent
     }
 
+    /** What the counter's work produces; only the ViewModel dispatches it. */
+    private sealed interface CounterResult {
+        data object Incremented : CounterResult
+    }
+
     private sealed interface CounterEffect {
         data class Notified(val id: Int) : CounterEffect
 
@@ -232,7 +237,7 @@ class BaseMviViewModelTest {
 
     /** Counts its initializations in the test so the tests can see when `onInitialize` runs. */
     private inner class CounterViewModel :
-        BaseMviViewModel<Int, CounterEvent, CounterEffect>(INITIAL) {
+        BaseMviViewModel<Int, CounterEvent, CounterResult, CounterEffect>(INITIAL) {
         override fun onInitialize() {
             initializations++
         }
@@ -248,22 +253,22 @@ class BaseMviViewModelTest {
         }
 
         override fun onEvent(event: CounterEvent) = when (event) {
-            CounterEvent.Increment -> dispatch(event)
+            CounterEvent.Increment -> dispatch(CounterResult.Incremented)
             is CounterEvent.Notify -> sendEffect(CounterEffect.Notified(event.id))
             CounterEvent.ReportCount -> sendEffect(CounterEffect.Count(currentState))
         }
 
-        override fun reduce(state: Int, event: CounterEvent): Int = when (event) {
-            CounterEvent.Increment -> state + 1
-            is CounterEvent.Notify, CounterEvent.ReportCount -> state
+        override fun reduce(state: Int, result: CounterResult): Int = when (result) {
+            CounterResult.Incremented -> state + 1
         }
     }
 
     /** Relies on the default `onInitialize`. */
-    private class SilentViewModel : BaseMviViewModel<Int, CounterEvent, CounterEffect>(INITIAL) {
+    private class SilentViewModel :
+        BaseMviViewModel<Int, CounterEvent, CounterResult, CounterEffect>(INITIAL) {
         override fun onEvent(event: CounterEvent) = Unit
 
-        override fun reduce(state: Int, event: CounterEvent): Int = state
+        override fun reduce(state: Int, result: CounterResult): Int = state
     }
 
     private companion object {

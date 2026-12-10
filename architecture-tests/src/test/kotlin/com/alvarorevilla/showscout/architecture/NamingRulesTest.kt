@@ -26,7 +26,7 @@ class NamingRulesTest {
     }
 
     @Test
-    fun `GIVEN MVI State, Event and Effect types WHEN inspected THEN each lives in its own file`() {
+    fun `GIVEN MVI State, Event, Result and Effect types WHEN inspected THEN each lives in its own file`() {
         val mviTypes = productionScope.classesAndInterfacesAndObjects()
             .filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
             .filter { type -> MVI_TYPE_SUFFIXES.any { type.name.endsWith(it) } }

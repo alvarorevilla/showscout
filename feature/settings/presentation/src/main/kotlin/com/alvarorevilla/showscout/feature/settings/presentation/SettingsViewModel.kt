@@ -16,30 +16,32 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val observeSettings: ObserveSettingsUseCase,
     private val setDarkTheme: SetDarkThemeUseCase
-) : BaseMviViewModel<SettingsState, SettingsEvent, SettingsEffect>(SettingsState()) {
+) : BaseMviViewModel<SettingsState, SettingsEvent, SettingsResult, SettingsEffect>(
+    SettingsState()
+) {
 
     override fun onInitialize() {
         viewModelScope.launch {
-            observeSettings(Unit).collect { dispatch(SettingsEvent.Loaded(it)) }
+            observeSettings(Unit).collect { dispatch(SettingsResult.Loaded(it)) }
         }
     }
 
-    override fun onEvent(event: SettingsEvent) = when (event) {
-        // Shown at once (the reducer), stored after: the screen does not wait for the disk write.
-        is SettingsEvent.SetDarkTheme -> {
-            dispatch(event)
-            viewModelScope.launch { setDarkTheme(event.dark) }
-            Unit
+    override fun onEvent(event: SettingsEvent) {
+        when (event) {
+            // Shown at once (the reducer), stored after: the screen does not wait for the disk write.
+            is SettingsEvent.SetDarkTheme -> {
+                dispatch(SettingsResult.DarkThemeChosen(event.dark))
+                viewModelScope.launch { setDarkTheme(event.dark) }
+            }
         }
-
-        is SettingsEvent.Loaded -> dispatch(event)
     }
 
-    override fun reduce(state: SettingsState, event: SettingsEvent): SettingsState = when (event) {
-        is SettingsEvent.Loaded -> state.copy(settings = event.settings)
+    override fun reduce(state: SettingsState, result: SettingsResult): SettingsState =
+        when (result) {
+            is SettingsResult.Loaded -> state.copy(settings = result.settings)
 
-        is SettingsEvent.SetDarkTheme -> state.copy(
-            settings = state.settings?.copy(darkTheme = event.dark)
-        )
-    }
+            is SettingsResult.DarkThemeChosen -> state.copy(
+                settings = state.settings?.copy(darkTheme = result.dark)
+            )
+        }
 }

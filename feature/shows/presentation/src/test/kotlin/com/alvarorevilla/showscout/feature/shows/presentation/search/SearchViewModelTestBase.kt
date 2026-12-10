@@ -27,7 +27,7 @@ abstract class SearchViewModelTestBase {
     protected val repository = FakeShowRepository()
     protected val networkMonitor = TestNetworkMonitor(online = true)
     protected val imagePreloader = FakeImagePreloader()
-    protected lateinit var viewModel: SearchViewModel
+    internal lateinit var viewModel: SearchViewModel
 
     /**
      * After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one.
@@ -37,7 +37,7 @@ abstract class SearchViewModelTestBase {
         viewModel = createViewModel(SavedStateHandle())
     }
 
-    protected fun createViewModel(handle: SavedStateHandle) = SearchViewModel(
+    internal fun createViewModel(handle: SavedStateHandle) = SearchViewModel(
         handle,
         SearchShowsUseCase(repository),
         GetTopRatedShowsUseCase(repository),

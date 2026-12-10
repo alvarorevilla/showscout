@@ -46,17 +46,18 @@ internal const val VISIBLE_ROWS = 8
  * in flight (and its HTTP request) at that moment, not when the debounce ends. A typed load waits the
  * 350 ms debounce as its first step, so fast typing still sends one request; the restored query, a
  * keyboard Search and a Retry skip it. Each result carries its query and [reduce] drops any that is
- * not the field's, so an older answer can never reach the screen. Every state change, async results
- * included, goes through [reduce].
+ * not the field's, so an older answer can never reach the screen. Every state change goes through
+ * [reduce] as a [SearchResult]; the screen sends only [SearchEvent]s. Internal, like its results:
+ * only this module's route creates it.
  */
 @HiltViewModel
-class SearchViewModel @Inject constructor(
+internal class SearchViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val searchShows: SearchShowsUseCase,
     private val getTopRatedShows: GetTopRatedShowsUseCase,
     private val networkMonitor: NetworkMonitor,
     private val imagePreloader: ImagePreloader
-) : BaseMviViewModel<SearchState, SearchEvent, SearchEffect>(
+) : BaseMviViewModel<SearchState, SearchEvent, SearchResult, SearchEffect>(
     // Restores the typed text after process death; the pipeline then searches it again.
     initialState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
 ) {
@@ -88,7 +89,7 @@ class SearchViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
         snapshotFlow { query.text.toString() }
-            .onEach { text -> onEvent(SearchEvent.QueryChanged(text)) }
+            .onEach(::onQueryChanged)
             .launchIn(viewModelScope)
 
         load
@@ -121,30 +122,14 @@ class SearchViewModel @Inject constructor(
         )
     }
 
-    /** Routes events: side effects here, state changes through [reduce]. */
+    /** Routes user events: side effects here, state changes through [reduce]. */
     override fun onEvent(event: SearchEvent) {
         when (event) {
-            // The field's text changed (from `snapshotFlow`, or synced by keyboard Search).
-            is SearchEvent.QueryChanged -> {
-                savedStateHandle[KEY_QUERY] = event.query
-                // The previous content goes at once (reducer).
-                dispatch(event)
-                val trimmed = SearchShowsUseCase.normalize(event.query)
-                // A trailing or a second inner space keeps the same search: nothing restarts.
-                if (trimmed != load.value.query) {
-                    load.value = Load(
-                        trimmed,
-                        debounced = trimmed.length >= SearchShowsUseCase.MIN_QUERY_LENGTH,
-                        generation = load.value.generation + 1
-                    )
-                }
-            }
-
             // Keyboard Search: the text in the field, now. Nothing to do if that search already ran and
             // succeeded; on an error it acts as Retry.
             SearchEvent.Submitted -> {
                 // Synced first, so it searches what the field shows even before `snapshotFlow` emits.
-                onEvent(SearchEvent.QueryChanged(query.text.toString()))
+                onQueryChanged(query.text.toString())
                 val current = load.value
                 val waiting = current != started
                 val failed = currentState.content is SearchContent.Error
@@ -159,13 +144,22 @@ class SearchViewModel @Inject constructor(
 
             SearchEvent.LinkFailed ->
                 sendEffect(SearchEffect.ShowMessage(R.string.error_no_app_for_link))
+        }
+    }
 
-            is SearchEvent.TopRatedLoaded,
-            is SearchEvent.Loading,
-            is SearchEvent.Loaded,
-            is SearchEvent.Failed
-            ->
-                dispatch(event)
+    /** The field's [text] changed (from `snapshotFlow`, or synced by keyboard Search). */
+    private fun onQueryChanged(text: String) {
+        savedStateHandle[KEY_QUERY] = text
+        // The previous content goes at once (reducer).
+        dispatch(SearchResult.QueryChanged(text))
+        val trimmed = SearchShowsUseCase.normalize(text)
+        // A trailing or a second inner space keeps the same search: nothing restarts.
+        if (trimmed != load.value.query) {
+            load.value = Load(
+                trimmed,
+                debounced = trimmed.length >= SearchShowsUseCase.MIN_QUERY_LENGTH,
+                generation = load.value.generation + 1
+            )
         }
     }
 
@@ -179,54 +173,48 @@ class SearchViewModel @Inject constructor(
     }
 
     /** Pure transition function. Results of a query that is no longer the field's are dropped. */
-    override fun reduce(state: SearchState, event: SearchEvent): SearchState = when (event) {
-        is SearchEvent.QueryChanged -> {
-            val trimmed = SearchShowsUseCase.normalize(event.query)
+    override fun reduce(state: SearchState, result: SearchResult): SearchState = when (result) {
+        is SearchResult.QueryChanged -> {
+            val trimmed = SearchShowsUseCase.normalize(result.query)
             // Strict: a new search never shows the previous one's content, not even while it waits.
             if (trimmed == SearchShowsUseCase.normalize(state.query)) {
-                state.copy(query = event.query)
+                state.copy(query = result.query)
             } else {
-                state.copy(query = event.query, content = waitingContent(trimmed))
+                state.copy(query = result.query, content = waitingContent(trimmed))
             }
         }
 
-        is SearchEvent.TopRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
-            copy(content = SearchContent.TopRated(event.shows.map(Show::toUiModel)))
+        is SearchResult.TopRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
+            copy(content = SearchContent.TopRated(result.shows.map(Show::toUiModel)))
         }
 
-        is SearchEvent.Loading -> state.ifCurrent(event.query) {
+        is SearchResult.Loading -> state.ifCurrent(result.query) {
             copy(content = SearchContent.Loading)
         }
 
-        is SearchEvent.Loaded -> state.ifCurrent(event.query) {
+        is SearchResult.Loaded -> state.ifCurrent(result.query) {
             copy(
-                content = if (event.shows.isEmpty()) {
-                    SearchContent.Empty(event.query)
+                content = if (result.shows.isEmpty()) {
+                    SearchContent.Empty(result.query)
                 } else {
-                    SearchContent.Success(event.shows.map(Show::toUiModel))
+                    SearchContent.Success(result.shows.map(Show::toUiModel))
                 }
             )
         }
 
-        is SearchEvent.Failed -> state.ifCurrent(event.query) {
-            copy(content = SearchContent.Error(event.error.toErrorUi()))
+        is SearchResult.Failed -> state.ifCurrent(result.query) {
+            copy(content = SearchContent.Error(result.error.toErrorUi()))
         }
-
-        SearchEvent.Submitted,
-        SearchEvent.Retry,
-        is SearchEvent.ShowClicked,
-        SearchEvent.LinkFailed
-        -> state
     }
 
     /**
      * One load as a cold flow, so `flatMapLatest` can cancel it: the top-rated shows for a blank
      * query, nothing for one character (the reducer already shows why), a search otherwise.
      */
-    private fun searchFlow(query: String): Flow<SearchEvent> = when {
-        query.isEmpty() -> load(query, { getTopRatedShows(Unit) }, SearchEvent::TopRatedLoaded)
+    private fun searchFlow(query: String): Flow<SearchResult> = when {
+        query.isEmpty() -> load(query, { getTopRatedShows(Unit) }, SearchResult::TopRatedLoaded)
         query.length < SearchShowsUseCase.MIN_QUERY_LENGTH -> emptyFlow()
-        else -> load(query, { searchShows(query) }) { shows -> SearchEvent.Loaded(query, shows) }
+        else -> load(query, { searchShows(query) }) { shows -> SearchResult.Loaded(query, shows) }
     }
 
     /**
@@ -237,9 +225,9 @@ class SearchViewModel @Inject constructor(
     private fun load(
         query: String,
         request: suspend () -> ShowOutcome<List<Show>>,
-        loaded: (List<Show>) -> SearchEvent
-    ): Flow<SearchEvent> = channelFlow {
-        val result = withDelayedLoading(onLoading = { send(SearchEvent.Loading(query)) }) {
+        loaded: (List<Show>) -> SearchResult
+    ): Flow<SearchResult> = channelFlow {
+        val result = withDelayedLoading(onLoading = { send(SearchResult.Loading(query)) }) {
             request().also { outcome ->
                 if (outcome is Outcome.Success) {
                     imagePreloader.preload(
@@ -248,7 +236,7 @@ class SearchViewModel @Inject constructor(
                 }
             }
         }
-        send(result.fold(onSuccess = loaded, onFailure = { SearchEvent.Failed(query, it) }))
+        send(result.fold(onSuccess = loaded, onFailure = { SearchResult.Failed(query, it) }))
     }
 
     /**
