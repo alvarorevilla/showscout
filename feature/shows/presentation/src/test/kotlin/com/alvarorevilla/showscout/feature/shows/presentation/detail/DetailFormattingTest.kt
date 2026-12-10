@@ -1,7 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
+import java.time.DayOfWeek
 import java.time.LocalTime
 import java.util.Locale
 import kotlin.test.assertEquals
@@ -18,12 +18,12 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DetailFormattingTest {
 
-    private val airTime = Schedule(days = emptyList(), time = LocalTime.of(AIR_HOUR, 0))
+    private val airTime: LocalTime = LocalTime.of(AIR_HOUR, 0)
 
     @Test
     fun `GIVEN a 24 h phone in English WHEN the air time is formatted THEN 21_00`() {
         // When
-        val text = airTime.formatted(Locale.US, is24Hour = true)
+        val text = formattedSchedule(NO_DAYS, airTime, Locale.US, is24Hour = true)
 
         // Then
         assertEquals(TIME_24, text)
@@ -32,7 +32,7 @@ class DetailFormattingTest {
     @Test
     fun `GIVEN a 12 h phone in English WHEN the air time is formatted THEN 9_00 PM`() {
         // When
-        val text = assertNotNull(airTime.formatted(Locale.US, is24Hour = false))
+        val text = assertNotNull(formattedSchedule(NO_DAYS, airTime, Locale.US, is24Hour = false))
 
         // Then
         assertTrue(text.startsWith(TIME_12), text)
@@ -42,7 +42,7 @@ class DetailFormattingTest {
     @Test
     fun `GIVEN a 12 h phone in Spanish WHEN the air time is formatted THEN 9_00 with the day period`() {
         // When
-        val text = assertNotNull(airTime.formatted(SPANISH, is24Hour = false))
+        val text = assertNotNull(formattedSchedule(NO_DAYS, airTime, SPANISH, is24Hour = false))
 
         // Then
         assertTrue(text.startsWith(TIME_12), text)
@@ -52,7 +52,7 @@ class DetailFormattingTest {
     @Test
     fun `GIVEN a 24 h phone in Spanish WHEN the air time is formatted THEN 21_00`() {
         // When
-        val text = airTime.formatted(SPANISH, is24Hour = true)
+        val text = formattedSchedule(NO_DAYS, airTime, SPANISH, is24Hour = true)
 
         // Then
         assertEquals(TIME_24, text)
@@ -60,6 +60,7 @@ class DetailFormattingTest {
 
     private companion object {
         const val AIR_HOUR = 21
+        val NO_DAYS = emptyList<DayOfWeek>()
         const val TIME_24 = "21:00"
         const val TIME_12 = "9:00"
         const val PM = "PM"

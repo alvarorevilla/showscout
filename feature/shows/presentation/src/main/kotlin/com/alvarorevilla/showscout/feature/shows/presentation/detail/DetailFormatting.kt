@@ -3,9 +3,9 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
 import android.icu.text.SimpleDateFormat
 import android.icu.util.TimeZone
 import android.text.format.DateFormat
-import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.presentation.common.LIST_SEPARATOR
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -26,7 +26,12 @@ internal fun LocalDate.formatted(locale: Locale): String =
  * follows the phone's 12/24 h setting ([is24Hour], from `DateFormat.is24HourFormat`), passed in so
  * both are testable.
  */
-internal fun Schedule.formatted(locale: Locale, is24Hour: Boolean): String? = listOfNotNull(
+internal fun formattedSchedule(
+    days: List<DayOfWeek>,
+    time: LocalTime?,
+    locale: Locale,
+    is24Hour: Boolean
+): String? = listOfNotNull(
     days.takeIf { dayList -> dayList.isNotEmpty() }
         ?.joinToString(LIST_SEPARATOR) { day -> day.getDisplayName(TextStyle.FULL, locale) },
     time?.formatted(locale, is24Hour)

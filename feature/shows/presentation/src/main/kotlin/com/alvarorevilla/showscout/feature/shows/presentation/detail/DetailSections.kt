@@ -53,8 +53,9 @@ internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifi
             stringResource(R.string.detail_runtime) to
                 pluralStringResource(R.plurals.detail_minutes, it, it)
         },
-        remember(show.schedule, locale, is24Hour) { show.schedule?.formatted(locale, is24Hour) }
-            ?.let { stringResource(R.string.detail_schedule) to it }
+        remember(show.scheduleDays, show.airTime, locale, is24Hour) {
+            formattedSchedule(show.scheduleDays, show.airTime, locale, is24Hour)
+        }?.let { stringResource(R.string.detail_schedule) to it }
     )
     if (rows.isEmpty()) return
     Section(title = stringResource(R.string.detail_details), modifier = modifier) {
