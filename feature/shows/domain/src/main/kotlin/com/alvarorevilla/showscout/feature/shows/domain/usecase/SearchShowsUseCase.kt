@@ -58,7 +58,8 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
     }
 
     override suspend fun invoke(params: String): ShowOutcome<List<Show>> {
-        val query = cap(normalize(params))
+        // Cut after normalizing; a cut that ends on a space must not send it.
+        val query = cap(normalize(params)).trimEnd()
         if (query.length < MIN_QUERY_LENGTH) return Outcome.Success(emptyList())
         return repository.search(query)
     }
