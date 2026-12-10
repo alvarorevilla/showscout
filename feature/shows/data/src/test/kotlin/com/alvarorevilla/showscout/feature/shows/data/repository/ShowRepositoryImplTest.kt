@@ -101,6 +101,16 @@ class ShowRepositoryImplTest {
         }
 
     @Test
+    fun `GIVEN a query WHEN searching THEN the remote receives it exactly as the use case sent it`() =
+        runTest {
+            // When: normalizing is the use case's job, so nothing is trimmed here
+            repository.search(UNTRIMMED_QUERY)
+
+            // Then
+            assertEquals(listOf(UNTRIMMED_QUERY), remote.searchedQueries)
+        }
+
+    @Test
     fun `GIVEN two different queries WHEN searching both twice THEN each keeps its own result`() =
         runTest {
             // Given
@@ -271,6 +281,7 @@ class ShowRepositoryImplTest {
     private companion object {
         const val QUERY = "FROM"
         const val OTHER_CASING_QUERY = "from"
+        const val UNTRIMMED_QUERY = " FROM"
         const val OTHER_QUERY = "Lost"
         const val OLD_NAME = "Old"
         const val NEW_NAME = "New"

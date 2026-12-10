@@ -82,6 +82,8 @@ abstract class SearchViewModelTestBase {
     }
 
     protected companion object {
+        const val TWO_WORDS = "the office"
+        const val TWO_WORDS_SPACED = "the  office"
         const val KEY_QUERY = "query"
         const val QUERY = "from"
         const val PARTIAL_QUERY = "fr"

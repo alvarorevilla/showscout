@@ -136,8 +136,6 @@ class InMemoryCacheTest {
             assertTrue(values.all { it == null })
         }
 
-    private fun keyOf(index: Int) = "$KEY$index"
-
     @Test
     fun `GIVEN a full cache WHEN a new value is put THEN the least recently used goes, not one just read`() =
         runTest {
@@ -172,6 +170,8 @@ class InMemoryCacheTest {
                 cache.get(KEY + (InMemoryCache.DEFAULT_MAX_ENTRIES - 1))
             )
         }
+
+    private fun keyOf(index: Int) = "$KEY$index"
 
     private companion object {
         val TTL = 5.minutes
