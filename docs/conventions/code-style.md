@@ -18,7 +18,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 
 ## Strings and constants
 - **No string literals in code, tests included:** every string is a named constant (`const val` in `SCREAMING_CASE`, private to the file or in a dedicated object). The name says what the value is; it is defined once.
-- **User-visible text** lives in `res/values/strings.xml` (and its translations), never in constants.
+- **User-visible text** lives in `res/values/strings.xml`, never in constants.
 - Enforced by `StringLiteralRulesTest` (Konsist, every `.kt` file including tests and build-logic): any literal outside a `const val` fails, with file and line. Pure templates of other values (`"$KEY$index"`) are allowed. detekt's `StringLiteralDuplication` also fails on duplicates.
 
 ## Naming
@@ -56,7 +56,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 | DTOs/entities in the UI | Couples UI to data | `ShowUiModel` |
 | Logic inside `@Provides` | Untestable DI | Construct only; logic in classes |
 | Work in `ViewModel.init {}` | Runs before the UI observes | `onInitialize()` |
-| Hardcoded user-facing text | Not translatable | String resources |
+| Hardcoded user-facing text | Scattered, untestable copy; no plurals or placeholders | String resources |
 
 ## Compose
 - Compose stability: rely on strong skipping; add `@Immutable` only when the compiler reports an unstable type.

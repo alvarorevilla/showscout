@@ -10,9 +10,9 @@ private const val OPEN_YEAR_RANGE = "%d–"
 private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
 
 /**
- * Everything the detail shows. Text derived without language rules (years, URLs) is built here;
- * dates, days, time, numbers, genres, status and language stay raw so the UI shows them in the
- * user's language.
+ * Everything the detail shows. Text derived without formatting rules (years, URLs) is built here;
+ * dates, days, time, numbers, genres and status stay raw so the UI formats them (`AppLocale`, the
+ * phone's 12/24 h setting, string resources).
  * `null` means "hide this element". Only presentation values: the domain entity stays in the mapper,
  * so a change in the domain model never reaches a composable unseen.
  */
@@ -25,7 +25,7 @@ data class ShowDetailUiModel(
     val years: String?,
     val rating: Double?,
     val network: String?,
-    /** As TVMaze sends them; the screen shows them in the user's language. */
+    /** As TVMaze sends them; the screen shows them as received. */
     val genres: List<String>,
     val summary: String?,
     val status: String?,
@@ -34,9 +34,9 @@ data class ShowDetailUiModel(
     val language: String?,
     val runtimeMinutes: Int?,
     /**
-     * Air days and time, kept as `java.time` values (the screen names the days in the user's
-     * language). Empty and `null` when TVMaze gives no schedule. *Rejected:* the domain `Schedule`,
-     * which would tie composables to the domain model.
+     * Air days and time, kept as `java.time` values (the screen names the days in English and
+     * follows the 12/24 h setting). Empty and `null` when TVMaze gives no schedule. *Rejected:*
+     * the domain `Schedule`, which would tie composables to the domain model.
      */
     val scheduleDays: List<DayOfWeek>,
     val airTime: LocalTime?,

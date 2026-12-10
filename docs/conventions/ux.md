@@ -1,7 +1,7 @@
 # Conventions — UX
 
 ## Summary
-Material 3 with the ShowScout brand (amber on graphite), light and dark; every screen renders explicit states; accessible by default; English and Spanish with no hardcoded text.
+Material 3 with the ShowScout brand (amber on graphite), light and dark; every screen renders explicit states; accessible by default; English only, with no hardcoded text.
 Screens are stateless functions of `State`, so each state below has a preview and a test.
 
 ## Theme
@@ -25,7 +25,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutLinkButton` | `:core:designsystem` | A `ScoutTextButton` that opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb) |
 | `ScoutIconButton` | `:core:designsystem` | `IconButton` for top-bar actions (the theme switch), 48 dp target |
 | `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
-| `ScoutRating` | `:core:designsystem` | Star + rating in the user's language, read as "Rating 8.0" (search row and detail) |
+| `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0" (search row and detail) |
 | `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
 | `ScoutSkeleton` | `:core:designsystem` | Grey block with shimmer: the building block of every loading skeleton |
 | `ScoutEmpty` / `ScoutError` | `:core:ui` | Empty and error-with-Retry screen states |
@@ -34,8 +34,8 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 
 ## States
 ### Top bar of the search screen
-One action at the top right (`SettingsActions`, #64): the icon of the current theme (sun/moon, light ↔ dark). The
-language follows the phone (an in-app switch was removed: TVMaze has English summaries only). Its label says the state and what a tap does ("Theme: light. Switch to dark"); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
+One action at the top right (`SettingsActions`, #64): the icon of the current theme (sun/moon, light ↔ dark). There is
+no language switch: the app is English only, like TVMaze's content. Its label says the state and what a tap does ("Theme: light. Switch to dark"); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
 happens in one frame.
 
 ### Search (`SearchContent`)
@@ -50,7 +50,7 @@ happens in one frame.
 
 ### Detail
 Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
-the header ("2012–2017", "2012–") and full dates in the user's language under Details. Starting (nothing, first
+the header ("2012–2017", "2012–") and full dates in English ("Feb 20, 2022") under Details. Starting (nothing, first
 150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists) · Success.
 
 ### Content
@@ -100,18 +100,20 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
   open details" (`onClickLabel`, `search_open_details`).
 
 ## i18n
-- English (`values/`) and Spanish (`values-es/`). No hardcoded user-facing text.
-- Every new string MUST be added to both files in the same PR (enforced by `StringsParityTest`).
-- Use placeholders (`%1$s`, `%1$d`) for dynamic values; never concatenate translated fragments.
-- Use `<plurals>` for counts (e.g. runtime minutes).
-- State stores `@StringRes`, not resolved strings, so text follows the current locale.
-- `contentDescription` strings are translated too.
-- Names and summaries from TVMaze are shown as received. **Genres, statuses and languages are translated** (owner
-  decision): they are closed sets of values, not content. Genres and statuses through strings (`genre_*`,
-  `status_*`), languages through the platform's names ("English" → "Inglés"). An unknown value is shown as received.
-- Numbers are formatted in the user's language by the UI (rating "8.0" / "8,0"); UI models keep the raw value.
-- The air time follows the phone's 12/24 h setting as well as the language ("9:00 PM" or "21:00"):
-  `DateFormat.is24HourFormat` picks the skeleton, `getBestDateTimePattern` localizes it.
+- English only (owner decision, #103): `values/` alone, and the APK keeps only English resources
+  (`androidResources.localeFilters += "en"`), so library strings (Material, Compose, TalkBack labels) are English too.
+  Why: TVMaze serves summaries and most titles in English, so a Spanish interface read half translated.
+- No hardcoded user-facing text: strings live in resources (`contentDescription` included); placeholders (`%1$s`,
+  `%1$d`) for dynamic values, never concatenated fragments; `<plurals>` for counts (runtime minutes).
+- State stores `@StringRes`, not resolved strings: the reducer stays free of `Context`.
+- Names, summaries, genres, statuses and languages from TVMaze are shown as received. Only three title-case spellings
+  go through strings in sentence case ("Science-Fiction" → "Science fiction", "To Be Determined" → "To be determined",
+  "In Development" → "In development"); any other value, known or not, is shown as received.
+- Dates, day names, times and numbers are formatted by the UI with one constant locale, `AppLocale` (`Locale.US`,
+  `:core:designsystem`), whatever the phone's language: "Feb 20, 2022", "Sunday", rating "7.8". UI models keep the raw
+  value.
+- The air time follows the phone's 12/24 h setting, a user setting rather than a language ("9:00 PM" or "21:00"):
+  `DateFormat.is24HourFormat` picks the skeleton, `getBestDateTimePattern` gives `AppLocale`'s pattern for it.
 
 ## Loading skeletons
 Each screen has its own skeleton, shaped like its content (owner decision). The common skeleton guidance of design

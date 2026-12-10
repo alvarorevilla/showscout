@@ -3,7 +3,7 @@
 `:core:ui` · pkg `core.ui.error`
 
 ## Purpose
-Turns a `DataError` into what the screen needs: a localized message and **how the user recovers** (retry, retry
+Turns a `DataError` into what the screen needs: a message resource and **how the user recovers** (retry, retry
 automatically when online, or go back). It is the only place where errors become UI.
 
 ## Why it is designed this way
@@ -12,7 +12,7 @@ automatically when online, or go back). It is the only place where errors become
   screens consistent.
 - **Exhaustive `when` without `else`.** A new `DataError` case does not compile until it has a message and a
   recovery.
-- **`@StringRes`, not `String`.** The reducer stays free of `Context` and the text follows the current locale.
+- **`@StringRes`, not `String`.** The reducer stays free of `Context` and of resolved text.
 - **Shared in `:core:ui`.** Every feature and `ScoutError` use the same mapping.
 
 ## Template
@@ -32,9 +32,9 @@ enum class Recovery {
 
 // ErrorUi.kt
 /**
- * Render model of an error: a localized message plus the recovery the UI must offer. Message and
+ * Render model of an error: a message resource plus the recovery the UI must offer. Message and
  * recovery travel together so no screen offers a Retry that can never succeed. `@StringRes`, not
- * `String`: reducers stay free of `Context` and the text follows the current locale.
+ * `String`: reducers stay free of `Context` and of resolved text.
  */
 data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery) {
     /** The one retry-when-online rule: both ViewModels retry by it, and ScoutError shows the offline icon. */

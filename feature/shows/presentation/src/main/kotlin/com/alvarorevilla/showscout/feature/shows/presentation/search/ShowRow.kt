@@ -119,7 +119,7 @@ private fun ShowRowPreview() = ScoutTheme {
     }
 }
 
-/** "2022 · Drama, Horror" in the user's language; `null` when there is neither year nor genre. */
+/** "2022 · Drama, Horror"; `null` when there is neither year nor genre. */
 @Composable
 private fun subtitle(show: ShowUiModel): String? =
     listOfNotNull(show.year?.toString(), genresText(show.genres))

@@ -21,7 +21,7 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 |---|---|
 | `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchRoute` / `SearchScreen`, `ShowRow`, `ShowUiModel` + `Show.toUiModel()` |
 | `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` + `Show.toDetailUiModel()`, `DetailFormatting` |
-| `common` | `ShowTexts`: genres, status and language in the user's language |
+| `common` | `ShowTexts`: separators, genres and status as TVMaze gives them (three spellings in sentence case) |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
 The settings feature has one package: `SettingsState`, `SettingsEvent`, `SettingsResult`, `SettingsEffect`, `SettingsViewModel` and
@@ -53,9 +53,9 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 - Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher) goes in `whileObserved()`.
 
 ## Pitfalls
-- Formatting numbers, dates or genres in `toUiModel()` with a fixed locale: UI models keep raw values (`rating: Double?`, `LocalDate`, genres as sent) and composables format them with the current locale (decision "Numbers in the UI"). Only text without language rules (the years range, URLs) is built in the mapper.
+- Formatting numbers, dates or genres in `toUiModel()`: UI models keep raw values (`rating: Double?`, `LocalDate`, genres as sent) and composables format them with `AppLocale` and the phone's 12/24 h setting (decision "Numbers in the UI"). Only text without formatting rules (the years range, URLs) is built in the mapper.
 - Passing the ViewModel down into `XScreen` breaks previews and tests; pass `state` and `onEvent`.
-- Storing a resolved `String` error in state: store `@StringRes` so it follows the locale.
+- Storing a resolved `String` error in state: store `@StringRes` so the reducer stays free of `Context`.
 - Feeding a text field from a `StateFlow` (`value` + `onValueChange`): the round trip can lose characters or move the cursor; give it a `TextFieldState`.
 - Using `LaunchedEffect` to collect effects can lose them across lifecycle changes; use `ObserveEffects`.
 - Adding `@Immutable` without a compiler stability report (strong skipping is on).
@@ -68,7 +68,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 → [cancellation](../architecture/cancellation.md) · [data flow](../architecture/data-flow.md)
 
 ## Errors
-Presentation **renders** errors: the reducer stores `DataError.toErrorUi()` in state (a `@StringRes` message that follows the locale, plus the recovery), and the screen shows `ScoutError` with Retry, or Back for `NotFound`. Network errors are also retried automatically when `NetworkMonitor` reports the device back online. Edge cases per element: [ux](../conventions/ux.md#errors-and-edge-cases-by-element). → [errors](../architecture/errors.md)
+Presentation **renders** errors: the reducer stores `DataError.toErrorUi()` in state (a `@StringRes` message, plus the recovery), and the screen shows `ScoutError` with Retry, or Back for `NotFound`. Network errors are also retried automatically when `NetworkMonitor` reports the device back online. Edge cases per element: [ux](../conventions/ux.md#errors-and-edge-cases-by-element). → [errors](../architecture/errors.md)
 
 ## Enforced by architecture tests
 Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:

@@ -5,9 +5,9 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.ui.R
 
 /**
- * Render model of an error: a localized message plus the recovery the UI must offer. Message and
+ * Render model of an error: a message resource plus the recovery the UI must offer. Message and
  * recovery travel together so no screen offers a Retry that can never succeed. `@StringRes`, not
- * `String`: reducers stay free of `Context` and the text follows the current locale.
+ * `String`: reducers stay free of `Context` and of resolved text.
  */
 data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery) {
     /** The one retry-when-online rule: both ViewModels retry by it, and ScoutError shows the offline icon. */

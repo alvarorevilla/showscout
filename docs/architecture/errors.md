@@ -30,7 +30,7 @@ Screen: ScoutError(message, Retry | Back); Network errors also retry when the de
 - `DataError` is a sealed interface: `Network`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown`.
 - `safeCall` also sends the original exception to the injected `Logger` (debug builds only), so `Unknown` can be diagnosed.
 - Use cases do not catch; they apply business rules and propagate the `Outcome`.
-- The ViewModel turns `Failure` into an internal result (`Failed`); the reducer stores the `ErrorUi` from `DataError.toErrorUi()` (`:core:ui`): a localized message plus the **recovery** the screen offers.
+- The ViewModel turns `Failure` into an internal result (`Failed`); the reducer stores the `ErrorUi` from `DataError.toErrorUi()` (`:core:ui`): a message resource plus the **recovery** the screen offers.
 
 | `DataError` | Message | Recovery |
 |---|---|---|
@@ -44,7 +44,7 @@ Screen: ScoutError(message, Retry | Back); Network errors also retry when the de
 - **`Outcome` vs exceptions.** Exceptions are invisible in signatures, so callers forget to handle them and a crash replaces an error state. `Outcome` makes failure part of the type and forces exhaustive handling.
 - **`Outcome` vs `kotlin.Result`.** `Result` carries an untyped `Throwable`, so the UI cannot `when` over known cases, and `runCatching` also catches `CancellationException`. `Outcome<T, E>` has a typed, sealed error.
 - **Map once, at the edge.** One mapping in `safeCall` means every remote call behaves the same and use cases stay free of `try/catch`.
-- **Store `@StringRes`, not `String`**, in state: the reducer stays free of `Context`, and text follows the current locale.
+- **Store `@StringRes`, not `String`**, in state: the reducer stays free of `Context` and of resolved text.
 - **A small `DataError`**: the UI only needs to distinguish what it shows differently. `NotFound` exists because it changes the recovery (Back instead of a Retry that would always fail).
 - **Recovery next to the message** (`ErrorUi`): every screen offers the same way out for the same failure.
 - **Automatic retry on reconnection**: the most common mobile failure fixes itself without a tap. The monitor only *triggers* a retry; the request remains the source of truth.

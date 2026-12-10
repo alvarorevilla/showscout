@@ -21,7 +21,7 @@ it and of how the UI displays it. Repositories, use cases and caches all speak i
 - **No Android or serialization annotations.** The domain module depends only on `:core:architecture:domain` and
   `javax.inject` (for `@Inject` constructors), so the entity is pure Kotlin and reusable in any test.
 - **Typed values, not formatted text.** Dates are `java.time` types (`LocalDate`, `DayOfWeek`, `LocalTime`), validated
-  once by the mapper, and the rating a `Double`; formatting in the user's language is the [UI model](ui-model.md)'s job.
+  once by the mapper, and the rating a `Double`; formatting (in English, `AppLocale`) is the [UI model](ui-model.md)'s job.
 
 ## Rules
 - `data class` in `domain.model`, only `val` properties, no behavior beyond trivial derived properties.
@@ -32,7 +32,7 @@ it and of how the UI displays it. Repositories, use cases and caches all speak i
 ## Template
 ```kotlin
 /**
- * When a show airs. Typed so presentation renders days and time in the user's language.
+ * When a show airs. Typed so presentation renders days and time with its locale and the 12/24 h setting.
  */
 data class Schedule(val days: List<DayOfWeek>, val time: LocalTime?)
 
@@ -46,7 +46,7 @@ data class Show(
     val id: Int,
     val name: String,
     val genres: List<String>,
-    /** Typed: an invalid date is dropped by the mapper; presentation formats it per locale. */
+    /** Typed: an invalid date is dropped by the mapper; presentation formats it. */
     val premiered: LocalDate?,
     val ended: LocalDate?,
     val status: String?,

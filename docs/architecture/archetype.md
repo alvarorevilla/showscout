@@ -18,7 +18,7 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 | `AppDispatchers` | `:core:common` | Injectable dispatchers: only `io` (the one `safeCall` needs; `Dispatchers.Main` is replaced by `MainDispatcherRule` in tests) |
 | `NetworkMonitor` | `:core:common` (impl. `:core:network`) | `isOnline: Flow<Boolean>`, triggers automatic retry |
 | `Logger` | `:core:common` (impl. `:app`) | Logs the original exception in debug builds |
-| `ErrorUi` / `Recovery` | `:core:ui` | `DataError.toErrorUi()`: localized message + Retry / RetryWhenOnline / GoBack |
+| `ErrorUi` / `Recovery` | `:core:ui` | `DataError.toErrorUi()`: message resource + Retry / RetryWhenOnline / GoBack |
 
 Who uses what:
 ```
