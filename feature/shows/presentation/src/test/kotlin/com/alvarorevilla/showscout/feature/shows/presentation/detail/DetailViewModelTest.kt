@@ -283,6 +283,30 @@ class DetailViewModelTest {
         }
 
     @Test
+    fun `GIVEN a network error and the connection back while away WHEN observed again THEN one retry`() =
+        runTest {
+            // Given: the error seen, the screen left, and the connection back while nobody watched
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            val screen = launch { viewModel.state.collect {} }
+            advanceUntilIdle()
+            screen.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            networkMonitor.setOnline(false)
+            runCurrent()
+            networkMonitor.setOnline(true)
+            runCurrent()
+            repository.detailResult = Outcome.Success(aShow())
+
+            // When: the user comes back
+            val back = launch { viewModel.state.collect {} }
+            advanceUntilIdle()
+            back.cancel()
+
+            // Then
+            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+        }
+
+    @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
         runTest {
             // Given

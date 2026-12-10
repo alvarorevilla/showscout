@@ -265,6 +265,32 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         }
 
     @Test
+    fun `GIVEN a network error and the connection back while away WHEN observed again THEN one retry`() =
+        runTest {
+            // Given: the error seen, the screen left, and the connection back while nobody watched
+            repository.searchResult = Outcome.Failure(DataError.Network)
+            val screen = launch { viewModel.state.collect {} }
+            runCurrent()
+            type(QUERY)
+            advanceUntilIdle()
+            screen.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            networkMonitor.setOnline(false)
+            runCurrent()
+            networkMonitor.setOnline(true)
+            runCurrent()
+            repository.searchResult = Outcome.Success(listOf(aShow()))
+
+            // When: the user comes back
+            subscribe()
+            advanceUntilIdle()
+
+            // Then: the screen's promise ("we'll try again when you're back online") is kept
+            assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
+            assertIs<SearchContent.Success>(content)
+        }
+
+    @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
         runTest {
             // Given: the error happens before the monitor's first value (the current state) arrives
