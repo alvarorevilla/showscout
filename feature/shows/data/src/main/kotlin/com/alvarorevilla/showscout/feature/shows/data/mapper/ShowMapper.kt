@@ -42,7 +42,7 @@ internal fun ShowDto.toDomain(): Show? {
 
 /** Unknown day names are dropped; an empty time means "not given". */
 private fun ScheduleDto.toDomain() = Schedule(
-    days = days.orEmpty().mapNotNull { it?.toDayOfWeekOrNull() },
+    days = days.orEmpty().mapNotNull { day -> day?.toDayOfWeekOrNull() },
     time = time.toLocalTimeOrNull()
 )
 
@@ -58,9 +58,9 @@ private fun String?.nonBlank(): String? = this?.takeIf { text -> text.isNotBlank
 
 // Parsing helpers: an invalid value from the API becomes null, it never throws. Only the parse
 // exception is caught, so a real bug still surfaces.
-private fun String?.toLocalDateOrNull(): LocalDate? = this?.let {
+private fun String?.toLocalDateOrNull(): LocalDate? = this?.let { text ->
     try {
-        LocalDate.parse(it)
+        LocalDate.parse(text)
     } catch (_: DateTimeParseException) {
         null
     }
@@ -75,4 +75,4 @@ private fun String?.toLocalTimeOrNull(): LocalTime? = nonBlank()?.let { text ->
 }
 
 private fun String.toDayOfWeekOrNull(): DayOfWeek? =
-    DayOfWeek.entries.firstOrNull { it.name.equals(this, ignoreCase = true) }
+    DayOfWeek.entries.firstOrNull { day -> day.name.equals(this, ignoreCase = true) }
