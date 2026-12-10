@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.R
+import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutDarkColorScheme
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import kotlin.test.assertEquals
@@ -83,7 +83,7 @@ class ScoutTopAppBarTest {
         // its touch area to the 48 dp accessibility minimum.
         composeRule.onNodeWithContentDescription(
             backDescription
-        ).assertTouchHeightIsEqualTo(MIN_TARGET)
+        ).assertTouchTargetIsAtLeast(composeRule.density)
     }
 
     @Test
@@ -104,6 +104,5 @@ class ScoutTopAppBarTest {
         const val BAR = "bar"
         const val CORNER = 2
         const val TITLE = "ShowScout"
-        val MIN_TARGET = 48.dp
     }
 }

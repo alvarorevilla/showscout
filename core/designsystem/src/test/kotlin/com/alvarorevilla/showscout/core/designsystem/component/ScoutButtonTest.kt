@@ -19,7 +19,7 @@ class ScoutButtonTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `GIVEN a button WHEN tapped THEN onClick is called and its touch target is 48 dp`() {
+    fun `GIVEN a button WHEN tapped THEN onClick is called and its touch target is at least 48 dp`() {
         // Given
         var clicks = 0
         composeRule.setContent {
