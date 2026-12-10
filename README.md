@@ -84,7 +84,7 @@ text changed → Load(query) → flatMapLatest { wait 350 ms if typed → search
   screens and ViewModels. Cache policy belongs to data, not to the ViewModel.
 - **Key:** the normalized query (`trim`, lowercase), so "FROM" and " from " share an entry; the detail cache is keyed by
   id.
-- **TTL:** 5 minutes, measured with an injected `TimeSource`. It is monotonic, so changing the phone's clock cannot expire
+- **TTL:** 5 minutes, measured with an injected `TimeSource`. It reads `SystemClock.elapsedRealtimeNanos()`: it keeps counting while the phone sleeps and changing the phone's clock cannot expire
   or extend entries, and tests advance time without waiting.
 - **Only successes are stored.** A failure is never cached, so the next attempt goes to the network.
 - **Thread safety:** a `Mutex` guards the map. The network call runs outside the lock, so one slow query never blocks

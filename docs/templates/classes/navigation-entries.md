@@ -40,7 +40,7 @@ entries in a `NavDisplay` with a back stack. Navigation 3 1.2.2 API names are ve
 data object SearchKey : NavKey
 
 /**
- * The id, which the detail loads the show by (usually from cache), and the [name] already known from
+ * The id, which the detail loads the show by (from the detail cache if opened in the last 5 minutes, else the network), and the [name] already known from
  * the tapped row, so the top bar shows it from the first frame. Small and serializable, so the saved
  * back stack restores both after process death.
  */

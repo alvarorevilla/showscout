@@ -22,7 +22,7 @@ Changing any row is an architectural change: update this table, the affected doc
 | Duplicate navigation | `navigateToDetail` only from `SearchKey`; `navigateBack` only from a `DetailKey`; the host's system Back never pops the last screen (`popUnlessRoot`) | A double tap cannot open two details; two quick backs cannot empty the stack (Navigation 3 crashes on an empty stack) | Unguarded `backStack.add` / `removeLastOrNull` |
 | Exception mapping | Once, in `BaseDataSource.safeCall`; `CancellationException` rethrown | Uniform behaviour, no `try/catch` in use cases | Catching in each repository/use case |
 | Cache | In-memory, TTL 5 min, separate cache data sources over a generic `InMemoryCache` | One engine for TTL + `Mutex`; typed, independently testable sources | One shared cache with `Any` keys (casts, collisions); TTL logic duplicated per source |
-| Clock | Injected `TimeSource.WithComparableMarks` (`Monotonic` in prod, `TestTimeSource` in tests) | Deterministic TTL tests without waits; immune to wall-clock changes | `System.currentTimeMillis()` |
+| Clock | Injected `TimeSource.WithComparableMarks` (`ElapsedRealtimeTimeSource` in prod since #81, `TestTimeSource` in tests) | Deterministic TTL tests without waits; immune to wall-clock changes | `System.currentTimeMillis()` |
 | Dispatchers | Injected `AppDispatchers` | Tests run on a `TestDispatcher` | Hardcoded `Dispatchers.IO` |
 | Navigation | Navigation 3; feature-owned entries (`showsEntries`) | Back stack as state, typed keys; `:app` only hosts | `NavController` graph with string routes; central graph in `:app` |
 | Screen arguments | Assisted injection (`@AssistedInject` + `hiltViewModel(creationCallback)`) | Typed constructor parameter; trivial to test | `SavedStateHandle` string lookups |

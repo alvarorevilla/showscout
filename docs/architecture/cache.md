@@ -2,7 +2,7 @@
 
 ## Summary
 Search results and show details are cached in memory for **5 minutes**. A valid entry is returned without network; failures are never cached.
-Two separate, typed cache data sources delegate to one generic engine, `InMemoryCache<K, V>`, which uses a `Mutex` and an injected `TimeSource`.
+Three separate, typed cache data sources (search, detail, start-screen index) delegate to one generic engine, `InMemoryCache<K, V>`, which uses a `Mutex` and an injected `TimeSource`.
 
 ## How it works
 ```
@@ -17,11 +17,13 @@ ShowRepositoryImpl (extends BaseRepository)
 - `ShowDetailCacheDataSource`: show id → `Show`.
 - All three live in `:feature:shows:data` (pkg `data.cache`), are `@Singleton` (app scope, so the cache survives screen recreation) and expose `get` / `save`.
 - `InMemoryCache` (`:core:architecture:data`): a `Mutex` guards every read and write; expiry is checked on read (`storedAt.elapsedNow() < ttl`) and expired entries are removed.
-- `TimeSource.WithComparableMarks` is bound to `TimeSource.Monotonic` in `CoreDataModule`; tests use `TestTimeSource`.
+- `TimeSource.WithComparableMarks` is bound to `ElapsedRealtimeTimeSource` (`SystemClock.elapsedRealtimeNanos()`, counts deep sleep) in `CoreDataModule`; tests use `TestTimeSource`.
+- Each cache holds at most 50 entries (`InMemoryCache.DEFAULT_MAX_ENTRIES`); when full, the least recently used goes first.
+- The search key is the query as normalized once by `SearchShowsUseCase` (trimmed, single spaces), lowercased.
 - `BaseRepository.cacheFirst`: `read(key)` hit → `Success` without network; miss → `fetch()` → `write` only if `Success`.
 
 ## Why
-- **Separate cache data sources over a generic engine, not one shared cache.** A single cache for everything would need `Any` keys/values, casts, and a risk of key collisions between queries and ids. Duplicating TTL logic per data source was also rejected. Result: one engine with the TTL/locking logic, plus thin typed data sources with clear names, independent tests and independent clearing.
+- **Separate cache data sources over a generic engine, not one shared cache.** A single cache for everything would need `Any` keys/values, casts, and a risk of key collisions between queries and ids. Duplicating TTL logic per data source was also rejected. Result: one engine with the TTL/locking logic, plus thin typed data sources with clear names, independent tests and independent sizes and lifetimes.
 - **Injected `TimeSource`.** Reading `System.currentTimeMillis()` would need real waits in tests and would follow wall-clock changes. A monotonic `TimeSource` is immune to clock changes, and `TestTimeSource` lets tests jump 5 minutes instantly.
 - **`Mutex` over `ConcurrentHashMap`**: read-check-expire-remove must be atomic; a `Mutex` suspends instead of blocking a thread.
 - **Cache domain `Show`, not DTOs**: entries are already validated and mapped; DTOs never leave the remote package.
@@ -33,11 +35,11 @@ ShowRepositoryImpl (extends BaseRepository)
 - Cache data sources MUST be `@Singleton` (Konsist) and receive `TimeSource.WithComparableMarks` by injection.
 - Search keys MUST be normalized with `trim().lowercase()`; the remote call uses `query.trim()`.
 - Repositories MUST go through `cacheFirst`; MUST NOT write a `Failure` to a cache.
-- TTL MUST be a named constant (`TTL = 5.minutes`).
+- TTL MUST be a named constant (`CACHE_TTL = 5.minutes`).
 
 ## Pitfalls
 - Forgetting `@Singleton`: each injection gets a fresh, empty cache and every call hits the network.
-- Using `TimeSource.Monotonic` directly instead of injecting it makes TTL tests require real waits.
+- Using a clock directly instead of injecting it makes TTL tests require real waits; `TimeSource.Monotonic` would also stop while the phone sleeps.
 - Normalizing the key but not the request (or the reverse) breaks hits for `"FROM "` vs `"from"`.
 - Two concurrent identical queries both miss and both fetch; request de-duplication is out of scope.
 - TTL is strict: an entry read at exactly 5 minutes is expired (`elapsedNow() < ttl`).
