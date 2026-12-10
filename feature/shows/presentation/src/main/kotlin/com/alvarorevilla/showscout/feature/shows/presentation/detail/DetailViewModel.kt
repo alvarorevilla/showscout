@@ -8,7 +8,7 @@ import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
-import com.alvarorevilla.showscout.core.common.network.reconnections
+import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.R
@@ -44,11 +44,20 @@ class DetailViewModel @AssistedInject constructor(
      * cannot see.
      */
     override suspend fun whileObserved() {
-        networkMonitor.reconnections().collect {
-            val error = (currentState.content as? DetailContent.Error)?.error
-            if (error?.retriesWhenOnline == true) onEvent(DetailEvent.Retry)
-        }
+        val returning = observedBefore
+        observedBefore = true
+        networkMonitor.retryWhenOnline(
+            returning,
+            shouldRetry = {
+                (currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline ==
+                    true
+            },
+            retry = { onEvent(DetailEvent.Retry) }
+        )
     }
+
+    /** Whether the screen was observed before: coming back to it may need the missed retry. */
+    private var observedBefore = false
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.Retry -> load()
