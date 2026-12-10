@@ -137,7 +137,7 @@ Top-rated list on the start screen · skeleton until the posters on screen are l
 | Architecture | Konsist: layer rules, naming, no `!!`, no string literals outside constants, English/Spanish parity, docs links | [`architecture-tests`](architecture-tests/src/test/kotlin/com/alvarorevilla/showscout/architecture) |
 | E2E | The real app against MockWebServer on a phone: search → detail → back, error + Retry, cancellation, theme switch | [`app/src/androidTest`](app/src/androidTest/kotlin/com/alvarorevilla/showscout/e2e) |
 
-338 unit tests (362 runs with the light and dark parameters) and 5 E2E tests, all green; 92.7 % line coverage (Kover). Fakes over mocks, `StandardTestDispatcher` with
+338 unit tests (362 runs with the light and dark parameters) and 5 E2E tests, all green; 93.3 % line coverage (Kover). Fakes over mocks, `StandardTestDispatcher` with
 virtual time, an injected clock for the cache. More in [testing](docs/conventions/testing.md).
 
 ## How to run

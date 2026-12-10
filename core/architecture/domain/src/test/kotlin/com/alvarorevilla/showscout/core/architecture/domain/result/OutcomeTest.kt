@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.fail
 import org.junit.Test
 
-/** Spec A1–A5: `fold` of [Outcome]. */
+/** Spec A1–A2: `fold` of [Outcome] (`map` and `getOrNull` were removed in #57, with their scenarios). */
 class OutcomeTest {
 
     @Test
@@ -37,7 +37,6 @@ class OutcomeTest {
     private companion object {
         const val VALUE = 21
         const val FACTOR = 2
-        const val SERVER_ERROR_CODE = 503
         const val UNEXPECTED_BRANCH = "This branch must not run"
     }
 }
