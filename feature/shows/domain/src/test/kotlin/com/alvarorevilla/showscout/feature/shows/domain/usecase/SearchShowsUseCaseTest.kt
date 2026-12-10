@@ -57,6 +57,15 @@ class SearchShowsUseCaseTest {
     }
 
     @Test
+    fun `GIVEN repeated inner spaces WHEN searching THEN one space, trimmed`() = runTest {
+        // When
+        searchShows(SPACED_QUERY)
+
+        // Then: one normalization, so "the  office" and "the office" share a cache entry
+        assertEquals(listOf(NORMALIZED_QUERY), repository.searchedQueries)
+    }
+
+    @Test
     fun `GIVEN a repository failure WHEN searching THEN the same failure is returned`() = runTest {
         // Given
         repository.searchResult = Outcome.Failure(DataError.Network)
@@ -134,6 +143,8 @@ class SearchShowsUseCaseTest {
     }
 
     private companion object {
+        const val SPACED_QUERY = "  the   office "
+        const val NORMALIZED_QUERY = "the office"
         const val EXPECTED_MAX = 100
         const val LETTER = "a"
         const val EMOJI = "\uD83D\uDE00"
