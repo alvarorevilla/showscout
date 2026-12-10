@@ -7,21 +7,30 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Thread-safe in-memory cache whose entries expire [ttl] after being stored.
+ * Thread-safe in-memory cache whose entries expire [ttl] after being stored, holding at most
+ * [maxEntries]: when full, the least recently used entry goes first, so it never grows with every
+ * distinct query.
  *
- * Time comes from an injected [timeSource] so production uses a monotonic clock and tests advance
- * virtual time. Expiry is checked lazily on read; there are no background timers.
+ * Time comes from an injected [timeSource] so production uses a clock that counts deep sleep and
+ * tests advance virtual time. Expiry is checked lazily on read; there are no background timers.
  */
 class InMemoryCache<K : Any, V : Any>(
     private val ttl: Duration,
-    private val timeSource: TimeSource.WithComparableMarks
+    private val timeSource: TimeSource.WithComparableMarks,
+    private val maxEntries: Int = DEFAULT_MAX_ENTRIES
 ) {
+    init {
+        require(maxEntries > 0) { MAX_ENTRIES_NOT_POSITIVE }
+    }
+
     /** Value plus the instant it was stored, used to compute its age. */
     private data class Entry<V>(val value: V, val storedAt: ComparableTimeMark)
 
     /** Guards [entries]; `get` mutates the map too (eviction), so reads are locked as well. */
     private val mutex = Mutex()
-    private val entries = mutableMapOf<K, Entry<V>>()
+
+    /** In access order: a read moves the entry to the end, so the first one is the least recently used. */
+    private val entries = LinkedHashMap<K, Entry<V>>(INITIAL_CAPACITY, LOAD_FACTOR, ACCESS_ORDER)
 
     /** Returns the value if present and younger than [ttl]; otherwise evicts it and returns `null`. */
     suspend fun get(key: K): V? = mutex.withLock {
@@ -32,5 +41,15 @@ class InMemoryCache<K : Any, V : Any>(
     /** Stores [value], replacing any previous entry and restarting its TTL. */
     suspend fun put(key: K, value: V) = mutex.withLock {
         entries[key] = Entry(value, timeSource.markNow())
+        if (entries.size > maxEntries) entries.remove(entries.keys.first())
+    }
+
+    companion object {
+        /** Entries per cache: plenty for a session of searches, small enough to never matter in memory. */
+        const val DEFAULT_MAX_ENTRIES = 50
+        private const val INITIAL_CAPACITY = 16
+        private const val LOAD_FACTOR = 0.75f
+        private const val ACCESS_ORDER = true
+        private const val MAX_ENTRIES_NOT_POSITIVE = "maxEntries must be positive"
     }
 }

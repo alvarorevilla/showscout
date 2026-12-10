@@ -50,7 +50,7 @@ internal abstract class ShowDataModule {
 }
 
 // :core:architecture:data · core bindings
-/** Infrastructure that tests replace: dispatchers and a monotonic clock for cache TTL. */
+/** Infrastructure that tests replace: dispatchers and the clock of the cache TTLs (counts deep sleep). */
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class CoreDataModule {
@@ -58,8 +58,8 @@ internal abstract class CoreDataModule {
     @Binds abstract fun bindAppDispatchers(impl: DefaultAppDispatchers): AppDispatchers
 
     companion object {
-        /** Monotonic: immune to the user changing the device clock. */
-        @Provides fun provideTimeSource(): TimeSource.WithComparableMarks = TimeSource.Monotonic
+        /** Counts deep sleep and ignores changes to the device clock. */
+        @Provides fun provideTimeSource(): TimeSource.WithComparableMarks = ElapsedRealtimeTimeSource
     }
 }
 

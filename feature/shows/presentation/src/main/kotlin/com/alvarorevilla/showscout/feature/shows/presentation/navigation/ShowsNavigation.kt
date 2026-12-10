@@ -14,9 +14,10 @@ import kotlinx.serialization.Serializable
 data object SearchKey : NavKey
 
 /**
- * The id, which the detail loads the show by (usually from cache), and the [name] already known from
- * the tapped row, so the top bar shows it from the first frame. Small and serializable, so the saved
- * back stack restores both after process death.
+ * The id, which the detail loads the show by (from the detail cache if opened in the last 5 minutes,
+ * else the network), and the [name] already known from the tapped row, so the top bar shows it from
+ * the first frame. Small and serializable, so the saved back stack restores both after process
+ * death.
  */
 @Serializable
 data class DetailKey(val showId: Int, val name: String) : NavKey

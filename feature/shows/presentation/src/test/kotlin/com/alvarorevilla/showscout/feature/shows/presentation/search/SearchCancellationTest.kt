@@ -325,6 +325,24 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     }
 
     @Test
+    fun `GIVEN results WHEN a second inner space is typed THEN nothing restarts`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+        subscribe()
+        type(TWO_WORDS)
+        advanceUntilIdle()
+
+        // When: the same search once normalized (the use case collapses the spaces)
+        type(TWO_WORDS_SPACED)
+        runCurrent()
+
+        // Then: no skeleton flash, no new request
+        assertEquals(listOf(SHOW_NAME), state.shows())
+        advanceUntilIdle()
+        assertEquals(listOf(TWO_WORDS), repository.searchedQueries)
+    }
+
+    @Test
     fun `GIVEN a Retry WHEN a trailing space is typed THEN nothing restarts`() = runTest {
         // Given
         repository.searchResult = Outcome.Failure(DataError.Network)

@@ -14,6 +14,10 @@ import javax.inject.Inject
  * an empty success, so the repository and the network are never called for them. Failures from the
  * repository are propagated untouched; this class never catches.
  */
+private const val WHITESPACE_PATTERN = "\\s+"
+private const val SPACE = " "
+private val WHITESPACE = Regex(WHITESPACE_PATTERN)
+
 class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) :
     UseCase<String, ShowOutcome<List<Show>>> {
 
@@ -26,6 +30,12 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
 
         /** Longest query accepted: keeps requests bounded. */
         const val MAX_QUERY_LENGTH = 100
+
+        /**
+         * The one normalization of a query: trimmed, repeated inner spaces collapsed. Used here and
+         * by the search screen, so both agree on when two texts are the same search.
+         */
+        fun normalize(query: String): String = query.trim().replace(WHITESPACE, SPACE)
 
         /**
          * [query] cut to [MAX_QUERY_LENGTH] characters, never splitting an emoji (a surrogate pair)
@@ -44,7 +54,7 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
     }
 
     override suspend fun invoke(params: String): ShowOutcome<List<Show>> {
-        val query = params.trim()
+        val query = normalize(params)
         if (query.length < MIN_QUERY_LENGTH) return Outcome.Success(emptyList())
         return repository.search(query)
     }

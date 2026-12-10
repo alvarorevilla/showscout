@@ -11,4 +11,6 @@ dependencies {
     implementation(libs.retrofit) // HttpException, mapped once in safeCall (brings OkHttp)
 
     testImplementation(projects.core.testing)
+    testImplementation(libs.robolectric) // ElapsedRealtimeTimeSourceTest: Android's SystemClock
+    testImplementation(libs.androidx.test.ext.junit)
 }

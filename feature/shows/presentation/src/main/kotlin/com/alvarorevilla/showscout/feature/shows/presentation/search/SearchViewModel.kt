@@ -71,7 +71,10 @@ class SearchViewModel @Inject constructor(
      * The load the screen wants now. Replacing it cancels the previous one. The starting query
      * (blank on first launch, or restored after process death) runs at once, without the debounce.
      */
-    private val load = MutableStateFlow(Load(query.text.trim().toString(), debounced = false))
+    private val load =
+        MutableStateFlow(
+            Load(SearchShowsUseCase.normalize(query.text.toString()), debounced = false)
+        )
 
     /**
      * The load whose request has started (its debounce is over): the rest are still waiting. Only
@@ -114,8 +117,8 @@ class SearchViewModel @Inject constructor(
                 savedStateHandle[KEY_QUERY] = event.query
                 // The previous content goes at once (reducer).
                 dispatch(event)
-                val trimmed = event.query.trim()
-                // A trailing space keeps the same search: nothing restarts.
+                val trimmed = SearchShowsUseCase.normalize(event.query)
+                // A trailing or a second inner space keeps the same search: nothing restarts.
                 if (trimmed != load.value.query) {
                     load.value = Load(
                         trimmed,
@@ -157,7 +160,7 @@ class SearchViewModel @Inject constructor(
     /** Runs the field's query again, now, cancelling whatever is in flight. */
     private fun restart() {
         load.value = Load(
-            query.text.trim().toString(),
+            SearchShowsUseCase.normalize(query.text.toString()),
             debounced = false,
             generation = load.value.generation + 1
         )
@@ -166,9 +169,9 @@ class SearchViewModel @Inject constructor(
     /** Pure transition function. Results of a query that is no longer the field's are dropped. */
     override fun reduce(state: SearchState, event: SearchEvent): SearchState = when (event) {
         is SearchEvent.QueryChanged -> {
-            val trimmed = event.query.trim()
+            val trimmed = SearchShowsUseCase.normalize(event.query)
             // Strict: a new search never shows the previous one's content, not even while it waits.
-            if (trimmed == state.query.trim()) {
+            if (trimmed == SearchShowsUseCase.normalize(state.query)) {
                 state.copy(query = event.query)
             } else {
                 state.copy(query = event.query, content = waitingContent(trimmed))
@@ -250,7 +253,7 @@ class SearchViewModel @Inject constructor(
  * valid query always needs a request: Loading at once.
  */
 private fun initialState(query: String) =
-    SearchState(query = query, content = waitingContent(query.trim()))
+    SearchState(query = query, content = waitingContent(SearchShowsUseCase.normalize(query)))
 
 /** The content while [trimmed]'s answer is pending: why nothing is searched, or the skeleton. */
 private fun waitingContent(trimmed: String): SearchContent = when {
@@ -262,4 +265,4 @@ private fun waitingContent(trimmed: String): SearchContent = when {
 
 /** Applies [change] only if the result belongs to the field's [query]; an older one is dropped. */
 private inline fun SearchState.ifCurrent(query: String, change: SearchState.() -> SearchState) =
-    if (query == this.query.trim()) change() else this
+    if (query == SearchShowsUseCase.normalize(this.query)) change() else this

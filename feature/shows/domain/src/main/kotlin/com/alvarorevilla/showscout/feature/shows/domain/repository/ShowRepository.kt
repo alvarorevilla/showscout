@@ -9,7 +9,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
  * Functions are main-safe and never throw for expected failures: they return a [ShowOutcome].
  */
 interface ShowRepository {
-    /** Shows matching [query] (already trimmed and long enough). */
+    /** Shows matching [query] (already normalized by the use case: trimmed, single spaces, long enough). */
     suspend fun search(query: String): ShowOutcome<List<Show>>
 
     /** The first page of the TVMaze index (shows ordered by id), for the start screen. */

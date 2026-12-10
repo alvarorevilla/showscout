@@ -26,12 +26,15 @@ internal class ShowRepositoryImpl @Inject constructor(
 ) : BaseRepository(),
     ShowRepository {
 
-    /** The key ignores case and surrounding spaces; the request keeps the user's casing. */
+    /**
+     * [query] arrives normalized by the use case (trimmed, single spaces); the key only ignores case,
+     * and the request keeps the user's casing.
+     */
     override suspend fun search(query: String): ShowOutcome<List<Show>> = cacheFirst(
-        key = query.trim().lowercase(),
+        key = query.lowercase(),
         read = searchCache::get,
         write = searchCache::save,
-        fetch = { remote.search(query.trim()) }
+        fetch = { remote.search(query) }
     )
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(

@@ -17,7 +17,7 @@ network. There is one cache data source per responsibility: `ShowSearchCacheData
   consumers cannot depend on engine details.
 - **`@Singleton`.** The cache lives in the app scope, so it survives configuration changes and navigation between
   search and detail.
-- **Injected `TimeSource.WithComparableMarks`.** Production binds `TimeSource.Monotonic` (immune to wall-clock
+- **Injected `TimeSource.WithComparableMarks`.** Production binds `ElapsedRealtimeTimeSource` (counts deep sleep, immune to wall-clock
   changes); tests pass `TestTimeSource` and advance time without real waits.
 - **TTL as a named constant (5 minutes):** TVMaze data changes rarely, while a short TTL still bounds staleness and
   memory.
@@ -27,7 +27,7 @@ network. There is one cache data source per responsibility: `ShowSearchCacheData
 ## Rules
 - One class per cached responsibility, named `<Entity><Purpose>CacheDataSource`, annotated `@Singleton`
   (enforced by Konsist) and `internal`: only the repository uses it.
-- Inject the time source; never call `System.currentTimeMillis()` or `TimeSource.Monotonic` directly.
+- Inject the time source; never call `System.currentTimeMillis()`, `TimeSource.Monotonic` or `SystemClock` directly.
 - Expose only `suspend fun get(key): V?` and `suspend fun save(key, value)`.
 - Key and value types are concrete; values are immutable domain models.
 
