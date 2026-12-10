@@ -11,7 +11,7 @@ Commits and PRs are authored by the repository owner only; no co-author trailers
 | `develop` | Integration | `main` | `release/*` |
 | `feature/issue-<n>-<slug>` | New functionality | `develop` | `develop` |
 | `bugfix/issue-<n>-<slug>` | Fix on `develop` | `develop` | `develop` |
-| `refactor/issue-<n>-<slug>` | Behaviour-preserving changes | `develop` | `develop` |
+| `refactor/issue-<n>-<slug>` | Refactors and review fixes | `develop` | `develop` |
 | `docs/issue-<n>-<slug>` | Documentation only | `develop` | `develop` |
 | `release/<version>` | Stabilize a release | `develop` | `main` (tag) and back into `develop` |
 

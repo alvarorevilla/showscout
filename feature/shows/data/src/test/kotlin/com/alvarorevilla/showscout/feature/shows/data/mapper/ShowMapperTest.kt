@@ -18,7 +18,7 @@ import kotlin.test.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec R3/A7: one place decides what is valid and cleans the data. Robolectric: HtmlCompat. */
+/** One place decides what is valid and cleans the data. Robolectric: HtmlCompat. */
 @RunWith(AndroidJUnit4::class)
 class ShowMapperTest {
 
