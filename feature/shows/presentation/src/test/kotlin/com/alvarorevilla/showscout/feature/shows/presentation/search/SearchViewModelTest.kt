@@ -319,6 +319,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
             // Then: the in-memory cache died with the process, so a request is certain
             assertEquals(SearchContent.Loading, content)
+            assertEquals(QUERY, state.query)
+            assertEquals(QUERY, viewModel.query.text.toString())
         }
 
     @Test
@@ -328,6 +330,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
         // Then
         assertEquals(SearchContent.TooShort, content)
+        assertEquals(ONE_CHARACTER, state.query)
+        assertEquals(ONE_CHARACTER, viewModel.query.text.toString())
     }
 
     @Test

@@ -103,6 +103,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the load was cancelled; its list never reached the screen
+            assertEquals(1, repository.cancelledIndexRequests)
             val ids = assertIs<SearchContent.Success>(content).shows.map(ShowUiModel::id)
             assertEquals(listOf(FIRST_ID), ids)
             assertTrue(contents.none { it is SearchContent.TopRated })
@@ -197,6 +198,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then
+            assertEquals(1, repository.cancelledIndexRequests)
             assertTrue(states.none { it.query == QUERY && it.content is SearchContent.TopRated })
             assertIs<SearchContent.Success>(content)
         }
@@ -267,19 +269,34 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN results WHEN the text changes THEN they disappear at once`() = runTest {
+    fun `GIVEN results WHEN another query is typed THEN they disappear at once`() = runTest {
         // Given
         repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
         subscribe()
         type(QUERY)
         advanceUntilIdle()
 
-        // When / Then: no time passes, nothing searched yet
+        // When: no time passes, nothing searched yet
         type(NEWER_QUERY)
         runCurrent()
+
+        // Then
         assertEquals(SearchContent.Loading, content)
+    }
+
+    @Test
+    fun `GIVEN results WHEN cut to one character THEN they disappear at once`() = runTest {
+        // Given
+        repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+        subscribe()
+        type(QUERY)
+        advanceUntilIdle()
+
+        // When
         type(ONE_CHARACTER)
         runCurrent()
+
+        // Then
         assertEquals(SearchContent.TooShort, content)
     }
 

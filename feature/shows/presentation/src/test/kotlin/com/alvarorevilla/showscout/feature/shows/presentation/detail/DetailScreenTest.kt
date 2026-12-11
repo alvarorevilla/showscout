@@ -335,6 +335,19 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN a show in development WHEN shown THEN the status in sentence case`() {
+        // Given
+        val planned = aShow(status = IN_DEVELOPMENT_STATUS).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(planned)))
+
+        // Then
+        composeRule.onNodeWithText(IN_DEVELOPMENT_SENTENCE_CASE, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
     @Config(qualifiers = SPANISH)
     fun `GIVEN a phone in Spanish WHEN the detail is shown THEN English labels, dates, numbers`() {
         // When
@@ -408,6 +421,8 @@ class DetailScreenTest {
         const val GENRES_SENTENCE_CASE = "Science fiction, Telenovela"
         const val TBD_STATUS = "To Be Determined"
         const val TBD_SENTENCE_CASE = "To be determined"
+        const val IN_DEVELOPMENT_STATUS = "In Development"
+        const val IN_DEVELOPMENT_SENTENCE_CASE = "In development"
         const val UNKNOWN_LANGUAGE = "Scottish Gaelic"
         const val RATING = 7.8
         const val RATING_EN = "7.8"
