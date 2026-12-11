@@ -16,9 +16,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The real Hilt graph of the app (every production module) provides the repository the screens
- * inject and the Logger of its build type. Dagger only
- * validates requested bindings, so a missing or wrong one would otherwise surface only at runtime.
+ * The real Hilt graph of the app (every production module, only the base URL replaced by
+ * [TestBaseUrlModule]) provides the repository the screens inject and the Logger of its build type.
+ * Dagger only validates requested bindings, so a missing or wrong one would otherwise surface only
+ * at runtime.
  */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)

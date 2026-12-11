@@ -91,8 +91,11 @@ class DataStoreThemeSourceTest {
         // Given
         file.writeText(GARBAGE)
 
-        // When / Then
-        assertNull(source().darkTheme.first())
+        // When
+        val darkTheme = source().darkTheme.first()
+
+        // Then
+        assertNull(darkTheme)
     }
 
     @Test

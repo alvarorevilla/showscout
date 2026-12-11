@@ -37,15 +37,17 @@ class DelayedLoadingTest {
             withDelayedLoading(onLoading = { loadings++ }) { delay(SLOW_MS) }
         }
 
-        // When / Then
+        // When: just before the delay, just after it, and at the end
         advanceTimeBy(LOADING_DELAY_MS - 1)
         runCurrent()
-        assertEquals(0, loadings)
+        val beforeDelay = loadings
         advanceTimeBy(2)
         runCurrent()
-        assertEquals(1, loadings)
+        val afterDelay = loadings
         advanceUntilIdle()
-        assertEquals(1, loadings)
+
+        // Then
+        assertEquals(listOf(0, 1, 1), listOf(beforeDelay, afterDelay, loadings))
         assertTrue(job.isCompleted)
     }
 

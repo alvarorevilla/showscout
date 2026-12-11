@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import android.content.Context
+import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -35,7 +36,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -210,6 +210,9 @@ class DetailScreenTest {
 
     @Test
     fun `GIVEN a schedule with days and time WHEN read by TalkBack THEN without the separator`() {
+        // Given: a 24 h phone, so the spoken time has no day period
+        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, HOURS_24)
+
         // When
         render(DetailState(DetailContent.Success(endedShow)))
 
@@ -217,8 +220,7 @@ class DetailScreenTest {
         val label = context.getString(R.string.detail_schedule)
         val row = composeRule.onNodeWithText(label).performScrollTo().fetchSemanticsNode()
         val texts = row.config[SemanticsProperties.Text].map { it.text }
-        assertEquals(label, texts.first())
-        assertTrue(texts.last().startsWith(SCHEDULE_SPOKEN), texts.last())
+        assertEquals(listOf(label, SCHEDULE_SPOKEN), texts)
     }
 
     @Test
@@ -433,7 +435,8 @@ class DetailScreenTest {
         const val PREMIERED_EN = "Feb 20, 2022"
         const val PREMIERED_LABEL_EN = "Premiered"
         const val SCHEDULE_EN = "Sunday"
-        const val SCHEDULE_SPOKEN = "Sunday, 9:00"
+        const val SCHEDULE_SPOKEN = "Sunday, 21:00"
+        const val HOURS_24 = "24"
         const val ENDED_NAME = "From Darkness"
         const val ENDED_EN = "Oct 25, 2015"
         const val AIR_HOUR = 21
