@@ -130,7 +130,7 @@ internal fun SearchScreen(
                 inputTransformation = SearchQueryCap
             )
             SearchBody(
-                state = state,
+                content = state.content,
                 onEvent = onEvent,
                 bottomInset = padding.calculateBottomPadding()
             )
@@ -144,9 +144,9 @@ internal fun SearchScreen(
  * skeleton is decorative and may run under the bar, as the list it stands for does.
  */
 @Composable
-private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) {
+private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) {
     val clearOfBar = Modifier.padding(bottom = bottomInset)
-    when (val content = state.content) {
+    when (content) {
         is SearchContent.TopRated -> if (content.shows.isEmpty()) {
             NoRatedShowsContent(
                 onLinkError = { onEvent(SearchEvent.LinkFailed) },

@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
-private const val EMPTY_QUERY = ""
+/** The blank field: the start screen, which shows the top-rated list. */
+internal const val EMPTY_QUERY = ""
 
 /**
  * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is

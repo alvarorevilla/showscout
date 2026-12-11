@@ -11,8 +11,11 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
  * result whose query is no longer the field's.
  */
 internal sealed interface SearchResult {
-    /** The field's text changed: the ViewModel reads it from its `TextFieldState`. */
-    data class QueryChanged(val query: String) : SearchResult
+    /**
+     * The field's text changed: the ViewModel reads it from its `TextFieldState`. [isNewSearch] is
+     * decided there, once: `false` when the trimmed text is the same search (a trailing space).
+     */
+    data class QueryChanged(val query: String, val isNewSearch: Boolean) : SearchResult
 
     /** The blank query's list: the top-rated shows. Applied only while the field is blank. */
     data class TopRatedLoaded(val shows: List<Show>) : SearchResult
