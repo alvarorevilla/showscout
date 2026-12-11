@@ -19,37 +19,54 @@ class ShowDetailUiModelTest {
     @Test
     fun `GIVEN an ended show WHEN mapped THEN start and end years`() {
         // When
-        val detail = aShow(premiered = PREMIERED, ended = ENDED).toDetailUiModel()
+        val detail = aShow(premiered = PREMIERED, ended = ENDED, status = ENDED_STATUS)
+            .toDetailUiModel()
 
         // Then
-        assertEquals(ENDED_YEARS, detail.years)
+        assertEquals(ShowDetailUiModel.Years.Range(PREMIERE_YEAR, END_YEAR), detail.years)
     }
 
     @Test
-    fun `GIVEN a running show WHEN mapped THEN an open range`() {
+    fun `GIVEN a running show WHEN mapped THEN since its premiere year`() {
         // When
-        val detail = aShow(premiered = PREMIERED, ended = null).toDetailUiModel()
+        val detail = aShow(premiered = PREMIERED, ended = null, status = RUNNING_STATUS)
+            .toDetailUiModel()
 
         // Then
-        assertEquals(RUNNING_YEARS, detail.years)
+        assertEquals(ShowDetailUiModel.Years.Since(PREMIERE_YEAR), detail.years)
+    }
+
+    @Test
+    fun `GIVEN no end date and not running WHEN mapped THEN only the premiere year`() {
+        listOf(ENDED_STATUS, TBD_STATUS, IN_DEVELOPMENT_STATUS, null).forEach { status ->
+            // When
+            val detail = aShow(premiered = PREMIERED, ended = null, status = status)
+                .toDetailUiModel()
+
+            // Then
+            assertEquals(ShowDetailUiModel.Years.Single(PREMIERE_YEAR), detail.years, status)
+        }
     }
 
     @Test
     fun `GIVEN a show that ended the year it started WHEN mapped THEN one year`() {
         // When
-        val detail = aShow(premiered = PREMIERED, ended = SAME_YEAR_END).toDetailUiModel()
+        val detail = aShow(premiered = PREMIERED, ended = SAME_YEAR_END, status = ENDED_STATUS)
+            .toDetailUiModel()
 
         // Then
-        assertEquals(SAME_YEAR, detail.years)
+        assertEquals(ShowDetailUiModel.Years.Single(PREMIERE_YEAR), detail.years)
     }
 
     @Test
     fun `GIVEN no premiere WHEN mapped THEN no years`() {
-        // When
-        val detail = aShow(premiered = null, ended = ENDED).toDetailUiModel()
+        listOf(RUNNING_STATUS, ENDED_STATUS).forEach { status ->
+            // When
+            val detail = aShow(premiered = null, ended = ENDED, status = status).toDetailUiModel()
 
-        // Then
-        assertNull(detail.years)
+            // Then
+            assertNull(detail.years, status)
+        }
     }
 
     @Test
@@ -125,9 +142,12 @@ class ShowDetailUiModelTest {
     }
 
     private companion object {
-        const val ENDED_YEARS = "2022–2026"
-        const val RUNNING_YEARS = "2022–"
-        const val SAME_YEAR = "2022"
+        const val PREMIERE_YEAR = 2022
+        const val END_YEAR = 2026
+        const val RUNNING_STATUS = "Running"
+        const val ENDED_STATUS = "Ended"
+        const val TBD_STATUS = "To Be Determined"
+        const val IN_DEVELOPMENT_STATUS = "In Development"
         const val COMEDY = "Comedy"
         const val ROMANCE = "Romance"
         const val IMDB_ID = "tt18228732"

@@ -198,6 +198,15 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN a running show WHEN shown THEN since its premiere year`() {
+        // When
+        render(success())
+
+        // Then
+        composeRule.onNodeWithText(YEARS, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `GIVEN the header WHEN read by TalkBack THEN one item without the visual separator`() {
         // When
         render(success())
@@ -411,7 +420,7 @@ class DetailScreenTest {
         /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
         const val SNACKBAR_SHOWN_MS = 500L
         const val KNOWN_TITLE = "FROM (from the list)"
-        const val YEARS = "2022–"
+        const val YEARS = "Since 2022"
         const val NETWORK = "MGM+"
         const val DRAMA = "Drama"
         const val HORROR = "Horror"
