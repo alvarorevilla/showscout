@@ -52,19 +52,24 @@ class DataStoreThemeSourceTest {
 
     @Test
     fun `GIVEN nothing stored WHEN read THEN null, follow the system`() = runTest {
-        assertNull(source().darkTheme.first())
+        // When
+        val darkTheme = source().darkTheme.first()
+
+        // Then
+        assertNull(darkTheme)
     }
 
     @Test
     fun `GIVEN dark stored WHEN read again THEN dark`() = runTest {
         // Given
         val source = source()
-
-        // When
         source.setDarkTheme(true)
 
+        // When
+        val darkTheme = source.darkTheme.first()
+
         // Then
-        assertTrue(assertNotNull(source.darkTheme.first()))
+        assertTrue(assertNotNull(darkTheme))
     }
 
     @Test

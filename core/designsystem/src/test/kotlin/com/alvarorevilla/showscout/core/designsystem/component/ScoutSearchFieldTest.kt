@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
+import android.content.Context
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -13,13 +14,17 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.R
+import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The field searches from the keyboard and clears itself; its text is a `TextFieldState`. */
+/**
+ * The field searches from the keyboard and clears itself with a 48 dp button; its text is a
+ * `TextFieldState`.
+ */
 @RunWith(AndroidJUnit4::class)
 class ScoutSearchFieldTest {
 
@@ -27,7 +32,7 @@ class ScoutSearchFieldTest {
     val composeRule = createComposeRule()
 
     private val clearDescription =
-        ApplicationProvider.getApplicationContext<android.content.Context>()
+        ApplicationProvider.getApplicationContext<Context>()
             .getString(R.string.scout_cd_clear_search)
 
     private val field = TextFieldState()
@@ -78,6 +83,19 @@ class ScoutSearchFieldTest {
         // Then
         assertEquals(EMPTY, field.text.toString())
         composeRule.onNodeWithContentDescription(clearDescription).assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN text WHEN the clear button is measured THEN its touch target is at least 48 dp`() {
+        // Given
+        setField()
+
+        // When
+        composeRule.onNodeWithTag(FIELD).performTextInput(QUERY)
+
+        // Then
+        composeRule.onNodeWithContentDescription(clearDescription)
+            .assertTouchTargetIsAtLeast(composeRule.density)
     }
 
     @Test
