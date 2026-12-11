@@ -197,7 +197,7 @@ private fun Header(show: ShowDetailUiModel) {
                 modifier = Modifier.semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.spacedBy(LineSpacing)
             ) {
-                show.years?.let { DetailText(secondary = true, text = it) }
+                show.years?.let { DetailText(secondary = true, text = yearsText(it)) }
                 RatingAndNetwork(show)
                 genresText(show.genres)?.let { DetailText(secondary = true, text = it) }
             }

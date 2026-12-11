@@ -18,6 +18,8 @@
     <!-- Shared by the screens of this feature. -->
     <string name="error_no_app_for_link">No app can open this link</string>
     <!-- Detail screen. -->
+    <!-- %1$s: the premiere year in plain digits, "Since 2022"; only while the show is running. -->
+    <string name="detail_years_since">Since %1$s</string>
     <string name="detail_summary">Summary</string>
     <string name="detail_details">Details</string>
     <string name="detail_status">Status</string>
