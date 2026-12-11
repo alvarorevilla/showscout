@@ -170,10 +170,15 @@ internal class SearchViewModel @Inject constructor(
         }
     }
 
-    /** Runs the field's query again, now, cancelling whatever is in flight. */
+    /**
+     * Runs the field's query again, now, cancelling whatever is in flight. The field is synced
+     * first, as keyboard Search does: a text typed just before, not yet seen by `snapshotFlow`, is
+     * still a new search and replaces the content.
+     */
     private fun restart() {
-        val trimmed = SearchShowsUseCase.normalize(query.text.toString())
-        requestedLoad.value = nextLoad(trimmed, waitsDebounce = false)
+        val text = query.text.toString()
+        onQueryChanged(text)
+        requestedLoad.value = nextLoad(SearchShowsUseCase.normalize(text), waitsDebounce = false)
     }
 
     /**
