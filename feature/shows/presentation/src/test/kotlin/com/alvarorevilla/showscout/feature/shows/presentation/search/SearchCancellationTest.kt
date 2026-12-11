@@ -241,6 +241,32 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
+    fun `GIVEN an error WHEN Retry comes before the field reports a new text THEN the new one`() =
+        runTest {
+            // Given
+            repository.searchResults = mapOf(
+                QUERY to Outcome.Failure(DataError.Network),
+                NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
+            )
+            repository.searchDelayMs = mapOf(NEWER_QUERY to SLOW_MS)
+            subscribe()
+            type(QUERY)
+            advanceUntilIdle()
+
+            // When: the field changed, but its snapshot has not reached the ViewModel yet
+            type(NEWER_QUERY)
+            viewModel.onEvent(SearchEvent.Retry)
+            runCurrent()
+            val whileWaiting = content
+            advanceUntilIdle()
+
+            // Then: the error never stays under the new text
+            assertEquals(SearchContent.Loading, whileWaiting)
+            val shown = assertIs<SearchContent.Success>(content).shows.single().name
+            assertEquals(NEWER_SHOW_NAME, shown)
+        }
+
+    @Test
     fun `GIVEN results WHEN the text changes THEN they disappear at once`() = runTest {
         // Given
         repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
