@@ -28,6 +28,7 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
+import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
 
 // Shared by ShowRow and ShowRowSkeleton, so the skeleton always has the row's shape.
 private val PosterWidth = 56.dp
@@ -79,9 +80,11 @@ internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier 
                 maxLines = TITLE_MAX_LINES,
                 overflow = TextOverflow.Ellipsis
             )
-            subtitle(show)?.let {
+            val subtitle = subtitleParts(show)
+            if (subtitle.isNotEmpty()) {
                 ScoutText(
-                    text = it,
+                    text = subtitle.joinToString(PART_SEPARATOR),
+                    modifier = Modifier.readAsParts(subtitle),
                     style = ScoutTheme.typography.bodyMedium,
                     color = ScoutTheme.colors.onSurfaceVariant,
                     maxLines = 1,
@@ -130,9 +133,10 @@ private fun ShowRowPreview() = ScoutTheme {
     }
 }
 
-/** "2022 · Drama, Horror"; `null` when there is neither year nor genre. */
+/**
+ * "2022" and "Drama, Horror", shown as "2022 · Drama, Horror"; empty when there is neither year nor
+ * genre, so the line is hidden.
+ */
 @Composable
-private fun subtitle(show: ShowUiModel): String? =
+private fun subtitleParts(show: ShowUiModel): List<String> =
     listOfNotNull(show.year?.toString(), genresText(show.genres))
-        .takeIf { it.isNotEmpty() }
-        ?.joinToString(PART_SEPARATOR)

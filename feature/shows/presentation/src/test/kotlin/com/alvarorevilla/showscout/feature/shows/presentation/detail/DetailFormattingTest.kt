@@ -4,7 +4,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.DayOfWeek
 import java.time.LocalTime
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,16 +21,16 @@ class DetailFormattingTest {
     @Test
     fun `GIVEN a 24 h phone in English WHEN the air time is formatted THEN 21_00`() {
         // When
-        val text = formattedSchedule(NO_DAYS, airTime, is24Hour = true)
+        val parts = scheduleParts(NO_DAYS, airTime, is24Hour = true)
 
         // Then
-        assertEquals(TIME_24, text)
+        assertEquals(listOf(TIME_24), parts)
     }
 
     @Test
     fun `GIVEN a 12 h phone in English WHEN the air time is formatted THEN 9_00 PM`() {
         // When
-        val text = assertNotNull(formattedSchedule(NO_DAYS, airTime, is24Hour = false))
+        val text = scheduleParts(NO_DAYS, airTime, is24Hour = false).single()
 
         // Then
         assertTrue(text.startsWith(TIME_12), text)
@@ -41,10 +40,10 @@ class DetailFormattingTest {
     @Test
     fun `GIVEN days and a time WHEN the schedule is formatted THEN English days and the time`() {
         // When
-        val text = formattedSchedule(DAYS, airTime, is24Hour = true)
+        val parts = scheduleParts(DAYS, airTime, is24Hour = true)
 
-        // Then
-        assertEquals(SCHEDULE_24, text)
+        // Then: shown as "Monday, Thursday · 21:00"
+        assertEquals(listOf(DAYS_EN, TIME_24), parts)
     }
 
     private companion object {
@@ -54,6 +53,6 @@ class DetailFormattingTest {
         const val TIME_12 = "9:00"
         const val PM = "PM"
         val DAYS = listOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)
-        const val SCHEDULE_24 = "Monday, Thursday · 21:00"
+        const val DAYS_EN = "Monday, Thursday"
     }
 }
