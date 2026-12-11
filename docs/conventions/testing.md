@@ -35,14 +35,14 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Valid cache entry → no network (4:59) | `ShowRepositoryImplTest` "just before the TTL", "cached detail" | data |
 | Entry expires at 5 min and is replaced (the 5 minutes pinned in the test, so changing `CACHE_TTL` fails it) | `InMemoryCacheTest`, `ShowRepositoryImplTest` "exactly at the TTL", "expired detail" | core data, data |
 | Failures are not cached | `ShowRepositoryImplTest` "failed search", "failed detail" | data |
-| One normalization (trimmed, single spaces) and the 100-character cap in the domain; `"FROM"` and `"from"` share one entry; the remote gets the query as sent; queries cached independently; detail cache separate | `SearchShowsUseCaseTest`, `ShowRepositoryImplTest` | domain, data |
-| The cache clock counts deep sleep | `ElapsedRealtimeTimeSourceTest` (Robolectric) | core data |
+| One normalization (trimmed, single spaces, Unicode spaces too) and the 100-character cap in the domain; `"FROM"` and `"from"` share one entry; the remote gets the query as sent; queries cached independently; detail cache separate | `SearchShowsUseCaseTest`, `ShowRepositoryImplTest` | domain, data |
+| The cache clock counts deep sleep | `ElapsedRealtimeTimeSourceTest` (Robolectric), `CoreDataModuleTest` | core data |
 | Each cache keeps at most 50 entries, least recently used first | `InMemoryCacheTest` | core data |
 | A cancelled request reaches the caller as cancellation and caches nothing | `ShowRepositoryImplTest` "cancelled" | data |
-| App graph provides the repository (shared) and the Logger per build type | `AppGraphTest`, `LogcatLoggerTest` (Robolectric, Hilt) | app |
+| App graph provides the repository (shared) and the Logger per build type; the app starts without the live API | `AppGraphTest`, `LoggerModuleTest`, `LogcatLoggerTest`, `MainActivityTest` (Robolectric, Hilt, local server) | app |
 | Each `DataError` → one message and the only recovery that works (Back for `NotFound`, auto-retry for `Network`) | `ErrorUiTest`, `ScoutErrorTest` | core ui |
 | Search field: keyboard Search, clear button; 100-character cap while typing (`SearchQueryCap`) | `ScoutSearchFieldTest`, `SearchScreenTest` | design system, presentation |
-| Touch targets ≥ 48 dp, headings, live regions (errors, no results, search hint), loading description | `ScoutButtonTest`, `ScoutTopAppBarTest`, `ScoutErrorTest`, `SearchScreenTest` "polite live region", `SettingsActionsTest` (one assertion: `assertTouchTargetIsAtLeast`) | design system, core ui |
+| Touch targets ≥ 48 dp, headings, live regions (errors, no results, search hint), loading description | `ScoutButtonTest`, `ScoutTextButtonTest`, `ScoutSearchFieldTest` (clear button), `ScoutTopAppBarTest`, `ScoutErrorTest`, `SearchScreenTest` "polite live region", `SettingsActionsTest` (one assertion: `assertTouchTargetIsAtLeast`) | design system, core ui |
 | Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
 | Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |
 | README and docs never link to a missing file; the README shows the screenshot references (search, detail, error; light and dark) | `DocsLinksTest` | architecture tests |
@@ -57,16 +57,16 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Only the locale package reads or picks a locale | `LocaleRulesTest` | architecture tests |
 | Rating with a decimal point and a label, also on a phone in Spanish | `ScoutRatingTest` | design system |
 | Top rated: by rating, unrated out, ties in index order, at most 50 | `GetTopRatedShowsUseCaseTest` | domain |
-| Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing | `SearchViewModelTest`, `SearchCancellationTest` | presentation |
+| Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing (asserted on `cancelledIndexRequests`) | `SearchViewModelTest`, `SearchCancellationTest` | presentation |
 | Image preloading: parallel, once per URL, at most 3 s | `PreloadImagesTest` | core presentation |
 | Skeleton until the posters on screen are ready (search, top rated, detail) | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
-| Theme switch: toggle, stored theme, ViewModel, label and event; one-frame switch; splash colors | `SettingsUseCasesTest`, `DataStoreThemeSourceTest`, `SettingsViewModelTest`, `SettingsActionsTest`, `ScoutThemeTest`, `ScoutTopAppBarTest`, `SplashThemeTest`, `ThemeSwitchTest` (E2E) | settings |
-| Reconnections: only a return to online counts | `NetworkMonitorTest` | core common |
+| Theme switch: toggle, stored theme, ViewModel, label and event; one-frame switch; two quick taps never flash the first choice back; splash colors and night mode | `SettingsUseCasesTest`, `DataStoreThemeSourceTest`, `SettingsViewModelTest`, `SettingsActionsTest`, `ScoutThemeTest`, `ScoutTopAppBarTest`, `SplashThemeTest`, `NightModeTest`, `ThemeSwitchTest` (E2E) | settings |
+| Reconnections: only a return to online counts; on a return to the screen, one retry only if online and the error waits for the network; the monitor follows the current default network (a switch from Wi-Fi to mobile data, then its loss, reads offline) | `NetworkMonitorTest`, `ConnectivityManagerNetworkMonitorTest` | core common, core network |
 | Loading only after 150 ms, once, never after the work ends | `DelayedLoadingTest` | core presentation |
 | A link opens its URL or reports the failure, never crashes | `ScoutLinkButtonTest` | design system |
 | Genres, status and language as TVMaze gives them (three title-case spellings in sentence case); unknown ones as received | `SearchScreenTest`, `DetailScreenTest` | presentation |
-| 200 % font: no broken words; header read as one item without "·"; section headings | `DetailScreenScreenshotTest`, `DetailScreenTest` | presentation |
-| Exception → `DataError`; cancellation rethrown; cause logged | `BaseDataSource` unit tests | core data |
+| 200 % font: no broken words; header, schedule and row subtitle read without "·"; section headings | `DetailScreenScreenshotTest`, `DetailScreenTest`, `SearchScreenTest` | presentation |
+| Exception → `DataError`; cancellation and JVM `Error`s rethrown, not logged; cause logged | `BaseDataSourceTest` | core data |
 | 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
 | Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |
 | No skeleton flash on fast answers; TooShort hint; 100-char cap; keyboard Search; query restored | `SearchViewModelTest` | presentation |
@@ -126,16 +126,16 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Inheritance: use cases implement `UseCase` (except `ObserveSettingsUseCase`, which returns a `Flow`); ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
 - Naming and packages: cache data sources live in a `cache` package and are `@Singleton`; each MVI `State`, `Event` and `Effect` lives in its own file.
 - Design system: features never import `androidx.compose.material3` or Coil; they use `Scout*` components.
-- Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`; use cases never catch; no `!!` anywhere.
+- Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`, by import, member import or qualified name; use cases never catch; no `!!` anywhere.
 - Strings: no string literal outside a `const val`, in production, tests and build-logic.
-- Locale: only `:core:designsystem`'s `locale` package chooses a locale (`AppLocale`, `appResources`).
+- Locale: only `:core:designsystem`'s `locale` package chooses or reads a locale (`AppLocale`, `appResources`): `java.util.Locale` imported or qualified, Compose's `Locale.current`, `Locale.getDefault`, a configuration's `locales`.
 - Docs: every relative link in the README and the docs points to a file that exists; the README links the screenshot-test references, so it shows the verified UI.
 
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
 
 ## Rules
 - ViewModels are created in `@Before`, after `MainDispatcherRule` replaced `Dispatchers.Main`; never in a property initializer.
-- Every module gets the base test stack from the convention plugins: JUnit 4, `kotlin.test`, `kotlinx-coroutines-test`. Test compilations opt in to the experimental coroutine test APIs once, in build-logic. `:core:testing` adds Turbine, MockK, `MainDispatcherRule`, `TestAppDispatchers`, `TestNetworkMonitor` and `RecordingLogger`.
+- Every module gets the base test stack from the convention plugins: JUnit 4, `kotlin.test`, `kotlinx-coroutines-test`. Test compilations opt in to the experimental coroutine test APIs once, in build-logic. `:core:testing` adds Turbine, MockK, `MainDispatcherRule`, `TestAppDispatchers`, `TestNetworkMonitor` (with `reconnect`) and `RecordingLogger`. JSON fixtures decode with `NetworkJson`, the app's own configuration from `:core:network`.
 - Assertions come from `kotlin.test` (`assertEquals`, `assertIs<T>` with smart cast, `assertNull`, `assertSame`); never `org.junit.Assert`.
 - **TDD:** write the failing test first; commit `test(...)` before `feat(...)`.
 - Test bodies are split with `// Given`, `// When`, `// Then` comments, matching the test name.
@@ -145,7 +145,8 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - **Where fakes live:** generic helpers in `:core:testing`; `FakeShowRepository` and `Show` fixtures (`aShow(...)`) in `:feature:shows:testing`; `FakeShowRemoteDataSource` in the data module's `src/test`. Shared Compose assertions and screenshot helpers (`assertTouchTargetIsAtLeast`, `captureScout`) live in `:core:designsystem` test fixtures.
 - **Assertions over `Outcome`** values and `State`, not over log output or message text.
 - **ViewModel state:** start collection with `backgroundScope.launch { viewModel.state.collect {} }` (state starts lazily); use Turbine for effects.
-- **E2E:** instrumented on the connected phone; `@HiltAndroidTest` + `@TestInstallIn` replaces `BaseUrlModule` with a `MockWebServer`; JSON fixtures in `src/androidTest/assets`; nodes found by test tags (`SearchTestTags`, `DetailTestTags`); never call the live API.
+- **E2E:** instrumented on the connected phone; `@HiltAndroidTest` + `@TestInstallIn` replaces `BaseUrlModule` with a `MockWebServer`; JSON fixtures in `src/androidTest/assets`; nodes found by test tags (`SearchTestTags`, `DetailTestTags`); never call the live API. The JVM Hilt tests of `:app` (`MainActivityTest`, `AppGraphTest`) do the same with their own `TestBaseUrlModule`.
+- **Coil:** its image loader is a process-wide singleton; every `:app` test that touches it calls `SingletonImageLoader.reset()` before and after, so the order of tests never matters.
 - **Coverage (Kover):** at least 80 % overall, enforced by `koverVerify`. Coverage is a signal, not the goal: every requirement above must have a named test.
 
 ## Pitfalls

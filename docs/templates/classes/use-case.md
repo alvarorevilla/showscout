@@ -29,7 +29,8 @@ Holds one business operation and its rules. `SearchShowsUseCase` decides when a 
 
 ## Template
 ```kotlin
-private const val WHITESPACE_PATTERN = "\\s+"
+/** Any run of white space, Unicode included (`(?U)`): a pasted no-break space counts as a space. */
+private const val WHITESPACE_PATTERN = "(?U)\\s+"
 private const val SPACE = " "
 private val WHITESPACE = Regex(WHITESPACE_PATTERN)
 
@@ -47,7 +48,8 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
     companion object {
         /**
          * Shortest query worth a request; shorter ones match almost everything. Public so the
-         * search screen applies the same business rule (TooShort) instead of a copy.
+         * search screen applies the same business rule (TooShort) instead of a copy. Counted in
+         * UTF-16 chars, like [MAX_QUERY_LENGTH]: one emoji (a surrogate pair) already counts as 2.
          */
         const val MIN_QUERY_LENGTH = 2
 
@@ -58,14 +60,16 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
         const val MAX_QUERY_LENGTH = 100
 
         /**
-         * The one normalization of a query: trimmed, repeated inner spaces collapsed. Used here and
-         * by the search screen, so both agree on when two texts are the same search.
+         * The one normalization of a query: trimmed, every run of inner white space (Unicode ones
+         * included) collapsed to one space. Used here and by the search screen, so both agree on
+         * when two texts are the same search.
          */
         fun normalize(query: String): String = query.trim().replace(WHITESPACE, SPACE)
 
         /**
-         * [query] cut to [MAX_QUERY_LENGTH] characters, never splitting an emoji (a surrogate pair)
-         * at the limit. Applied by [invoke] to the normalized query, so requests stay bounded.
+         * [query] cut to [MAX_QUERY_LENGTH] characters, never splitting a surrogate pair (most
+         * emoji) at the limit; an emoji of several code points may lose its last ones. Applied by
+         * [invoke] to the normalized query, so requests stay bounded.
          */
         fun cap(query: String): String {
             val capped = query.take(MAX_QUERY_LENGTH)

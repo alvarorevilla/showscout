@@ -21,7 +21,7 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 |---|---|
 | `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchRoute` / `SearchScreen`, `ShowRow`, `ShowUiModel` + `Show.toUiModel()` |
 | `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` + `Show.toDetailUiModel()`, `DetailFormatting` |
-| `common` | `ShowTexts`: separators, genres and status as TVMaze gives them (three spellings in sentence case) |
+| `common` | `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
 The settings feature has one package: `SettingsState`, `SettingsEvent`, `SettingsResult`, `SettingsEffect`, `SettingsViewModel` and

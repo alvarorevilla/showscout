@@ -94,7 +94,9 @@ the header ("2012–2017", "2012–") and full dates in English ("Feb 20, 2022")
   the typed letter.
 - [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping or broken words (detail rows put the
   label above the value from 1.5×; checked by a 200 % screenshot).
-- [ ] Visual separators ("·") are hidden from TalkBack; related lines are one merged item.
+- [ ] Visual separators ("·") are hidden from TalkBack: the header's mark is cleared, and a line of parts (the row's
+  "2022 · Drama", the schedule's "Sunday · 22:00") is read with a pause instead (`readAsParts`); related lines are one
+  merged item.
 - [ ] Contrast from Material 3 color roles only; never encode meaning in color alone.
 - [ ] Rows are a single merged, clickable node with a clear label (`clickable(onClickLabel = …)` already merges the row).
 - [ ] Focus order follows reading order; TalkBack reads the list row as one item and its action as "double-tap to

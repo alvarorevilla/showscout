@@ -23,8 +23,10 @@ builds. Release builds log nothing.
 ```kotlin
 // :core:common
 /**
- * Diagnostic logging. Keeps the original exception when `safeCall` maps it to a `DataError`.
- * Implementations decide whether anything is written: Logcat in debug builds, nothing in release.
+ * Diagnostic logging of failures the app recovers from: a network call that `safeCall` maps to a
+ * `DataError` (with the original exception) and a preference that cannot be read or written
+ * (decision "Preference errors"). Implementations decide whether anything is written: Logcat in
+ * debug builds, nothing in release.
  */
 interface Logger {
     fun warn(tag: String, message: String, throwable: Throwable? = null)
@@ -48,8 +50,11 @@ internal object NoOpLogger : Logger {
 @InstallIn(SingletonComponent::class)
 internal object LoggerModule {
     @Provides
-    fun provideLogger(): Logger = if (BuildConfig.DEBUG) LogcatLogger() else NoOpLogger
+    fun provideLogger(): Logger = loggerFor(debug = BuildConfig.DEBUG)
 }
+
+/** Logcat in debug builds; nothing in release, so no user query reaches a release log. */
+internal fun loggerFor(debug: Boolean): Logger = if (debug) LogcatLogger() else NoOpLogger
 
 // :core:testing
 /** Records every warning so tests can assert that a failure was logged with its cause. */
@@ -71,7 +76,8 @@ class RecordingLogger : Logger {
 
 ## How to test it
 `BaseDataSource` tests: GIVEN a block that throws `IOException` THEN the result is `Failure(Network)` AND the
-`RecordingLogger` holds that exception; GIVEN a cancelled block THEN nothing is logged.
+`RecordingLogger` holds that exception; GIVEN a cancelled block THEN nothing is logged. The build-type choice is
+`loggerFor(debug)`, tested for both values (`LoggerModuleTest`); `AppGraphTest` only checks the binding resolves.
 
 ## Common mistakes it prevents
 - Debugging an `Unknown` error with no clue of its cause.

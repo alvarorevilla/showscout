@@ -64,8 +64,11 @@ abstract class BaseDataSource(
         }
 }
 
-/** Single exception-to-error table. `internal` so it can be unit tested but not reused by features. */
-internal fun Throwable.toDataError(): DataError = when (this) {
+/**
+ * The single exception-to-error table: HTTP 404, 429 and 5xx by code, I/O as a network failure,
+ * anything else unknown. Private: tested through `safeCall`, one case per row.
+ */
+private fun Throwable.toDataError(): DataError = when (this) {
     is HttpException -> when (code()) {
         HTTP_NOT_FOUND -> DataError.NotFound
         HTTP_TOO_MANY_REQUESTS -> DataError.RateLimited
@@ -92,8 +95,8 @@ dispatcher with `currentCoroutineContext()[ContinuationInterceptor]` (stable API
 exception **message**, not the instance: kotlinx.coroutines may copy exceptions to recover stack traces.
 `catch (e: Exception)` is intentional here; detekt's `TooGenericExceptionCaught` is disabled for this file only
 (`config/detekt/detekt.yml`).
-Test `toDataError()` with one case per row of the table, and check that a `CancellationException` thrown in
-`block` propagates instead of producing `Failure`. With a `RecordingLogger`, assert that a failure is logged with its
+Test the table through `safeCall`, one case per row, and check that a `CancellationException` thrown in
+`block` propagates instead of producing `Failure`, and that a JVM `Error` is thrown, not mapped. With a `RecordingLogger`, assert that a failure is logged with its
 cause and that cancellation is not logged. Repositories are tested against a fake remote data source
 (see [fake](../tests/fake.md), [test-repository](../tests/test-repository.md)).
 

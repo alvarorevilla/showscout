@@ -14,8 +14,11 @@ the connection comes back after a `DataError.Network` failure.
 - **A flow, not a one-shot check.** "Is it online now?" is useless for auto-retry; the ViewModel needs to react to the
   *transition* back to online.
 - **State from the callback arguments.** Android advises against querying `ConnectivityManager` inside callbacks (in
-  `onLost` the lost network may still be reported as active), so validation is tracked per network from
-  `onCapabilitiesChanged` / `onLost`.
+  `onLost` the lost network may still be reported as active), so validation comes from `onCapabilitiesChanged` /
+  `onLost`.
+- **Only the current default network.** When the default moves (Wi-Fi to mobile data) Android sends no `onLost` for
+  the old one, so a record per network kept it online after the new one was lost; an `onLost` for a former default
+  is ignored.
 - **`callbackFlow` + `conflate` + `distinctUntilChanged`.** Unregisters the callback when collection stops
   (`awaitClose`); `conflate` first so `trySend` never fails on a full buffer, then repeated values are dropped.
 - **Starts with the current value.** Collectors get an immediate answer instead of waiting for the first callback.
@@ -55,11 +58,14 @@ fun NetworkMonitor.reconnections(): Flow<Unit> = isOnline
     .map { }
 
 /**
- * Automatic retry while a screen is observed: on every reconnection, and once at once when the user
- * is [returning] to the screen and the device is already online, because a reconnection that
- * happened while nobody observed it was not seen. [shouldRetry] says whether the visible error waits
- * for the network. Not on the first observation: an error that happened while online must not be
- * repeated just because the screen appeared.
+ * Automatic retry while a screen is observed, whenever [shouldRetry] says the visible error waits
+ * for the network:
+ * - on every reconnection;
+ * - immediately, once, when the user is [returning] to the screen and the device is online: a
+ *   reconnection that happened while nobody observed the screen was missed.
+ *
+ * Not on the first observation: an error that happened while online must not be repeated just
+ * because the screen appeared.
  */
 suspend fun NetworkMonitor.retryWhenOnline(
     returning: Boolean,
@@ -77,6 +83,8 @@ suspend fun NetworkMonitor.retryWhenOnline(
  * - Only a *validated* connection counts as online (a captive portal does not).
  * - State comes from the callback arguments. Android advises against querying `ConnectivityManager`
  *   inside callbacks: in `onLost` the lost network can still be reported as active.
+ * - Only the current default network counts: when the default moves (Wi-Fi to mobile data) Android
+ *   sends no `onLost` for the old one, so a per-network record would keep it online forever.
  * - The callback is registered while the flow is collected and unregistered when it stops.
  */
 internal class ConnectivityManagerNetworkMonitor @Inject constructor(
@@ -90,29 +98,34 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
             close()
             return@callbackFlow
         }
-        // Validation state per network, from the callbacks. Seeded once, before registering.
-        val validated = ConcurrentHashMap<Network, Boolean>()
-        manager.activeNetwork?.let { network ->
-            validated[network] = manager.getNetworkCapabilities(network).isValidated()
-        }
-
         val callback = object : ConnectivityManager.NetworkCallback() {
+            // The default network and whether it is validated. Seeded once, before registering;
+            // the callbacks run one at a time on the system's callback thread.
+            @Volatile var current: Network? = manager.activeNetwork
+
+            @Volatile var validated =
+                current?.let { manager.getNetworkCapabilities(it) }.isValidated()
+
             // onAvailable carries no capabilities; onCapabilitiesChanged always follows it.
             override fun onCapabilitiesChanged(
                 network: Network,
                 capabilities: NetworkCapabilities
             ) {
-                validated[network] = capabilities.isValidated()
-                trySend(validated.containsValue(true))
+                current = network
+                validated = capabilities.isValidated()
+                trySend(validated)
             }
 
+            // A former default lost after the switch changes nothing: it no longer carries traffic.
             override fun onLost(network: Network) {
-                validated.remove(network)
-                trySend(validated.containsValue(true))
+                if (network != current) return
+                current = null
+                validated = false
+                trySend(false)
             }
         }
         manager.registerDefaultNetworkCallback(callback)
-        send(validated.containsValue(true)) // immediate first value
+        send(callback.validated) // immediate first value
         awaitClose { manager.unregisterNetworkCallback(callback) }
     }
         // conflate first, so trySend never fails on a full buffer; then drop repeated values.
@@ -124,11 +137,30 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
 }
 
 // :core:testing
-/** Connectivity controlled by the test. */
+/**
+ * Connectivity controlled by the test. Backed by a `StateFlow`, so it starts with [online],
+ * emits only changes and never repeats a value, like the real monitor.
+ */
 class TestNetworkMonitor(online: Boolean = true) : NetworkMonitor {
     private val state = MutableStateFlow(online)
+
     override val isOnline: Flow<Boolean> = state
-    fun setOnline(online: Boolean) { state.value = online }
+
+    /** Simulates the device going online or offline. */
+    fun setOnline(online: Boolean) {
+        state.value = online
+    }
+}
+
+/**
+ * The device goes offline and comes back: one reconnection for [monitor]. The offline value is
+ * delivered first ([runCurrent]), so collectors see a return to online, not a repeated value.
+ */
+@OptIn(ExperimentalCoroutinesApi::class) // runCurrent
+fun TestScope.reconnect(monitor: TestNetworkMonitor) {
+    monitor.setOnline(false)
+    runCurrent()
+    monitor.setOnline(true)
 }
 ```
 Bound with `@Binds` in `NetworkMonitorModule` (`:core:network`). `:core:network` declares `ACCESS_NETWORK_STATE` and `INTERNET` in its own manifest, merged into the app.
@@ -136,8 +168,11 @@ Bound with `@Binds` in `NetworkMonitorModule` (`:core:network`). `:core:network`
 ## How to test it
 ViewModel tests use `TestNetworkMonitor`. The Android implementation is tested on Robolectric
 (`ConnectivityManagerNetworkMonitorTest`): offline without a validated network, online/offline through the
-callbacks, a captive portal becoming validated, no `ConnectivityManager`, and the callback unregistered when
-collection stops. A mutation that accepts non-validated networks fails two of those tests.
+callbacks, a captive portal becoming validated, a switch of default network followed by its loss (offline, and online
+again with the next validated network), a former default lost (still online), no `ConnectivityManager`, and the
+callback unregistered when collection stops. `retryWhenOnline` is tested in `NetworkMonitorTest`: no retry on the
+first observation, none on a return while offline until a reconnection, none when nothing waits for the network,
+one on a return online. A mutation that accepts non-validated networks fails two of those tests.
 
 ## Common mistakes it prevents
 - Leaking a registered `NetworkCallback`.

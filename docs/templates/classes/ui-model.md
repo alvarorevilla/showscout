@@ -66,12 +66,13 @@ internal fun Show.toUiModel() = ShowUiModel(
 
 The row formats in composition, with no dangling separator when the year or the genres are missing:
 ```kotlin
-/** "2022 · Drama, Horror"; `null` when there is neither year nor genre. */
+/**
+ * "2022" and "Drama, Horror", shown as "2022 · Drama, Horror"; empty when there is neither year nor
+ * genre, so the line is hidden.
+ */
 @Composable
-private fun subtitle(show: ShowUiModel): String? =
+private fun subtitleParts(show: ShowUiModel): List<String> =
     listOfNotNull(show.year?.toString(), genresText(show.genres))
-        .takeIf { it.isNotEmpty() }
-        ?.joinToString(PART_SEPARATOR)
 ```
 
 ## How to test it
