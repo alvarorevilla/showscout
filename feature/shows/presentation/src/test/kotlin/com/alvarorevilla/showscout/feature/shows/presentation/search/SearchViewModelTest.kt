@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
+import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
@@ -227,7 +228,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         repository.searchResult = Outcome.Success(listOf(aShow()))
 
         // When
-        reconnect()
+        reconnect(networkMonitor)
         advanceUntilIdle()
 
         // Then
@@ -249,7 +250,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             repository.searchResult = Outcome.Success(listOf(aShow()))
 
             // When
-            reconnect()
+            reconnect(networkMonitor)
             advanceUntilIdle()
 
             // Then
@@ -267,7 +268,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             advanceUntilIdle()
             screen.cancel()
             advanceTimeBy(UPSTREAM_STOPPED_MS)
-            reconnect()
+            reconnect(networkMonitor)
             runCurrent()
             repository.searchResult = Outcome.Success(listOf(aShow()))
 
@@ -304,7 +305,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // When
-        reconnect()
+        reconnect(networkMonitor)
         advanceUntilIdle()
 
         // Then
@@ -319,6 +320,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
             // Then: the in-memory cache died with the process, so a request is certain
             assertEquals(SearchContent.Loading, content)
+            assertEquals(QUERY, state.query)
+            assertEquals(QUERY, viewModel.query.text.toString())
         }
 
     @Test
@@ -328,6 +331,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
         // Then
         assertEquals(SearchContent.TooShort, content)
+        assertEquals(ONE_CHARACTER, state.query)
+        assertEquals(ONE_CHARACTER, viewModel.query.text.toString())
     }
 
     @Test
@@ -422,7 +427,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         repository.indexResult = Outcome.Success(listOf(aShow()))
 
         // When
-        reconnect()
+        reconnect(networkMonitor)
         advanceUntilIdle()
 
         // Then

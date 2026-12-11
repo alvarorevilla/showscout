@@ -66,10 +66,15 @@ fun ScoutError(
                 )
             }
         }
-        if (error.recovery == Recovery.GoBack && onBack != null) {
-            ScoutButton(text = stringResource(R.string.action_back), onClick = onBack)
+        // Exhaustive: a new recovery must decide its button here. GoBack on a screen with nowhere
+        // to go back (the start screen) offers Retry instead.
+        val back = when (error.recovery) {
+            Recovery.GoBack -> onBack
+            Recovery.Retry, Recovery.RetryWhenOnline -> null
+        }
+        if (back != null) {
+            ScoutButton(text = stringResource(R.string.action_back), onClick = back)
         } else {
-            // Retry or retry-when-online; also GoBack on a screen with nowhere to go back.
             ScoutButton(text = stringResource(R.string.action_retry), onClick = onRetry)
         }
     }

@@ -1,7 +1,11 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.common
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 
 /*
@@ -31,6 +35,14 @@ internal const val PART_MARK = "·"
 
 /** Between the items of a list: "Drama, Comedy". */
 internal const val LIST_SEPARATOR = ", "
+
+/**
+ * For a text showing [parts] joined by [PART_SEPARATOR]: TalkBack reads them joined by
+ * [LIST_SEPARATOR] instead ("2022, Drama"), because the mark is visual only and would be read
+ * aloud. The drawn text does not change.
+ */
+internal fun Modifier.readAsParts(parts: List<String>): Modifier =
+    clearAndSetSemantics { text = AnnotatedString(parts.joinToString(LIST_SEPARATOR)) }
 
 /** "Drama, Science fiction"; `null` when there are no genres (the element is hidden). */
 @Composable

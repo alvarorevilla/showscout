@@ -24,6 +24,8 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
+import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
 import com.alvarorevilla.showscout.feature.shows.presentation.common.statusText
 
 // The sections below the header: summary, details and links. The header and its skeleton live in
@@ -34,27 +36,31 @@ private val LabelWidth = 112.dp
 /** From this font scale the label column no longer fits its words. */
 private const val LARGE_FONT_SCALE = 1.5f
 
-/** Label/value rows; a missing value hides its row, never "null" or an empty label. */
+/**
+ * Label/value rows; a missing value hides its row, never "null" or an empty label. A value is one
+ * or more parts: the schedule shows "Sunday · 22:00" and is read without the mark.
+ */
 @Composable
 internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifier) {
     // The phone's 12/24 h setting, read when the section is composed.
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val schedule = remember(show.scheduleDays, show.airTime, is24Hour) {
+        scheduleParts(show.scheduleDays, show.airTime, is24Hour)
+    }
     val rows = listOfNotNull(
-        show.status?.let { stringResource(R.string.detail_status) to statusText(it) },
-        show.premiered?.let { stringResource(R.string.detail_premiered) to it.formatted() },
-        show.ended?.let { stringResource(R.string.detail_ended) to it.formatted() },
-        show.language?.let { stringResource(R.string.detail_language) to it },
+        show.status?.let { stringResource(R.string.detail_status) to listOf(statusText(it)) },
+        show.premiered?.let { stringResource(R.string.detail_premiered) to listOf(it.formatted()) },
+        show.ended?.let { stringResource(R.string.detail_ended) to listOf(it.formatted()) },
+        show.language?.let { stringResource(R.string.detail_language) to listOf(it) },
         show.runtimeMinutes?.let {
             stringResource(R.string.detail_runtime) to
-                appPluralStringResource(R.plurals.detail_minutes, it, it)
+                listOf(appPluralStringResource(R.plurals.detail_minutes, it, it))
         },
-        remember(show.scheduleDays, show.airTime, is24Hour) {
-            formattedSchedule(show.scheduleDays, show.airTime, is24Hour)
-        }?.let { stringResource(R.string.detail_schedule) to it }
+        schedule.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.detail_schedule) to it }
     )
     if (rows.isEmpty()) return
     Section(title = stringResource(R.string.detail_details), modifier = modifier) {
-        rows.forEach { (label, value) -> DetailRow(label, value) }
+        rows.forEach { (label, parts) -> DetailRow(label, parts) }
     }
 }
 
@@ -95,25 +101,29 @@ internal fun Section(
  * 200 %), so the label goes above the value instead.
  */
 @Composable
-private fun DetailRow(label: String, value: String) {
+private fun DetailRow(label: String, parts: List<String>) {
     val merged = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+    val value = parts.joinToString(PART_SEPARATOR)
+    val spoken = Modifier.readAsParts(parts)
     if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
         Column(merged) {
             DetailText(label, secondary = true)
-            DetailText(value)
+            DetailText(value, spoken)
         }
     } else {
         Row(merged) {
             Box(Modifier.width(LabelWidth)) { DetailText(label, secondary = true) }
-            DetailText(value)
+            DetailText(value, spoken)
         }
     }
 }
 
 /** Body text; [secondary] dims it for supporting information (years, network, labels). */
 @Composable
-internal fun DetailText(text: String, secondary: Boolean = false) = ScoutText(
-    text = text,
-    style = ScoutTheme.typography.bodyMedium,
-    color = if (secondary) ScoutTheme.colors.onSurfaceVariant else Color.Unspecified
-)
+internal fun DetailText(text: String, modifier: Modifier = Modifier, secondary: Boolean = false) =
+    ScoutText(
+        text = text,
+        modifier = modifier,
+        style = ScoutTheme.typography.bodyMedium,
+        color = if (secondary) ScoutTheme.colors.onSurfaceVariant else Color.Unspecified
+    )

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,7 +18,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -27,9 +25,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,7 +45,9 @@ import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
+import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
+import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightDp
 import kotlinx.coroutines.launch
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
@@ -268,20 +266,6 @@ private fun DetailSkeleton() {
         }
     }
 }
-
-/** The height one line of this style takes on screen, at the current font scale. */
-@Composable
-private fun TextStyle.lineHeightDp(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
-
-/**
- * A grey bar vertically centred in a box as tall as one line of text. [modifier] sets its width: a
- * fixed one for single values, most of the line for paragraph text.
- */
-@Composable
-private fun SkeletonLine(lineHeight: Dp, barHeight: Dp, modifier: Modifier = Modifier) =
-    Box(modifier.height(lineHeight), contentAlignment = Alignment.CenterStart) {
-        ScoutSkeleton(Modifier.fillMaxWidth().height(barHeight))
-    }
 
 @PreviewLightDark
 @Composable

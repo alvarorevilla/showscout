@@ -10,7 +10,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,7 +69,7 @@ class ScoutThemeTest {
     }
 
     @Test
-    fun `GIVEN the typography WHEN read THEN titles in Manrope, body text in Roboto`() {
+    fun `GIVEN the typography WHEN read THEN titles in Manrope, body text in Material's default`() {
         // When
         render(darkTheme = false)
 
@@ -91,8 +90,14 @@ class ScoutThemeTest {
                 assertEquals(Manrope, style.fontFamily)
                 assertEquals(FontWeight.SemiBold, style.fontWeight)
             }
-            listOf(typography.bodyLarge, typography.bodyMedium, typography.labelLarge)
-                .forEach { assertNotEquals(Manrope, it.fontFamily) }
+            // Material's own font (Roboto, the system font on Android), not Manrope.
+            val material = Typography()
+            assertEquals(
+                listOf(material.bodyLarge, material.bodyMedium, material.labelLarge)
+                    .map { it.fontFamily },
+                listOf(typography.bodyLarge, typography.bodyMedium, typography.labelLarge)
+                    .map { it.fontFamily }
+            )
         }
     }
 }

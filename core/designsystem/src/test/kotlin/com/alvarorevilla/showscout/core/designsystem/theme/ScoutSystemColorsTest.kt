@@ -20,36 +20,48 @@ class ScoutSystemColorsTest {
 
     @Test
     fun `GIVEN light or dark WHEN the window background is asked THEN the theme's background`() {
+        // When
+        val backgrounds = listOf(false, true).map { ScoutSystemColors.windowBackground(dark = it) }
+
+        // Then
         assertEquals(
-            ScoutLightColorScheme.background.toArgb(),
-            ScoutSystemColors.windowBackground(dark = false)
-        )
-        assertEquals(
-            ScoutDarkColorScheme.background.toArgb(),
-            ScoutSystemColors.windowBackground(dark = true)
+            listOf(ScoutLightColorScheme.background, ScoutDarkColorScheme.background)
+                .map { it.toArgb() },
+            backgrounds
         )
     }
 
     @Test
     fun `GIVEN light or dark WHEN the navigation bar scrim is asked THEN translucent background`() {
-        assertEquals(LIGHT_SCRIM, ScoutSystemColors.navigationBarScrim(dark = false))
-        assertEquals(DARK_SCRIM, ScoutSystemColors.navigationBarScrim(dark = true))
+        // When
+        val scrims = listOf(false, true).map { ScoutSystemColors.navigationBarScrim(dark = it) }
+
+        // Then
+        assertEquals(listOf(LIGHT_SCRIM, DARK_SCRIM), scrims)
     }
 
     @Test
     fun `GIVEN the brand XML colors WHEN read THEN the same as the theme's`() {
-        assertEquals(ScoutDarkColorScheme.primary.toArgb(), context.getColor(R.color.scout_amber))
-        assertEquals(
-            ScoutLightColorScheme.primary.toArgb(),
-            context.getColor(R.color.scout_amber_dark)
+        // Given
+        val xmlColors = listOf(
+            R.color.scout_amber,
+            R.color.scout_amber_dark,
+            R.color.scout_graphite,
+            R.color.scout_off_white
         )
+
+        // When
+        val read = xmlColors.map(context::getColor)
+
+        // Then
         assertEquals(
-            ScoutDarkColorScheme.background.toArgb(),
-            context.getColor(R.color.scout_graphite)
-        )
-        assertEquals(
-            ScoutLightColorScheme.background.toArgb(),
-            context.getColor(R.color.scout_off_white)
+            listOf(
+                ScoutDarkColorScheme.primary,
+                ScoutLightColorScheme.primary,
+                ScoutDarkColorScheme.background,
+                ScoutLightColorScheme.background
+            ).map { it.toArgb() },
+            read
         )
     }
 

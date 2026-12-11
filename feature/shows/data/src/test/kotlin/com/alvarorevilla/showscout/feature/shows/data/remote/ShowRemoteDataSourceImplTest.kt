@@ -3,11 +3,11 @@ package com.alvarorevilla.showscout.feature.shows.data.remote
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.network.json.NetworkJson
 import com.alvarorevilla.showscout.core.testing.RecordingLogger
 import com.alvarorevilla.showscout.core.testing.TestAppDispatchers
 import com.alvarorevilla.showscout.feature.shows.data.TvMazeFixtures
 import com.alvarorevilla.showscout.feature.shows.data.fixture
-import com.alvarorevilla.showscout.feature.shows.data.testJson
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -64,7 +64,7 @@ class ShowRemoteDataSourceImplTest {
         val api = Retrofit.Builder()
             .baseUrl(server.url(ROOT))
             .client(client)
-            .addConverterFactory(testJson.asConverterFactory(JSON.toMediaType()))
+            .addConverterFactory(NetworkJson.asConverterFactory(JSON.toMediaType()))
             .build()
             .create<TvMazeApi>()
         dataSource = ShowRemoteDataSourceImpl(

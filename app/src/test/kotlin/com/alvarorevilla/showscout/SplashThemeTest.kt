@@ -31,18 +31,26 @@ class SplashThemeTest {
     @Test
     @Config(qualifiers = LIGHT_MODE)
     fun `GIVEN light mode WHEN the splash shows THEN off-white with dark amber`() {
+        // When
+        val colors = splashColors()
+
+        // Then
         assertEquals(
             app(DesignSystemR.color.scout_off_white) to app(DesignSystemR.color.scout_amber_dark),
-            splashColors()
+            colors
         )
     }
 
     @Test
     @Config(qualifiers = DARK_MODE)
     fun `GIVEN dark mode WHEN the splash shows THEN graphite with amber`() {
+        // When
+        val colors = splashColors()
+
+        // Then
         assertEquals(
             app(DesignSystemR.color.scout_graphite) to app(DesignSystemR.color.scout_amber),
-            splashColors()
+            colors
         )
     }
 

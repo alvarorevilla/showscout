@@ -6,7 +6,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Longest wait for images before a screen is shown anyway, so a slow image never blocks it. */
-const val IMAGE_WAIT_MS = 3_000L
+internal const val IMAGE_WAIT_MS = 3_000L
 
 /**
  * Loads images into the app's cache before a screen shows them, so the skeleton gives way to a

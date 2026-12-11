@@ -16,9 +16,12 @@ class UseCaseRulesTest {
 
     @Test
     fun `GIVEN use cases WHEN inspecting their code THEN they never catch`() {
-        productionScope.classes().withNameEndingWith(USE_CASE)
-            .assertFalse(strict = false) { useCase ->
-                useCase.text.contains(RUN_CATCHING) || useCase.text.contains(CATCH_BLOCK)
-            }
+        // Given
+        val useCases = productionScope.classes().withNameEndingWith(USE_CASE)
+
+        // Then
+        useCases.assertFalse(strict = false) { useCase ->
+            useCase.text.contains(RUN_CATCHING) || useCase.text.contains(CATCH_BLOCK)
+        }
     }
 }

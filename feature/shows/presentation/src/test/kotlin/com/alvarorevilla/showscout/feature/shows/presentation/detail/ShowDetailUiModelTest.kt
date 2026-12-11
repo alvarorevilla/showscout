@@ -18,50 +18,74 @@ class ShowDetailUiModelTest {
 
     @Test
     fun `GIVEN an ended show WHEN mapped THEN start and end years`() {
-        assertEquals(
-            ENDED_YEARS,
-            aShow(premiered = PREMIERED, ended = ENDED).toDetailUiModel().years
-        )
+        // When
+        val detail = aShow(premiered = PREMIERED, ended = ENDED).toDetailUiModel()
+
+        // Then
+        assertEquals(ENDED_YEARS, detail.years)
     }
 
     @Test
     fun `GIVEN a running show WHEN mapped THEN an open range`() {
-        assertEquals(
-            RUNNING_YEARS,
-            aShow(premiered = PREMIERED, ended = null).toDetailUiModel().years
-        )
+        // When
+        val detail = aShow(premiered = PREMIERED, ended = null).toDetailUiModel()
+
+        // Then
+        assertEquals(RUNNING_YEARS, detail.years)
     }
 
     @Test
     fun `GIVEN a show that ended the year it started WHEN mapped THEN one year`() {
-        assertEquals(
-            SAME_YEAR,
-            aShow(premiered = PREMIERED, ended = SAME_YEAR_END).toDetailUiModel().years
-        )
+        // When
+        val detail = aShow(premiered = PREMIERED, ended = SAME_YEAR_END).toDetailUiModel()
+
+        // Then
+        assertEquals(SAME_YEAR, detail.years)
     }
 
     @Test
     fun `GIVEN no premiere WHEN mapped THEN no years`() {
-        assertNull(aShow(premiered = null, ended = ENDED).toDetailUiModel().years)
+        // When
+        val detail = aShow(premiered = null, ended = ENDED).toDetailUiModel()
+
+        // Then
+        assertNull(detail.years)
     }
 
     @Test
     fun `GIVEN genres WHEN mapped THEN kept as received`() {
-        assertEquals(
-            listOf(COMEDY, ROMANCE),
-            aShow(genres = listOf(COMEDY, ROMANCE)).toDetailUiModel().genres
-        )
+        // When
+        val detail = aShow(genres = listOf(COMEDY, ROMANCE)).toDetailUiModel()
+
+        // Then
+        assertEquals(listOf(COMEDY, ROMANCE), detail.genres)
     }
 
     @Test
-    fun `GIVEN an IMDb id WHEN mapped THEN its title URL, and no link without one`() {
-        assertEquals(IMDB_URL, aShow(imdbId = IMDB_ID).toDetailUiModel().imdbUrl)
-        assertNull(aShow(imdbId = null).toDetailUiModel().imdbUrl)
+    fun `GIVEN an IMDb id WHEN mapped THEN its title URL`() {
+        // When
+        val detail = aShow(imdbId = IMDB_ID).toDetailUiModel()
+
+        // Then
+        assertEquals(IMDB_URL, detail.imdbUrl)
+    }
+
+    @Test
+    fun `GIVEN no IMDb id WHEN mapped THEN no link`() {
+        // When
+        val detail = aShow(imdbId = null).toDetailUiModel()
+
+        // Then
+        assertNull(detail.imdbUrl)
     }
 
     @Test
     fun `GIVEN a blank summary WHEN mapped THEN no summary section`() {
-        assertNull(aShow(summary = BLANK).toDetailUiModel().summary)
+        // When
+        val detail = aShow(summary = BLANK).toDetailUiModel()
+
+        // Then
+        assertNull(detail.summary)
     }
 
     @Test

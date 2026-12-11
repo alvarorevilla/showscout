@@ -5,7 +5,6 @@ import android.icu.util.TimeZone
 import android.text.format.DateFormat
 import com.alvarorevilla.showscout.core.designsystem.locale.AppLocale
 import com.alvarorevilla.showscout.feature.shows.presentation.common.LIST_SEPARATOR
-import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -23,19 +22,20 @@ internal fun LocalDate.formatted(): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(AppLocale).format(this)
 
 /**
- * "Sunday · 10:00 PM" / "Sunday · 22:00"; `null` when TVMaze gives neither days nor time. The time
- * follows the phone's 12/24 h setting ([is24Hour], from `DateFormat.is24HourFormat`), a user
- * setting rather than a language, passed in so both cycles are testable.
+ * The schedule's parts: the days ("Monday, Thursday") and the time ("10:00 PM" / "22:00"), shown as
+ * "Monday, Thursday · 22:00"; empty when TVMaze gives neither. The time follows the phone's 12/24 h
+ * setting ([is24Hour], from `DateFormat.is24HourFormat`), a user setting rather than a language,
+ * passed in so both cycles are testable.
  */
-internal fun formattedSchedule(
+internal fun scheduleParts(
     days: List<DayOfWeek>,
     time: LocalTime?,
     is24Hour: Boolean
-): String? = listOfNotNull(
+): List<String> = listOfNotNull(
     days.takeIf { dayList -> dayList.isNotEmpty() }
         ?.joinToString(LIST_SEPARATOR) { day -> day.getDisplayName(TextStyle.FULL, AppLocale) },
     time?.formatted(is24Hour)
-).takeIf { parts -> parts.isNotEmpty() }?.joinToString(PART_SEPARATOR)
+)
 
 /**
  * [AppLocale]'s hour and minute order and separators, with the hour cycle the user chose. Formatted

@@ -59,7 +59,7 @@ class InMemoryCache<K : Any, V : Any>(
          * Entries per cache: plenty for a session of searches, small enough to never matter in
          * memory.
          */
-        const val DEFAULT_MAX_ENTRIES = 50
+        internal const val DEFAULT_MAX_ENTRIES = 50
         private const val INITIAL_CAPACITY = 16
         private const val LOAD_FACTOR = 0.75f
         private const val ACCESS_ORDER = true

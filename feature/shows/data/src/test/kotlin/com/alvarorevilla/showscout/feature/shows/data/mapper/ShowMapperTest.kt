@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.data.mapper
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.core.network.json.NetworkJson
 import com.alvarorevilla.showscout.feature.shows.data.TvMazeFixtures
 import com.alvarorevilla.showscout.feature.shows.data.fixture
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ExternalsDto
@@ -8,7 +9,6 @@ import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ImageDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.NetworkDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.SearchResultDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
-import com.alvarorevilla.showscout.feature.shows.data.testJson
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import java.time.DayOfWeek
@@ -26,7 +26,7 @@ class ShowMapperTest {
     @Test
     fun `GIVEN the real detail of show 54723 WHEN mapping THEN every field it has is mapped`() {
         // Given
-        val dto = testJson.decodeFromString<ShowDto>(fixture(TvMazeFixtures.SHOW_54723))
+        val dto = NetworkJson.decodeFromString<ShowDto>(fixture(TvMazeFixtures.SHOW_54723))
 
         // When
         val show = dto.toDomain()
@@ -38,7 +38,7 @@ class ShowMapperTest {
     @Test
     fun `GIVEN a real result with a network and an air time WHEN mapping THEN both are mapped`() {
         // Given: From Darkness in the real "from" search: BBC One, Sundays at 21:00, ended
-        val dto = testJson.decodeFromString<List<SearchResultDto>>(
+        val dto = NetworkJson.decodeFromString<List<SearchResultDto>>(
             fixture(TvMazeFixtures.SEARCH_FROM)
         )
             .mapNotNull(SearchResultDto::show)
@@ -53,13 +53,15 @@ class ShowMapperTest {
             Schedule(days = listOf(DayOfWeek.SUNDAY), time = LocalTime.of(AIR_HOUR, 0)),
             show.schedule
         )
-        assertEquals(LocalDate.of(2015, 10, 25), show.ended)
+        assertEquals(FROM_DARKNESS_ENDED, show.ended)
     }
 
     @Test
     fun `GIVEN odd fields WHEN mapping THEN clean text, web channel, nulls and valid days only`() {
         // Given
-        val dto = testJson.decodeFromString<ShowDto>(fixture(TvMazeFixtures.SHOW_WITH_ODD_FIELDS))
+        val dto = NetworkJson.decodeFromString<ShowDto>(
+            fixture(TvMazeFixtures.SHOW_WITH_ODD_FIELDS)
+        )
 
         // When
         val show = checkNotNull(dto.toDomain())
@@ -76,12 +78,20 @@ class ShowMapperTest {
 
     @Test
     fun `GIVEN no id WHEN mapping THEN null`() {
-        assertNull(ShowDto(name = NAME).toDomain())
+        // When
+        val show = ShowDto(name = NAME).toDomain()
+
+        // Then
+        assertNull(show)
     }
 
     @Test
     fun `GIVEN a blank name WHEN mapping THEN null`() {
-        assertNull(ShowDto(id = ID, name = BLANK).toDomain())
+        // When
+        val show = ShowDto(id = ID, name = BLANK).toDomain()
+
+        // Then
+        assertNull(show)
     }
 
     @Test
@@ -189,7 +199,7 @@ class ShowMapperTest {
     @Test
     fun `GIVEN null entries in genres and days WHEN decoding and mapping THEN they are skipped`() {
         // Given
-        val dto = testJson.decodeFromString<ShowDto>(WITH_NULL_ENTRIES)
+        val dto = NetworkJson.decodeFromString<ShowDto>(WITH_NULL_ENTRIES)
 
         // When
         val show = checkNotNull(dto.toDomain())
@@ -220,6 +230,11 @@ class ShowMapperTest {
         const val AVERAGE_RUNTIME = 62
         const val ENDED_TEXT = "2020-04-27"
         val ENDED_DATE: LocalDate = LocalDate.of(2020, 4, 27)
+        val FROM_DARKNESS_ENDED: LocalDate = LocalDate.of(2015, 10, 25)
+        val FROM_PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
+        const val FROM_ID = 54723
+        const val FROM_RUNTIME = 51
+        const val FROM_RATING = 7.8
         const val WITH_NULL_ENTRIES =
             """{"id":1,"name":"FROM","genres":["Drama",null],"schedule":{"days":[null,"Sunday"]}}"""
         const val WEB_CHANNEL = "MGM+"
@@ -247,15 +262,15 @@ class ShowMapperTest {
          * average.
          */
         val FROM = Show(
-            id = 54723,
+            id = FROM_ID,
             name = NAME,
             genres = listOf(GENRE_DRAMA, GENRE_HORROR, GENRE_SCIENCE_FICTION),
-            premiered = LocalDate.of(2022, 2, 20),
+            premiered = FROM_PREMIERED,
             ended = null,
             status = STATUS_RUNNING,
             language = LANGUAGE_ENGLISH,
-            runtimeMinutes = 51,
-            rating = 7.8,
+            runtimeMinutes = FROM_RUNTIME,
+            rating = FROM_RATING,
             network = WEB_CHANNEL,
             schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null),
             officialSite = OFFICIAL_SITE,

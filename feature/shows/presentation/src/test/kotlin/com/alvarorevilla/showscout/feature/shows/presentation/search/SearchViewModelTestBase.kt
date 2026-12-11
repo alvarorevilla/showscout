@@ -67,13 +67,6 @@ abstract class SearchViewModelTestBase {
         Snapshot.sendApplyNotifications()
     }
 
-    /** The device goes offline and comes back: one reconnection for the network monitor. */
-    internal fun TestScope.reconnect() {
-        networkMonitor.setOnline(false)
-        runCurrent()
-        networkMonitor.setOnline(true)
-    }
-
     /** Like [subscribe], recording whole states (query and content together). */
     internal fun TestScope.subscribeStates(): List<SearchState> {
         val states = mutableListOf<SearchState>()

@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.feature.settings.presentation
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,8 +36,10 @@ fun SettingsActions(
     )
 }
 
+/** Light and dark: the switch shows the theme on screen (sun in light, moon in dark). */
 @PreviewLightDark
 @Composable
-private fun SettingsActionsPreview() = ScoutTheme {
-    SettingsActions(darkTheme = false, onEvent = {})
+private fun SettingsActionsPreview() {
+    val dark = isSystemInDarkTheme()
+    ScoutTheme(darkTheme = dark) { SettingsActions(darkTheme = dark, onEvent = {}) }
 }

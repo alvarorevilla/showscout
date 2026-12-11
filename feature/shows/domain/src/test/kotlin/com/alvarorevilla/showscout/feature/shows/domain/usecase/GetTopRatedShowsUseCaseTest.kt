@@ -65,7 +65,7 @@ class GetTopRatedShowsUseCaseTest {
         val shows = topRated()
 
         // Then
-        assertEquals(GetTopRatedShowsUseCase.MAX_SHOWS, shows.size)
+        assertEquals(MAX_SHOWS, shows.size)
         assertEquals((MAX_SHOWS + EXTRA downTo EXTRA + 1).toList(), shows.map(Show::id))
     }
 

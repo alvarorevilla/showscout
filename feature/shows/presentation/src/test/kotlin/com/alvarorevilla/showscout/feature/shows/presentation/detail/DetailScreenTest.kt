@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import android.content.Context
+import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -208,6 +209,21 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN a schedule with days and time WHEN read by TalkBack THEN without the separator`() {
+        // Given: a 24 h phone, so the spoken time has no day period
+        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, HOURS_24)
+
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then: label and value are one item, and "·" is not read between the day and the time
+        val label = context.getString(R.string.detail_schedule)
+        val row = composeRule.onNodeWithText(label).performScrollTo().fetchSemanticsNode()
+        val texts = row.config[SemanticsProperties.Text].map { it.text }
+        assertEquals(listOf(label, SCHEDULE_SPOKEN), texts)
+    }
+
+    @Test
     fun `GIVEN an error WHEN Retry THEN Retry event`() {
         // Given
         render(DetailState(DetailContent.Error(DataError.Network.toErrorUi())))
@@ -321,6 +337,19 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN a show in development WHEN shown THEN the status in sentence case`() {
+        // Given
+        val planned = aShow(status = IN_DEVELOPMENT_STATUS).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(planned)))
+
+        // Then
+        composeRule.onNodeWithText(IN_DEVELOPMENT_SENTENCE_CASE, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
     @Config(qualifiers = SPANISH)
     fun `GIVEN a phone in Spanish WHEN the detail is shown THEN English labels, dates, numbers`() {
         // When
@@ -394,6 +423,8 @@ class DetailScreenTest {
         const val GENRES_SENTENCE_CASE = "Science fiction, Telenovela"
         const val TBD_STATUS = "To Be Determined"
         const val TBD_SENTENCE_CASE = "To be determined"
+        const val IN_DEVELOPMENT_STATUS = "In Development"
+        const val IN_DEVELOPMENT_SENTENCE_CASE = "In development"
         const val UNKNOWN_LANGUAGE = "Scottish Gaelic"
         const val RATING = 7.8
         const val RATING_EN = "7.8"
@@ -404,6 +435,8 @@ class DetailScreenTest {
         const val PREMIERED_EN = "Feb 20, 2022"
         const val PREMIERED_LABEL_EN = "Premiered"
         const val SCHEDULE_EN = "Sunday"
+        const val SCHEDULE_SPOKEN = "Sunday, 21:00"
+        const val HOURS_24 = "24"
         const val ENDED_NAME = "From Darkness"
         const val ENDED_EN = "Oct 25, 2015"
         const val AIR_HOUR = 21

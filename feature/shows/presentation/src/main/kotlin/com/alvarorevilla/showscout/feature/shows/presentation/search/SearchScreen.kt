@@ -221,22 +221,26 @@ private fun ResultList(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit,
 private val listModifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST)
 
 @Composable
-private fun Credit(onLinkError: () -> Unit) = ScoutLinkButton(
+private fun Credit(onLinkError: () -> Unit, modifier: Modifier = Modifier) = ScoutLinkButton(
     text = stringResource(R.string.search_credit),
     url = TVMAZE_URL,
-    onLinkError = onLinkError
+    onLinkError = onLinkError,
+    modifier = modifier
 )
 
-/** No rated show to list: what to do, and the TVMaze credit. */
+/**
+ * No rated show to list: what to do, and the TVMaze credit. The hint pads itself, as the too-short
+ * one does, so it sits in the same place; only the credit needs the screen padding.
+ */
 @Composable
 private fun NoRatedShowsContent(onLinkError: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.fillMaxSize().padding(ScreenPadding),
+        modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Hint(stringResource(R.string.search_no_rated_shows_hint))
-        Credit(onLinkError)
+        Credit(onLinkError, Modifier.padding(ScreenPadding))
     }
 }
 

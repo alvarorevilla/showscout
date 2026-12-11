@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.core.designsystem
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
@@ -14,8 +15,11 @@ import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutAsyncImage
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutIcon
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutIconButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutRating
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutScaffold
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSearchField
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTextButton
@@ -108,6 +112,26 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         Column { ScoutIconsSample() }
     }
 
+    @Test
+    fun `GIVEN icon buttons WHEN rendered THEN match the reference`() = capture(ICON_BUTTONS) {
+        Row {
+            ScoutIconButton(ScoutIcons.LightMode, contentDescription = LABEL, onClick = {})
+            ScoutIconButton(ScoutIcons.DarkMode, contentDescription = LABEL, onClick = {})
+        }
+    }
+
+    @Test
+    fun `GIVEN a section title WHEN rendered THEN matches the reference`() =
+        capture(SECTION_TITLE) { ScoutSectionTitle(SECTION) }
+
+    @Test
+    fun `GIVEN a scaffold WHEN rendered THEN top bar and body match the reference`() =
+        composeRule.captureScout(SCAFFOLD, darkTheme, Capture.Screen) {
+            ScoutScaffold(topBar = { ScoutTopAppBar(title = TITLE, onBack = {}) }) { padding ->
+                ScoutText(LABEL, Modifier.padding(padding))
+            }
+        }
+
     private fun capture(name: String, content: @Composable () -> Unit) =
         composeRule.captureScout(name, darkTheme, Capture.Component, content = content)
 
@@ -123,6 +147,10 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         private const val SKELETON = "scout_skeleton"
         private const val ICONS = "scout_icons"
         private const val TEXT = "scout_text"
+        private const val ICON_BUTTONS = "scout_icon_button"
+        private const val SECTION_TITLE = "scout_section_title"
+        private const val SCAFFOLD = "scout_scaffold"
+        private const val SECTION = "Summary"
         private const val RATING = 8.0
         private const val LABEL = "Retry"
         private const val TITLE = "ShowScout"

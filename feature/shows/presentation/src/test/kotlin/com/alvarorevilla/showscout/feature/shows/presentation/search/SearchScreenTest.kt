@@ -215,7 +215,18 @@ class SearchScreenTest {
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
-        composeRule.onNodeWithText(SUBTITLE_EN, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText(SUBTITLE_SPOKEN, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a row with year and genres WHEN read by TalkBack THEN without the visual separator`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then: name and subtitle in the one merged row node, "·" not read
+        val row = composeRule.onNodeWithText(NAME).fetchSemanticsNode()
+        val texts = row.config[SemanticsProperties.Text].map { it.text }
+        assertEquals(listOf(NAME, SUBTITLE_SPOKEN), texts)
     }
 
     @Test
@@ -379,7 +390,7 @@ class SearchScreenTest {
         const val DRAMA = "Drama"
         const val HORROR = "Horror"
         const val UNKNOWN_GENRE = "Telenovela"
-        const val SUBTITLE_EN = "2022 · Drama, Horror, Telenovela"
+        const val SUBTITLE_SPOKEN = "2022, Drama, Horror, Telenovela"
         const val RATING = 7.8
         val ROW =
             ShowUiModel(

@@ -18,7 +18,7 @@ class GetTopRatedShowsUseCase @Inject constructor(private val repository: ShowRe
     UseCase<Unit, ShowOutcome<List<Show>>> {
 
     companion object {
-        /** Enough to browse; an index page has up to 250 shows (page 0 has 240 today). */
+        /** Enough to browse; an index page has up to 250 shows. */
         const val MAX_SHOWS = 50
     }
 

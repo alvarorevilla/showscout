@@ -67,7 +67,7 @@ the header ("2012–2017", "2012–") and full dates in English ("Feb 20, 2022")
 |---|---|---|
 | Search field | Empty / 1 character | Top-rated list (cache-first) / "Type at least 2 characters", no request |
 | Search field | Only spaces | Trimmed → treated as empty |
-| Search field | More than 100 characters | Capped at 100 while typing (`SearchQueryCap`, the domain's limit) and in every request (`SearchShowsUseCase.cap`): an emoji across the limit is dropped whole |
+| Search field | More than 100 characters | Capped at 100 while typing (`SearchQueryCap`, the domain's limit) and in every request (`SearchShowsUseCase.cap`): a surrogate pair (most emoji) across the limit is dropped whole, never cut in half; an emoji of several code points (flags, skin tones) may lose its last ones |
 | Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
 | Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
 | Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the top-rated list over a typed query |
@@ -94,7 +94,9 @@ the header ("2012–2017", "2012–") and full dates in English ("Feb 20, 2022")
   the typed letter.
 - [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping or broken words (detail rows put the
   label above the value from 1.5×; checked by a 200 % screenshot).
-- [ ] Visual separators ("·") are hidden from TalkBack; related lines are one merged item.
+- [ ] Visual separators ("·") are hidden from TalkBack: the header's mark is cleared, and a line of parts (the row's
+  "2022 · Drama", the schedule's "Sunday · 22:00") is read with a pause instead (`readAsParts`); related lines are one
+  merged item.
 - [ ] Contrast from Material 3 color roles only; never encode meaning in color alone.
 - [ ] Rows are a single merged, clickable node with a clear label (`clickable(onClickLabel = …)` already merges the row).
 - [ ] Focus order follows reading order; TalkBack reads the list row as one item and its action as "double-tap to
@@ -132,7 +134,9 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   `ShowRow`), drawing a grey `ScoutSkeleton` block where each real component goes.
 - Both share the same size constants (poster size, paddings, spacing), so they cannot drift apart.
 - A skeleton line is as tall as the text it stands for: the height comes from the theme's type scale
-  (`lineHeight` of the style, in dp at the current font scale), not from a copied number.
+  (`lineHeight` of the style, in dp at the current font scale), not from a copied number. The row and the detail
+  skeletons share one helper (`SkeletonLine` + `lineHeightDp`, the presentation module's `common` package): a bar
+  centred in a box of that height, so the row skeleton's title, subtitle and rating bars sit where those lines do.
 - The screen's loading state repeats the row skeleton (lists) or composes section skeletons (detail).
 - The whole skeleton is one accessibility node with a "Loading" description (`clearAndSetSemantics`).
 - Every skeleton has a screenshot test next to its real counterpart's.

@@ -43,6 +43,10 @@ class FakeShowRepository : ShowRepository {
     var indexRequests = 0
         private set
 
+    /** How many [getIndex] calls were cancelled before answering (asserted, not inferred). */
+    var cancelledIndexRequests = 0
+        private set
+
     /** Virtual delay of every detail request, in milliseconds (Loading and cancellation tests). */
     var detailDelayMs: Long = NO_DELAY
 
@@ -85,7 +89,12 @@ class FakeShowRepository : ShowRepository {
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> {
         indexRequests++
-        delay(indexDelayMs)
+        try {
+            delay(indexDelayMs)
+        } catch (cancelled: CancellationException) {
+            cancelledIndexRequests++
+            throw cancelled
+        }
         return indexResult
     }
 

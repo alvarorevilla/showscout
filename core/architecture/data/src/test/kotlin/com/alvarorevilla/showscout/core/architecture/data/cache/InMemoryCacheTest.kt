@@ -157,16 +157,16 @@ class InMemoryCacheTest {
     fun `GIVEN the default size WHEN one value more than 50 is put THEN the first is gone`() =
         runTest {
             // Given
-            repeat(InMemoryCache.DEFAULT_MAX_ENTRIES) { cache.put(KEY + it, it) }
+            repeat(InMemoryCache.DEFAULT_MAX_ENTRIES) { cache.put(keyOf(it), it) }
 
             // When
             cache.put(OTHER_KEY, SECOND_VALUE)
 
             // Then
-            assertNull(cache.get(KEY + 0))
+            assertNull(cache.get(keyOf(0)))
             assertEquals(
                 InMemoryCache.DEFAULT_MAX_ENTRIES - 1,
-                cache.get(KEY + (InMemoryCache.DEFAULT_MAX_ENTRIES - 1))
+                cache.get(keyOf(InMemoryCache.DEFAULT_MAX_ENTRIES - 1))
             )
         }
 

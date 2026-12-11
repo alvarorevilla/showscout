@@ -26,23 +26,41 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Taps counted so far; only the last tap's write may end the shown choice. */
+    private var taps = 0
+
     override fun onEvent(event: SettingsEvent) {
         when (event) {
             // Shown at once (the reducer), stored after: the screen does not wait for the disk
-            // write.
+            // write. Writes run in order in the store; the reducer knows which one was the last.
             is SettingsEvent.SetDarkTheme -> {
-                dispatch(SettingsResult.DarkThemeChosen(event.dark))
-                viewModelScope.launch { setDarkTheme(event.dark) }
+                val tap = ++taps
+                dispatch(SettingsResult.DarkThemeChosen(event.dark, tap))
+                viewModelScope.launch {
+                    setDarkTheme(event.dark)
+                    dispatch(SettingsResult.WriteDone(tap))
+                }
             }
         }
     }
 
     override fun reduce(state: SettingsState, result: SettingsResult): SettingsState =
         when (result) {
-            is SettingsResult.Loaded -> state.copy(settings = result.settings)
+            is SettingsResult.Loaded -> state.copy(stored = result.settings).settled()
 
-            is SettingsResult.DarkThemeChosen -> state.copy(
-                settings = state.settings?.copy(darkTheme = result.dark)
-            )
+            is SettingsResult.DarkThemeChosen ->
+                state.copy(chosenDark = result.dark, latestTap = result.tap)
+
+            is SettingsResult.WriteDone ->
+                state.copy(writtenTap = maxOf(state.writtenTap, result.tap)).settled()
         }
+
+    /**
+     * The choice stops being shown over the store only once the last tap's write has returned and
+     * the store holds it; an earlier write landing in between, or a failed one, keeps it.
+     */
+    private fun SettingsState.settled(): SettingsState {
+        val confirmed = writtenTap == latestTap && stored?.darkTheme == chosenDark
+        return if (chosenDark != null && confirmed) copy(chosenDark = null) else this
+    }
 }

@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.e2e
 
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
@@ -21,7 +22,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
@@ -127,7 +128,7 @@ class SearchToDetailTest {
         // title is "FROM" too, so it must not be the node found.
         composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
         composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
-        assertEquals(3, serverRule.server.requestCount)
+        assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), recorded())
     }
 
     @Test
@@ -185,9 +186,9 @@ class SearchToDetailTest {
             releaseFrom.countDown()
         }
 
-        // Then: once "from" is answered, its results never replace the new ones (the request
-        // was cancelled, not just overtaken)
-        assertFails {
+        // Then: once "from" is answered, its results never replace the new ones. That its request
+        // is cancelled is proven on the JVM (SearchCancellationTest, ShowRemoteDataSourceImplTest).
+        assertFailsWith<ComposeTimeoutException> {
             composeRule.waitUntilAtLeastOneExists(hasText(FROM), STALE_WINDOW_MS)
         }
         composeRule.onAllNodesWithText(LOST).onFirst().assertExists()

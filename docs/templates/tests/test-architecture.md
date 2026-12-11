@@ -119,10 +119,14 @@ class InheritanceRulesTest {
   if no cache exists, so it never passes by checking nothing).
 - Feature modules do not import `androidx.compose.material3` or Coil; they use `Scout*` components.
 - `State`, `Event` and `Effect` types each live in their own file.
-- Only `DefaultAppDispatchers` and `ObserveEffects` (UI, main thread) use `Dispatchers.*` in production code.
+- Only `DefaultAppDispatchers` and `ObserveEffects` (UI, main thread) use `Dispatchers` in production code: its
+  import, an import of a member (`Dispatchers.IO`) or a fully qualified use, read in code only (strings and comments
+  left out), with samples that prove each form is caught (`DispatchersRulesTest`). A wildcard
+  `kotlinx.coroutines.*` import cannot hide a use: ktlint's `no-wildcard-imports` already fails the build.
 - No `!!` in any `.kt` or `.kts` file, outside strings and comments (`NotNullAssertionRulesTest`).
-- Only `:core:designsystem`'s `locale` package (`AppLocale`, `appResources`) imports `java.util.Locale` or reads
-  `Locale.getDefault` or the configuration's `locales` (`LocaleRulesTest`).
+- Only `:core:designsystem`'s `locale` package (`AppLocale`, `appResources`) uses `java.util.Locale` (imported or
+  fully qualified), Compose's `Locale` / `LocaleList` (imported or `.current`), `Locale.getDefault` or the
+  configuration's `locales`, with samples for each form (`LocaleRulesTest`).
 - **Inputs:** `:architecture-tests` declares every `.kt` and `.kts` file of the project, and the docs with what they
-  link to, as task inputs.
+  link to (images, `.txt` files, `LICENSE`), as task inputs.
   Without them Gradle reuses the last result and a violation in another module passes the normal check.

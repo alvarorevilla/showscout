@@ -66,6 +66,15 @@ class SearchShowsUseCaseTest {
     }
 
     @Test
+    fun `GIVEN Unicode spaces between words WHEN searching THEN one ASCII space`() = runTest {
+        // When: a no-break space and an ideographic space, as pasted text can carry
+        searchShows(UNICODE_SPACED_QUERY)
+
+        // Then: the same search as typed with plain spaces
+        assertEquals(listOf(NORMALIZED_QUERY), repository.searchedQueries)
+    }
+
+    @Test
     fun `GIVEN a long query cut on a space WHEN searched THEN no trailing space is sent`() =
         runTest {
             // When: the 100th character after normalizing is a space
@@ -127,6 +136,37 @@ class SearchShowsUseCaseTest {
         assertEquals(CANCELLED, thrown.message)
     }
 
+    @Test
+    fun `GIVEN 101 characters WHEN capped THEN 100, the search limit`() {
+        // When
+        val capped = SearchShowsUseCase.cap(LETTER.repeat(EXPECTED_MAX + 1))
+
+        // Then
+        assertEquals(EXPECTED_MAX, SearchShowsUseCase.MAX_QUERY_LENGTH)
+        assertEquals(LETTER.repeat(EXPECTED_MAX), capped)
+    }
+
+    @Test
+    fun `GIVEN an emoji across the limit WHEN capped THEN dropped whole, never cut in half`() {
+        // Given: 99 letters + an emoji of two chars = 101 chars
+        val query = LETTER.repeat(EXPECTED_MAX - 1) + EMOJI
+
+        // When
+        val capped = SearchShowsUseCase.cap(query)
+
+        // Then
+        assertEquals(LETTER.repeat(EXPECTED_MAX - 1), capped)
+    }
+
+    @Test
+    fun `GIVEN a query within the limit WHEN capped THEN unchanged`() {
+        // When
+        val capped = SearchShowsUseCase.cap(QUERY)
+
+        // Then
+        assertEquals(QUERY, capped)
+    }
+
     private fun assertNotSearched(query: String) = runTest {
         // Given
         repository.searchResult = Outcome.Success(listOf(aShow()))
@@ -139,34 +179,12 @@ class SearchShowsUseCaseTest {
         assertTrue(repository.searchedQueries.isEmpty())
     }
 
-    @Test
-    fun `GIVEN 101 characters WHEN capped THEN 100, the search limit`() {
-        assertEquals(EXPECTED_MAX, SearchShowsUseCase.MAX_QUERY_LENGTH)
-        assertEquals(
-            LETTER.repeat(EXPECTED_MAX),
-            SearchShowsUseCase.cap(LETTER.repeat(EXPECTED_MAX + 1))
-        )
-    }
-
-    @Test
-    fun `GIVEN an emoji across the limit WHEN capped THEN dropped whole, never cut in half`() {
-        // 99 letters + an emoji of two chars = 101 chars
-        assertEquals(
-            LETTER.repeat(EXPECTED_MAX - 1),
-            SearchShowsUseCase.cap(LETTER.repeat(EXPECTED_MAX - 1) + EMOJI)
-        )
-    }
-
-    @Test
-    fun `GIVEN a query within the limit WHEN capped THEN unchanged`() {
-        assertEquals(QUERY, SearchShowsUseCase.cap(QUERY))
-    }
-
     private companion object {
         const val CUT_AT_SPACE = 99
         const val SPACE_THEN_MORE = " more"
         const val SPACED_QUERY = "  the   office "
         const val NORMALIZED_QUERY = "the office"
+        const val UNICODE_SPACED_QUERY = "the\u00A0\u3000office"
         const val EXPECTED_MAX = 100
         const val LETTER = "a"
         const val EMOJI = "\uD83D\uDE00"

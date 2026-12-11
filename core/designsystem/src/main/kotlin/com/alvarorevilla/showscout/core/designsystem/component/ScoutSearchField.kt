@@ -10,6 +10,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -38,12 +41,14 @@ fun ScoutSearchField(
     inputTransformation: InputTransformation? = null
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    // Recomposes the field only when emptiness changes, not on every typed character.
+    val isEmpty by remember(state) { derivedStateOf { state.text.isEmpty() } }
     OutlinedTextField(
         state = state,
         modifier = modifier,
         placeholder = { Text(placeholder) },
         leadingIcon = { Icon(ScoutIcons.Search, contentDescription = null) },
-        trailingIcon = if (state.text.isEmpty()) {
+        trailingIcon = if (isEmpty) {
             null
         } else {
             {

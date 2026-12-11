@@ -37,9 +37,6 @@ object ScoutScreenshots {
     val THEMES: List<Array<Any>> = listOf(arrayOf(false), arrayOf(true))
 }
 
-/** What is captured: a component at its own size, or the whole screen. */
-enum class Capture { Component, Screen }
-
 /**
  * Renders [content] in `ScoutTheme` (light or dark, fixed by [darkTheme]: never the machine's
  * setting), freezes the clock half a shimmer sweep in for both capture modes (deterministic, and

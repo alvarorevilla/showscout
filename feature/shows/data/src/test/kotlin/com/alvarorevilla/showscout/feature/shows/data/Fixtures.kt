@@ -1,10 +1,5 @@
 package com.alvarorevilla.showscout.feature.shows.data
 
-import kotlinx.serialization.json.Json
-
-/** Same JSON configuration as the app (`:core:network`): unknown fields ignored. */
-internal val testJson = Json { ignoreUnknownKeys = true }
-
 /** Reads a JSON fixture from `src/test/resources/tvmaze`. */
 internal fun fixture(name: String): String =
     checkNotNull(Thread.currentThread().contextClassLoader?.getResource("$FIXTURES_DIR$name")) {

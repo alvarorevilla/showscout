@@ -8,7 +8,7 @@ Three separate, typed cache data sources (search, detail, start-screen index) de
 ```
 ShowRepositoryImpl (extends BaseRepository)
   ├─ search(query) ─ cacheFirst(key = query.lowercase()) ─► ShowSearchCacheDataSource ─┐
-  ├─ getIndex()    ─ cacheFirst(key = 0)                 ─► ShowIndexCacheDataSource  ─┤
+  ├─ getIndex()    ─ cacheFirst(key = Unit)              ─► ShowIndexCacheDataSource  ─┤
   └─ getById(id)   ─ cacheFirst(key = id)                ─► ShowDetailCacheDataSource ─┤
                                                                                        ▼
                                   InMemoryCache<K, V>(ttl = CACHE_TTL, timeSource), at most 50 entries

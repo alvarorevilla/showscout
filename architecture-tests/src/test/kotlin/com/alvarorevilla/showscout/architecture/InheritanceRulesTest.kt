@@ -17,21 +17,30 @@ class InheritanceRulesTest {
 
     @Test
     fun `GIVEN use cases WHEN inspected THEN they implement UseCase`() {
-        productionScope.classes().withNameEndingWith(USE_CASE)
+        // Given
+        val classes = productionScope.classes().withNameEndingWith(USE_CASE)
             .filterNot { it.name == OBSERVE_SETTINGS_USE_CASE }
-            .assertTrue(strict = false) { it.hasParentNamed(USE_CASE) }
+
+        // Then
+        classes.assertTrue(strict = false) { it.hasParentNamed(USE_CASE) }
     }
 
     @Test
     fun `GIVEN view models WHEN inspected THEN they extend BaseMviViewModel`() {
-        productionScope.classes().withNameEndingWith(VIEW_MODEL_SUFFIX)
+        // Given
+        val classes = productionScope.classes().withNameEndingWith(VIEW_MODEL_SUFFIX)
             .filterNot { it.name == BASE_MVI_VIEW_MODEL }
-            .assertTrue(strict = false) { it.hasParentNamed(BASE_MVI_VIEW_MODEL) }
+
+        // Then
+        classes.assertTrue(strict = false) { it.hasParentNamed(BASE_MVI_VIEW_MODEL) }
     }
 
     @Test
     fun `GIVEN remote data source implementations WHEN inspected THEN they extend the base`() {
-        productionScope.classes().withNameEndingWith(REMOTE_DATA_SOURCE_IMPL_SUFFIX)
-            .assertTrue(strict = false) { it.hasParentNamed(BASE_DATA_SOURCE) }
+        // Given
+        val classes = productionScope.classes().withNameEndingWith(REMOTE_DATA_SOURCE_IMPL_SUFFIX)
+
+        // Then
+        classes.assertTrue(strict = false) { it.hasParentNamed(BASE_DATA_SOURCE) }
     }
 }

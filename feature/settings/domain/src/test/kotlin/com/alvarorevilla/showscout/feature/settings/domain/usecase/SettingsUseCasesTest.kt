@@ -2,9 +2,9 @@ package com.alvarorevilla.showscout.feature.settings.domain.usecase
 
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 import com.alvarorevilla.showscout.feature.settings.testing.FakeSettingsRepository
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -20,7 +20,7 @@ class SettingsUseCasesTest {
         SetDarkThemeUseCase(repository)(true)
 
         // Then
-        assertTrue(assertNotNull(repository.settings.value.darkTheme))
+        assertTrue(assertNotNull(repository.stored.darkTheme))
     }
 
     @Test
@@ -32,7 +32,7 @@ class SettingsUseCasesTest {
         SetDarkThemeUseCase(repository)(false)
 
         // Then
-        assertFalse(assertNotNull(repository.settings.value.darkTheme))
+        assertFalse(assertNotNull(repository.stored.darkTheme))
     }
 
     @Test
@@ -41,6 +41,6 @@ class SettingsUseCasesTest {
         val observed = ObserveSettingsUseCase(repository)()
 
         // Then
-        assertEquals(repository.settings, observed)
+        assertSame(repository.settings, observed)
     }
 }
