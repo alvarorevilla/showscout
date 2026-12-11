@@ -37,7 +37,7 @@ internal object CatalogLibrary {
     const val KOTLIN_METADATA_JVM = "kotlin-metadata-jvm"
     const val ROBOLECTRIC = "robolectric"
 
-    /** The catalog names the library like the plugin; one literal, as detekt forbids repeating it. */
+    /** The catalog names the library like the plugin; one literal, as detekt forbids repeats. */
     const val ROBORAZZI = CatalogPlugin.ROBORAZZI
     const val ROBORAZZI_COMPOSE = "roborazzi-compose"
     const val ROBORAZZI_JUNIT_RULE = "roborazzi-junit-rule"
