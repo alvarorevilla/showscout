@@ -39,10 +39,22 @@ class SettingsViewModel @Inject constructor(
 
     override fun reduce(state: SettingsState, result: SettingsResult): SettingsState =
         when (result) {
-            is SettingsResult.Loaded -> state.copy(settings = result.settings)
+            // While a choice waits for the store, the store's value is shown with that choice: an
+            // earlier write landing in between would flash the previous theme. A write that fails
+            // never confirms, so the choice stays for the session (decision "Preference errors").
+            is SettingsResult.Loaded -> when (state.pendingDark) {
+                null -> state.copy(settings = result.settings)
+
+                result.settings.darkTheme ->
+                    state.copy(settings = result.settings, pendingDark = null)
+
+                else ->
+                    state.copy(settings = result.settings.copy(darkTheme = state.pendingDark))
+            }
 
             is SettingsResult.DarkThemeChosen -> state.copy(
-                settings = state.settings?.copy(darkTheme = result.dark)
+                settings = state.settings?.copy(darkTheme = result.dark),
+                pendingDark = result.dark
             )
         }
 }
