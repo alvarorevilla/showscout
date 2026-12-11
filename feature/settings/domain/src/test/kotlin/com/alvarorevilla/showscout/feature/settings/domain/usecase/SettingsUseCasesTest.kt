@@ -38,7 +38,7 @@ class SettingsUseCasesTest {
     @Test
     fun `GIVEN stored settings WHEN observed THEN the repository's flow`() = runTest {
         // When
-        val observed = ObserveSettingsUseCase(repository)(Unit)
+        val observed = ObserveSettingsUseCase(repository)()
 
         // Then
         assertEquals(repository.settings, observed)

@@ -23,7 +23,8 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 | `error` | `typealias ShowOutcome<T> = Outcome<T, DataError>` |
 
 Settings: `AppSettings` (with the theme rule `isDark`), `SettingsRepository` (`settings: Flow<AppSettings>`,
-`setDarkTheme`), `ObserveSettingsUseCase` and `SetDarkThemeUseCase`.
+`setDarkTheme`), `ObserveSettingsUseCase` (a plain `operator fun invoke(): Flow<AppSettings>`, decision "Settings
+observation") and `SetDarkThemeUseCase`.
 
 ## Rules
 - Entities MUST be immutable `data class`es with `val`s only; optional data is nullable, essential data non-null.

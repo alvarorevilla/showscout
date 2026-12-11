@@ -22,7 +22,7 @@ class SettingsViewModel @Inject constructor(
 
     override fun onInitialize() {
         viewModelScope.launch {
-            observeSettings(Unit).collect { dispatch(SettingsResult.Loaded(it)) }
+            observeSettings().collect { dispatch(SettingsResult.Loaded(it)) }
         }
     }
 

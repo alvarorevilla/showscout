@@ -122,7 +122,7 @@ Kover aggregates the logic modules (`:core:{common, network, ui}`, `:core:archit
 The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:
 - Layers: domain imports nothing from data, presentation or Android UI; presentation never imports data.
 - Ports and adapters: every `*RepositoryImpl` is `internal` and implements an interface declared in a domain package.
-- Inheritance: use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
+- Inheritance: use cases implement `UseCase` (except `ObserveSettingsUseCase`, which returns a `Flow`); ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
 - Naming and packages: cache data sources live in a `cache` package and are `@Singleton`; each MVI `State`, `Event` and `Effect` lives in its own file.
 - Design system: features never import `androidx.compose.material3` or Coil; they use `Scout*` components.
 - Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`; use cases never catch; no `!!` anywhere.

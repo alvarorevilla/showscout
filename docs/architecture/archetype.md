@@ -23,7 +23,8 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 Who uses what:
 ```
 SearchShowsUseCase, GetTopRatedShowsUseCase, GetShowUseCase,
-ObserveSettingsUseCase, SetDarkThemeUseCase ────── implements ─► UseCase<P, R>
+SetDarkThemeUseCase ──────────────────────────────── implements ─► UseCase<P, R>
+ObserveSettingsUseCase ───────────────────────────── plain operator fun invoke(): Flow (decision "Settings observation")
 ShowRemoteDataSourceImpl ────────────────────────── extends ───► BaseDataSource
 ShowRepositoryImpl ──────────────────────────────── extends ───► BaseRepository
 Show{Search,Detail,Index}CacheDataSource ────────── delegates ─► InMemoryCache<K, V>
