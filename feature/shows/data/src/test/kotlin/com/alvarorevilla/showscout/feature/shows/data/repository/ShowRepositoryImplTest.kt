@@ -2,6 +2,7 @@ package com.alvarorevilla.showscout.feature.shows.data.repository
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.feature.shows.data.cache.CACHE_TTL
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowDetailCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowIndexCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowSearchCacheDataSource
@@ -9,7 +10,6 @@ import com.alvarorevilla.showscout.feature.shows.data.remote.FakeShowRemoteDataS
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CancellationException
@@ -41,7 +41,7 @@ class ShowRepositoryImplTest {
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(QUERY)
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-            timeSource += 5.minutes - 1.seconds
+            timeSource += CACHE_TTL - 1.seconds
 
             // When
             val result = repository.search(QUERY)
@@ -57,7 +57,7 @@ class ShowRepositoryImplTest {
             // Given
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(QUERY)
-            timeSource += 5.minutes
+            timeSource += CACHE_TTL
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
 
             // When
@@ -101,7 +101,7 @@ class ShowRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN a query WHEN searching THEN the remote receives it exactly as the use case sent it`() =
+    fun `GIVEN a query WHEN searching THEN the remote receives it as the use case sent it`() =
         runTest {
             // When: normalizing is the use case's job, so nothing is trimmed here
             repository.search(UNTRIMMED_QUERY)
@@ -136,7 +136,7 @@ class ShowRepositoryImplTest {
         // Given
         remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
         repository.getById(FIRST_ID)
-        timeSource += 5.minutes - 1.seconds
+        timeSource += CACHE_TTL - 1.seconds
 
         // When
         val result = repository.getById(FIRST_ID)
@@ -151,7 +151,7 @@ class ShowRepositoryImplTest {
         // Given
         remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
         repository.getById(FIRST_ID)
-        timeSource += 5.minutes
+        timeSource += CACHE_TTL
 
         // When
         repository.getById(FIRST_ID)
@@ -195,14 +195,14 @@ class ShowRepositoryImplTest {
             remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.getIndex()
             remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-            timeSource += 5.minutes - 1.seconds
+            timeSource += CACHE_TTL - 1.seconds
 
             // When
             val result = repository.getIndex()
 
             // Then
             assertEquals(Outcome.Success(listOf(aShow(name = OLD_NAME))), result)
-            assertEquals(listOf(FIRST_PAGE), remote.requestedPages)
+            assertEquals(1, remote.indexRequests)
         }
 
     @Test
@@ -211,14 +211,14 @@ class ShowRepositoryImplTest {
         remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
         repository.getIndex()
         remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-        timeSource += 5.minutes
+        timeSource += CACHE_TTL
 
         // When
         val result = repository.getIndex()
 
         // Then
         assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), result)
-        assertEquals(listOf(FIRST_PAGE, FIRST_PAGE), remote.requestedPages)
+        assertEquals(2, remote.indexRequests)
     }
 
     @Test
@@ -231,7 +231,7 @@ class ShowRepositoryImplTest {
         repository.getIndex()
 
         // Then
-        assertEquals(listOf(FIRST_PAGE, FIRST_PAGE), remote.requestedPages)
+        assertEquals(2, remote.indexRequests)
     }
 
     @Test
@@ -288,7 +288,6 @@ class ShowRepositoryImplTest {
         const val NEW_NAME = "New"
         const val FIRST_ID = 1
         const val SECOND_ID = 2
-        const val FIRST_PAGE = 0
         const val SLOW_MS = 2_000L
     }
 }

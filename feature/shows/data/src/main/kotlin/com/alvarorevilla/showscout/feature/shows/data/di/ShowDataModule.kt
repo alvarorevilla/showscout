@@ -14,12 +14,17 @@ import javax.inject.Singleton
 import retrofit2.Retrofit
 import retrofit2.create
 
-/** Bindings of the shows data layer. Implementations stay `internal`; `:app` only includes this module. */
+/**
+ * Bindings of the shows data layer. Implementations stay `internal`; `:app` only includes this
+ * module.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class ShowDataModule {
 
-    /** Stateless (its caches are the app-scoped singletons), so not scoped: decision "DI scoping". */
+    /**
+     * Stateless (its caches are the app-scoped singletons), so not scoped: decision "DI scoping".
+     */
     @Binds
     abstract fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
 

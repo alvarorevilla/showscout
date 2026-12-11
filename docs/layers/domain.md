@@ -20,7 +20,7 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 | `model` | `Show` (immutable data class; essential fields `id`, `name` non-null), `Schedule` |
 | `repository` | `ShowRepository` (interface): `search(query)`, `getIndex()`, `getById(id)` |
 | `usecase` | `SearchShowsUseCase`, `GetTopRatedShowsUseCase`, `GetShowUseCase` (implement `UseCase<P, R>`) |
-| `error` | `typealias ShowOutcome<T> = Outcome<T, DataError>` |
+| (root) | `typealias ShowOutcome<T> = Outcome<T, DataError>`: the result of every shows operation, beside the packages that use it |
 
 Settings: `AppSettings` (with the theme rule `isDark`), `SettingsRepository` (`settings: Flow<AppSettings>`,
 `setDarkTheme`), `ObserveSettingsUseCase` (a plain `operator fun invoke(): Flow<AppSettings>`, decision "Settings

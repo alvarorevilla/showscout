@@ -7,8 +7,8 @@ import javax.inject.Singleton
 import kotlin.time.TimeSource
 
 /**
- * Show details by id, kept for [CACHE_TTL]. Separate from the search cache: different key and value,
- * and a search result never stands in for a detail.
+ * Show details by id, kept for [CACHE_TTL]. Separate from the search cache: different key and
+ * value, and a search result never stands in for a detail.
  */
 @Singleton
 internal class ShowDetailCacheDataSource @Inject constructor(

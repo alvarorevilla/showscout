@@ -106,7 +106,8 @@ class ShowRemoteDataSourceImplTest {
             val search = launch { dataSource.search(QUERY) }
             try {
                 runCurrent()
-                // OkHttp runs on its own threads: wait for the request on a real thread, not virtual time.
+                // OkHttp runs on its own threads: wait for the request on a real thread, not
+                // virtual time.
                 val arrived =
                     withContext(Dispatchers.IO) {
                         server.takeRequest(WAIT_MS, TimeUnit.MILLISECONDS)
@@ -211,7 +212,7 @@ class ShowRemoteDataSourceImplTest {
             server.enqueue(ok(fixture(TvMazeFixtures.SHOWS_PAGE_0)))
 
             // When
-            val result = dataSource.getIndex(FIRST_PAGE)
+            val result = dataSource.getIndex()
 
             // Then
             val shows = assertIs<Outcome.Success<List<Show>>>(result).value
@@ -225,7 +226,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(MockResponse.Builder().code(SERVICE_UNAVAILABLE).build())
 
         // When
-        val result = dataSource.getIndex(FIRST_PAGE)
+        val result = dataSource.getIndex()
 
         // Then
         assertEquals(Outcome.Failure(DataError.Server(SERVICE_UNAVAILABLE)), result)
@@ -254,7 +255,6 @@ class ShowRemoteDataSourceImplTest {
         const val TOO_MANY_REQUESTS = 429
         const val NOT_FOUND = 404
         const val SERVICE_UNAVAILABLE = 503
-        const val FIRST_PAGE = 0
         const val INDEX_TARGET = "/shows?page=0"
         val INDEX_IDS = listOf(1, 82, 144, 153, 169)
     }

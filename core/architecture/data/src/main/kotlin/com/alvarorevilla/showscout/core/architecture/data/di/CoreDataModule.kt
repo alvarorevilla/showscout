@@ -23,7 +23,9 @@ internal abstract class CoreDataModule {
     abstract fun bindAppDispatchers(impl: DefaultAppDispatchers): AppDispatchers
 
     companion object {
-        /** Counts deep sleep and ignores changes to the device clock: [ElapsedRealtimeTimeSource]. */
+        /**
+         * Counts deep sleep and ignores changes to the device clock: [ElapsedRealtimeTimeSource].
+         */
         @Provides
         fun provideTimeSource(): TimeSource.WithComparableMarks = ElapsedRealtimeTimeSource
     }

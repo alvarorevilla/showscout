@@ -34,7 +34,7 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 - DTOs MUST have every field nullable with a `null` default and no logic; they MUST NOT leave this module.
 - Mappers MUST be `internal` extension functions; an invalid item (missing `id` or blank `name`) maps to `null` and is dropped with `mapNotNull`.
 - Every remote call MUST be wrapped in `safeCall` (IO dispatcher, exception mapping, cancellation rethrown).
-- The repository MUST use `cacheFirst`; search key `query.lowercase()` (the use case already normalized it), detail key `id`, index key the page; only `Success` is stored.
+- The repository MUST use `cacheFirst`; search key `query.lowercase()` (the use case already normalized it), detail key `id`, the index a single entry (key `Unit`); only `Success` is stored.
 - Cache data sources MUST be `@Singleton`, one per responsibility, delegating to `InMemoryCache`.
 - Implementations (`ShowRepositoryImpl`, `ShowRemoteDataSourceImpl`, `TvMazeApi`) MUST be `internal`.
 - `@Provides` / `@Binds` MUST contain no logic beyond construction.

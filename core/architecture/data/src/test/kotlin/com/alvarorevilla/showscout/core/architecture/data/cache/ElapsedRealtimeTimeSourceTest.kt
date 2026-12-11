@@ -18,7 +18,7 @@ import org.robolectric.shadows.ShadowSystemClock
 class ElapsedRealtimeTimeSourceTest {
 
     @Test
-    fun `GIVEN the core data module WHEN it provides the clock THEN it is the elapsed-realtime one`() {
+    fun `GIVEN the core data module WHEN it provides the clock THEN the elapsed-realtime one`() {
         assertSame(ElapsedRealtimeTimeSource, CoreDataModule.provideTimeSource())
     }
 

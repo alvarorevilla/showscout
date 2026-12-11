@@ -60,7 +60,7 @@ internal class ShowSearchCacheDataSource @Inject constructor(
 }
 ```
 `ShowDetailCacheDataSource` is identical with `InMemoryCache<Int, Show>` and `get(id: Int)` / `save(id: Int, show: Show)`;
-`ShowIndexCacheDataSource` with `InMemoryCache<Int, List<Show>>` keyed by page. All three share `CACHE_TTL`.
+`ShowIndexCacheDataSource` with `InMemoryCache<Unit, List<Show>>`: a single entry (the first index page), `get()` / `save(shows)`. All three share `CACHE_TTL`.
 
 ## How to test it
 Create the data source with a `TestTimeSource`, save a value, advance time past the TTL and assert `get` returns

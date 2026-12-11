@@ -41,7 +41,7 @@ class BaseRepositoryTest {
         }
 
     @Test
-    fun `GIVEN a miss and a failed fetch WHEN cacheFirst THEN returns the failure and stores nothing`() =
+    fun `GIVEN a miss and a failed fetch WHEN cacheFirst THEN the failure, nothing stored`() =
         runTest {
             // Given
             fetchResult = Outcome.Failure(DataError.Network)

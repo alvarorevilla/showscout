@@ -50,9 +50,6 @@ interface ShowRepository {
 }
 
 // :feature:shows:data · data.repository
-/** The start screen uses only the first page of the index. */
-private const val FIRST_PAGE = 0
-
 /**
  * Cache-first [ShowRepository]: a valid cached entry is returned without network; otherwise the
  * remote result is returned and stored only when it is a success. The single entry point that
@@ -78,10 +75,10 @@ internal class ShowRepositoryImpl @Inject constructor(
     )
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(
-        key = FIRST_PAGE,
-        read = indexCache::get,
-        write = indexCache::save,
-        fetch = { remote.getIndex(FIRST_PAGE) }
+        key = Unit,
+        read = { indexCache.get() },
+        write = { _, shows -> indexCache.save(shows) },
+        fetch = { remote.getIndex() }
     )
 
     override suspend fun getById(id: Int): ShowOutcome<Show> = cacheFirst(

@@ -63,11 +63,11 @@ internal data class ShowDto(
 )
 
 /**
- * One element of `GET search/shows?q=`. The relevance [score] is not used by the app but is
- * declared to document the wire shape; [show] may be absent and is filtered out by the data source.
+ * One element of `GET search/shows?q=`; [show] may be absent and is filtered out. The relevance
+ * `score` is not read: unknown fields are ignored by the `Json` configuration.
  */
 @Serializable
-internal data class SearchResultDto(val score: Double? = null, val show: ShowDto? = null)
+internal data class SearchResultDto(val show: ShowDto? = null)
 ```
 
 ## How to test it

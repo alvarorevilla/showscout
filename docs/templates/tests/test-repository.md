@@ -8,7 +8,7 @@ The cache-first policy of [`BaseRepository.cacheFirst`](../archetype/base-reposi
 - An **expired entry refetches and the new value replaces** the old one.
 - **Failures are not cached**: the next call goes to the network again.
 - The search key is the received query **lowercased**, so `"FROM"` and `"from"` share one entry, while the remote receives the query exactly as the use case sent it (normalizing is the use case's job).
-- **Detail and the start-screen index have their own caches** (keyed by id and by page), with the same rules, independent from the search cache.
+- **Detail and the start-screen index have their own caches** (keyed by id; the index is a single entry), with the same rules, independent from the search cache.
 - A **cancelled request stores nothing** and the `CancellationException` reaches the caller.
 
 ## Why it is written this way

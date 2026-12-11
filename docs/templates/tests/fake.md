@@ -52,11 +52,14 @@ class FakeShowRepository : ShowRepository {
     /** Queries received by [search], in order. */
     val searchedQueries = mutableListOf<String>()
 
-    /** Queries whose [search] was cancelled before answering, in order: cancellation asserted, not inferred. */
+    /** Queries whose [search] was cancelled before answering, in order (asserted, not inferred). */
     val cancelledQueries = mutableListOf<String>()
 
     /** Ids received by [getById], in order. */
     val requestedIds = mutableListOf<Int>()
+
+    /** Ids whose [getById] was cancelled before answering, in order (asserted, not inferred). */
+    val cancelledIds = mutableListOf<Int>()
 
     override suspend fun search(query: String): ShowOutcome<List<Show>> {
         searchedQueries += query
@@ -71,7 +74,12 @@ class FakeShowRepository : ShowRepository {
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
         requestedIds += id
-        delay(detailDelayMs)
+        try {
+            delay(detailDelayMs)
+        } catch (cancelled: CancellationException) {
+            cancelledIds += id
+            throw cancelled
+        }
         return detailResult
     }
 
@@ -145,11 +153,14 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
     var indexResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
     /** Virtual delay of every search; lets a test cancel a request in flight. */
-    var searchDelayMs: Long = 0
+    var searchDelayMs: Long = NO_DELAY
 
     val searchedQueries = mutableListOf<String>()
     val requestedIds = mutableListOf<Int>()
-    val requestedPages = mutableListOf<Int>()
+
+    /** How many times [getIndex] was called. */
+    var indexRequests = 0
+        private set
 
     override suspend fun search(query: String): ShowOutcome<List<Show>> {
         searchedQueries += query
@@ -162,9 +173,13 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
         return detailResult
     }
 
-    override suspend fun getIndex(page: Int): ShowOutcome<List<Show>> {
-        requestedPages += page
+    override suspend fun getIndex(): ShowOutcome<List<Show>> {
+        indexRequests++
         return indexResult
+    }
+
+    private companion object {
+        const val NO_DELAY = 0L
     }
 }
 
