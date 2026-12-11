@@ -124,8 +124,10 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
                 trySend(false)
             }
         }
+        // The seeded value first, then the callbacks: a callback fired while registering is never
+        // overtaken by the older seed.
+        send(callback.validated)
         manager.registerDefaultNetworkCallback(callback)
-        send(callback.validated) // immediate first value
         awaitClose { manager.unregisterNetworkCallback(callback) }
     }
         // conflate first, so trySend never fails on a full buffer; then drop repeated values.

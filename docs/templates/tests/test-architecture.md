@@ -121,7 +121,8 @@ class InheritanceRulesTest {
 - `State`, `Event` and `Effect` types each live in their own file.
 - Only `DefaultAppDispatchers` and `ObserveEffects` (UI, main thread) use `Dispatchers` in production code: its
   import, an import of a member (`Dispatchers.IO`) or a fully qualified use, read in code only (strings and comments
-  left out), with samples that prove each form is caught (`DispatchersRulesTest`).
+  left out), with samples that prove each form is caught (`DispatchersRulesTest`). A wildcard
+  `kotlinx.coroutines.*` import cannot hide a use: ktlint's `no-wildcard-imports` already fails the build.
 - No `!!` in any `.kt` or `.kts` file, outside strings and comments (`NotNullAssertionRulesTest`).
 - Only `:core:designsystem`'s `locale` package (`AppLocale`, `appResources`) uses `java.util.Locale` (imported or
   fully qualified), Compose's `Locale` / `LocaleList` (imported or `.current`), `Locale.getDefault` or the
