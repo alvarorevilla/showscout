@@ -14,6 +14,7 @@ When code and docs disagree, fix one of them in the same PR.
 
 ## Requirements
 [requirements](requirements.md): every requirement of the statement, where it is solved and the test that proves it.
+[screenshots](screenshots.md): every screen in light and dark, from the screenshot tests, and what the app does beyond the statement.
 
 ## Architecture
 | Doc | What you learn |

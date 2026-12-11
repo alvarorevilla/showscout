@@ -25,7 +25,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 - **Dependency inversion:** domain is the core and defines the ports (`ShowRepository`); data implements them (`internal ShowRepositoryImpl`). Interfaces only at boundaries (layer ports, and platform services such as `NetworkMonitor`, `Logger`, `ImagePreloader`). Konsist tests in `:architecture-tests` enforce the rules.
 - **Archetype** (base classes, split by layer): `Outcome`, `DataError`, `UseCase`, `AppDispatchers`, `BaseDataSource` (`safeCall`), `BaseRepository` (`cacheFirst`), `InMemoryCache<K, V>`, `BaseMviViewModel<S, E, R, F>`. → [archetype](docs/architecture/archetype.md)
 - **Presentation:** MVI with a reducer; the search field edits the ViewModel's `TextFieldState`, every other action goes through `onEvent(event)`, which takes user events only; results are an internal `XResult` type that only the ViewModel dispatches; one file per `State` / `Event` / `Result` / `Effect`; stateful `XRoute` + stateless `XScreen`.
-- **Search pipeline:** each change of the trimmed text, a keyboard Search or a Retry replaces a `Load`; `flatMapLatest` cancels the running one at once; only a typed one waits the 350 ms debounce first (Search and Retry run at once); results carry their query and the reducer drops any other → internal results → reducer. Query persisted in `SavedStateHandle`.
+- **Search pipeline:** each change of the normalized text (trimmed, single spaces), a keyboard Search or a Retry replaces a `Load`; `flatMapLatest` cancels the running one at once; only a typed one waits the 350 ms debounce first (Search and Retry run at once); results carry their query and the reducer drops any other → internal results → reducer. Query persisted in `SavedStateHandle`.
 - **Errors in the UI:** `DataError.toErrorUi()` gives message + recovery; `NetworkMonitor` retries network errors automatically; every edge case per element is listed in [ux](docs/conventions/ux.md#errors-and-edge-cases-by-element).
 - **Cache:** `ShowSearchCacheDataSource`, `ShowDetailCacheDataSource` and `ShowIndexCacheDataSource` over `InMemoryCache` (TTL 5 min counted with `ElapsedRealtimeTimeSource`, at most 50 entries LRU, `Mutex`); the repository combines sources with `cacheFirst`; only `Success` is stored. → [cache](docs/architecture/cache.md)
 - **Navigation 3:** feature-owned entries (`showsEntries`), the id and the known name travel (the data is loaded by id), assisted injection for `DetailViewModel`. → [navigation](docs/architecture/navigation.md)
@@ -78,8 +78,3 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 | How to test, which test proves which requirement | [testing](docs/conventions/testing.md) |
 | UI states, accessibility, i18n | [ux](docs/conventions/ux.md) |
 | Template for any class/test/module | [docs/templates/](docs/templates/README.md) |
-
-## Verify on first Gradle sync
-Some API names in the templates were written before the project compiled; confirm them against the resolved library versions and fix the templates in the same PR if they differ:
-Already verified: MockWebServer (OkHttp 5 `mockwebserver3`) in data source and E2E tests, Navigation 3 1.2.2 (`rememberNavBackStack`, `NavDisplay`, `entryProvider`, entry decorators) and
-Hilt assisted ViewModels (`hiltViewModel<VM, Factory>(creationCallback = …)`).
