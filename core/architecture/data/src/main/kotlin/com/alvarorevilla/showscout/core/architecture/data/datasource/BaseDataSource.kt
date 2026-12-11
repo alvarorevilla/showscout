@@ -44,8 +44,11 @@ abstract class BaseDataSource(private val dispatchers: AppDispatchers, private v
         }
 }
 
-/** Single exception-to-error table. `internal` so it can be tested but not reused by features. */
-internal fun Throwable.toDataError(): DataError = when (this) {
+/**
+ * The single exception-to-error table: HTTP 404, 429 and 5xx by code, I/O as a network failure,
+ * anything else unknown. Private: tested through `safeCall`, one case per row.
+ */
+private fun Throwable.toDataError(): DataError = when (this) {
     is HttpException -> when (code()) {
         HTTP_NOT_FOUND -> DataError.NotFound
         HTTP_TOO_MANY_REQUESTS -> DataError.RateLimited
