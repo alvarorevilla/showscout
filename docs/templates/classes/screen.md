@@ -12,7 +12,7 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
   This makes the Screen previewable once per state and testable with Compose UI tests without Hilt.
   *Rejected:* passing the ViewModel down into the screen — previews and UI tests would need a ViewModel and DI.
 - **`collectAsStateWithLifecycle`,** not `collectAsState`: collection stops when the UI is not visible, and 5 s
-  later `WhileSubscribed` stops the state's upstream and the ViewModel's `whileObserved()` work (the reconnect
+  later `WhileSubscribed` stops the state's upstream and the ViewModel's `whileObserved(isReturning)` work (the reconnect
   watcher). Loads already started in `viewModelScope` are not stopped: they finish, and their result waits in the
   state ([base ViewModel](../archetype/base-mvi-viewmodel.md)).
 - **Effects are collected by `ObserveEffects`** (`:core:ui`, `repeatOnLifecycle(STARTED)`) and translated into

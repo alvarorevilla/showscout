@@ -36,6 +36,9 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     private val _state = MutableStateFlow(initialState)
     private var initialized = false
 
+    /** Whether [whileObserved] ran before: the next run is a return to the screen. */
+    private var observedBefore = false
+
     /**
      * Starts the screen once when first observed (lazy, idempotent). Survives short re-subscriptions.
      * [whileObserved] is merged in, so it shares the upstream's lifetime; it never emits.
@@ -47,7 +50,11 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
                 onInitialize()
             }
         },
-        flow<Nothing> { whileObserved() }
+        flow<Nothing> {
+            val isReturning = observedBefore
+            observedBefore = true
+            whileObserved(isReturning)
+        }
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState)
 
     /** Unlimited so sending never suspends or drops; effects are few and the route drains them. */
@@ -76,9 +83,11 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     /**
      * Work that only makes sense while someone looks at the screen (the reconnect watcher): starts
      * with the first observer, is cancelled 5 s after the last one leaves and starts again with the
-     * next. Suspend for as long as it should run; do not launch from here.
+     * next. [isReturning] is `false` on the first observation and `true` on every later one, when
+     * something may have happened while nobody watched. Suspend for as long as it should run; do not
+     * launch from here.
      */
-    protected open suspend fun whileObserved() = Unit
+    protected open suspend fun whileObserved(isReturning: Boolean) = Unit
 
     /** Applies [result] through [reduce] atomically. */
     protected fun dispatch(result: R) = _state.update { reduce(it, result) }

@@ -17,7 +17,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** Observed work), through a minimal counter ViewModel. */
+/**
+ * The base's contract (reduce, lazy start, effects, observed work), through a minimal counter
+ * ViewModel.
+ */
 class BaseMviViewModelTest {
 
     @get:Rule
@@ -26,8 +29,8 @@ class BaseMviViewModelTest {
     /** Owned by the test, so a call made during the base constructor would also be counted. */
     private var initializations = 0
 
-    /** Runs of `whileObserved` started so far, and those still running. */
-    private var observedStarts = 0
+    /** `isReturning` of each run of `whileObserved` started so far, and the runs still running. */
+    private val observedRuns = mutableListOf<Boolean>()
     private var observing = 0
     private lateinit var viewModel: CounterViewModel
 
@@ -83,7 +86,7 @@ class BaseMviViewModelTest {
             advanceUntilIdle()
 
             // Then
-            assertEquals(0, observedStarts)
+            assertEquals(emptyList(), observedRuns)
         }
 
     @Test
@@ -106,7 +109,7 @@ class BaseMviViewModelTest {
             assertEquals(1, withinTimeout)
             assertEquals(0, afterTimeout)
             assertEquals(1, observing)
-            assertEquals(2, observedStarts)
+            assertEquals(listOf(false, true), observedRuns)
         }
 
     @Test
@@ -242,8 +245,8 @@ class BaseMviViewModelTest {
             initializations++
         }
 
-        override suspend fun whileObserved() {
-            observedStarts++
+        override suspend fun whileObserved(isReturning: Boolean) {
+            observedRuns += isReturning
             observing++
             try {
                 awaitCancellation()

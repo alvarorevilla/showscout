@@ -87,8 +87,6 @@ internal class SearchViewModel @Inject constructor(
      */
     private var started: Load? = null
 
-    /** Whether the screen was observed before: coming back to it may need the missed retry. */
-    private var observedBefore = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
@@ -113,17 +111,18 @@ internal class SearchViewModel @Inject constructor(
      * the button. Only while the screen is observed: nobody gets a request they cannot see. A new
      * text has already replaced the error with its own content, so only the field's query is retried.
      */
-    override suspend fun whileObserved() {
-        val returning = observedBefore
-        observedBefore = true
+    override suspend fun whileObserved(isReturning: Boolean) {
         networkMonitor.retryWhenOnline(
-            returning,
-            shouldRetry = {
-                (currentState.content as? SearchContent.Error)?.error?.retriesWhenOnline ==
-                    true
-            },
+            returning = isReturning,
+            shouldRetry = ::errorWaitsForNetwork,
             retry = { onEvent(SearchEvent.Retry) }
         )
+    }
+
+    /** Whether the visible error is one a reconnection can fix. */
+    private fun errorWaitsForNetwork(): Boolean {
+        val error = (currentState.content as? SearchContent.Error)?.error
+        return error?.retriesWhenOnline == true
     }
 
     /** Routes user events: side effects here, state changes through [reduce]. */

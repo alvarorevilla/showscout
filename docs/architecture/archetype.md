@@ -13,7 +13,7 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 | `BaseDataSource` | `:core:architecture:data` | `safeCall { }`: IO dispatcher, rethrows cancellation, maps exceptions → `DataError` |
 | `BaseRepository` | `:core:architecture:data` | `cacheFirst(...)`: read cache → fetch → store only `Success` |
 | `InMemoryCache<K, V>` | `:core:architecture:data` | TTL + at most 50 entries (LRU) + `Mutex` + injected `TimeSource` |
-| `BaseMviViewModel<S, E, R, F>` | `:core:architecture:presentation` | State, user events apart from results, reducer, one-off effects, idempotent `onInitialize()`, `whileObserved()` |
+| `BaseMviViewModel<S, E, R, F>` | `:core:architecture:presentation` | State, user events apart from results, reducer, one-off effects, idempotent `onInitialize()`, `whileObserved(isReturning)` |
 | `withDelayedLoading` · `ImagePreloader` | `:core:architecture:presentation` (impl. `:app`, Coil) | Loading only after 150 ms; posters loaded before a screen shows (at most 3 s) |
 | `AppDispatchers` | `:core:common` | Injectable dispatchers: only `io` (the one `safeCall` needs; `Dispatchers.Main` is replaced by `MainDispatcherRule` in tests) |
 | `NetworkMonitor` | `:core:common` (impl. `:core:network`) | `isOnline: Flow<Boolean>`, triggers automatic retry |
@@ -36,7 +36,7 @@ SearchViewModel, DetailViewModel, SettingsViewModel ─ extends ─► BaseMviVi
 - `onEvent(event: E)` — the only public entry point for the UI; it takes user events only.
 - `reduce(state, result: R)` — pure; `dispatch(result)` applies it atomically with `update`. Both `protected`: only
   the ViewModel produces results, so the UI cannot inject one, and `R` can stay `internal` (decision "Internal results").
-- `whileObserved()` — suspending work that runs only while the screen is observed (the reconnect watcher).
+- `whileObserved(isReturning)` — suspending work that runs only while the screen is observed (the reconnect watcher).
 
 ## Why
 - **One base per kind** removes boilerplate and makes every feature read the same. Rejected: per-feature helpers, which drift.

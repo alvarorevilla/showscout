@@ -42,8 +42,6 @@ internal class DetailViewModel @AssistedInject constructor(
      */
     private var loadJob: Job? = null
 
-    /** Whether the screen was observed before: coming back to it may need the missed retry. */
-    private var observedBefore = false
 
     override fun onInitialize() = load()
 
@@ -52,17 +50,18 @@ internal class DetailViewModel @AssistedInject constructor(
      * the button (as search does). Only while the screen is observed: nobody gets a request they
      * cannot see.
      */
-    override suspend fun whileObserved() {
-        val returning = observedBefore
-        observedBefore = true
+    override suspend fun whileObserved(isReturning: Boolean) {
         networkMonitor.retryWhenOnline(
-            returning,
-            shouldRetry = {
-                (currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline ==
-                    true
-            },
+            returning = isReturning,
+            shouldRetry = ::errorWaitsForNetwork,
             retry = { onEvent(DetailEvent.Retry) }
         )
+    }
+
+    /** Whether the visible error is one a reconnection can fix. */
+    private fun errorWaitsForNetwork(): Boolean {
+        val error = (currentState.content as? DetailContent.Error)?.error
+        return error?.retriesWhenOnline == true
     }
 
     override fun onEvent(event: DetailEvent) = when (event) {

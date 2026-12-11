@@ -50,7 +50,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 - Composables MUST receive UI models (`ShowUiModel`, `ShowDetailUiModel`), never `Show` or DTOs; all text from string resources.
 - Interactive elements under test MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
 - Scrolling content draws edge to edge: the screen pads by `padding.withoutBottom()` and the bottom inset is the list's `contentPadding` (or bottom padding inside a `verticalScroll`); content that does not scroll pads by it.
-- Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher) goes in `whileObserved()`.
+- Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher) goes in `whileObserved(isReturning)`.
 
 ## Pitfalls
 - Formatting numbers, dates or genres in `toUiModel()`: UI models keep raw values (`rating: Double?`, `LocalDate`, genres as received) and composables format them with `AppLocale` and the phone's 12/24 h setting (decision "Numbers in the UI"). Only text without formatting rules (the years range, URLs) is built in the mapper.
@@ -63,7 +63,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 ## Concurrency and cancellation
 - Presentation **starts and owns cancellation**: the search pipeline runs in `viewModelScope`; `flatMapLatest` cancels the previous search when a new query arrives, so stale results can never be dispatched.
 - A new text cancels the running search at the keystroke; the 350 ms debounce runs inside the new load, so fast typing sends one request. Retry and keyboard Search are immediate loads in the same cancellable pipeline. Results carry their query; the reducer drops stale ones.
-- `state` uses `stateIn(WhileSubscribed(5000))`: 5 s after the UI stops observing (long enough to survive a configuration change) the state's upstream stops, and with it `whileObserved()` (the reconnect watcher), so no automatic retry is sent for a screen nobody sees. It does not stop work already launched in `viewModelScope` (the search pipeline, a detail load): that ends by itself, when a newer load cancels it, or when the ViewModel is cleared.
+- `state` uses `stateIn(WhileSubscribed(5000))`: 5 s after the UI stops observing (long enough to survive a configuration change) the state's upstream stops, and with it `whileObserved(isReturning)` (the reconnect watcher), so no automatic retry is sent for a screen nobody sees. It does not stop work already launched in `viewModelScope` (the search pipeline, a detail load): that ends by itself, when a newer load cancels it, or when the ViewModel is cleared.
 - Composables never launch business work; they only call `onEvent` (and the search field edits the ViewModel's `TextFieldState`).
 → [cancellation](../architecture/cancellation.md) · [data flow](../architecture/data-flow.md)
 

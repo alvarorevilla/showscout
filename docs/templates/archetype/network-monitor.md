@@ -25,7 +25,7 @@ the connection comes back after a `DataError.Network` failure.
 - **Fake with a `MutableStateFlow`.** Tests switch connectivity on and off synchronously.
 
 ## Rules
-- Only ViewModels collect it, through `retryWhenOnline` inside `whileObserved()` (so only while the screen is observed); composables never observe connectivity.
+- Only ViewModels collect it, through `retryWhenOnline` inside `whileObserved(isReturning)` (so only while the screen is observed); composables never observe connectivity.
 - Auto-retry only when the visible error is retryable on reconnection (`Recovery.RetryWhenOnline`); never retry
   successful or non-network states.
 - Never block a request because the monitor says "offline": the request itself is the source of truth (the monitor

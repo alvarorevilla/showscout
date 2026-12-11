@@ -45,7 +45,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 - **Query persisted in `SavedStateHandle`.** After process death the text comes back and the pipeline searches it
   again. The in-memory cache does not survive process death, so that search goes to the network.
 - **Automatic retry when back online, only while observed.** The ViewModel collects `NetworkMonitor.reconnections()`
-  (only a return to online, never the initial value) in `whileObserved()`, so it runs only while the screen's state
+  (only a return to online, never the initial value) in `whileObserved(isReturning)`, so it runs only while the screen's state
   is observed: no request is sent for a screen nobody sees. It sends `onEvent(Retry)` only if the visible error's
   recovery is `RetryWhenOnline` ([network-monitor](../archetype/network-monitor.md)); both screens use this one path,
   so the automatic retry is the manual one, through `NetworkMonitor.retryWhenOnline`: on every reconnection, and
@@ -64,7 +64,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   restored query (`initialState(savedQuery)`), so a restored query never shows the top-rated list.
 - Public API is `state`, `effect` and `onEvent` (plus the search field's `query: TextFieldState`); inputs that drive flows are private `MutableStateFlow`s.
 - Start long-lived work in `onInitialize()`; launch it in `viewModelScope`. Work that must run only while the
-  screen is observed (the reconnect watcher) goes in `whileObserved()`, suspending, not launched.
+  screen is observed (the reconnect watcher) goes in `whileObserved(isReturning)`, suspending, not launched.
 - Keep `reduce` pure: no I/O, no `launch`, no effects. Map domain → UI model inside the reducer.
 - A user event that changes the state does so through a result (`onQueryChanged` dispatches `QueryChanged`): one reducer, over results only.
 - Runtime arguments via `@AssistedInject` + `@AssistedFactory`; user-entered UI state (the query) in `SavedStateHandle`; constants are named.
@@ -129,8 +129,6 @@ internal class SearchViewModel @Inject constructor(
      */
     private var started: Load? = null
 
-    /** Whether the screen was observed before: coming back to it may need the missed retry. */
-    private var observedBefore = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
@@ -155,17 +153,18 @@ internal class SearchViewModel @Inject constructor(
      * the button. Only while the screen is observed: nobody gets a request they cannot see. A new
      * text has already replaced the error with its own content, so only the field's query is retried.
      */
-    override suspend fun whileObserved() {
-        val returning = observedBefore
-        observedBefore = true
+    override suspend fun whileObserved(isReturning: Boolean) {
         networkMonitor.retryWhenOnline(
-            returning,
-            shouldRetry = {
-                (currentState.content as? SearchContent.Error)?.error?.retriesWhenOnline ==
-                    true
-            },
+            returning = isReturning,
+            shouldRetry = ::errorWaitsForNetwork,
             retry = { onEvent(SearchEvent.Retry) }
         )
+    }
+
+    /** Whether the visible error is one a reconnection can fix. */
+    private fun errorWaitsForNetwork(): Boolean {
+        val error = (currentState.content as? SearchContent.Error)?.error
+        return error?.retriesWhenOnline == true
     }
 
     /** Routes user events: side effects here, state changes through [reduce]. */
@@ -346,8 +345,6 @@ internal class DetailViewModel @AssistedInject constructor(
      */
     private var loadJob: Job? = null
 
-    /** Whether the screen was observed before: coming back to it may need the missed retry. */
-    private var observedBefore = false
 
     override fun onInitialize() = load()
 
@@ -356,17 +353,18 @@ internal class DetailViewModel @AssistedInject constructor(
      * the button (as search does). Only while the screen is observed: nobody gets a request they
      * cannot see.
      */
-    override suspend fun whileObserved() {
-        val returning = observedBefore
-        observedBefore = true
+    override suspend fun whileObserved(isReturning: Boolean) {
         networkMonitor.retryWhenOnline(
-            returning,
-            shouldRetry = {
-                (currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline ==
-                    true
-            },
+            returning = isReturning,
+            shouldRetry = ::errorWaitsForNetwork,
             retry = { onEvent(DetailEvent.Retry) }
         )
+    }
+
+    /** Whether the visible error is one a reconnection can fix. */
+    private fun errorWaitsForNetwork(): Boolean {
+        val error = (currentState.content as? DetailContent.Error)?.error
+        return error?.retriesWhenOnline == true
     }
 
     override fun onEvent(event: DetailEvent) = when (event) {
