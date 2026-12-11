@@ -15,8 +15,9 @@ internal object ShowScoutBuildConfig {
     const val COMPILE_SDK = 37
 
     /**
-     * Minor API level of the compile SDK (Android 37.2). Current Compose artifacts require at least 37.1.
-     * It only changes the APIs available at compile time; runtime behaviour follows [TARGET_SDK].
+     * Minor API level of the compile SDK (Android 37.2). Current Compose artifacts require at least
+     * 37.1. It only changes the APIs available at compile time; runtime behaviour follows
+     * [TARGET_SDK].
      */
     const val COMPILE_SDK_MINOR = 2
     const val TARGET_SDK = 37

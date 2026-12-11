@@ -38,7 +38,9 @@ private val COVERED_MODULES = listOf(
 private const val MIN_LINE_COVERAGE = 80
 private const val COVERAGE_RULE_NAME = "Logic line coverage"
 
-/** Composables and DI modules are verified by screenshot/UI tests and by Hilt, not by line coverage. */
+/**
+ * Composables and DI modules are verified by screenshot/UI tests and by Hilt, not by line coverage.
+ */
 private val EXCLUDED_ANNOTATIONS = listOf(
     KoverExclusion.COMPOSABLE,
     KoverExclusion.PREVIEW,
