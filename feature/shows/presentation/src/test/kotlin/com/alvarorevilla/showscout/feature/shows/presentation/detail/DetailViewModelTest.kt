@@ -227,7 +227,8 @@ class DetailViewModelTest {
             val whileSecondRuns = content
             advanceUntilIdle()
 
-            // Then: the first retry would have answered by now if it had not been cancelled
+            // Then
+            assertEquals(listOf(SHOW_ID), repository.cancelledIds)
             assertEquals(DetailContent.Loading, whileSecondRuns)
             assertIs<DetailContent.Success>(content)
         }
