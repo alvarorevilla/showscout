@@ -52,15 +52,15 @@ dependencies {
     implementation(projects.core.common) // Logger port bound here
     implementation(projects.core.architecture.presentation) // ImagePreloader port bound here (Coil)
 
-    // Robolectric Hilt tests: the real app graph (AppGraphTest) on the JVM.
+    // Robolectric Hilt tests: the real app graph (AppGraphTest, MainActivityTest) on the JVM.
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.compiler)
     // Same Kotlin metadata fix as the main path (see HiltConventionPlugin, with its removal
-    // condition).
-    // Only here: kspTest without a processor fails in modules that have no Hilt tests.
+    // condition). Only here: kspTest without a processor fails in modules with no Hilt tests.
     kspTest(libs.kotlin.metadata.jvm)
     testImplementation(projects.feature.shows.domain) // ShowRepository, injected by AppGraphTest
-    testImplementation(libs.okhttp.mockwebserver) // ImageLoaderTest
+    testImplementation(libs.okhttp.mockwebserver) // ImageLoaderTest, TestBaseUrlModule
+    testImplementation(projects.core.network) // BaseUrlModule, replaced by TestBaseUrlModule
 
     // E2E on the connected phone: the real app graph, MockWebServer as the only fake.
     androidTestImplementation(libs.hilt.android.testing)
@@ -72,6 +72,6 @@ dependencies {
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(projects.core.network) // BaseUrlModule, replaced by TestBaseUrlModule
     androidTestImplementation(projects.core.ui) // Retry label
-    // Test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose convention
-    // plugin.
+    // The test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose
+    // convention plugin.
 }
