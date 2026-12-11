@@ -9,10 +9,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -20,24 +17,6 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
 private const val PREVIEW_TITLE = "ShowScout"
 private const val PREVIEW_BODY = "Body"
-
-/**
- * Transient messages of a screen (one-off effects such as "No app can open this link"). Wraps
- * Material's host so features never touch Material types.
- */
-@Stable
-class ScoutSnackbarState internal constructor(internal val host: SnackbarHostState) {
-    /** Shows [message] and suspends until it is dismissed or replaced. */
-    suspend fun show(message: String) {
-        host.showSnackbar(message)
-    }
-}
-
-/** A [ScoutSnackbarState] that survives recomposition. */
-@Composable
-fun rememberScoutSnackbarState(): ScoutSnackbarState = remember {
-    ScoutSnackbarState(SnackbarHostState())
-}
 
 /**
  * Screen frame: top bar, snackbar host and content. [content] receives the insets (system bars,
