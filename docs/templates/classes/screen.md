@@ -24,10 +24,12 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
   scrolls under the navigation bar and the last item clears it. States that do not scroll pad by it.
 - **A single `onEvent: (SearchEvent) -> Unit`** instead of one lambda per action: the signature stays stable as
   events are added, and it mirrors the ViewModel's single entry point.
-- **Exhaustive `when (state.content)`** renders exactly one of TopRated / TooShort / Loading / Empty / Error / Success
-  ([ux](../../conventions/ux.md)).
+- **Exhaustive `when (content)`** (the body takes the content, not the whole state) renders exactly one of
+  TopRated / TooShort / Loading / Empty / Error / Success ([ux](../../conventions/ux.md)).
 - **`LazyColumn` items keyed by id, with a `contentType`** (heading, row, credit): Compose keeps item state and
-  animations correct when results change, and reuses a row's composition only for another row.
+  animations correct when results change, and reuses a row's composition only for another row. The rows are one
+  `LazyListScope.showRows` extension shared by `TopRatedList` and `ResultList`. *Rejected:* one list with an
+  `isTopRated` switch (a boolean that changes the layout).
 - **Rows are `clickable` with an `onClickLabel`** ("open details"): `clickable` already merges the row into one
   TalkBack node, which says "double-tap to open details"; no extra `semantics(mergeDescendants = true)`.
 - **The Route and the Screen are `internal`;** the module's public entry point is its navigation entries
@@ -108,7 +110,7 @@ internal fun SearchScreen(
                 inputTransformation = SearchQueryCap
             )
             SearchBody(
-                state = state,
+                content = state.content,
                 onEvent = onEvent,
                 bottomInset = padding.calculateBottomPadding()
             )
@@ -121,20 +123,20 @@ internal fun SearchScreen(
  * padding; states that do not scroll pad by it, so they never sit behind the bar or the keyboard.
  */
 @Composable
-private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) {
+private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) {
     val clearOfBar = Modifier.padding(bottom = bottomInset)
-    when (val content = state.content) {
+    when (content) {
         is SearchContent.TopRated -> if (content.shows.isEmpty()) {
             NoRatedShowsContent(
                 onLinkError = { onEvent(SearchEvent.LinkFailed) },
                 modifier = clearOfBar
             )
         } else {
-            ShowList(content.shows, onEvent, isTopRated = true, bottomInset = bottomInset)
+            TopRatedList(content.shows, onEvent, bottomInset)
         }
 
         SearchContent.TooShort -> Hint(
-            pluralStringResource(
+            appPluralStringResource(
                 R.plurals.search_too_short,
                 SearchShowsUseCase.MIN_QUERY_LENGTH,
                 SearchShowsUseCase.MIN_QUERY_LENGTH
@@ -156,34 +158,36 @@ private fun SearchBody(state: SearchState, onEvent: (SearchEvent) -> Unit, botto
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
 
-        is SearchContent.Success ->
-            ShowList(content.shows, onEvent, isTopRated = false, bottomInset = bottomInset)
+        is SearchContent.Success -> ResultList(content.shows, onEvent, bottomInset)
     }
 }
 
-/** Rows keyed by id, with a content type, so a row is never recycled into the heading or the credit. */
+/** The start screen's list: a heading, the rows and the TVMaze credit at the end. */
 @Composable
-private fun ShowList(
+private fun TopRatedList(
     shows: List<ShowUiModel>,
     onEvent: (SearchEvent) -> Unit,
-    isTopRated: Boolean,
     bottomInset: Dp
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST),
-        contentPadding = PaddingValues(bottom = bottomInset)
-    ) {
-        if (isTopRated) {
-            item(key = HEADING_KEY, contentType = HEADING_TYPE) {
-                ScoutSectionTitle(text = stringResource(R.string.search_top_rated))
-            }
-        }
-        items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
-            ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
-        }
-        // Top rated only: the TVMaze credit at the end (a ScoutLinkButton reporting LinkFailed).
+) = LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
+    item(key = HEADING_KEY, contentType = HEADING_TYPE) {
+        ScoutSectionTitle(text = stringResource(R.string.search_top_rated))
     }
+    showRows(shows, onEvent)
+    // The TVMaze credit (a ScoutLinkButton reporting LinkFailed), keyed, with its content type.
 }
+
+/** The results of a search: only the rows. */
+@Composable
+private fun ResultList(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) =
+    LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
+        showRows(shows, onEvent)
+    }
+
+// ShowRow.kt: rows keyed by id, with a content type, so a row is never recycled into a heading.
+internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit) =
+    items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
+        ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
+    }
 
 /** One preview per content state, light and dark. */
 @PreviewLightDark

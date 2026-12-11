@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +53,7 @@ import kotlinx.coroutines.launch
 private const val TVMAZE_URL = "https://www.tvmaze.com/"
 private const val PREVIEW_QUERY = "from"
 private const val NO_TEXT = ""
+private const val PREVIEW_ONE_CHARACTER = "f"
 private val ScreenPadding = 16.dp
 private val HeadingPadding = 8.dp
 private const val HEADING_KEY = "top_rated_heading"
@@ -62,7 +62,6 @@ private const val CREDIT_KEY = "tvmaze_credit"
 // Content types of the list items: the lazy list reuses an item's composition only for one of the
 // same type, so a row is never recycled into the heading or the credit.
 private const val HEADING_TYPE = "heading"
-private const val ROW_TYPE = "row"
 private const val CREDIT_TYPE = "credit"
 
 /**
@@ -153,7 +152,7 @@ private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, b
                 modifier = clearOfBar
             )
         } else {
-            ShowList(content.shows, onEvent, isTopRated = true, bottomInset = bottomInset)
+            TopRatedList(content.shows, onEvent, bottomInset)
         }
 
         SearchContent.TooShort -> Hint(
@@ -179,51 +178,46 @@ private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, b
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
 
-        is SearchContent.Success ->
-            ShowList(content.shows, onEvent, isTopRated = false, bottomInset = bottomInset)
+        is SearchContent.Success -> ResultList(content.shows, onEvent, bottomInset)
     }
 }
 
 /**
- * Rows of shows. The top-rated list (start screen) adds a heading that says what it is and, at
- * its end, the TVMaze credit (link required by its license).
+ * The start screen's list: a heading that says what it is, the rows and, at its end, the TVMaze
+ * credit (link required by its license).
  */
 @Composable
-private fun ShowList(
+private fun TopRatedList(
     shows: List<ShowUiModel>,
     onEvent: (SearchEvent) -> Unit,
-    isTopRated: Boolean,
     bottomInset: Dp
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST),
-        contentPadding = PaddingValues(bottom = bottomInset)
-    ) {
-        if (isTopRated) {
-            item(key = HEADING_KEY, contentType = HEADING_TYPE) {
-                ScoutSectionTitle(
-                    text = stringResource(R.string.search_top_rated),
-                    modifier = Modifier
-                        .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
-                        .testTag(SearchTestTags.TOP_RATED_HEADING)
-                )
-            }
+) = LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
+        item(key = HEADING_KEY, contentType = HEADING_TYPE) {
+            ScoutSectionTitle(
+                text = stringResource(R.string.search_top_rated),
+                modifier = Modifier
+                    .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
+                    .testTag(SearchTestTags.TOP_RATED_HEADING)
+            )
         }
-        items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
-            ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
-        }
-        if (isTopRated) {
-            item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
-                Box(
-                    Modifier.fillMaxWidth().padding(ScreenPadding),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) })
-                }
+        showRows(shows, onEvent)
+        item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
+            val creditModifier = Modifier.fillMaxWidth().padding(ScreenPadding)
+            Box(creditModifier, contentAlignment = Alignment.Center) {
+                Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) })
             }
         }
     }
-}
+
+/** The results of a search: only the rows. */
+@Composable
+private fun ResultList(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) =
+    LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
+        showRows(shows, onEvent)
+    }
+
+/** Both lists fill the screen under the field; their content padding is the bottom inset. */
+private val listModifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST)
 
 @Composable
 private fun Credit(onLinkError: () -> Unit) = ScoutLinkButton(
@@ -294,6 +288,10 @@ private fun SearchTopRatedPreview() = SearchPreview(SearchContent.TopRated(Previ
 @Composable
 private fun SearchNoRatedShowsPreview() =
     SearchPreview(SearchContent.TopRated(emptyList()), NO_TEXT)
+
+@PreviewLightDark
+@Composable
+private fun SearchTooShortPreview() = SearchPreview(SearchContent.TooShort, PREVIEW_ONE_CHARACTER)
 
 @PreviewLightDark
 @Composable

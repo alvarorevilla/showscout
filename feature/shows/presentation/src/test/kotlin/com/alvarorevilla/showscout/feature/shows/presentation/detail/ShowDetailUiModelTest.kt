@@ -68,7 +68,6 @@ class ShowDetailUiModelTest {
     fun `GIVEN a full show WHEN mapped THEN the large poster and raw values`() {
         // When
         val detail = aShow(
-            id = ID,
             posterSmallUrl = SMALL,
             posterLargeUrl = LARGE,
             premiered = PREMIERED,
@@ -76,7 +75,6 @@ class ShowDetailUiModelTest {
         ).toDetailUiModel()
 
         // Then
-        assertEquals(ID, detail.id)
         assertEquals(LARGE, detail.posterUrl)
         assertEquals(PREMIERED, detail.premiered)
         assertEquals(ENDED, detail.ended)
@@ -103,7 +101,6 @@ class ShowDetailUiModelTest {
     }
 
     private companion object {
-        const val ID = 64860
         const val ENDED_YEARS = "2022–2026"
         const val RUNNING_YEARS = "2022–"
         const val SAME_YEAR = "2022"

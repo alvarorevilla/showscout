@@ -8,7 +8,7 @@ internal const val EMPTY_QUERY = ""
  * separate from [content] so the text field never flickers while results load. [query] mirrors the
  * field's `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it.
  */
-data class SearchState(
+internal data class SearchState(
     val query: String = EMPTY_QUERY,
     val content: SearchContent = SearchContent.Loading
 )

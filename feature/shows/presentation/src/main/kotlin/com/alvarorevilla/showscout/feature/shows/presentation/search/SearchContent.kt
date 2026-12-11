@@ -6,7 +6,7 @@ import com.alvarorevilla.showscout.core.ui.error.ErrorUi
  * The single visible body of the search screen. Exactly one case at a time, so contradictory
  * states (loading and error at once) cannot be represented.
  */
-sealed interface SearchContent {
+internal sealed interface SearchContent {
     /**
      * Blank query: the top-rated shows, so the app shows what it does from the start. Empty only if
      * no show has a rating: then the hint and the TVMaze credit.

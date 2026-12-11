@@ -3,7 +3,6 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-private const val ID = 54723
 private const val PREMIERED = "2022-02-20"
 private const val NAME = "FROM"
 private const val YEARS = "2022–"
@@ -25,7 +24,6 @@ private const val IMDB = "https://www.imdb.com/title/tt9813792/"
  * screens get real data from the ViewModel.
  */
 internal val PreviewShow = ShowDetailUiModel(
-    id = ID,
     name = NAME,
     posterUrl = null,
     years = YEARS,

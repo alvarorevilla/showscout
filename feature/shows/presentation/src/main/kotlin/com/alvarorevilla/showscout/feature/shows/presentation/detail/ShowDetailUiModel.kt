@@ -17,8 +17,7 @@ private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
  * `null` means "hide this element". Only presentation values: the domain entity stays in the mapper,
  * so a change in the domain model never reaches a composable unseen.
  */
-data class ShowDetailUiModel(
-    val id: Int,
+internal data class ShowDetailUiModel(
     val name: String,
     /** The large poster: the detail has room for it. */
     val posterUrl: String?,
@@ -46,7 +45,6 @@ data class ShowDetailUiModel(
 )
 
 internal fun Show.toDetailUiModel() = ShowDetailUiModel(
-    id = id,
     name = name,
     posterUrl = posterLargeUrl,
     years = years(premiered, ended),

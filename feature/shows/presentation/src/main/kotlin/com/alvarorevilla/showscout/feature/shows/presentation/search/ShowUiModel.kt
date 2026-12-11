@@ -6,7 +6,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
  * One row of the search or top-rated list, with raw values the row formats. Nullable fields mean
  * "do not show this element", never a placeholder value.
  */
-data class ShowUiModel(
+internal data class ShowUiModel(
     /** Stable key for the list and payload of the navigation. */
     val id: Int,
     val name: String,

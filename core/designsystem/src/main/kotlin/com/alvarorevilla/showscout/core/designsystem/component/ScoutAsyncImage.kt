@@ -73,26 +73,21 @@ fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifie
                 contentScale = ContentScale.Crop
             )
         }
-        val icon = when {
-            url == null -> ScoutIcons.Poster
+        // The icon and its test tag are chosen together, so they can never disagree.
+        val placeholder = ScoutIcons.Poster to ScoutAsyncImageTestTags.PLACEHOLDER
+        val iconAndTag = when {
+            url == null -> placeholder
             inMemory -> null
             state is AsyncImagePainter.State.Success -> null
-            state is AsyncImagePainter.State.Error -> ScoutIcons.BrokenImage
-            else -> ScoutIcons.Poster
+            state is AsyncImagePainter.State.Error ->
+                ScoutIcons.BrokenImage to ScoutAsyncImageTestTags.ERROR
+            else -> placeholder
         }
-        if (icon != null) {
+        iconAndTag?.let { (icon, tag) ->
             ScoutIcon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.testTag(
-                    if (icon ==
-                        ScoutIcons.BrokenImage
-                    ) {
-                        ScoutAsyncImageTestTags.ERROR
-                    } else {
-                        ScoutAsyncImageTestTags.PLACEHOLDER
-                    }
-                ),
+                modifier = Modifier.testTag(tag),
                 tint = ScoutTheme.colors.onSurfaceVariant
             )
         }

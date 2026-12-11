@@ -39,7 +39,8 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 
 ## Rules
 - One type per file: `XState.kt`, `XEvent.kt`, `XResult.kt`, `XEffect.kt`.
-- The shows ViewModels, their results and their routes are `internal`: the module's public entry point is `showsEntries`. Settings' ViewModel is public (read by `MainActivity`), so `SettingsResult` is too.
+- The shows ViewModels, their results, states, contents, effects, UI models and routes are `internal`: the module's
+  public entry point is `showsEntries`; the test tags are public for the E2E tests. Settings' ViewModel is public (read by `MainActivity`), so `SettingsResult` is too.
 - The UI calls `onEvent(event)` (a text field edits the ViewModel's `TextFieldState` instead: the official text-field guidance); state changes only through `reduce(state, result)`; one-off actions are `Effect`s (navigation, snackbar messages).
 - `reduce` MUST be pure: no coroutines, no I/O, no `Context`.
 - Initial loading MUST start in `onInitialize()`, never in `init {}`.

@@ -45,11 +45,11 @@ abstract class SearchViewModelTestBase {
         imagePreloader
     )
 
-    protected val state get() = viewModel.state.value
-    protected val content get() = state.content
+    internal val state get() = viewModel.state.value
+    internal val content get() = state.content
 
     /** Starts the pipeline (it begins on first observation) and records every content. */
-    protected fun TestScope.subscribe(): List<SearchContent> {
+    internal fun TestScope.subscribe(): List<SearchContent> {
         val contents = mutableListOf<SearchContent>()
         backgroundScope.launch { viewModel.state.collect { contents += it.content } }
         // Runs the collector now: the pipeline is listening before the test sends events, as it is
@@ -68,14 +68,14 @@ abstract class SearchViewModelTestBase {
     }
 
     /** Like [subscribe], recording whole states (query and content together). */
-    protected fun TestScope.subscribeStates(): List<SearchState> {
+    internal fun TestScope.subscribeStates(): List<SearchState> {
         val states = mutableListOf<SearchState>()
         backgroundScope.launch { viewModel.state.collect { states += it } }
         runCurrent()
         return states
     }
 
-    protected fun SearchState.shows(): List<String> = when (val body = content) {
+    internal fun SearchState.shows(): List<String> = when (val body = content) {
         is SearchContent.Success -> body.shows.map(ShowUiModel::name)
         is SearchContent.TopRated -> body.shows.map(ShowUiModel::name)
         else -> emptyList()
