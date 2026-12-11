@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Version of the release being prepared. versionCode is derived so it always grows with it. */
-val appVersionName = "0.6.0"
+val appVersionName = "1.0.0"
 
 android {
     defaultConfig {
