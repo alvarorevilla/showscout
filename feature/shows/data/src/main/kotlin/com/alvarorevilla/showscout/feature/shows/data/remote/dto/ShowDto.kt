@@ -3,7 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /**
- * Wire model of a TVMaze show (`GET shows/{id}`, each element of `GET shows?page=` and the `show`
+ * Wire model of a TVMaze show (`GET shows/{id}`, each element of `GET shows?page=0` and the `show`
  * field of a search result).
  *
  * All fields are nullable on purpose: the API is external and partial records are common.

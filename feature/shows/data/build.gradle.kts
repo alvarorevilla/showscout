@@ -1,4 +1,5 @@
-// Shows data: TVMaze API, DTOs, mappers, caches and ShowRepositoryImpl (adapter), with its own Hilt module.
+// Shows data: TVMaze API, DTOs, mappers, caches and ShowRepositoryImpl (adapter), with its own
+// Hilt module.
 plugins {
     alias(libs.plugins.showscout.android.library)
     alias(libs.plugins.showscout.hilt)

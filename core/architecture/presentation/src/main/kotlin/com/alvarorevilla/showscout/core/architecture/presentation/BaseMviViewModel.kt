@@ -20,7 +20,9 @@ private const val STOP_TIMEOUT_MS = 5_000L
 /**
  * Base for MVI ViewModels: one [state] changed only by the pure [reduce], one entry point for the
  * UI ([onEvent]) and one-off [effect]s. Screen work starts on first observation ([onInitialize]);
- * work that must stop when nobody looks runs in [whileObserved].
+ * work that must stop when nobody looks runs in [whileObserved]. 5 s after the last observer
+ * leaves, `WhileSubscribed` stops the upstream (that observed work) but keeps the state; work
+ * launched in `viewModelScope` from [onInitialize] or [onEvent] is not stopped.
  *
  * User events ([E]) and results ([R]) are two types, so the screen cannot inject a result and a
  * ViewModel can keep its results `internal`. *Rejected:* one event type for both, with results the
