@@ -73,12 +73,10 @@ private val EXCLUDED_GENERATED_CLASSES = listOf(
  * root build script holds no configuration of its own.
  */
 class RootConventionPlugin : Plugin<Project> {
-    override fun apply(target: Project) {
-        with(target) {
-            configureRootSpotless()
-            configureRootDetekt()
-            configureCoverage()
-        }
+    override fun apply(target: Project) = with(target) {
+        configureRootSpotless()
+        configureRootDetekt()
+        configureCoverage()
     }
 }
 
