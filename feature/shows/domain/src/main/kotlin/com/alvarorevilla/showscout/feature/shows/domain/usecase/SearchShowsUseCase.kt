@@ -7,8 +7,11 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import javax.inject.Inject
 
-/** Any run of white space, Unicode included (`(?U)`): a pasted no-break space counts as a space. */
-private const val WHITESPACE_PATTERN = "(?U)\\s+"
+/**
+ * Any run of white space, Unicode spaces included (`\p{Z}`), so a pasted no-break space counts as
+ * a space. *Rejected:* the `(?U)` flag: Android's regex engine does not support it.
+ */
+private const val WHITESPACE_PATTERN = "[\\s\\p{Z}]+"
 private const val SPACE = " "
 private val WHITESPACE = Regex(WHITESPACE_PATTERN)
 
