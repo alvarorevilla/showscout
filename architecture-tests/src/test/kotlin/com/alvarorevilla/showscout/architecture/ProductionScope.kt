@@ -55,9 +55,8 @@ internal const val OBSERVE_EFFECTS = "ObserveEffects"
  * Packages of the test-support modules (`:core:testing`, `:feature:<name>:testing`): test code that
  * lives in `src/main`. Matched exactly, so a `testing` package elsewhere is still production code.
  */
-internal const val TEST_SUPPORT_PACKAGE_PATTERN =
-    "com\\.alvarorevilla\\.showscout\\.(core|feature\\.[a-z]+)\\.testing(\\..+)?"
-internal val testSupportPackage = Regex(TEST_SUPPORT_PACKAGE_PATTERN)
+private const val TEST_SUPPORT_SUFFIX_PATTERN = "\\.(core|feature\\.[a-z]+)\\.testing(\\..+)?"
+internal val testSupportPackage = Regex(Regex.escape(ROOT_PACKAGE) + TEST_SUPPORT_SUFFIX_PATTERN)
 
 /** MVI types that must each live in their own file (results included). */
 internal const val STATE_SUFFIX = "State"

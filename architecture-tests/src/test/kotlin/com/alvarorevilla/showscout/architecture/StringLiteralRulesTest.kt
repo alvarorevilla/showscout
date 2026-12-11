@@ -5,15 +5,10 @@ import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 import kotlin.test.assertTrue
 import org.junit.Test
 
-/** Kotlin sources only; Gradle scripts (`.kts`) declare build configuration, not code. */
-private const val KOTLIN_EXTENSION = ".kt"
-
 /** String-template parts that only reference values: `$NAME` or `${expression}`. */
 private const val INTERPOLATION_PATTERN = "\\$\\{[^}]*\\}|\\$[A-Za-z_][A-Za-z0-9_]*"
 
 private const val QUOTE = '"'
-private const val NEW_LINE = '\n'
-private const val BLANK = ' '
 private const val VIOLATIONS_MESSAGE = "String literals must be named constants (const val):\n"
 private const val VIOLATION_SEPARATOR = "\n"
 private const val LOCATION_FORMAT = "%s:%d  %s"
@@ -31,8 +26,9 @@ class StringLiteralRulesTest {
 
     @Test
     fun `GIVEN all Kotlin sources WHEN scanning string literals THEN each one is a named constant`() {
-        // Given
-        val files = Konsist.scopeFromProject().files.filter { it.path.endsWith(KOTLIN_EXTENSION) }
+        // Given: Kotlin sources only; Gradle scripts (`.kts`) declare build configuration, not code
+        val files = Konsist.scopeFromProject().files.filter { it.extension == KOTLIN_EXTENSION }
+        assertTrue(files.isNotEmpty())
 
         // When
         val violations = files.flatMap(::literalsOutsideConstants)
@@ -56,8 +52,7 @@ class StringLiteralRulesTest {
             .filter { it.value.first() == QUOTE } // comments and char literals are not strings
             .filterNot { it.value.isPureTemplate() }
             .map { match ->
-                val line = code.substring(0, match.range.first).count { it == NEW_LINE } + 1
-                LOCATION_FORMAT.format(file.path, line, match.value)
+                LOCATION_FORMAT.format(file.path, code.lineAt(match.range.first), match.value)
             }
             .toList()
     }
@@ -65,7 +60,4 @@ class StringLiteralRulesTest {
     /** `"$KEY$index"` only composes other values, so it adds no new string. */
     private fun String.isPureTemplate(): Boolean =
         length > 2 && interpolation.replace(trim(QUOTE), String()).isEmpty()
-
-    private fun String.blanked(): String =
-        map { char -> if (char == NEW_LINE) NEW_LINE else BLANK }.joinToString(String())
 }
