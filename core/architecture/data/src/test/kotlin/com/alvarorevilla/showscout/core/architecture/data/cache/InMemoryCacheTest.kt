@@ -16,8 +16,8 @@ import kotlinx.coroutines.withContext
 import org.junit.Test
 
 /**
- * Spec A5 and #81: TTL, eviction, size bound (least recently used first), independent keys,
- * rewrite and concurrent use.
+ * TTL, eviction, size bound (least recently used first), independent keys, rewrite and concurrent
+ * use.
  */
 class InMemoryCacheTest {
 
@@ -120,7 +120,7 @@ class InMemoryCacheTest {
     }
 
     @Test
-    fun `GIVEN expired values WHEN many threads read them concurrently THEN all are null and nothing breaks`() =
+    fun `GIVEN expired values WHEN many threads read them at once THEN all null, nothing breaks`() =
         runTest {
             // Given: room for every value, so each one is null because it expired, not evicted
             val roomy = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = CONCURRENT_WRITES)
@@ -137,22 +137,21 @@ class InMemoryCacheTest {
         }
 
     @Test
-    fun `GIVEN a full cache WHEN a new value is put THEN the least recently used goes, not one just read`() =
-        runTest {
-            // Given: room for three; "from" is read after the others were stored
-            val small = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = SMALL_SIZE)
-            small.put(KEY, FIRST_VALUE)
-            small.put(OTHER_KEY, SECOND_VALUE)
-            small.put(THIRD_KEY, FIRST_VALUE)
-            small.get(KEY)
+    fun `GIVEN a full cache WHEN a new value is put THEN the least recently used goes`() = runTest {
+        // Given: room for three; "from" is read after the others were stored
+        val small = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = SMALL_SIZE)
+        small.put(KEY, FIRST_VALUE)
+        small.put(OTHER_KEY, SECOND_VALUE)
+        small.put(THIRD_KEY, FIRST_VALUE)
+        small.get(KEY)
 
-            // When
-            small.put(FOURTH_KEY, SECOND_VALUE)
+        // When
+        small.put(FOURTH_KEY, SECOND_VALUE)
 
-            // Then
-            assertNull(small.get(OTHER_KEY))
-            assertEquals(FIRST_VALUE, small.get(KEY))
-        }
+        // Then
+        assertNull(small.get(OTHER_KEY))
+        assertEquals(FIRST_VALUE, small.get(KEY))
+    }
 
     @Test
     fun `GIVEN the default size WHEN one value more than 50 is put THEN the first is gone`() =

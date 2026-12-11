@@ -8,7 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.shadows.ShadowLog
 
-/** Spec A8: a warning reaches Logcat with its tag, message and original exception. */
+/** A warning reaches Logcat with its tag, message and original exception. */
 @RunWith(AndroidJUnit4::class)
 class LogcatLoggerTest {
 

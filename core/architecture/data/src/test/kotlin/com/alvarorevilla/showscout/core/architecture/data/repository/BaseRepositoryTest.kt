@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A6: cache-first reads; only successes are stored. */
+/** Cache-first reads; only successes are stored. */
 class BaseRepositoryTest {
 
     private val cache = mutableMapOf<String, Int>()
@@ -41,7 +41,7 @@ class BaseRepositoryTest {
         }
 
     @Test
-    fun `GIVEN a miss and a failed fetch WHEN cacheFirst THEN returns the failure and stores nothing`() =
+    fun `GIVEN a miss and a failed fetch WHEN cacheFirst THEN the failure, nothing stored`() =
         runTest {
             // Given
             fetchResult = Outcome.Failure(DataError.Network)

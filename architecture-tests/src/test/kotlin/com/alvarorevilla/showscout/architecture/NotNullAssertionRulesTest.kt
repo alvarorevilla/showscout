@@ -1,15 +1,10 @@
 package com.alvarorevilla.showscout.architecture
 
-import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Test
 
-private const val ROOT_DIR_PROPERTY = "showscout.rootDir"
 private const val NOT_NULL_ASSERTION = "!!"
-private const val KOTLIN_EXTENSION = "kt"
-private const val SCRIPT_EXTENSION = "kts"
-private const val NEW_LINE = '\n'
 private const val QUOTE = '"'
 
 /** `${...}` not preceded by a backslash (`\${` is an escaped dollar, plain text). */
@@ -22,41 +17,24 @@ private const val LOCATION_FORMAT = "%s:%d"
 private val assertion = Regex(Regex.escape(NOT_NULL_ASSERTION))
 private val templateExpression = Regex(TEMPLATE_EXPRESSION_PATTERN)
 
-/** Generated or tool folders: not our code. */
-private const val BUILD_DIR = "build"
-private const val GRADLE_DIR = ".gradle"
-private const val GIT_DIR = ".git"
-private const val IDEA_DIR = ".idea"
-private const val KOTLIN_DIR = ".kotlin"
-
-/** Claude Code creates agent worktrees here: other branches' code. */
-private const val CLAUDE_DIR = ".claude"
-private val skippedDirectories =
-    setOf(BUILD_DIR, GRADLE_DIR, GIT_DIR, IDEA_DIR, KOTLIN_DIR, CLAUDE_DIR)
-
 /**
- * Owner rule: no `!!` anywhere, tests and build scripts included. A `!!` turns an unexpected null
- * into a crash without context (in tests, an NPE instead of a failure message). detekt's rule
- * needs type resolution, which does not run here, so this test enforces it: every `.kt` and `.kts`
- * file, ignoring strings, char literals and comments.
+ * No `!!` anywhere, tests and build scripts included. A `!!` turns an unexpected null into a crash
+ * without context (in tests, an NPE instead of a failure message). detekt's rule needs type
+ * resolution, which does not run here, so this test enforces it: every `.kt` and `.kts` file,
+ * ignoring strings, char literals and comments.
  */
 class NotNullAssertionRulesTest {
-
-    private val root = File(checkNotNull(System.getProperty(ROOT_DIR_PROPERTY)))
 
     @Test
     fun `GIVEN every Kotlin file and build script WHEN scanned THEN no not-null assertion`() {
         // Given
-        val files = root.walkTopDown()
-            .onEnter { it.name !in skippedDirectories }
-            .filter { it.isFile && it.extension in setOf(KOTLIN_EXTENSION, SCRIPT_EXTENSION) }
-            .toList()
+        val files = sourceFiles(KOTLIN_EXTENSION, SCRIPT_EXTENSION)
         assertTrue(files.isNotEmpty())
 
         // When
         val violations = files.flatMap { file ->
             notNullAssertionLines(file.readText()).map {
-                LOCATION_FORMAT.format(file.relativeTo(root), it)
+                LOCATION_FORMAT.format(file.relativeTo(repoRoot), it)
             }
         }
 
@@ -103,7 +81,7 @@ class NotNullAssertionRulesTest {
                     .map { string.range.first + it.range.first }
             }
         return (inCode + inTemplates)
-            .map { offset -> text.substring(0, offset).count { it == NEW_LINE } + 1 }
+            .map(text::lineAt)
             .distinct()
             .sorted()
             .toList()

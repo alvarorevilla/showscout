@@ -3,7 +3,8 @@ package com.alvarorevilla.showscout.feature.shows.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /**
- * Wire model of a TVMaze show (`GET shows/{id}` and the `show` field of a search result).
+ * Wire model of a TVMaze show (`GET shows/{id}`, each element of `GET shows?page=0` and the `show`
+ * field of a search result).
  *
  * All fields are nullable on purpose: the API is external and partial records are common.
  * Deciding whether a record is usable is the job of the mapper, not of the decoder.
@@ -35,11 +36,11 @@ internal data class ShowDto(
 )
 
 /**
- * One element of `GET search/shows?q=`. The relevance [score] is not used by the app but is
- * declared to document the wire shape; [show] may be absent and is filtered out.
+ * One element of `GET search/shows?q=`; [show] may be absent and is filtered out. The relevance
+ * `score` is not read: unknown fields are ignored by the `Json` configuration.
  */
 @Serializable
-internal data class SearchResultDto(val score: Double? = null, val show: ShowDto? = null)
+internal data class SearchResultDto(val show: ShowDto? = null)
 
 @Serializable
 internal data class RatingDto(val average: Double? = null)

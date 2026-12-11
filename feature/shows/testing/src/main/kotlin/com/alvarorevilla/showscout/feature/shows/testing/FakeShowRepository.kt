@@ -2,7 +2,7 @@ package com.alvarorevilla.showscout.feature.shows.testing
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
-import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import kotlinx.coroutines.CancellationException
@@ -41,11 +41,14 @@ class FakeShowRepository : ShowRepository {
     /** Queries received by [search], in order. */
     val searchedQueries = mutableListOf<String>()
 
-    /** Queries whose [search] was cancelled before answering, in order: cancellation asserted, not inferred. */
+    /** Queries whose [search] was cancelled before answering, in order (asserted, not inferred). */
     val cancelledQueries = mutableListOf<String>()
 
     /** Ids received by [getById], in order. */
     val requestedIds = mutableListOf<Int>()
+
+    /** Ids whose [getById] was cancelled before answering, in order (asserted, not inferred). */
+    val cancelledIds = mutableListOf<Int>()
 
     override suspend fun search(query: String): ShowOutcome<List<Show>> {
         searchedQueries += query
@@ -60,7 +63,12 @@ class FakeShowRepository : ShowRepository {
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
         requestedIds += id
-        delay(detailDelayMs)
+        try {
+            delay(detailDelayMs)
+        } catch (cancelled: CancellationException) {
+            cancelledIds += id
+            throw cancelled
+        }
         return detailResult
     }
 

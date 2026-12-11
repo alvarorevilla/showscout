@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,15 +56,11 @@ import kotlinx.coroutines.launch
 private val ScreenPadding = 16.dp
 private val SectionSpacing = 24.dp
 private val LineSpacing = 4.dp
+private val PosterToText = 16.dp
 private val PosterWidth = 120.dp
 private val PosterHeight = 176.dp
 private val PosterShape = RoundedCornerShape(8.dp)
 
-// Line heights of the text styles used by the header and sections (headlineSmall, titleMedium,
-// bodyMedium), so each skeleton line occupies exactly the space of the real one.
-private val TitleLineHeight = 32.dp
-private val SectionLineHeight = 24.dp
-private val BodyLineHeight = 20.dp
 private val TitleBarHeight = 24.dp
 private val BodyBarHeight = 14.dp
 private val TitleBarWidth = 160.dp
@@ -70,6 +68,8 @@ private val SkeletonLineWidth = 96.dp
 private const val SKELETON_SUMMARY_LINES = 3
 private const val HEADER_LINES = 3
 private const val SKELETON_WIDE_LINE = 0.9f
+private val ValueLineWidth = Modifier.width(SkeletonLineWidth)
+private val ParagraphLineWidth = Modifier.fillMaxWidth(SKELETON_WIDE_LINE)
 
 /**
  * Stateful entry point: the ViewModel for [showId] (assisted injection; one per back-stack entry,
@@ -107,8 +107,9 @@ internal fun DetailRoute(
 }
 
 /**
- * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title] is
- * the name known from the tapped row: the top bar shows it until the loaded show's name is there.
+ * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title]
+ * is the name known from the tapped row: the top bar shows it until the loaded show's name is
+ * there.
  */
 @Composable
 internal fun DetailScreen(
@@ -129,8 +130,8 @@ internal fun DetailScreen(
         },
         snackbarState = snackbarState
     ) { padding ->
-        // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes inside
-        // the scroll; the error, which does not scroll, pads by it.
+        // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes
+        // inside the scroll; the error, which does not scroll, pads by it.
         val bottomInset = padding.calculateBottomPadding()
         Box(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
             when (content) {
@@ -175,7 +176,7 @@ internal fun DetailScreen(
  */
 @Composable
 private fun Header(show: ShowDetailUiModel) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ScreenPadding)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
         ScoutAsyncImage(
             url = show.posterUrl,
             // Decorative: the name next to it says what it is.
@@ -192,7 +193,8 @@ private fun Header(show: ShowDetailUiModel) {
                     .testTag(DetailTestTags.TITLE),
                 style = ScoutTheme.typography.headlineSmall
             )
-            // Years, rating · network and genres: one TalkBack item; the title stays its own heading.
+            // Years, rating · network and genres: one TalkBack item; the title stays its own
+            // heading.
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.spacedBy(LineSpacing)
@@ -230,12 +232,17 @@ private fun RatingAndNetwork(show: ShowDetailUiModel) {
 
 /**
  * Loading version of the detail, line for line: the header's poster and its four lines, then the
- * "Summary" heading and its text. Each bar sits in a box as tall as the real line (the text style's
- * line height), so nothing moves when the data replaces it. One "Loading show" node for TalkBack.
+ * "Summary" heading and its text. Each bar sits in a box as tall as the real line (the line height
+ * of the text style it stands for, read from the theme), so nothing moves when the data replaces
+ * it. One "Loading show" node for TalkBack.
  */
 @Composable
 private fun DetailSkeleton() {
     val description = stringResource(R.string.detail_loading)
+    val typography = ScoutTheme.typography
+    val titleLine = typography.headlineSmall.lineHeightDp()
+    val sectionLine = typography.titleMedium.lineHeightDp()
+    val bodyLine = typography.bodyMedium.lineHeightDp()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -243,60 +250,38 @@ private fun DetailSkeleton() {
             .clearAndSetSemantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(SectionSpacing)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(ScreenPadding)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
             ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
             Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-                SkeletonLine(
-                    lineHeight = TitleLineHeight,
-                    barHeight = TitleBarHeight,
-                    width = TitleBarWidth
-                )
-                repeat(HEADER_LINES) {
-                    SkeletonLine(lineHeight = BodyLineHeight, barHeight = BodyBarHeight)
-                }
+                SkeletonLine(titleLine, TitleBarHeight, Modifier.width(TitleBarWidth))
+                repeat(HEADER_LINES) { SkeletonLine(bodyLine, BodyBarHeight, ValueLineWidth) }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-            SkeletonLine(lineHeight = SectionLineHeight, barHeight = BodyBarHeight)
+            SkeletonLine(sectionLine, BodyBarHeight, ValueLineWidth)
             // Lines of one paragraph: no spacing between them, as in the real text.
             Column {
                 repeat(SKELETON_SUMMARY_LINES) {
-                    SkeletonLine(
-                        lineHeight = BodyLineHeight,
-                        barHeight = BodyBarHeight,
-                        fullWidth = true
-                    )
+                    SkeletonLine(bodyLine, BodyBarHeight, ParagraphLineWidth)
                 }
             }
         }
     }
 }
 
+/** The height one line of this style takes on screen, at the current font scale. */
+@Composable
+private fun TextStyle.lineHeightDp(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
+
 /**
- * A grey bar vertically centred in a box as tall as one line of text: [width] for single values,
- * or the whole line ([fullWidth]) for paragraph text.
+ * A grey bar vertically centred in a box as tall as one line of text. [modifier] sets its width: a
+ * fixed one for single values, most of the line for paragraph text.
  */
 @Composable
-private fun SkeletonLine(
-    lineHeight: Dp,
-    barHeight: Dp,
-    width: Dp = SkeletonLineWidth,
-    fullWidth: Boolean = false
-) {
-    Box(Modifier.height(lineHeight), contentAlignment = Alignment.CenterStart) {
-        ScoutSkeleton(
-            (
-                if (fullWidth) {
-                    Modifier.fillMaxWidth(
-                        SKELETON_WIDE_LINE
-                    )
-                } else {
-                    Modifier.width(width)
-                }
-                ).height(barHeight)
-        )
+private fun SkeletonLine(lineHeight: Dp, barHeight: Dp, modifier: Modifier = Modifier) =
+    Box(modifier.height(lineHeight), contentAlignment = Alignment.CenterStart) {
+        ScoutSkeleton(Modifier.fillMaxWidth().height(barHeight))
     }
-}
 
 @PreviewLightDark
 @Composable

@@ -7,7 +7,9 @@ package com.alvarorevilla.showscout.core.architecture.domain.result
  * and over `kotlin.Result` so the error type is a domain type rather than `Throwable`.
  */
 sealed interface Outcome<out T, out E> {
-    /** The operation completed; [value] is the result. `E = Nothing` makes it fit any error type. */
+    /**
+     * The operation completed; [value] is the result. `E = Nothing` makes it fit any error type.
+     */
     data class Success<out T>(val value: T) : Outcome<T, Nothing>
 
     /** The operation failed with a typed, expected [error]. `T = Nothing` fits any value type. */

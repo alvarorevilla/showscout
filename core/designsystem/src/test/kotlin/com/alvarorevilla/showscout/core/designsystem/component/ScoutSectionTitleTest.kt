@@ -26,9 +26,8 @@ class ScoutSectionTitleTest {
         }
 
         // Then
-        composeRule.onNodeWithText(
-            TITLE
-        ).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        composeRule.onNodeWithText(TITLE).assert(isHeading)
     }
 
     private companion object {

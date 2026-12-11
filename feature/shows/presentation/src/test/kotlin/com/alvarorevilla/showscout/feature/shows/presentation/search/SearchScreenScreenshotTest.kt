@@ -16,9 +16,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Spec A10: one reference per search state, light and dark. The start screen and the results use
- * real TVMaze data and posters ([ScreenshotShows], as in the README); the rows' edge cases (no
- * rating, genres or poster, a name too long) have their own reference.
+ * One reference per search state, light and dark. The start screen and the results use real TVMaze
+ * data and posters ([ScreenshotShows], as in the README); the rows' edge cases (no rating, genres
+ * or poster, a name too long) have their own reference.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -107,7 +107,10 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val STRANGERS_RATING = 7.7
         private const val LONG_RATING = 5.4
 
-        /** Full row, no rating, no genres, nothing optional, no poster, and text that must ellipsize. */
+        /**
+         * Full row, no rating, no genres, nothing optional, no poster, and text that must
+         * ellipsize.
+         */
         private val ROWS = listOf(
             ShowUiModel(
                 54723,

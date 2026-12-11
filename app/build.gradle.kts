@@ -1,4 +1,4 @@
-// Composition root: Hilt graph, MainActivity and (from #14) the Navigation 3 host. No feature logic.
+// Composition root: Hilt graph, MainActivity and the Navigation 3 host. No feature logic.
 plugins {
     alias(libs.plugins.showscout.android.application)
     alias(libs.plugins.showscout.android.application.compose)
@@ -55,7 +55,8 @@ dependencies {
     // Robolectric Hilt tests: the real app graph (AppGraphTest) on the JVM.
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.compiler)
-    // Same Kotlin metadata fix as the main path (see HiltConventionPlugin, with its removal condition).
+    // Same Kotlin metadata fix as the main path (see HiltConventionPlugin, with its removal
+    // condition).
     // Only here: kspTest without a processor fails in modules that have no Hilt tests.
     kspTest(libs.kotlin.metadata.jvm)
     testImplementation(projects.feature.shows.domain) // ShowRepository, injected by AppGraphTest
@@ -71,5 +72,6 @@ dependencies {
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(projects.core.network) // BaseUrlModule, replaced by TestBaseUrlModule
     androidTestImplementation(projects.core.ui) // Retry label
-    // Test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose convention plugin.
+    // Test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose convention
+    // plugin.
 }

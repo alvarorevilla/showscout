@@ -10,11 +10,17 @@ import com.alvarorevilla.showscout.core.ui.R
  * `String`: reducers stay free of `Context` and of resolved text.
  */
 data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery) {
-    /** The one retry-when-online rule: both ViewModels retry by it, and ScoutError shows the offline icon. */
+    /**
+     * The one retry-when-online rule: both ViewModels retry by it, and ScoutError shows the offline
+     * icon.
+     */
     val retriesWhenOnline: Boolean get() = recovery == Recovery.RetryWhenOnline
 }
 
-/** The single `DataError` → UI mapping. Exhaustive on purpose: a new error does not compile until mapped. */
+/**
+ * The single `DataError` → UI mapping. Exhaustive on purpose: a new error does not compile until
+ * mapped.
+ */
 fun DataError.toErrorUi(): ErrorUi = when (this) {
     DataError.Network -> ErrorUi(R.string.error_network, Recovery.RetryWhenOnline)
     DataError.RateLimited -> ErrorUi(R.string.error_rate_limited, Recovery.Retry)

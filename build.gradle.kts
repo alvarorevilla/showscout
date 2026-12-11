@@ -12,6 +12,7 @@ plugins {
     alias(libs.plugins.kover) apply false
     alias(libs.plugins.roborazzi) apply false
     alias(libs.plugins.spotless) apply false
-    // Root configuration (formatting and analysis of build-logic, aggregated coverage) lives in build-logic.
+    // Root configuration (formatting and analysis of build-logic, aggregated coverage) lives in
+    // build-logic.
     alias(libs.plugins.showscout.root)
 }

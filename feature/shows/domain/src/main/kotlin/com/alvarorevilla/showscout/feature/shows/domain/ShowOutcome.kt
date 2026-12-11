@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.domain.error
+package com.alvarorevilla.showscout.feature.shows.domain
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome

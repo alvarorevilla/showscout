@@ -19,6 +19,8 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
     call) at the keystroke. *Rejected:* `debounce` before `flatMapLatest` — the old search survives the debounce
     window and its answer can land under the new text.
   - A typed load waits 350 ms first, so one request is made per typing pause; a trailing space restarts nothing.
+    Whether a text is a new search is decided once, in `onQueryChanged`, and carried by `QueryChanged.isNewSearch`,
+    so the reducer stays pure and does not repeat the rule.
   - The restored query, keyboard Search and Retry are immediate loads; every load gets the next `generation`, so a repeat is a new value.
   - Strict while waiting: the reducer replaces the content at once (`TooShort` or the skeleton).
   - Results carry their query; the reducer drops any that is not the field's (safety net).
@@ -44,8 +46,11 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   `SearchShowsUseCase.cap`, so the state cannot grow without bound; the use case applies `cap` to every request.
 - **Query persisted in `SavedStateHandle`.** After process death the text comes back and the pipeline searches it
   again. The in-memory cache does not survive process death, so that search goes to the network.
+- **Names with one meaning:** `requestedLoad` (the load the screen wants), `resultsFor(query)` (one load as a flow),
+  `withSkeletonAndPosters` (Loading after 150 ms and the posters preloaded), `Load.waitsDebounce`; the class KDoc
+  lists where the query lives (field, `SavedStateHandle`, state, requested load).
 - **Automatic retry when back online, only while observed.** The ViewModel collects `NetworkMonitor.reconnections()`
-  (only a return to online, never the initial value) in `whileObserved()`, so it runs only while the screen's state
+  (only a return to online, never the initial value) in `whileObserved(isReturning)`, so it runs only while the screen's state
   is observed: no request is sent for a screen nobody sees. It sends `onEvent(Retry)` only if the visible error's
   recovery is `RetryWhenOnline` ([network-monitor](../archetype/network-monitor.md)); both screens use this one path,
   so the automatic retry is the manual one, through `NetworkMonitor.retryWhenOnline`: on every reconnection, and
@@ -64,7 +69,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   restored query (`initialState(savedQuery)`), so a restored query never shows the top-rated list.
 - Public API is `state`, `effect` and `onEvent` (plus the search field's `query: TextFieldState`); inputs that drive flows are private `MutableStateFlow`s.
 - Start long-lived work in `onInitialize()`; launch it in `viewModelScope`. Work that must run only while the
-  screen is observed (the reconnect watcher) goes in `whileObserved()`, suspending, not launched.
+  screen is observed (the reconnect watcher) goes in `whileObserved(isReturning)`, suspending, not launched.
 - Keep `reduce` pure: no I/O, no `launch`, no effects. Map domain → UI model inside the reducer.
 - A user event that changes the state does so through a result (`onQueryChanged` dispatches `QueryChanged`): one reducer, over results only.
 - Runtime arguments via `@AssistedInject` + `@AssistedFactory`; user-entered UI state (the query) in `SavedStateHandle`; constants are named.
@@ -74,23 +79,31 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 ## Template
 Copied from the code: search, then detail (assisted injection for the id).
 ```kotlin
-private const val KEY_QUERY = "query"
-private const val EMPTY_QUERY = ""
+/** Where the field's text is saved in the `SavedStateHandle`, to survive process death. */
+internal const val KEY_QUERY = "query"
 private const val DEBOUNCE_MS = 350L
 
-/** Rows on screen without scrolling (and skeleton rows): their posters are loaded before showing. */
+/**
+ * Rows on screen without scrolling (and skeleton rows): their posters are loaded before showing.
+ */
 internal const val VISIBLE_ROWS = 8
 
 /**
  * Search screen, also the start screen: a blank query shows the top-rated shows.
  *
  * Every change of the trimmed text starts a new [Load] at once, and `flatMapLatest` cancels the one
- * in flight (and its HTTP request) at that moment, not when the debounce ends. A typed load waits the
- * 350 ms debounce as its first step, so fast typing still sends one request; the restored query, a
- * keyboard Search and a Retry skip it. Each result carries its query and [reduce] drops any that is
- * not the field's, so an older answer can never reach the screen. Every state change goes through
- * [reduce] as a [SearchResult]; the screen sends only [SearchEvent]s. Internal, like its results:
- * only this module's route creates it.
+ * in flight (and its HTTP request) at that moment, not when the debounce ends. A typed load waits
+ * the 350 ms debounce as its first step, so fast typing still sends one request; the restored
+ * query, a keyboard Search and a Retry skip it. Each result carries its query and [reduce] drops
+ * any that is not the field's, so an older answer can never reach the screen. Every state change
+ * goes through [reduce] as a [SearchResult]; the screen sends only [SearchEvent]s. Internal, like
+ * its results: only this module's route creates it.
+ *
+ * Where the query lives:
+ * - [query], the field's `TextFieldState`: the source, edited by the field;
+ * - `savedStateHandle[KEY_QUERY]`: a copy that survives process death;
+ * - [SearchState.query]: a copy for the reducer, which drops results of any other query;
+ * - [requestedLoad]: the trimmed text of the load the screen wants now.
  */
 @HiltViewModel
 internal class SearchViewModel @Inject constructor(
@@ -104,20 +117,19 @@ internal class SearchViewModel @Inject constructor(
     initialState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
 ) {
     /**
-     * The search field's text. The field edits it directly (state-based text field, so no keystroke is
-     * lost in a round trip); the pipeline reads it with `snapshotFlow`. Saved in [savedStateHandle] on
-     * every change, so it survives process death.
+     * The search field's text, starting from the restored one. The field edits it directly
+     * (state-based text field, so no keystroke is lost in a round trip); the pipeline reads it with
+     * `snapshotFlow`. Saved in [savedStateHandle] on every change, so it survives process death.
      */
-    val query = TextFieldState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
+    val query = TextFieldState(currentState.query)
 
     /**
      * The load the screen wants now. Replacing it cancels the previous one. The starting query
      * (blank on first launch, or restored after process death) runs at once, without the debounce.
      */
-    private val load =
-        MutableStateFlow(
-            Load(SearchShowsUseCase.normalize(query.text.toString()), debounced = false)
-        )
+    private val requestedLoad = MutableStateFlow(
+        Load(SearchShowsUseCase.normalize(currentState.query), waitsDebounce = false)
+    )
 
     /**
      * The load whose request has started (its debounce is over): the rest are still waiting. Only
@@ -125,21 +137,18 @@ internal class SearchViewModel @Inject constructor(
      */
     private var started: Load? = null
 
-    /** Whether the screen was observed before: coming back to it may need the missed retry. */
-    private var observedBefore = false
-
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
         snapshotFlow { query.text.toString() }
             .onEach(::onQueryChanged)
             .launchIn(viewModelScope)
 
-        load
+        requestedLoad
             .flatMapLatest { next ->
                 flow {
-                    if (next.debounced) delay(DEBOUNCE_MS)
+                    if (next.waitsDebounce) delay(DEBOUNCE_MS)
                     started = next
-                    emitAll(searchFlow(next.query))
+                    emitAll(resultsFor(next.query))
                 }
             }
             .onEach(::dispatch)
@@ -149,31 +158,33 @@ internal class SearchViewModel @Inject constructor(
     /**
      * Automatic recovery: back online after a network error → retry once, through the same Retry as
      * the button. Only while the screen is observed: nobody gets a request they cannot see. A new
-     * text has already replaced the error with its own content, so only the field's query is retried.
+     * text has already replaced the error with its own content, so only the field's query is
+     * retried.
      */
-    override suspend fun whileObserved() {
-        val returning = observedBefore
-        observedBefore = true
+    override suspend fun whileObserved(isReturning: Boolean) {
         networkMonitor.retryWhenOnline(
-            returning,
-            shouldRetry = {
-                (currentState.content as? SearchContent.Error)?.error?.retriesWhenOnline ==
-                    true
-            },
+            returning = isReturning,
+            shouldRetry = ::errorWaitsForNetwork,
             retry = { onEvent(SearchEvent.Retry) }
         )
+    }
+
+    /** Whether the visible error is one a reconnection can fix. */
+    private fun errorWaitsForNetwork(): Boolean {
+        val error = (currentState.content as? SearchContent.Error)?.error
+        return error?.retriesWhenOnline == true
     }
 
     /** Routes user events: side effects here, state changes through [reduce]. */
     override fun onEvent(event: SearchEvent) {
         when (event) {
-            // Keyboard Search: the text in the field, now. Nothing to do if that search already ran and
-            // succeeded; on an error it acts as Retry.
+            // Keyboard Search: the text in the field, now. Nothing to do if that search already ran
+            // and succeeded; on an error it acts as Retry.
             SearchEvent.Submitted -> {
-                // Synced first, so it searches what the field shows even before `snapshotFlow` emits.
+                // Synced first, so it searches what the field shows even before `snapshotFlow`
+                // emits.
                 onQueryChanged(query.text.toString())
-                val current = load.value
-                val waiting = current != started
+                val waiting = requestedLoad.value != started
                 val failed = currentState.content is SearchContent.Error
                 if (waiting || failed) restart()
             }
@@ -189,41 +200,48 @@ internal class SearchViewModel @Inject constructor(
         }
     }
 
-    /** The field's [text] changed (from `snapshotFlow`, or synced by keyboard Search). */
+    /**
+     * The field's [text] changed (from `snapshotFlow`, or synced by keyboard Search). The one place
+     * that decides whether it is a new search: a trailing or a second inner space keeps the same
+     * one, so nothing restarts and the content stays.
+     */
     private fun onQueryChanged(text: String) {
         savedStateHandle[KEY_QUERY] = text
-        // The previous content goes at once (reducer).
-        dispatch(SearchResult.QueryChanged(text))
         val trimmed = SearchShowsUseCase.normalize(text)
-        // A trailing or a second inner space keeps the same search: nothing restarts.
-        if (trimmed != load.value.query) {
-            load.value = Load(
-                trimmed,
-                debounced = trimmed.length >= SearchShowsUseCase.MIN_QUERY_LENGTH,
-                generation = load.value.generation + 1
-            )
+        val isNewSearch = trimmed != requestedLoad.value.query
+        // A new search replaces the previous content at once (reducer).
+        dispatch(SearchResult.QueryChanged(text, isNewSearch))
+        if (isNewSearch) {
+            val typed = trimmed.length >= SearchShowsUseCase.MIN_QUERY_LENGTH
+            requestedLoad.value = nextLoad(trimmed, waitsDebounce = typed)
         }
     }
 
-    /** Runs the field's query again, now, cancelling whatever is in flight. */
+    /**
+     * Runs the field's query again, now, cancelling whatever is in flight. The field is synced
+     * first, as keyboard Search does: a text typed just before, not yet seen by `snapshotFlow`, is
+     * still a new search and replaces the content.
+     */
     private fun restart() {
-        load.value = Load(
-            SearchShowsUseCase.normalize(query.text.toString()),
-            debounced = false,
-            generation = load.value.generation + 1
-        )
+        val text = query.text.toString()
+        onQueryChanged(text)
+        requestedLoad.value = nextLoad(SearchShowsUseCase.normalize(text), waitsDebounce = false)
     }
+
+    /**
+     * The next [Load], always a new value (its generation), so a repeat still replaces the last.
+     */
+    private fun nextLoad(trimmed: String, waitsDebounce: Boolean) =
+        Load(trimmed, waitsDebounce, generation = requestedLoad.value.generation + 1)
 
     /** Pure transition function. Results of a query that is no longer the field's are dropped. */
     override fun reduce(state: SearchState, result: SearchResult): SearchState = when (result) {
-        is SearchResult.QueryChanged -> {
+        // Strict: a new search never shows the previous one's content, not even while it waits.
+        is SearchResult.QueryChanged -> if (result.isNewSearch) {
             val trimmed = SearchShowsUseCase.normalize(result.query)
-            // Strict: a new search never shows the previous one's content, not even while it waits.
-            if (trimmed == SearchShowsUseCase.normalize(state.query)) {
-                state.copy(query = result.query)
-            } else {
-                state.copy(query = result.query, content = waitingContent(trimmed))
-            }
+            state.copy(query = result.query, content = waitingContent(trimmed))
+        } else {
+            state.copy(query = result.query)
         }
 
         is SearchResult.TopRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
@@ -253,10 +271,20 @@ internal class SearchViewModel @Inject constructor(
      * One load as a cold flow, so `flatMapLatest` can cancel it: the top-rated shows for a blank
      * query, nothing for one character (the reducer already shows why), a search otherwise.
      */
-    private fun searchFlow(query: String): Flow<SearchResult> = when {
-        query.isEmpty() -> load(query, { getTopRatedShows(Unit) }, SearchResult::TopRatedLoaded)
+    private fun resultsFor(query: String): Flow<SearchResult> = when {
+        query.isEmpty() -> withSkeletonAndPosters(
+            query,
+            request = { getTopRatedShows(Unit) },
+            loaded = SearchResult::TopRatedLoaded
+        )
+
         query.length < SearchShowsUseCase.MIN_QUERY_LENGTH -> emptyFlow()
-        else -> load(query, { searchShows(query) }) { shows -> SearchResult.Loaded(query, shows) }
+
+        else -> withSkeletonAndPosters(
+            query,
+            request = { searchShows(query) },
+            loaded = { shows -> SearchResult.Loaded(query, shows) }
+        )
     }
 
     /**
@@ -264,7 +292,7 @@ internal class SearchViewModel @Inject constructor(
      * skeleton gives way to a complete list. Loading is sent only if both take longer than
      * [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is caught here.
      */
-    private fun load(
+    private fun withSkeletonAndPosters(
         query: String,
         request: suspend () -> ShowOutcome<List<Show>>,
         loaded: (List<Show>) -> SearchResult
@@ -283,10 +311,11 @@ internal class SearchViewModel @Inject constructor(
 
     /**
      * What the screen wants: the trimmed [query] and whether it waits the debounce first. Every new
-     * load gets the next [generation], so two loads are equal only if they are the same load: typing
-     * "fro" and back to "from", or a Retry, is always a new value (a `StateFlow` drops repeats).
+     * load gets the next [generation], so two loads are equal only if they are the same load:
+     * typing "fro" and back to "from", or a Retry, is always a new value (a `StateFlow` drops
+     * repeats).
      */
-    private data class Load(val query: String, val debounced: Boolean, val generation: Int = 0)
+    private data class Load(val query: String, val waitsDebounce: Boolean, val generation: Int = 0)
 }
 
 /**
@@ -314,7 +343,7 @@ private inline fun SearchState.ifCurrent(query: String, change: SearchState.() -
 /**
  * Detail screen. [showId] comes from navigation at runtime, so it is assisted: typed, non-null and
  * impossible to forget; the use case and the monitor come from Hilt. Only the id travels: the show
- * is read from the repository (cached for 5 minutes), so the screen also works after process death.
+ * is read from the repository (and its detail cache), so the screen also works after process death.
  * Internal, like its [DetailResult]s: only this module's route creates it.
  */
 @HiltViewModel(assistedFactory = DetailViewModel.Factory::class)
@@ -327,30 +356,31 @@ internal class DetailViewModel @AssistedInject constructor(
     DetailState()
 ) {
 
-    /** The load in flight; a Retry cancels it, so only the last attempt can update the screen. */
+    /**
+     * The load in flight; a Retry cancels it, so only the last attempt can update the screen. A
+     * plain `Job`, not the search's flow of loads: there is one id and nothing to debounce.
+     */
     private var loadJob: Job? = null
-
-    /** Whether the screen was observed before: coming back to it may need the missed retry. */
-    private var observedBefore = false
 
     override fun onInitialize() = load()
 
     /**
-     * Automatic recovery: back online after a network error → reload once, through the same Retry as
-     * the button (as search does). Only while the screen is observed: nobody gets a request they
+     * Automatic recovery: back online after a network error → reload once, through the same Retry
+     * as the button (as search does). Only while the screen is observed: nobody gets a request they
      * cannot see.
      */
-    override suspend fun whileObserved() {
-        val returning = observedBefore
-        observedBefore = true
+    override suspend fun whileObserved(isReturning: Boolean) {
         networkMonitor.retryWhenOnline(
-            returning,
-            shouldRetry = {
-                (currentState.content as? DetailContent.Error)?.error?.retriesWhenOnline ==
-                    true
-            },
+            returning = isReturning,
+            shouldRetry = ::errorWaitsForNetwork,
             retry = { onEvent(DetailEvent.Retry) }
         )
+    }
+
+    /** Whether the visible error is one a reconnection can fix. */
+    private fun errorWaitsForNetwork(): Boolean {
+        val error = (currentState.content as? DetailContent.Error)?.error
+        return error?.retriesWhenOnline == true
     }
 
     override fun onEvent(event: DetailEvent) = when (event) {
@@ -378,17 +408,19 @@ internal class DetailViewModel @AssistedInject constructor(
 
     /**
      * Cancels the previous load and starts a new one. Loading is shown only if the answer and the
-     * poster take longer than [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is caught here.
+     * poster take longer than [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is
+     * caught here.
      */
     private fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            // Internal results go straight to the reducer, as in search; `onEvent` is the UI's door.
+            // Internal results go straight to the reducer, as in search; `onEvent` is the UI's
+            // door.
             val result = withDelayedLoading(onLoading = { dispatch(DetailResult.Loading) }) {
                 getShow(showId).also { outcome ->
                     // The skeleton stays until the poster is ready too (at most 3 s).
-                    (outcome as? Outcome.Success)?.value?.posterLargeUrl?.let { poster ->
-                        imagePreloader.preload(listOf(poster))
+                    if (outcome is Outcome.Success) {
+                        outcome.value.posterLargeUrl?.let { imagePreloader.preload(listOf(it)) }
                     }
                 }
             }

@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.feature.shows.data.TvMazeFixtures
 import com.alvarorevilla.showscout.feature.shows.data.fixture
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ExternalsDto
+import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ImageDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.NetworkDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.SearchResultDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
@@ -94,13 +95,20 @@ class ShowMapperTest {
             network = NetworkDto(name = BLANK),
             webChannel = NetworkDto(name = BLANK),
             officialSite = BLANK,
-            externals = ExternalsDto(imdb = BLANK)
+            externals = ExternalsDto(imdb = BLANK),
+            genres = listOf(BLANK),
+            premiered = BLANK,
+            image = ImageDto(medium = BLANK, original = BLANK)
         )
 
         // When
         val show = checkNotNull(dto.toDomain())
 
         // Then
+        assertEquals(emptyList(), show.genres)
+        assertNull(show.premiered)
+        assertNull(show.posterSmallUrl)
+        assertNull(show.posterLargeUrl)
         assertNull(show.status)
         assertNull(show.language)
         assertNull(show.network)
@@ -234,7 +242,10 @@ class ShowMapperTest {
             "mysterious newcomers."
         const val CLEAN_SUMMARY = "FROM is a horror & mystery about \"a town that traps\" é"
 
-        /** Real detail: no `network`, so the web channel names it; no time, runtime from the average. */
+        /**
+         * Real detail: no `network`, so the web channel names it; no time, runtime from the
+         * average.
+         */
         val FROM = Show(
             id = 54723,
             name = NAME,

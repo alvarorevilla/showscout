@@ -4,19 +4,11 @@ import java.io.File
 import kotlin.test.assertTrue
 import org.junit.Test
 
-private const val ROOT_DIR_PROPERTY = "showscout.rootDir"
 private const val README = "README.md"
-private const val MARKDOWN_EXTENSION = "md"
 private const val FRAGMENT = '#'
 private const val BROKEN_LINKS = "Links to missing files: "
 private const val MISSING_SCREENSHOTS = "README does not show these screenshot-test references: "
 private const val REFERENCES_DIR = "src/test/screenshots/"
-private const val BUILD_DIR = "build"
-private const val GRADLE_DIR = ".gradle"
-private const val KOTLIN_DIR = ".kotlin"
-private const val GIT_DIR = ".git"
-private const val IDEA_DIR = ".idea"
-private const val CLAUDE_DIR = ".claude"
 private const val SEARCH_TOP_RATED = "search_top_rated"
 private const val SEARCH_SUCCESS = "search_success"
 private const val DETAIL_FULL = "detail_full"
@@ -41,34 +33,26 @@ private const val HTML_IMAGE_SOURCE = "docs/images/demo.gif"
 private const val HTML_IMAGE = "<p><img src=\"" + HTML_IMAGE_SOURCE + "\" width=\"300\"></p>"
 private const val HTML_IMAGE_NOT_READ = "An <img src> was not read as a link: "
 
-/** Folders that are not part of the docs: build output, tool state, agent worktrees. */
-private val SKIPPED_DIRS = setOf(BUILD_DIR, GRADLE_DIR, KOTLIN_DIR, GIT_DIR, IDEA_DIR, CLAUDE_DIR)
-
-/** The screens the README must show, each in light and dark (spec #16, R3). */
+/** The screens the README must show, each in light and dark. */
 private val README_SCREENS = listOf(SEARCH_TOP_RATED, SEARCH_SUCCESS, DETAIL_FULL, SEARCH_ERROR)
 private val THEMES = listOf(LIGHT, DARK)
 
 /**
- * Spec #16 (R3, R4): the README and the docs never point to a file that does not exist, and the
- * README shows the UI the screenshot tests verify, by linking their reference images.
+ * The README and the docs never point to a file that does not exist, and the README shows the UI
+ * the screenshot tests verify, by linking their reference images.
  */
 class DocsLinksTest {
-
-    private val root = File(checkNotNull(System.getProperty(ROOT_DIR_PROPERTY)))
 
     @Test
     fun `GIVEN the README and the docs WHEN their links are resolved THEN every target exists`() {
         // Given
-        val documents = root.walkTopDown()
-            .onEnter { it.name !in SKIPPED_DIRS }
-            .filter { it.isFile && it.extension == MARKDOWN_EXTENSION }
-            .toList()
+        val documents = sourceFiles(MARKDOWN_EXTENSION)
         assertTrue(documents.isNotEmpty())
 
         // When
         val broken = documents.flatMap { document ->
             relativeLinks(document).filterNot { File(document.parentFile, it).exists() }
-                .map { document.relativeTo(root).path + ARROW + it }
+                .map { document.relativeTo(repoRoot).path + ARROW + it }
         }
 
         // Then
@@ -76,9 +60,9 @@ class DocsLinksTest {
     }
 
     @Test
-    fun `GIVEN the README WHEN its images are read THEN search, detail and error show in light and dark`() {
+    fun `GIVEN the README WHEN its images are read THEN search, detail, error, light and dark`() {
         // Given
-        val links = relativeLinks(File(root, README))
+        val links = relativeLinks(File(repoRoot, README))
 
         // When
         val missing = README_SCREENS.flatMap { screen -> THEMES.map { screen + it } }
@@ -89,7 +73,7 @@ class DocsLinksTest {
     }
 
     @Test
-    fun `GIVEN an HTML image in a document WHEN its links are read THEN its source is one of them`() {
+    fun `GIVEN an HTML image in a document WHEN its links are read THEN its source is one`() {
         // Given
         val document = File.createTempFile(TEMP_PREFIX, TEMP_SUFFIX).apply {
             deleteOnExit()

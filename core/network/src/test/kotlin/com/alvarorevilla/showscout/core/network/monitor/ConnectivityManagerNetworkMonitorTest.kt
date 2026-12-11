@@ -18,7 +18,7 @@ import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
 /**
- * Spec A3–A5 on Robolectric. Callbacks are fired the way Android does (`onAvailable`, then
+ * On Robolectric, callbacks are fired the way Android does (`onAvailable`, then
  * `onCapabilitiesChanged`, later `onLost`) while the system state is left stale on purpose: the
  * monitor must trust the callback arguments, not query `ConnectivityManager` inside them.
  */
@@ -94,7 +94,7 @@ class ConnectivityManagerNetworkMonitorTest {
         }
 
     @Test
-    fun `GIVEN online WHEN the same state is reported again THEN nothing is emitted`() = runTest {
+    fun `GIVEN back online WHEN reported online again THEN nothing is emitted`() = runTest {
         // Given
         setActiveNetworkValidated(false)
 

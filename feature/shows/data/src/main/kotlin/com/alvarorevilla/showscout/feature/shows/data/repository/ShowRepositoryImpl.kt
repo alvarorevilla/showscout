@@ -5,13 +5,10 @@ import com.alvarorevilla.showscout.feature.shows.data.cache.ShowDetailCacheDataS
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowIndexCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowSearchCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.remote.ShowRemoteDataSource
-import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import javax.inject.Inject
-
-/** The start screen uses only the first page of the index. */
-private const val FIRST_PAGE = 0
 
 /**
  * Cache-first [ShowRepository]: a valid cached entry is returned without network; otherwise the
@@ -27,8 +24,8 @@ internal class ShowRepositoryImpl @Inject constructor(
     ShowRepository {
 
     /**
-     * [query] arrives normalized by the use case (trimmed, single spaces); the key only ignores case,
-     * and the request keeps the user's casing.
+     * [query] arrives normalized by the use case (trimmed, single spaces); the key only ignores
+     * case, and the request keeps the user's casing.
      */
     override suspend fun search(query: String): ShowOutcome<List<Show>> = cacheFirst(
         key = query.lowercase(),
@@ -38,10 +35,10 @@ internal class ShowRepositoryImpl @Inject constructor(
     )
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(
-        key = FIRST_PAGE,
-        read = indexCache::get,
-        write = indexCache::save,
-        fetch = { remote.getIndex(FIRST_PAGE) }
+        key = Unit,
+        read = { indexCache.get() },
+        write = { _, shows -> indexCache.save(shows) },
+        fetch = { remote.getIndex() }
     )
 
     override suspend fun getById(id: Int): ShowOutcome<Show> = cacheFirst(

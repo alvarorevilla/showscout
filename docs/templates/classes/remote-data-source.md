@@ -39,7 +39,7 @@ internal interface ShowRemoteDataSource {
 
     suspend fun getById(id: Int): ShowOutcome<Show>
 
-    suspend fun getIndex(page: Int): ShowOutcome<List<Show>>
+    suspend fun getIndex(): ShowOutcome<List<Show>>
 }
 
 // ShowRemoteDataSourceImpl.kt
@@ -63,8 +63,8 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
     }
 
     /** Invalid items are dropped, as in [search]. */
-    override suspend fun getIndex(page: Int): ShowOutcome<List<Show>> = safeCall {
-        api.getShowIndex(page).mapNotNull { it.toDomain() }
+    override suspend fun getIndex(): ShowOutcome<List<Show>> = safeCall {
+        api.getShowIndex().mapNotNull { it.toDomain() }
     }
 
     /** A single invalid show has nothing to fall back to: it becomes `DataError.Unknown`. */

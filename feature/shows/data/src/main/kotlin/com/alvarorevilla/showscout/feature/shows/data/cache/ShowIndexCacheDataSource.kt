@@ -7,18 +7,19 @@ import javax.inject.Singleton
 import kotlin.time.TimeSource
 
 /**
- * Pages of the TVMaze index by page number, kept for [CACHE_TTL]. Separate from the search cache,
- * so a page can never collide with a query.
+ * The first page of the TVMaze index (the start screen's list), kept for [CACHE_TTL]. One entry,
+ * separate from the search cache, so it can never collide with a query.
  */
 @Singleton
 internal class ShowIndexCacheDataSource @Inject constructor(
     timeSource: TimeSource.WithComparableMarks
 ) {
-    private val cache = InMemoryCache<Int, List<Show>>(ttl = CACHE_TTL, timeSource = timeSource)
+    /** Keyed by `Unit`: there is a single entry, with the same TTL and lock as every cache. */
+    private val cache = InMemoryCache<Unit, List<Show>>(ttl = CACHE_TTL, timeSource = timeSource)
 
     /** `null` when absent or expired; the repository then fetches from the network. */
-    suspend fun get(page: Int): List<Show>? = cache.get(page)
+    suspend fun get(): List<Show>? = cache.get(Unit)
 
     /** Called only after a successful fetch: failures are never cached. */
-    suspend fun save(page: Int, shows: List<Show>) = cache.put(page, shows)
+    suspend fun save(shows: List<Show>) = cache.put(Unit, shows)
 }

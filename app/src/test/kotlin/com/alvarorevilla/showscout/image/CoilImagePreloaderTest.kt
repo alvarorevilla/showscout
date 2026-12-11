@@ -15,8 +15,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Spec R3 and R6: the adapter warms the app's own image cache, a failed image does not block it,
- * and a huge poster is not decoded at full size.
+ * The adapter warms the app's own image cache, a failed image does not block it, and a huge poster
+ * is not decoded at full size.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real PNG encoding and decoding

@@ -6,7 +6,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A1: images load in parallel, once each, and the wait never passes 3 s. */
+/** Images load in parallel, once each, and the wait never passes 3 s. */
 class PreloadImagesTest {
 
     private val loaded = mutableListOf<String>()

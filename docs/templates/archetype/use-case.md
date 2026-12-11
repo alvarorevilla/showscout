@@ -27,6 +27,8 @@ return an empty list without calling the repository") a home that is neither the
 - Apply business rules, then propagate the repository `Outcome` unchanged; do not catch or re-wrap.
 - Do not switch dispatchers (`withContext`) here.
 - Use `Unit` as `P` when there are no parameters.
+- A use case that observes returns a cold `Flow` from a plain `operator fun invoke()` instead (`ObserveSettingsUseCase`,
+  decision "Settings observation"), exempted by name in `InheritanceRulesTest`.
 
 ## Template
 ```kotlin

@@ -8,7 +8,7 @@ import org.junit.Test
 class PortAndAdapterRulesTest {
 
     @Test
-    fun `GIVEN repository implementations WHEN inspected THEN internal and implementing a domain port`() {
+    fun `GIVEN repository implementations WHEN inspected THEN internal, implementing a port`() {
         // Given
         val implementations = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
 

@@ -41,9 +41,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Spec A7–A8: actions become events, links open (or fail gracefully). #103 A1: labels, dates and
- * numbers in English whatever the phone's language.
- * #86 A1: going back never waits for the snackbar.
+ * Actions become events, links open (or fail gracefully); labels, dates and numbers are in English
+ * whatever the phone's language; going back never waits for the snackbar.
  */
 @RunWith(AndroidJUnit4::class)
 class DetailScreenTest {
@@ -53,6 +52,7 @@ class DetailScreenTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val events = mutableListOf<DetailEvent>()
+    private val record: (DetailEvent) -> Unit = { events += it }
     private val show = aShow(
         name = NAME,
         premiered = PREMIERED,
@@ -70,10 +70,7 @@ class DetailScreenTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
-                    DetailScreen(title = KNOWN_TITLE, state = state, onEvent = {
-                        events +=
-                            it
-                    })
+                    DetailScreen(title = KNOWN_TITLE, state = state, onEvent = record)
                 }
             }
         }
@@ -126,7 +123,7 @@ class DetailScreenTest {
     }
 
     @Test
-    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation happens at once`() {
+    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation at once`() {
         // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
         val viewModel = DetailViewModel(
             SHOW_ID,
@@ -279,7 +276,7 @@ class DetailScreenTest {
     }
 
     @Test
-    fun `GIVEN an ended show with an air time WHEN shown in English THEN end date and time`() {
+    fun `GIVEN an ended show with an air time WHEN shown THEN end date and time`() {
         // When
         render(DetailState(DetailContent.Success(endedShow)))
 
@@ -289,7 +286,7 @@ class DetailScreenTest {
     }
 
     @Test
-    fun `GIVEN English WHEN shown THEN dates, schedule and rating in English`() {
+    fun `GIVEN a show WHEN shown THEN dates, schedule and rating formatted`() {
         // When
         render(success())
 
@@ -325,7 +322,7 @@ class DetailScreenTest {
 
     @Test
     @Config(qualifiers = SPANISH)
-    fun `GIVEN the phone in Spanish WHEN the detail is shown THEN labels, dates and numbers in English`() {
+    fun `GIVEN a phone in Spanish WHEN the detail is shown THEN English labels, dates, numbers`() {
         // When
         render(success())
 

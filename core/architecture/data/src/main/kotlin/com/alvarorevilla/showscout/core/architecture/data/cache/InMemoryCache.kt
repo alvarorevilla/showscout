@@ -29,13 +29,23 @@ class InMemoryCache<K : Any, V : Any>(
     /** Guards [entries]; `get` mutates the map too (eviction), so reads are locked as well. */
     private val mutex = Mutex()
 
-    /** In access order: a read moves the entry to the end, so the first one is the least recently used. */
+    /**
+     * In access order: a read moves the entry to the end, so the first one is the least recently
+     * used.
+     */
     private val entries = LinkedHashMap<K, Entry<V>>(INITIAL_CAPACITY, LOAD_FACTOR, ACCESS_ORDER)
 
-    /** Returns the value if present and younger than [ttl]; otherwise evicts it and returns `null`. */
+    /**
+     * Returns the value if present and younger than [ttl]; otherwise evicts it and returns `null`.
+     */
     suspend fun get(key: K): V? = mutex.withLock {
         val entry = entries[key] ?: return@withLock null
-        if (entry.storedAt.elapsedNow() < ttl) entry.value else null.also { entries.remove(key) }
+        if (entry.storedAt.elapsedNow() < ttl) {
+            entry.value
+        } else {
+            entries.remove(key)
+            null
+        }
     }
 
     /** Stores [value], replacing any previous entry and restarting its TTL. */
@@ -45,7 +55,10 @@ class InMemoryCache<K : Any, V : Any>(
     }
 
     companion object {
-        /** Entries per cache: plenty for a session of searches, small enough to never matter in memory. */
+        /**
+         * Entries per cache: plenty for a session of searches, small enough to never matter in
+         * memory.
+         */
         const val DEFAULT_MAX_ENTRIES = 50
         private const val INITIAL_CAPACITY = 16
         private const val LOAD_FACTOR = 0.75f

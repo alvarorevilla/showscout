@@ -6,12 +6,12 @@ import com.alvarorevilla.showscout.core.common.dispatchers.AppDispatchers
 import com.alvarorevilla.showscout.core.testing.RecordingLogger
 import java.io.IOException
 import kotlin.coroutines.ContinuationInterceptor
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
@@ -24,7 +24,7 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 
-/** Spec A1–A4: `safeCall` maps once, rethrows cancellation and logs every mapped failure. */
+/** `safeCall` maps once, rethrows cancellation and logs every mapped failure. */
 class BaseDataSourceTest {
 
     private val testDispatcher = StandardTestDispatcher()
@@ -38,7 +38,7 @@ class BaseDataSourceTest {
     private val dataSource = TestDataSource(dispatchers, logger)
 
     @Test
-    fun `GIVEN a block that returns WHEN safeCall THEN Success with the value on the io dispatcher`() =
+    fun `GIVEN a block that returns WHEN safeCall THEN Success with the value, on io`() =
         runTest(testDispatcher) {
             // Given
             var dispatcher: ContinuationInterceptor? = null

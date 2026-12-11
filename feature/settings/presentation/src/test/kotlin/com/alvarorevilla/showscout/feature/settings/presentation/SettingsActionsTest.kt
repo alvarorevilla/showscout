@@ -13,7 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec A6: the switch says the current theme and what the tap does, and sends its event. */
+/** The switch says the current theme and what the tap does, and sends its event. */
 @RunWith(AndroidJUnit4::class)
 class SettingsActionsTest {
 

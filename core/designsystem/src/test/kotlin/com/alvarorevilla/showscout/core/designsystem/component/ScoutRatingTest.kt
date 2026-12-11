@@ -13,8 +13,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Spec A10: one decimal, read as "Rating 8.0" rather than a bare number. #103 A1: in English
- * whatever the phone's language.
+ * One decimal, read as "Rating 8.0" rather than a bare number, in English whatever the phone's
+ * language.
  */
 @RunWith(AndroidJUnit4::class)
 class ScoutRatingTest {
@@ -29,7 +29,7 @@ class ScoutRatingTest {
     }
 
     @Test
-    fun `GIVEN English WHEN a rating is shown THEN decimal point and a label`() {
+    fun `GIVEN a rating WHEN shown THEN decimal point and a label`() {
         render()
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.scout_rating, ENGLISH)

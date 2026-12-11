@@ -16,8 +16,8 @@ private const val PREVIEW_MESSAGE = "No shows found"
 /**
  * Empty state: a successful answer with nothing to show. [message] comes from the screen's strings.
  * It replaces the content without moving focus, so it is a polite live region, as errors are:
- * TalkBack says it once the current speech ends. *Rejected:* assertive, which would cut off what the
- * user is hearing (the typed letter) for a message that is not urgent.
+ * TalkBack says it once the current speech ends. *Rejected:* assertive, which would cut off what
+ * the user is hearing (the typed letter) for a message that is not urgent.
  */
 @Composable
 fun ScoutEmpty(message: String, modifier: Modifier = Modifier) {

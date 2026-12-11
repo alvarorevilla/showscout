@@ -5,7 +5,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.common.dispatchers.AppDispatchers
 import com.alvarorevilla.showscout.core.common.log.Logger
 import java.io.IOException
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 

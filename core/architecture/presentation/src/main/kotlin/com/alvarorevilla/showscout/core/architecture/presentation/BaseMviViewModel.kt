@@ -18,24 +18,20 @@ import kotlinx.coroutines.flow.update
 private const val STOP_TIMEOUT_MS = 5_000L
 
 /**
- * Base for MVI ViewModels: exposes [state] and [effect], applies results through a pure reducer,
- * and starts screen work lazily on first observation.
+ * Base for MVI ViewModels: one [state] changed only by the pure [reduce], one entry point for the
+ * UI ([onEvent]) and one-off [effect]s. Screen work starts on first observation ([onInitialize]);
+ * work that must stop when nobody looks runs in [whileObserved]. 5 s after the last observer
+ * leaves, `WhileSubscribed` stops the upstream (that observed work) but keeps the state; work
+ * launched in `viewModelScope` from [onInitialize] or [onEvent] is not stopped.
  *
- * What `WhileSubscribed` stops: only what is collected in the [state] upstream, that is the copy of
- * the state and [whileObserved], 5 s after the last observer leaves. What it does not stop: work
- * started from [onInitialize] or [onEvent] in `viewModelScope`, which runs until it ends, a newer
- * load cancels it, or the ViewModel is cleared.
- *
- * User events and results are two types: the UI holds [onEvent] and can only send what the user
- * did; results ([R]: loaded, failed, loading, and what a user event changes on screen) are produced
- * by the ViewModel's own work, applied with [dispatch] and read only by [reduce], the one place
- * that changes the state. The type, not a convention, keeps the screen from injecting a result,
- * and a ViewModel can keep its results `internal`, so no public signature carries domain types.
- * *Rejected:* one event type with results that the UI must not send by convention.
+ * User events ([E]) and results ([R]) are two types, so the screen cannot inject a result and a
+ * ViewModel can keep its results `internal`. *Rejected:* one event type for both, with results the
+ * UI must not send by convention.
  *
  * @param S immutable screen state.
  * @param E user events: the only input the UI can send.
- * @param R results: what the ViewModel's work and the user's events change; only [reduce] reads them.
+ * @param R results: what the ViewModel's work and the user's events change; only [reduce] reads
+ *   them.
  * @param F one-off effects (navigation, transient messages).
  */
 abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
@@ -43,9 +39,13 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     private val _state = MutableStateFlow(initialState)
     private var initialized = false
 
+    /** Whether [whileObserved] ran before: the next run is a return to the screen. */
+    private var observedBefore = false
+
     /**
-     * Starts the screen once when first observed (lazy, idempotent). Survives short re-subscriptions.
-     * [whileObserved] is merged in, so it shares the upstream's lifetime; it never emits.
+     * Starts the screen once when first observed (lazy, idempotent). Survives short
+     * re-subscriptions. [whileObserved] is merged in, so it shares the upstream's lifetime; it
+     * never emits.
      */
     val state: StateFlow<S> = merge(
         _state.onStart {
@@ -54,7 +54,11 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
                 onInitialize()
             }
         },
-        flow<Nothing> { whileObserved() }
+        flow<Nothing> {
+            val isReturning = observedBefore
+            observedBefore = true
+            whileObserved(isReturning)
+        }
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState)
 
     /** Unlimited so sending never suspends or drops; effects are few and the route drains them. */
@@ -71,10 +75,15 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     protected val currentState: S
         get() = _state.value
 
-    /** Single public entry point for the UI: starts work, sends effects and [dispatch]es results. */
+    /**
+     * Single public entry point for the UI: starts work, sends effects and [dispatch]es results.
+     */
     abstract fun onEvent(event: E)
 
-    /** Pure: (state, result) -> new state. No I/O, no coroutines: the same input always gives the same state. */
+    /**
+     * Pure: (state, result) -> new state. No I/O, no coroutines: the same input always gives the
+     * same state.
+     */
     protected abstract fun reduce(state: S, result: R): S
 
     /** Called once, when [state] is first collected. Override instead of using `init {}`. */
@@ -83,9 +92,11 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     /**
      * Work that only makes sense while someone looks at the screen (the reconnect watcher): starts
      * with the first observer, is cancelled 5 s after the last one leaves and starts again with the
-     * next. Suspend for as long as it should run; do not launch from here.
+     * next. [isReturning] is `false` on the first observation and `true` on every later one, when
+     * something may have happened while nobody watched. Suspend for as long as it should run; do
+     * not launch from here.
      */
-    protected open suspend fun whileObserved() = Unit
+    protected open suspend fun whileObserved(isReturning: Boolean) = Unit
 
     /** Applies [result] through [reduce] atomically. */
     protected fun dispatch(result: R) = _state.update { reduce(it, result) }

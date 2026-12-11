@@ -15,7 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec A4: a link opens its URL, and a device with no app for it reports the failure, never crashes. */
+/** A link opens its URL, and a device with no app for it reports the failure, never crashes. */
 @RunWith(AndroidJUnit4::class)
 class ScoutLinkButtonTest {
 

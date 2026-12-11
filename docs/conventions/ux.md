@@ -131,6 +131,8 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - A content composable that can be loading gets a `<Name>Skeleton` **in the same file** (`ShowRowSkeleton` next to
   `ShowRow`), drawing a grey `ScoutSkeleton` block where each real component goes.
 - Both share the same size constants (poster size, paddings, spacing), so they cannot drift apart.
+- A skeleton line is as tall as the text it stands for: the height comes from the theme's type scale
+  (`lineHeight` of the style, in dp at the current font scale), not from a copied number.
 - The screen's loading state repeats the row skeleton (lists) or composes section skeletons (detail).
 - The whole skeleton is one accessibility node with a "Loading" description (`clearAndSetSemantics`).
 - Every skeleton has a screenshot test next to its real counterpart's.

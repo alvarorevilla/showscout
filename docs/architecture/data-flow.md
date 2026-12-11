@@ -50,7 +50,7 @@ Tapping a row sends `ShowClicked(id, name)`, which becomes `SearchEffect.Navigat
 - The repository MUST store only `Success` values.
 
 ## Pitfalls
-- Updating `state` inside `searchFlow` directly bypasses the reducer and breaks the single source of truth.
+- Updating `state` inside `resultsFor` directly bypasses the reducer and breaks the single source of truth.
 - Mapping to `ShowUiModel` in the repository couples data to presentation.
 - Expecting the detail screen to hit the search cache: the detail cache is keyed by id and filled only by `getById`.
 

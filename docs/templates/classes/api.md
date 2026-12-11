@@ -18,8 +18,8 @@ the interface is the only description of the remote contract.
   error mapping or the cache.
 - **Relative paths, no base URL here.** The base URL is a separate `@BaseUrl` binding in `:core:network`
   ([di-module](di-module.md)), so E2E tests point the same interface at a MockWebServer.
-- **Only the endpoints the app uses:** `search/shows` (up to 10 results, no paging), `shows?page=` (the index, for
-  the start screen) and `shows/{id}`.
+- **Only the endpoints the app uses:** `search/shows` (up to 10 results, no paging), `shows?page=0` (the first page of
+  the index, for the start screen; the page is part of the path, since no other is read) and `shows/{id}`.
 - **Created by Hilt from the shared `Retrofit`** in `ShowDataModule`, reusing the single OkHttp client and `Json`.
 
 ## Rules
@@ -35,13 +35,14 @@ private const val QUERY_PARAM = "q"
 private const val ID_PARAM = "id"
 private const val SEARCH_PATH = "search/shows"
 private const val SHOW_PATH = "shows/{$ID_PARAM}"
-private const val PAGE_PARAM = "page"
-private const val INDEX_PATH = "shows"
+
+/** The start screen reads only the first page of the index. */
+private const val INDEX_PATH = "shows?page=0"
 
 /**
  * TVMaze endpoints used by the app. Suspend functions: a cancelled search drops its HTTP request.
- * Non-2xx responses throw `HttpException`, mapped once by `BaseDataSource.safeCall`. Relative paths:
- * the base URL is `@BaseUrl` in `:core:network`.
+ * Non-2xx responses throw `HttpException`, mapped once by `BaseDataSource.safeCall`. Relative
+ * paths: the base URL is `@BaseUrl` in `:core:network`.
  */
 internal interface TvMazeApi {
     /** Up to 10 results, no paging. */
@@ -49,11 +50,11 @@ internal interface TvMazeApi {
     suspend fun searchShows(@Query(QUERY_PARAM) query: String): List<SearchResultDto>
 
     /**
-     * One page of the index: up to 250 shows ordered by id (page 0 has 240 today), the same shape
-     * as the detail.
+     * The first page of the index: up to 250 shows ordered by id (240 today), the same shape as
+     * the detail.
      */
     @GET(INDEX_PATH)
-    suspend fun getShowIndex(@Query(PAGE_PARAM) page: Int): List<ShowDto>
+    suspend fun getShowIndex(): List<ShowDto>
 
     @GET(SHOW_PATH)
     suspend fun getShow(@Path(ID_PARAM) id: Int): ShowDto

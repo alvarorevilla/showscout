@@ -4,7 +4,7 @@ import com.alvarorevilla.showscout.core.architecture.data.datasource.BaseDataSou
 import com.alvarorevilla.showscout.core.common.dispatchers.AppDispatchers
 import com.alvarorevilla.showscout.core.common.log.Logger
 import com.alvarorevilla.showscout.feature.shows.data.mapper.toDomain
-import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import javax.inject.Inject
 
@@ -28,8 +28,8 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
     }
 
     /** Invalid items are dropped, as in [search]. */
-    override suspend fun getIndex(page: Int): ShowOutcome<List<Show>> = safeCall {
-        api.getShowIndex(page).mapNotNull { it.toDomain() }
+    override suspend fun getIndex(): ShowOutcome<List<Show>> = safeCall {
+        api.getShowIndex().mapNotNull { it.toDomain() }
     }
 
     /** A single invalid show has nothing to fall back to: it becomes `DataError.Unknown`. */

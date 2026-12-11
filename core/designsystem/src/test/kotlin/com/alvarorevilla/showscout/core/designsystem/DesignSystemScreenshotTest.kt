@@ -33,9 +33,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Spec A8: one reference image per `Scout*` component and variant, in light and dark. Dynamic color
- * is off so the output does not depend on the machine. Re-record with `recordRoborazziDebug` only
- * after an intended visual change, and review the image diff in the PR.
+ * One reference image per `Scout*` component and variant, in light and dark. Re-record with
+ * `recordRoborazziDebug` only after an intended visual change, and review the image diff in the PR.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -62,11 +61,20 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN search fields WHEN rendered THEN match the reference`() = capture(SEARCH_FIELDS) {
+        val noSearch: () -> Unit = {}
         Column(Modifier.width(BAR_WIDTH)) {
-            ScoutSearchField(TextFieldState(EMPTY), onSearch = {
-            }, placeholder = HINT, Modifier.fillMaxWidth())
-            ScoutSearchField(TextFieldState(QUERY), onSearch = {
-            }, placeholder = HINT, Modifier.fillMaxWidth())
+            ScoutSearchField(
+                TextFieldState(EMPTY),
+                noSearch,
+                placeholder = HINT,
+                Modifier.fillMaxWidth()
+            )
+            ScoutSearchField(
+                TextFieldState(QUERY),
+                noSearch,
+                placeholder = HINT,
+                Modifier.fillMaxWidth()
+            )
         }
     }
 

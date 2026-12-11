@@ -12,6 +12,10 @@ That the architecture described in the docs is the architecture in the code: dep
 - **Readable failures.** Each test asserts one rule, with a GIVEN/WHEN/THEN name that says which rule was broken.
 - **Production code only.** `productionScope` (`Konsist.scopeFromProduction()`) excludes test sources: the rules describe the shipped architecture.
 - **Names and packages defined once.** `ProductionScope.kt` holds every suffix, base type and package the rules compare against as `internal const val`, plus the `isInLayer` / `isOwnLayerImport` helpers; the tests contain no string literals.
+- **Text rules share one walk.** `DocsLinksTest` and `NotNullAssertionRulesTest` read files through `SourceFiles.kt`
+  (`repoRoot`, `sourceFiles(extensions)`), so they skip the same folders; `StringLiteralRulesTest` reads Konsist's
+  files and shares only the text helpers (`blanked`, `lineAt`). The Kotlin token scan is `KotlinTokens.kt`
+  (`kotlinToken`, `codeOnly`), so the `!!` and string rules agree on what is code.
 - **`strict = false`.** Konsist fails a strict assertion on an empty list; with `strict = false` a rule passes while no class of that kind exists yet, so rules can be written before the first feature that they guard.
 
 ## Template
@@ -46,7 +50,7 @@ internal fun String.isOwnLayerImport(layer: String): Boolean =
 class LayerRulesTest {
 
     @Test
-    fun `GIVEN domain files WHEN inspecting imports THEN nothing from data, presentation or Android`() {
+    fun `GIVEN domain files WHEN inspecting imports THEN no data, presentation or Android`() {
         // Given
         val domainFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DOMAIN_LAYER) }
 
@@ -68,7 +72,7 @@ class LayerRulesTest {
 class PortAndAdapterRulesTest {
 
     @Test
-    fun `GIVEN repository implementations WHEN inspected THEN internal and implementing a domain port`() {
+    fun `GIVEN repository implementations WHEN inspected THEN internal, implementing a port`() {
         // Given
         val implementations = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
 

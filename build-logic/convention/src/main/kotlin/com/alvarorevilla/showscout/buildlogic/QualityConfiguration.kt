@@ -42,7 +42,10 @@ internal fun Project.configureQuality() {
     pluginManager.apply(libs.pluginId(CatalogPlugin.KOVER))
 }
 
-/** Formatting check (`spotlessCheck`) and fix (`spotlessApply`). The Compose rules run inside ktlint. */
+/**
+ * Formatting check (`spotlessCheck`) and fix (`spotlessApply`). The Compose rules run inside
+ * ktlint.
+ */
 private fun Project.configureSpotless() {
     pluginManager.apply(libs.pluginId(CatalogPlugin.SPOTLESS))
     val ktlintVersion = libs.versionOf(CatalogVersion.KTLINT)

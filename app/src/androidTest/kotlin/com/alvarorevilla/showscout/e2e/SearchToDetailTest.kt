@@ -29,10 +29,11 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Spec A1–A3 on the connected phone: the app as in production (Hilt graph, Retrofit, DTOs, mappers,
- * cache, ViewModels, navigation, Compose), with MockWebServer serving real TVMaze responses as the
- * only fake. Not covered: the app's image loader (HiltTestApplication replaces ShowScoutApplication;
- * the fixtures have no posters, so the image preloader returns at once). Names use underscores: instrumented test names cannot have spaces.
+ * The app as in production (Hilt graph, Retrofit, DTOs, mappers, cache, ViewModels, navigation,
+ * Compose), with MockWebServer serving real TVMaze responses as the only fake. Not covered: the
+ * app's image loader (HiltTestApplication replaces ShowScoutApplication; the fixtures have no
+ * posters, so the image preloader returns at once). Names use underscores: instrumented test names
+ * cannot have spaces.
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
@@ -134,9 +135,8 @@ class SearchToDetailTest {
         // Given
         val attempts = AtomicInteger()
         serve { target ->
-            if (target == FROM_TARGET &&
-                attempts.getAndIncrement() == 0
-            ) {
+            val firstFromRequest = target == FROM_TARGET && attempts.getAndIncrement() == 0
+            if (firstFromRequest) {
                 SERVER_ERROR
             } else {
                 ok(FROM_FIXTURE)
@@ -223,12 +223,15 @@ class SearchToDetailTest {
         const val TIMEOUT_MS = 10_000L
 
         /**
-         * Must stay well below OkHttp's 10 s read timeout: a held "from" request that is not cancelled
-         * fails at 10 s and frees the queue, so waiting longer would let a non-cancelling pipeline pass.
+         * Must stay well below OkHttp's 10 s read timeout: a held "from" request that is not
+         * cancelled fails at 10 s and frees the queue, so waiting longer would let a non-cancelling
+         * pipeline pass.
          */
         const val NEW_RESULTS_TIMEOUT_MS = 5_000L
 
-        /** Upper bound for a held answer, so a failing test never blocks a server thread forever. */
+        /**
+         * Upper bound for a held answer, so a failing test never blocks a server thread forever.
+         */
         const val HELD_ANSWER_MAX_S = 30L
 
         /** How long a stale result would need to show up after "from" is released. */

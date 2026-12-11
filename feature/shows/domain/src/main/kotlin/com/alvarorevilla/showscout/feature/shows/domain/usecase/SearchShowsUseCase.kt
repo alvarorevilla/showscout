@@ -2,7 +2,7 @@ package com.alvarorevilla.showscout.feature.shows.domain.usecase
 
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.domain.usecase.UseCase
-import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import javax.inject.Inject
@@ -47,13 +47,8 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
          */
         fun cap(query: String): String {
             val capped = query.take(MAX_QUERY_LENGTH)
-            return if (capped.length < query.length &&
-                capped.last().isHighSurrogate()
-            ) {
-                capped.dropLast(1)
-            } else {
-                capped
-            }
+            val splitsEmoji = capped.length < query.length && capped.last().isHighSurrogate()
+            return if (splitsEmoji) capped.dropLast(1) else capped
         }
     }
 

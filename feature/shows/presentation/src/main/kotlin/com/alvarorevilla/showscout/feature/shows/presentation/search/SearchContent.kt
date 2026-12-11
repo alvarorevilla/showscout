@@ -6,7 +6,7 @@ import com.alvarorevilla.showscout.core.ui.error.ErrorUi
  * The single visible body of the search screen. Exactly one case at a time, so contradictory
  * states (loading and error at once) cannot be represented.
  */
-sealed interface SearchContent {
+internal sealed interface SearchContent {
     /**
      * Blank query: the top-rated shows, so the app shows what it does from the start. Empty only if
      * no show has a rating: then the hint and the TVMaze credit.
@@ -17,9 +17,9 @@ sealed interface SearchContent {
     data object TooShort : SearchContent
 
     /**
-     * The skeleton: from the moment the text changes, or from the start with a restored query, until
-     * the answer (strict: the previous content never stays under a new text). On a Retry the error
-     * stays for 150 ms first, so a fast answer never flashes it.
+     * The skeleton: from the moment the text changes, or from the start with a restored query,
+     * until the answer (strict: the previous content never stays under a new text). On a Retry the
+     * error stays for 150 ms first, so a fast answer never flashes it.
      */
     data object Loading : SearchContent
 

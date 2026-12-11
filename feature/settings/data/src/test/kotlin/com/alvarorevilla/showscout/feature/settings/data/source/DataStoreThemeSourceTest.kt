@@ -23,7 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Spec A3: no stored theme means "follow the system"; a stored one survives a new instance. */
+/** No stored theme means "follow the system"; a stored one survives a new instance. */
 class DataStoreThemeSourceTest {
 
     @get:Rule

@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A3: the skeleton appears only for slow answers, once, and never after the work ends. */
+/** The skeleton appears only for slow answers, once, and never after the work ends. */
 class DelayedLoadingTest {
 
     private var loadings = 0
@@ -67,7 +67,7 @@ class DelayedLoadingTest {
 
     @Test
     fun `GIVEN the shared delay WHEN read THEN it is 150 ms`() {
-        // Then: pinned here, so changing it is a deliberate, reviewed decision (spec A3).
+        // Then: pinned here, so changing it is a deliberate, reviewed decision.
         assertEquals(EXPECTED_DELAY_MS, LOADING_DELAY_MS)
     }
 

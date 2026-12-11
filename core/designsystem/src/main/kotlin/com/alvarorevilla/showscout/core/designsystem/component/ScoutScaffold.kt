@@ -63,10 +63,10 @@ fun ScoutScaffold(
 }
 
 /**
- * The scaffold's padding without the bottom, for edge-to-edge lists: the screen pads by this, and the
- * bottom (`calculateBottomPadding()`: navigation bar or keyboard) becomes the scrolling content's
- * `contentPadding`, so it scrolls under the navigation bar and its last item still clears it.
- * Content that does not scroll pads by the bottom too, or it would sit behind the bar.
+ * The scaffold's padding without the bottom, for edge-to-edge lists: the screen pads by this, and
+ * the bottom (`calculateBottomPadding()`: navigation bar or keyboard) becomes the scrolling
+ * content's `contentPadding`, so it scrolls under the navigation bar and its last item still clears
+ * it. Content that does not scroll pads by the bottom too, or it would sit behind the bar.
  */
 @Composable
 fun PaddingValues.withoutBottom(): PaddingValues {

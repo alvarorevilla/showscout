@@ -11,16 +11,15 @@ private const val TOKEN_PATTERN = "\"\"\"[\\s\\S]*?\"\"\"" +
     "|/\\*[\\s\\S]*?\\*/" +
     "|//[^\\n]*"
 
-/** Shared by the rules that read Kotlin text (string literals, `!!`), so both agree on what is code. */
+/**
+ * Shared by the rules that read Kotlin text (string literals, `!!`), so both agree on what is code.
+ */
 internal val kotlinToken = Regex(TOKEN_PATTERN)
-
-private const val NEW_LINE = '\n'
-private const val BLANK = ' '
 
 /**
  * [this] with every string, char literal and comment blanked out, keeping offsets and line breaks
  * so line numbers stay right. What remains is code only.
  */
 internal fun String.codeOnly(): String = kotlinToken.replace(this) { token ->
-    token.value.map { char -> if (char == NEW_LINE) NEW_LINE else BLANK }.joinToString(String())
+    token.value.blanked()
 }

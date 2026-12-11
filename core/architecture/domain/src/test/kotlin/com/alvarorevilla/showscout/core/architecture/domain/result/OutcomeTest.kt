@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.fail
 import org.junit.Test
 
-/** Spec A1–A2: `fold` of [Outcome] (`map` and `getOrNull` were removed in #57, with their scenarios). */
+/** `fold` of [Outcome]. */
 class OutcomeTest {
 
     @Test

@@ -1,4 +1,4 @@
-// Settings domain: AppLanguage, AppSettings, SettingsRepository (port) and use cases. No infrastructure.
+// Settings domain: AppSettings, SettingsRepository (port) and use cases. No infrastructure.
 plugins {
     alias(libs.plugins.showscout.jvm.library)
 }

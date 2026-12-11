@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
 import org.junit.Test
 
-/** Spec A1–A3: one detail per tap burst; keys survive saved state. */
+/** One detail per tap burst; keys survive saved state. */
 class ShowsNavigationTest {
 
     private val backStack = NavBackStack<NavKey>(SearchKey)
@@ -44,7 +44,7 @@ class ShowsNavigationTest {
     }
 
     @Test
-    fun `GIVEN a detail on top WHEN back is requested twice THEN search stays, never an empty stack`() {
+    fun `GIVEN a detail on top WHEN back is requested twice THEN search stays, never empty`() {
         // Given
         backStack.add(DetailKey(FIRST_ID, NAME))
 

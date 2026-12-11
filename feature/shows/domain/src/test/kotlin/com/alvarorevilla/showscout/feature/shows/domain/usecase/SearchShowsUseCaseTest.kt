@@ -9,14 +9,14 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.confirmVerified
 import io.mockk.mockk
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A1–A4: the search business rule, with a fake and with a MockK mock of the repository. */
+/** The search business rule, with a fake and with a MockK mock of the repository. */
 class SearchShowsUseCaseTest {
 
     private val repository = FakeShowRepository()
@@ -44,7 +44,7 @@ class SearchShowsUseCaseTest {
         assertNotSearched(BLANK_QUERY)
 
     @Test
-    fun `GIVEN a one-character query WHEN searching THEN empty success without calling the repository`() =
+    fun `GIVEN a one-character query WHEN searching THEN empty success, no repository call`() =
         assertNotSearched(ONE_CHARACTER_QUERY)
 
     @Test
@@ -66,7 +66,7 @@ class SearchShowsUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a long query cut on a space WHEN searched THEN no trailing space reaches the repository`() =
+    fun `GIVEN a long query cut on a space WHEN searched THEN no trailing space is sent`() =
         runTest {
             // When: the 100th character after normalizing is a space
             searchShows(LETTER.repeat(CUT_AT_SPACE) + SPACE_THEN_MORE)
@@ -88,7 +88,7 @@ class SearchShowsUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a padded valid query WHEN invoked THEN the mocked repository is called once with it trimmed`() =
+    fun `GIVEN a padded valid query WHEN invoked THEN the mock is called once, trimmed`() =
         runTest {
             // Given
             val mockedRepository = mockk<ShowRepository>()

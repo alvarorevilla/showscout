@@ -27,11 +27,14 @@ fun NetworkMonitor.reconnections(): Flow<Unit> = isOnline
     .map { }
 
 /**
- * Automatic retry while a screen is observed: on every reconnection, and once at once when the user
- * is [returning] to the screen and the device is already online, because a reconnection that
- * happened while nobody observed it was not seen. [shouldRetry] says whether the visible error waits
- * for the network. Not on the first observation: an error that happened while online must not be
- * repeated just because the screen appeared.
+ * Automatic retry while a screen is observed, whenever [shouldRetry] says the visible error waits
+ * for the network:
+ * - on every reconnection;
+ * - immediately, once, when the user is [returning] to the screen and the device is online: a
+ *   reconnection that happened while nobody observed the screen was missed.
+ *
+ * Not on the first observation: an error that happened while online must not be repeated just
+ * because the screen appeared.
  */
 suspend fun NetworkMonitor.retryWhenOnline(
     returning: Boolean,

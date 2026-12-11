@@ -20,8 +20,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /**
- * Spec A1–A7: the cache-first policy wired with the real cache data sources. Only the remote is
- * faked (it is the network boundary); time is a [TestTimeSource], so the TTL costs no real wait.
+ * The cache-first policy wired with the real cache data sources. Only the remote is faked (it is
+ * the network boundary); time is a [TestTimeSource], so the TTL costs no real wait.
  */
 class ShowRepositoryImplTest {
 
@@ -41,7 +41,7 @@ class ShowRepositoryImplTest {
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(QUERY)
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-            timeSource += 5.minutes - 1.seconds
+            timeSource += TTL - 1.seconds
 
             // When
             val result = repository.search(QUERY)
@@ -57,7 +57,7 @@ class ShowRepositoryImplTest {
             // Given
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(QUERY)
-            timeSource += 5.minutes
+            timeSource += TTL
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
 
             // When
@@ -101,7 +101,7 @@ class ShowRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN a query WHEN searching THEN the remote receives it exactly as the use case sent it`() =
+    fun `GIVEN a query WHEN searching THEN the remote receives it as the use case sent it`() =
         runTest {
             // When: normalizing is the use case's job, so nothing is trimmed here
             repository.search(UNTRIMMED_QUERY)
@@ -136,7 +136,7 @@ class ShowRepositoryImplTest {
         // Given
         remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
         repository.getById(FIRST_ID)
-        timeSource += 5.minutes - 1.seconds
+        timeSource += TTL - 1.seconds
 
         // When
         val result = repository.getById(FIRST_ID)
@@ -151,7 +151,7 @@ class ShowRepositoryImplTest {
         // Given
         remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
         repository.getById(FIRST_ID)
-        timeSource += 5.minutes
+        timeSource += TTL
 
         // When
         repository.getById(FIRST_ID)
@@ -195,14 +195,14 @@ class ShowRepositoryImplTest {
             remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.getIndex()
             remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-            timeSource += 5.minutes - 1.seconds
+            timeSource += TTL - 1.seconds
 
             // When
             val result = repository.getIndex()
 
             // Then
             assertEquals(Outcome.Success(listOf(aShow(name = OLD_NAME))), result)
-            assertEquals(listOf(FIRST_PAGE), remote.requestedPages)
+            assertEquals(1, remote.indexRequests)
         }
 
     @Test
@@ -211,14 +211,14 @@ class ShowRepositoryImplTest {
         remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
         repository.getIndex()
         remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-        timeSource += 5.minutes
+        timeSource += TTL
 
         // When
         val result = repository.getIndex()
 
         // Then
         assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), result)
-        assertEquals(listOf(FIRST_PAGE, FIRST_PAGE), remote.requestedPages)
+        assertEquals(2, remote.indexRequests)
     }
 
     @Test
@@ -231,7 +231,7 @@ class ShowRepositoryImplTest {
         repository.getIndex()
 
         // Then
-        assertEquals(listOf(FIRST_PAGE, FIRST_PAGE), remote.requestedPages)
+        assertEquals(2, remote.indexRequests)
     }
 
     @Test
@@ -280,6 +280,11 @@ class ShowRepositoryImplTest {
         }
 
     private companion object {
+        /**
+         * The statement's 5 minutes, pinned here rather than read from `CACHE_TTL`: changing the
+         * cache's lifetime must fail these tests and be a deliberate decision.
+         */
+        val TTL = 5.minutes
         const val QUERY = "FROM"
         const val OTHER_CASING_QUERY = "from"
         const val UNTRIMMED_QUERY = " FROM"
@@ -288,7 +293,6 @@ class ShowRepositoryImplTest {
         const val NEW_NAME = "New"
         const val FIRST_ID = 1
         const val SECOND_ID = 2
-        const val FIRST_PAGE = 0
         const val SLOW_MS = 2_000L
     }
 }

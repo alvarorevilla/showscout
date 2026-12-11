@@ -8,12 +8,12 @@ that is no longer the field's.
 
 ## How it works
 ```kotlin
-load                                   // MutableStateFlow<Load(query, debounced, generation)>
+requestedLoad                          // MutableStateFlow<Load(query, waitsDebounce, generation)>
     .flatMapLatest { next ->           // a new Load cancels the previous one at once
         flow {
-            if (next.debounced) delay(350)
+            if (next.waitsDebounce) delay(350)
             started = next             // keyboard Search knows this one already ran
-            emitAll(searchFlow(next.query))
+            emitAll(resultsFor(next.query))
         }
     }
     .onEach(::dispatch)
@@ -21,8 +21,8 @@ load                                   // MutableStateFlow<Load(query, debounced
 ```
 | Input | Load | Effect |
 |---|---|---|
-| Typed text (trimmed text changed) | debounced | The running load is cancelled now; the new one waits 350 ms, so fast typing sends one request |
-| Same trimmed text (a trailing space) | none | Nothing restarts |
+| Typed text (trimmed text changed) | waits the debounce | The running load is cancelled now; the new one waits 350 ms, so fast typing sends one request |
+| Same trimmed text (a trailing space) | none | Nothing restarts and the content stays; `onQueryChanged` decides it once and the reducer reads `QueryChanged.isNewSearch` |
 | Keyboard Search | immediate | Searches the field's text now; ignored if that search already ran and succeeded |
 | Retry, back online after a network error | immediate, next `generation` | Re-runs the field's text now (`generation` makes it a new value) |
 | Restored query (process death) | immediate | Runs once, at start |

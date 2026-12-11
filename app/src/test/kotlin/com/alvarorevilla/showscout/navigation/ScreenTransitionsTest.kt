@@ -17,8 +17,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Owner report: opening a detail crossfaded, so the list showed through behind it. Screens slide
- * now: half-way, the incoming screen is entirely beside the outgoing one, never over it.
+ * Screens slide instead of crossfading, so the list never shows through behind a detail: half-way,
+ * the incoming screen is entirely beside the outgoing one, never over it.
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenTransitionsTest {

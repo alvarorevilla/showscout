@@ -19,8 +19,8 @@ private val DEFAULT_PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
 private val DEFAULT_SCHEDULE = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null)
 
 /**
- * A valid [Show] based on the real data of FROM (TVMaze 54723); override only what the test is about.
- * Like the real show it is still running (no end date) and TVMaze gives no air time.
+ * A valid [Show] based on the real data of FROM (TVMaze 54723); override only what the test is
+ * about. Like the real show it is still running (no end date) and TVMaze gives no air time.
  */
 fun aShow(
     id: Int = DEFAULT_ID,

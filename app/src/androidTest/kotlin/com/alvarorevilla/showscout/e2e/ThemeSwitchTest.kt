@@ -22,8 +22,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Spec R7 on the phone: switching the theme redraws the screen in place. The activity is not
- * recreated, so nothing flickers and the typed query stays; switching back leaves it as it was.
+ * Switching the theme redraws the screen in place. The activity is not recreated, so nothing
+ * flickers and the typed query stays; switching back leaves it as it was.
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
@@ -55,23 +55,16 @@ class ThemeSwitchTest {
         )
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(QUERY)
         val before = composeRule.activity
-        val shownLight = composeRule.onAllNodesWithContentDescription(
-            LIGHT_LABEL
-        ).fetchSemanticsNodes().isNotEmpty()
-        val (first, second) = if (shownLight) {
-            DARK_LABEL to LIGHT_LABEL
-        } else {
-            LIGHT_LABEL to
-                DARK_LABEL
-        }
+        val lightNodes = composeRule.onAllNodesWithContentDescription(LIGHT_LABEL)
+        val lightShown = lightNodes.fetchSemanticsNodes().isNotEmpty()
+        val current = if (lightShown) LIGHT_LABEL else DARK_LABEL
+        val other = if (lightShown) DARK_LABEL else LIGHT_LABEL
 
         // When / Then
-        composeRule.onNodeWithContentDescription(
-            if (shownLight) LIGHT_LABEL else DARK_LABEL
-        ).performClick()
-        composeRule.waitUntilExactlyOneExists(hasContentDescription(first), TIMEOUT_MS)
-        composeRule.onNodeWithContentDescription(first).performClick()
-        composeRule.waitUntilExactlyOneExists(hasContentDescription(second), TIMEOUT_MS)
+        composeRule.onNodeWithContentDescription(current).performClick()
+        composeRule.waitUntilExactlyOneExists(hasContentDescription(other), TIMEOUT_MS)
+        composeRule.onNodeWithContentDescription(other).performClick()
+        composeRule.waitUntilExactlyOneExists(hasContentDescription(current), TIMEOUT_MS)
 
         // Then
         composeRule.waitUntilExactlyOneExists(hasText(QUERY), TIMEOUT_MS)

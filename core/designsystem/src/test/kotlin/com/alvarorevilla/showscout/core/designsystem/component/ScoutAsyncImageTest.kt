@@ -24,7 +24,10 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/** Never an empty box: placeholder without a URL, error icon when it fails, nothing over a loaded image. */
+/**
+ * Never an empty box: placeholder without a URL, error icon when it fails, nothing over a loaded
+ * image.
+ */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real PNG encoding and decoding
@@ -63,17 +66,10 @@ class ScoutAsyncImageTest {
     @Test
     fun `GIVEN an image that loads WHEN rendered THEN no fallback icon over it`() {
         // Given
-        val image = folder.newFile(PNG)
-        image.outputStream().use {
-            Bitmap.createBitmap(
-                PIXELS,
-                PIXELS,
-                Bitmap.Config.ARGB_8888
-            ).compress(Bitmap.CompressFormat.PNG, QUALITY, it)
-        }
+        val image = pngFile()
 
         // When
-        render(url = image.toURI().toString())
+        render(url = image)
 
         // Then
         composeRule.waitUntilDoesNotExist(
@@ -84,14 +80,13 @@ class ScoutAsyncImageTest {
     }
 
     @Test
-    fun `GIVEN an image already in memory WHEN first drawn THEN no placeholder over it, not even for a frame`() {
+    fun `GIVEN an image in memory WHEN first drawn THEN no placeholder, not even for a frame`() {
         // Given: the image is in Coil's memory cache, as after a preload
         val image = pngFile()
         val context = ApplicationProvider.getApplicationContext<Context>()
         val loaded = runBlocking {
-            SingletonImageLoader.get(
-                context
-            ).execute(ImageRequest.Builder(context).data(image).build())
+            val request = ImageRequest.Builder(context).data(image).build()
+            SingletonImageLoader.get(context).execute(request)
         }
         assertIs<SuccessResult>(loaded)
 

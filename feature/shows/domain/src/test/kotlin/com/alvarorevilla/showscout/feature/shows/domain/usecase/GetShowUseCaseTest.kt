@@ -13,14 +13,14 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A5: the detail use case delegates and propagates the Outcome (fake and MockK mock). */
+/** The detail use case delegates and propagates the Outcome (fake and MockK mock). */
 class GetShowUseCaseTest {
 
     private val repository = FakeShowRepository()
     private val getShow = GetShowUseCase(repository)
 
     @Test
-    fun `GIVEN a show WHEN getting it by id THEN the repository is asked for that id and the show returned`() =
+    fun `GIVEN a show WHEN getting it by id THEN that id is asked for and the show returned`() =
         runTest {
             // Given
             val show = aShow(id = SHOW_ID)
@@ -64,20 +64,19 @@ class GetShowUseCaseTest {
         }
 
     @Test
-    fun `GIVEN a mocked repository failure WHEN getting a show THEN the same failure is returned`() =
-        runTest {
-            // Given
-            val mockedRepository = mockk<ShowRepository>()
-            coEvery { mockedRepository.getById(SHOW_ID) } returns Outcome.Failure(DataError.Network)
+    fun `GIVEN a mocked repository failure WHEN getting a show THEN the same failure`() = runTest {
+        // Given
+        val mockedRepository = mockk<ShowRepository>()
+        coEvery { mockedRepository.getById(SHOW_ID) } returns Outcome.Failure(DataError.Network)
 
-            // When
-            val result = GetShowUseCase(mockedRepository)(SHOW_ID)
+        // When
+        val result = GetShowUseCase(mockedRepository)(SHOW_ID)
 
-            // Then
-            assertEquals(Outcome.Failure(DataError.Network), result)
-            coVerify(exactly = 1) { mockedRepository.getById(SHOW_ID) }
-            confirmVerified(mockedRepository)
-        }
+        // Then
+        assertEquals(Outcome.Failure(DataError.Network), result)
+        coVerify(exactly = 1) { mockedRepository.getById(SHOW_ID) }
+        confirmVerified(mockedRepository)
+    }
 
     private companion object {
         const val SHOW_ID = 54723

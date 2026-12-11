@@ -43,8 +43,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Spec A11: every user action becomes the right event; accessibility of rows and loading. #86 A1, A6,
- * A8: effects never wait for the snackbar; a row's click action is labelled.
+ * Every user action becomes the right event; accessibility of rows and loading; effects never wait
+ * for the snackbar; a row's click action is labelled.
  */
 @RunWith(AndroidJUnit4::class)
 class SearchScreenTest {
@@ -54,6 +54,7 @@ class SearchScreenTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val events = mutableListOf<SearchEvent>()
+    private val record: (SearchEvent) -> Unit = { events += it }
 
     private var field = TextFieldState()
 
@@ -61,10 +62,7 @@ class SearchScreenTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
-                    SearchScreen(query = field, state = state, onEvent = {
-                        events +=
-                            it
-                    })
+                    SearchScreen(query = field, state = state, onEvent = record)
                 }
             }
         }
@@ -88,9 +86,8 @@ class SearchScreenTest {
         render(SearchState())
 
         // When
-        composeRule.onNodeWithTag(
-            SearchTestTags.FIELD
-        ).performTextInput(LETTER.repeat(MAX_LENGTH + 1))
+        val tooLong = LETTER.repeat(MAX_LENGTH + 1)
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(tooLong)
 
         // Then
         assertEquals(LETTER.repeat(MAX_LENGTH), field.text.toString())
@@ -178,7 +175,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation happens at once`() {
+    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation at once`() {
         // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
         val repository = FakeShowRepository()
         val viewModel = SearchViewModel(
@@ -213,25 +210,12 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN English WHEN a row is shown THEN year and genres, unknown ones as sent`() {
+    fun `GIVEN a row WHEN shown THEN year and genres, unknown ones as sent`() {
         // When
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
         composeRule.onNodeWithText(SUBTITLE_EN, useUnmergedTree = true).assertExists()
-    }
-
-    @Test
-    @Config(qualifiers = SPANISH)
-    fun `GIVEN the phone in Spanish WHEN a rating is shown THEN decimal point`() {
-        // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
-
-        // Then
-        composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_rating, RATING_EN)
-        )
-            .assertExists()
     }
 
     @Test
@@ -371,13 +355,14 @@ class SearchScreenTest {
     }
 
     private companion object {
+        /** The 100-character cap the test names state, pinned: changing it must fail them. */
+        const val MAX_LENGTH = 100
         const val LETTER = "a"
         const val CLICK_LABEL = "click label"
 
         /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
         const val SNACKBAR_SHOWN_MS = 500L
         const val EMOJI = "\uD83D\uDE00"
-        const val MAX_LENGTH = 100
         const val TAIL = "ZZZZZ"
         const val PASTE = "X"
         const val PASTED = 10
@@ -385,7 +370,6 @@ class SearchScreenTest {
         const val LETTERS = 90
         const val QUERY = "from"
         const val MORE_TEXT = " and"
-        const val SPANISH = "es"
         const val ARABIC = "ar"
         const val TOO_SHORT_EN = "Type at least 2 characters"
         const val RATING_EN = "7.8"

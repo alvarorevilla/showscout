@@ -69,13 +69,8 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
          */
         fun cap(query: String): String {
             val capped = query.take(MAX_QUERY_LENGTH)
-            return if (capped.length < query.length &&
-                capped.last().isHighSurrogate()
-            ) {
-                capped.dropLast(1)
-            } else {
-                capped
-            }
+            val splitsEmoji = capped.length < query.length && capped.last().isHighSurrogate()
+            return if (splitsEmoji) capped.dropLast(1) else capped
         }
     }
 

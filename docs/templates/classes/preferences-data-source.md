@@ -31,7 +31,9 @@ private const val TAG = "Settings"
 private const val READ_FAILED = "Theme preference unreadable; following the system"
 private const val WRITE_FAILED = "Theme preference not stored; kept for this session"
 
-/** The stored theme in Preferences DataStore: `null` while nothing is stored (follow the system). */
+/**
+ * The stored theme in Preferences DataStore: `null` while nothing is stored (follow the system).
+ */
 internal class DataStoreThemeSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val logger: Logger
@@ -40,8 +42,8 @@ internal class DataStoreThemeSource @Inject constructor(
     private val key = booleanPreferencesKey(DARK_THEME_KEY)
 
     /**
-     * An unreadable file means "nothing stored": the app follows the system instead of failing. Logged,
-     * not returned: the user cannot fix it (decision "Preference errors").
+     * An unreadable file means "nothing stored": the app follows the system instead of failing.
+     * Logged, not returned: the user cannot fix it (decision "Preference errors").
      */
     val darkTheme: Flow<Boolean?> = dataStore.data
         .catch { error ->

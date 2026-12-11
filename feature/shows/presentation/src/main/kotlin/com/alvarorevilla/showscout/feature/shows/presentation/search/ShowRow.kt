@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,10 +44,13 @@ private const val TITLE_MAX_LINES = 2
 private const val TITLE_WIDTH = 0.7f
 private const val SUBTITLE_WIDTH = 0.5f
 
+/** Content type of the rows: a row is only recycled into another row, never a heading. */
+private const val ROW_TYPE = "row"
+
 /**
- * One search result: poster, name, "year · genres" and rating. `clickable` makes it one merged node
- * for TalkBack (name, subtitle, "Rating 7.8"), announced as "double-tap to open details"; the poster
- * is decorative because the name says it all.
+ * One row of the search or top-rated list: poster, name, "year · genres" and rating. `clickable`
+ * makes it one merged node for TalkBack (name, subtitle, "Rating 7.8"), announced as "double-tap to
+ * open details"; the poster is decorative because the name says it all.
  */
 @Composable
 internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -87,6 +92,12 @@ internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier 
         }
     }
 }
+
+/** One [ShowRow] per show, keyed by id (search and top-rated lists); a tap opens its detail. */
+internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit) =
+    items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
+        ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
+    }
 
 /**
  * Loading version of [ShowRow]: a grey block where each element of the row goes, with the same

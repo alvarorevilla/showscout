@@ -8,7 +8,7 @@ import org.junit.Test
 class LayerRulesTest {
 
     @Test
-    fun `GIVEN domain files WHEN inspecting imports THEN nothing from data, presentation or Android`() {
+    fun `GIVEN domain files WHEN inspecting imports THEN no data, presentation or Android`() {
         // Given
         val domainFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DOMAIN_LAYER) }
 

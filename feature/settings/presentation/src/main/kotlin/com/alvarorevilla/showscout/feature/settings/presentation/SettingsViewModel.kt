@@ -22,13 +22,14 @@ class SettingsViewModel @Inject constructor(
 
     override fun onInitialize() {
         viewModelScope.launch {
-            observeSettings(Unit).collect { dispatch(SettingsResult.Loaded(it)) }
+            observeSettings().collect { dispatch(SettingsResult.Loaded(it)) }
         }
     }
 
     override fun onEvent(event: SettingsEvent) {
         when (event) {
-            // Shown at once (the reducer), stored after: the screen does not wait for the disk write.
+            // Shown at once (the reducer), stored after: the screen does not wait for the disk
+            // write.
             is SettingsEvent.SetDarkTheme -> {
                 dispatch(SettingsResult.DarkThemeChosen(event.dark))
                 viewModelScope.launch { setDarkTheme(event.dark) }

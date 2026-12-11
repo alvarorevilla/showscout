@@ -8,8 +8,8 @@ import org.junit.runner.Description
 import org.junit.runners.model.Statement
 
 /**
- * Spec R1: after a test, `Dispatchers.Main` is reset. No rule is active in this class, so the
- * only `setMain` is the one of the rule under test.
+ * After a test, `Dispatchers.Main` is reset. No rule is active in this class, so the only `setMain`
+ * is the one of the rule under test.
  */
 class MainDispatcherRuleResetTest {
 

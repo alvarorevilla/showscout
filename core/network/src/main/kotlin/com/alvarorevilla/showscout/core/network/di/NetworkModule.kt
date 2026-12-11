@@ -16,8 +16,8 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 private const val JSON_MEDIA_TYPE = "application/json"
 
 /**
- * The single HTTP stack of the app. One `OkHttpClient` (one connection pool, shared later by
- * Coil), one `Json` and one `Retrofit`; feature data modules only create their services from it.
+ * The single HTTP stack of the app. One `OkHttpClient` (one connection pool, shared by Coil), one
+ * `Json` and one `Retrofit`; feature data modules only create their services from it.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -49,12 +49,11 @@ internal object NetworkModule {
 internal fun buildOkHttpClient(isDebug: Boolean): OkHttpClient = OkHttpClient.Builder()
     .apply {
         if (isDebug) {
-            addInterceptor(
-                HttpLoggingInterceptor().apply {
-                    level =
-                        HttpLoggingInterceptor.Level.BASIC
-                }
-            )
+            val logging = HttpLoggingInterceptor().apply {
+                level =
+                    HttpLoggingInterceptor.Level.BASIC
+            }
+            addInterceptor(logging)
         }
     }
     .build()

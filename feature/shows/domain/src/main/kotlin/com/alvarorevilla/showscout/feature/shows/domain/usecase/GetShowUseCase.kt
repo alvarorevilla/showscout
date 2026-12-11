@@ -1,7 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.domain.usecase
 
 import com.alvarorevilla.showscout.core.architecture.domain.usecase.UseCase
-import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import javax.inject.Inject

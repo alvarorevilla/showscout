@@ -9,7 +9,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec A1: `Dispatchers.Main` is the rule's standard test dispatcher during the test. */
+/** `Dispatchers.Main` is the rule's standard test dispatcher during the test. */
 class MainDispatcherRuleTest {
 
     @get:Rule

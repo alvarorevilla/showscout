@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A2: the theme received is the theme stored; observing returns the repository's flow. */
+/** The theme received is the theme stored; observing returns the repository's flow. */
 class SettingsUseCasesTest {
 
     private val repository = FakeSettingsRepository(AppSettings(darkTheme = null))
@@ -38,7 +38,7 @@ class SettingsUseCasesTest {
     @Test
     fun `GIVEN stored settings WHEN observed THEN the repository's flow`() = runTest {
         // When
-        val observed = ObserveSettingsUseCase(repository)(Unit)
+        val observed = ObserveSettingsUseCase(repository)()
 
         // Then
         assertEquals(repository.settings, observed)

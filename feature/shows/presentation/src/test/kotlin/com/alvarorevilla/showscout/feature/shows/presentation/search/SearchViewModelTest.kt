@@ -19,8 +19,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /**
- * Spec A1–A8: the search pipeline with virtual time. The repository is a fake with per-query
- * results and delays, so cancellation and timing are observable without real waits.
+ * The search pipeline with virtual time. The repository is a fake with per-query results and
+ * delays, so cancellation and timing are observable without real waits.
  */
 class SearchViewModelTest : SearchViewModelTestBase() {
     @Test
@@ -71,12 +71,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // Then
-        assertEquals(
-            listOf(SECOND_ID),
-            assertIs<SearchContent.TopRated>(content).shows.map {
-                it.id
-            }
-        )
+        val ids = assertIs<SearchContent.TopRated>(content).shows.map(ShowUiModel::id)
+        assertEquals(listOf(SECOND_ID), ids)
         assertEquals(listOf(QUERY), repository.searchedQueries)
     }
 
@@ -174,7 +170,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             advanceTimeBy(LOADING_DELAY_MS - 1)
             runCurrent()
             val justBefore = content
-            advanceTimeBy(2)
+            advanceTimeBy(ACROSS_LOADING_DELAY_MS)
             runCurrent()
             val justAfter = content
             advanceUntilIdle()
@@ -231,9 +227,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         repository.searchResult = Outcome.Success(listOf(aShow()))
 
         // When
-        networkMonitor.setOnline(false)
-        runCurrent()
-        networkMonitor.setOnline(true)
+        reconnect()
         advanceUntilIdle()
 
         // Then
@@ -255,9 +249,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             repository.searchResult = Outcome.Success(listOf(aShow()))
 
             // When
-            networkMonitor.setOnline(false)
-            runCurrent()
-            networkMonitor.setOnline(true)
+            reconnect()
             advanceUntilIdle()
 
             // Then
@@ -265,7 +257,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN a network error and the connection back while away WHEN observed again THEN one retry`() =
+    fun `GIVEN a network error and a reconnection while away WHEN observed again THEN one retry`() =
         runTest {
             // Given: the error seen, the screen left, and the connection back while nobody watched
             repository.searchResult = Outcome.Failure(DataError.Network)
@@ -275,9 +267,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             advanceUntilIdle()
             screen.cancel()
             advanceTimeBy(UPSTREAM_STOPPED_MS)
-            networkMonitor.setOnline(false)
-            runCurrent()
-            networkMonitor.setOnline(true)
+            reconnect()
             runCurrent()
             repository.searchResult = Outcome.Success(listOf(aShow()))
 
@@ -314,9 +304,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // When
-        networkMonitor.setOnline(false)
-        runCurrent()
-        networkMonitor.setOnline(true)
+        reconnect()
         advanceUntilIdle()
 
         // Then
@@ -363,7 +351,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
     @Test
     fun `GIVEN first launch WHEN created THEN Loading, the index is the only request`() = runTest {
-        // Then: no cache yet, so a request is certain (spec R4)
+        // Then: no cache yet, so a request is certain
         assertEquals(SearchContent.Loading, content)
 
         // When
@@ -385,12 +373,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         subscribe()
 
         // Then: already there, before any debounce could elapse
-        assertEquals(
-            listOf(FIRST_ID, SECOND_ID),
-            assertIs<SearchContent.TopRated>(content).shows.map {
-                it.id
-            }
-        )
+        val ids = assertIs<SearchContent.TopRated>(content).shows.map(ShowUiModel::id)
+        assertEquals(listOf(FIRST_ID, SECOND_ID), ids)
     }
 
     @Test
@@ -407,12 +391,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // Then
-        assertEquals(
-            listOf(SECOND_ID),
-            assertIs<SearchContent.TopRated>(content).shows.map {
-                it.id
-            }
-        )
+        val ids = assertIs<SearchContent.TopRated>(content).shows.map(ShowUiModel::id)
+        assertEquals(listOf(SECOND_ID), ids)
     }
 
     @Test
@@ -442,9 +422,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         repository.indexResult = Outcome.Success(listOf(aShow()))
 
         // When
-        networkMonitor.setOnline(false)
-        runCurrent()
-        networkMonitor.setOnline(true)
+        reconnect()
         advanceUntilIdle()
 
         // Then
@@ -473,7 +451,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN results WHEN the field is cleared THEN the skeleton at once, then the top-rated list`() =
+    fun `GIVEN results WHEN the field is cleared THEN the skeleton at once, then top rated`() =
         runTest {
             // Given
             repository.searchResult = Outcome.Success(listOf(aShow()))
@@ -523,12 +501,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             subscribe()
 
             // Then
-            assertEquals(
-                listOf(SECOND_ID),
-                assertIs<SearchContent.TopRated>(content).shows.map {
-                    it.id
-                }
-            )
+            val ids = assertIs<SearchContent.TopRated>(content).shows.map(ShowUiModel::id)
+            assertEquals(listOf(SECOND_ID), ids)
             assertEquals(emptyList(), repository.searchedQueries)
         }
 
@@ -560,13 +534,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         runTest {
             // Given: 10 rows, the second without a poster
             val shows = (1..TEN).map { id ->
-                aShow(
-                    id = id,
-                    posterSmallUrl = (POSTER + id).takeIf {
-                        id !=
-                            2
-                    }
-                )
+                val poster = (POSTER + id).takeIf { id != NO_POSTER_ID }
+                aShow(id = id, posterSmallUrl = poster)
             }
             repository.searchResult = Outcome.Success(shows)
             subscribe()
@@ -578,7 +547,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then
-            val expected = (1..VISIBLE_ROWS).filter { it != 2 }.map { POSTER + it }
+            val expected = (1..FIRST_SCREEN_ROWS).filter { it != NO_POSTER_ID }.map { POSTER + it }
             assertEquals(listOf(expected), imagePreloader.batches)
         }
 
@@ -612,7 +581,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
     }
 
     @Test
-    fun `GIVEN results WHEN a show is clicked THEN one NavigateToDetail effect`() = runTest {
+    fun `GIVEN a row WHEN it is clicked THEN one NavigateToDetail effect`() = runTest {
         viewModel.effect.test {
             // When
             viewModel.onEvent(SearchEvent.ShowClicked(FIRST_ID, SHOW_NAME))

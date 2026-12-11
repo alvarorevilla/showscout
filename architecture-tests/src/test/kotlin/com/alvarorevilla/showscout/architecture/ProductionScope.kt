@@ -10,7 +10,10 @@ internal const val ROOT_PACKAGE = "com.alvarorevilla.showscout"
 /** Package of every feature module. */
 internal const val FEATURE_PACKAGE = "$ROOT_PACKAGE.feature"
 
-/** Layer names as they appear as package segments (`feature.shows.domain`, `core.architecture.data`). */
+/**
+ * Layer names as they appear as package segments (`feature.shows.domain`,
+ * `core.architecture.data`).
+ */
 internal const val DOMAIN_LAYER = "domain"
 internal const val DATA_LAYER = "data"
 internal const val PRESENTATION_LAYER = "presentation"
@@ -19,7 +22,7 @@ internal const val PRESENTATION_LAYER = "presentation"
 internal const val ANDROID_PACKAGE = "android."
 internal const val COMPOSE_PACKAGE = "androidx.compose"
 
-/** UI libraries that only `:core:designsystem` may use. */
+/** UI libraries features never import: they use the `Scout*` components instead. */
 internal const val MATERIAL3_PACKAGE = "androidx.compose.material3"
 internal const val COIL_PACKAGE = "coil3"
 
@@ -46,7 +49,7 @@ internal const val PACKAGE_SEPARATOR = '.'
 private const val IDENTIFIER_PATTERN = "\\w+"
 internal val identifier = Regex(IDENTIFIER_PATTERN)
 
-/** Coroutine dispatchers: only the production `AppDispatchers` may reference them. */
+/** Coroutine dispatchers: only these two production files may reference them. */
 internal const val DISPATCHERS_IMPORT = "kotlinx.coroutines.Dispatchers"
 internal const val DEFAULT_APP_DISPATCHERS = "DefaultAppDispatchers"
 internal const val OBSERVE_EFFECTS = "ObserveEffects"
@@ -55,9 +58,8 @@ internal const val OBSERVE_EFFECTS = "ObserveEffects"
  * Packages of the test-support modules (`:core:testing`, `:feature:<name>:testing`): test code that
  * lives in `src/main`. Matched exactly, so a `testing` package elsewhere is still production code.
  */
-internal const val TEST_SUPPORT_PACKAGE_PATTERN =
-    "com\\.alvarorevilla\\.showscout\\.(core|feature\\.[a-z]+)\\.testing(\\..+)?"
-internal val testSupportPackage = Regex(TEST_SUPPORT_PACKAGE_PATTERN)
+private const val TEST_SUPPORT_SUFFIX_PATTERN = "\\.(core|feature\\.[a-z]+)\\.testing(\\..+)?"
+internal val testSupportPackage = Regex(Regex.escape(ROOT_PACKAGE) + TEST_SUPPORT_SUFFIX_PATTERN)
 
 /** MVI types that must each live in their own file (results included). */
 internal const val STATE_SUFFIX = "State"

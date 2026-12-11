@@ -8,7 +8,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A2: only a return to online counts; the current state when collection starts does not. */
+/** Only a return to online counts; the current state when collection starts does not. */
 class NetworkMonitorTest {
 
     private val online = MutableStateFlow(true)

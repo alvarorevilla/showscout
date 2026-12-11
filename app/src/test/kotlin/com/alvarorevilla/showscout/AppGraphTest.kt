@@ -17,9 +17,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Spec A8: the real Hilt graph of the app (every production module) provides what the screens
- * will ask for. Dagger only validates requested bindings, so without this test a missing binding
- * would surface only when the first screen injects the repository.
+ * The real Hilt graph of the app (every production module) provides the repository the screens
+ * inject and the Logger its build type chooses (Logcat in debug, nothing in release). Dagger only
+ * validates requested bindings, so a missing or wrong one would otherwise surface only at runtime.
  */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
@@ -40,13 +40,14 @@ class AppGraphTest {
 
     @Test
     fun `GIVEN the app graph WHEN injecting the repository THEN it resolves to the data layer's`() {
-        // Then: the binding from :feature:shows:data is in the graph. Screens share its caches because
-        // the caches are @Singleton (Konsist: NamingRulesTest); the stateless repository is not scoped.
+        // Then: the binding from :feature:shows:data is in the graph. Screens share its caches
+        // because the caches are @Singleton (Konsist: NamingRulesTest); the stateless repository is
+        // not scoped.
         assertEquals(REPOSITORY_IMPL, repository::class.simpleName)
     }
 
     @Test
-    fun `GIVEN the build type WHEN injecting the Logger THEN Logcat in debug, nothing in release`() {
+    fun `GIVEN the build type WHEN injecting the Logger THEN Logcat in debug, none in release`() {
         // Given
         val expected = if (BuildConfig.DEBUG) LogcatLogger::class else NoOpLogger::class
 

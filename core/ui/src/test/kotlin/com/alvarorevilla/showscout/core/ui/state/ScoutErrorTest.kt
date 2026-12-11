@@ -21,7 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec A2: the action matches the recovery, and the message is announced. */
+/** The action matches the recovery, and the message is announced. */
 @RunWith(AndroidJUnit4::class)
 class ScoutErrorTest {
 
@@ -41,7 +41,7 @@ class ScoutErrorTest {
     }
 
     @Test
-    fun `GIVEN a network error WHEN tapping Retry THEN retry, and the user is told it retries online`() {
+    fun `GIVEN a network error WHEN tapping Retry THEN retry, told it retries when online`() {
         // Given
         render(DataError.Network)
 

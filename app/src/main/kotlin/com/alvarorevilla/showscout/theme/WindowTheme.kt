@@ -21,15 +21,16 @@ internal class WindowTheme(private val activity: AppCompatActivity) {
 
     /** Safe to call again after something restyles the window. */
     fun apply(settings: AppSettings) {
-        // The activity's own day/night mode: Android and AppCompat then agree with the app on the theme,
-        // so restyling the window (on a language change, for instance) never brings the other one back.
+        // The activity's own day/night mode: Android and AppCompat then agree with the app on the
+        // theme, so restyling the window (on a language change, for instance) never brings the
+        // other one back.
         activity.delegate.localNightMode = when (settings.darkTheme) {
             true -> AppCompatDelegate.MODE_NIGHT_YES
             false -> AppCompatDelegate.MODE_NIGHT_NO
             null -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         }
-        // Android 12+: the system keeps the app's own mode, so the next splash (drawn before the app
-        // runs) already uses the theme chosen here. Before 12 the splash follows the system.
+        // Android 12+: the system keeps the app's own mode, so the next splash (drawn before the
+        // app runs) already uses the theme chosen here. Before 12 the splash follows the system.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             activity.getSystemService(UiModeManager::class.java).setApplicationNightMode(
                 when (settings.darkTheme) {

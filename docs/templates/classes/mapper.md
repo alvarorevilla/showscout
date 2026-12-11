@@ -46,7 +46,7 @@ internal fun ShowDto.toDomain(): Show? {
     return Show(
         id = id,
         name = validName,
-        genres = genres.orEmpty().filterNotNull(),
+        genres = genres.orEmpty().mapNotNull { genre -> genre.nonBlank() },
         premiered = premiered.toLocalDateOrNull(),
         ended = ended.toLocalDateOrNull(),
         status = status.nonBlank(),
@@ -57,8 +57,8 @@ internal fun ShowDto.toDomain(): Show? {
         schedule = schedule?.toDomain(),
         officialSite = officialSite.nonBlank(),
         imdbId = externals?.imdb.nonBlank(),
-        posterSmallUrl = image?.medium,
-        posterLargeUrl = image?.original,
+        posterSmallUrl = image?.medium.nonBlank(),
+        posterLargeUrl = image?.original.nonBlank(),
         summary = summary?.stripHtml().orEmpty()
     )
 }
@@ -81,7 +81,7 @@ private fun String?.nonBlank(): String? = this?.takeIf { text -> text.isNotBlank
 
 // Parsing helpers: an invalid value from the API becomes null, it never throws. Only the parse
 // exception is caught, so a real bug still surfaces.
-private fun String?.toLocalDateOrNull(): LocalDate? = this?.let { text ->
+private fun String?.toLocalDateOrNull(): LocalDate? = nonBlank()?.let { text ->
     try {
         LocalDate.parse(text)
     } catch (_: DateTimeParseException) {
