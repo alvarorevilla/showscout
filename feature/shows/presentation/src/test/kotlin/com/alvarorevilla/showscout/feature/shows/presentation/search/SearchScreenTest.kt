@@ -86,11 +86,11 @@ class SearchScreenTest {
         render(SearchState())
 
         // When
-        val tooLong = LETTER.repeat(SearchShowsUseCase.MAX_QUERY_LENGTH + 1)
+        val tooLong = LETTER.repeat(MAX_LENGTH + 1)
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(tooLong)
 
         // Then
-        assertEquals(LETTER.repeat(SearchShowsUseCase.MAX_QUERY_LENGTH), field.text.toString())
+        assertEquals(LETTER.repeat(MAX_LENGTH), field.text.toString())
     }
 
     @Test
@@ -103,7 +103,7 @@ class SearchScreenTest {
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(PASTE.repeat(PASTED))
 
         // Then: the tail is kept, the paste is cut to the room left, the cursor stays after it
-        val room = SearchShowsUseCase.MAX_QUERY_LENGTH - LETTERS - TAIL.length
+        val room = MAX_LENGTH - LETTERS - TAIL.length
         assertEquals(
             LETTER.repeat(CURSOR) + PASTE.repeat(room) + LETTER.repeat(LETTERS - CURSOR) + TAIL,
             field.text.toString()
@@ -118,10 +118,10 @@ class SearchScreenTest {
 
         // When
         composeRule.onNodeWithTag(SearchTestTags.FIELD)
-            .performTextInput(LETTER.repeat(SearchShowsUseCase.MAX_QUERY_LENGTH - 1) + EMOJI)
+            .performTextInput(LETTER.repeat(MAX_LENGTH - 1) + EMOJI)
 
         // Then
-        assertEquals(LETTER.repeat(SearchShowsUseCase.MAX_QUERY_LENGTH - 1), field.text.toString())
+        assertEquals(LETTER.repeat(MAX_LENGTH - 1), field.text.toString())
     }
 
     @Test
@@ -355,6 +355,8 @@ class SearchScreenTest {
     }
 
     private companion object {
+        /** The 100-character cap the test names state, pinned: changing it must fail them. */
+        const val MAX_LENGTH = 100
         const val LETTER = "a"
         const val CLICK_LABEL = "click label"
 

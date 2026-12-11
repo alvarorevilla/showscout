@@ -547,7 +547,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then
-            val expected = (1..VISIBLE_ROWS).filter { it != NO_POSTER_ID }.map { POSTER + it }
+            val expected = (1..FIRST_SCREEN_ROWS).filter { it != NO_POSTER_ID }.map { POSTER + it }
             assertEquals(listOf(expected), imagePreloader.batches)
         }
 

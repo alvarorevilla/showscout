@@ -2,7 +2,6 @@ package com.alvarorevilla.showscout.feature.shows.data.repository
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
-import com.alvarorevilla.showscout.feature.shows.data.cache.CACHE_TTL
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowDetailCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowIndexCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowSearchCacheDataSource
@@ -10,6 +9,7 @@ import com.alvarorevilla.showscout.feature.shows.data.remote.FakeShowRemoteDataS
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CancellationException
@@ -41,7 +41,7 @@ class ShowRepositoryImplTest {
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(QUERY)
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-            timeSource += CACHE_TTL - 1.seconds
+            timeSource += TTL - 1.seconds
 
             // When
             val result = repository.search(QUERY)
@@ -57,7 +57,7 @@ class ShowRepositoryImplTest {
             // Given
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(QUERY)
-            timeSource += CACHE_TTL
+            timeSource += TTL
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
 
             // When
@@ -136,7 +136,7 @@ class ShowRepositoryImplTest {
         // Given
         remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
         repository.getById(FIRST_ID)
-        timeSource += CACHE_TTL - 1.seconds
+        timeSource += TTL - 1.seconds
 
         // When
         val result = repository.getById(FIRST_ID)
@@ -151,7 +151,7 @@ class ShowRepositoryImplTest {
         // Given
         remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
         repository.getById(FIRST_ID)
-        timeSource += CACHE_TTL
+        timeSource += TTL
 
         // When
         repository.getById(FIRST_ID)
@@ -195,7 +195,7 @@ class ShowRepositoryImplTest {
             remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.getIndex()
             remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-            timeSource += CACHE_TTL - 1.seconds
+            timeSource += TTL - 1.seconds
 
             // When
             val result = repository.getIndex()
@@ -211,7 +211,7 @@ class ShowRepositoryImplTest {
         remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
         repository.getIndex()
         remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-        timeSource += CACHE_TTL
+        timeSource += TTL
 
         // When
         val result = repository.getIndex()
@@ -280,6 +280,11 @@ class ShowRepositoryImplTest {
         }
 
     private companion object {
+        /**
+         * The statement's 5 minutes, pinned here rather than read from `CACHE_TTL`: changing the
+         * cache's lifetime must fail these tests and be a deliberate decision.
+         */
+        val TTL = 5.minutes
         const val QUERY = "FROM"
         const val OTHER_CASING_QUERY = "from"
         const val UNTRIMMED_QUERY = " FROM"

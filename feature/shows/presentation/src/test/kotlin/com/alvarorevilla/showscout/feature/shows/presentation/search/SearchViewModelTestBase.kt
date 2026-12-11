@@ -107,6 +107,9 @@ abstract class SearchViewModelTestBase {
         const val SECOND_ID = 4771
         const val SERVER_ERROR = 503
 
+        /** The 8 rows on the first screen, pinned: changing `VISIBLE_ROWS` must fail the test. */
+        const val FIRST_SCREEN_ROWS = 8
+
         /** The row without a poster in the preload tests. */
         const val NO_POSTER_ID = 2
 
