@@ -26,7 +26,7 @@ data class ShowDetailUiModel(
     val years: String?,
     val rating: Double?,
     val network: String?,
-    /** As TVMaze sends them; the screen shows them as received. */
+    /** As TVMaze sends them; the screen rewrites only "Science-Fiction" (`genresText`). */
     val genres: List<String>,
     val summary: String?,
     val status: String?,

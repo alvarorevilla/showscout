@@ -4,7 +4,10 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
-/** The only place allowed to reference `Dispatchers.*` directly. */
+/**
+ * The production [AppDispatchers]. With `ObserveEffects` (UI, main thread), the only production
+ * code allowed to reference `Dispatchers.*` directly.
+ */
 class DefaultAppDispatchers @Inject constructor() : AppDispatchers {
     override val io: CoroutineDispatcher = Dispatchers.IO
 }

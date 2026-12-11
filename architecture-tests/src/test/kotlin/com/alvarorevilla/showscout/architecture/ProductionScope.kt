@@ -19,7 +19,7 @@ internal const val PRESENTATION_LAYER = "presentation"
 internal const val ANDROID_PACKAGE = "android."
 internal const val COMPOSE_PACKAGE = "androidx.compose"
 
-/** UI libraries that only `:core:designsystem` may use. */
+/** UI libraries features never import: they use the `Scout*` components instead. */
 internal const val MATERIAL3_PACKAGE = "androidx.compose.material3"
 internal const val COIL_PACKAGE = "coil3"
 
@@ -46,7 +46,7 @@ internal const val PACKAGE_SEPARATOR = '.'
 private const val IDENTIFIER_PATTERN = "\\w+"
 internal val identifier = Regex(IDENTIFIER_PATTERN)
 
-/** Coroutine dispatchers: only the production `AppDispatchers` may reference them. */
+/** Coroutine dispatchers: only these two production files may reference them. */
 internal const val DISPATCHERS_IMPORT = "kotlinx.coroutines.Dispatchers"
 internal const val DEFAULT_APP_DISPATCHERS = "DefaultAppDispatchers"
 internal const val OBSERVE_EFFECTS = "ObserveEffects"

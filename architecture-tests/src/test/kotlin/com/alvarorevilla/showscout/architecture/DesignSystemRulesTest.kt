@@ -3,7 +3,7 @@ package com.alvarorevilla.showscout.architecture
 import com.lemonappdev.konsist.api.verify.assertFalse
 import org.junit.Test
 
-/** Features build UI only with `Scout*` components; only `:core:designsystem` touches Material and Coil. */
+/** Features build UI only with `Scout*` components: they never import Material 3 or Coil. */
 class DesignSystemRulesTest {
 
     @Test

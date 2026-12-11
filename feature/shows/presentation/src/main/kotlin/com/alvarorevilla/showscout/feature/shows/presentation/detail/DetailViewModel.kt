@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 /**
  * Detail screen. [showId] comes from navigation at runtime, so it is assisted: typed, non-null and
  * impossible to forget; the use case and the monitor come from Hilt. Only the id travels: the show
- * is read from the repository (cached for 5 minutes), so the screen also works after process death.
+ * is read from the repository (and its detail cache), so the screen also works after process death.
  * Internal, like its [DetailResult]s: only this module's route creates it.
  */
 @HiltViewModel(assistedFactory = DetailViewModel.Factory::class)
@@ -36,7 +36,10 @@ internal class DetailViewModel @AssistedInject constructor(
     DetailState()
 ) {
 
-    /** The load in flight; a Retry cancels it, so only the last attempt can update the screen. */
+    /**
+     * The load in flight; a Retry cancels it, so only the last attempt can update the screen. A
+     * plain `Job`, not the search's flow of loads: there is one id and nothing to debounce.
+     */
     private var loadJob: Job? = null
 
     /** Whether the screen was observed before: coming back to it may need the missed retry. */

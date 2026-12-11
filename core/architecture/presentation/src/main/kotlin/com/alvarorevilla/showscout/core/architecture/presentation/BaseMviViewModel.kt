@@ -18,20 +18,13 @@ import kotlinx.coroutines.flow.update
 private const val STOP_TIMEOUT_MS = 5_000L
 
 /**
- * Base for MVI ViewModels: exposes [state] and [effect], applies results through a pure reducer,
- * and starts screen work lazily on first observation.
+ * Base for MVI ViewModels: one [state] changed only by the pure [reduce], one entry point for the UI
+ * ([onEvent]) and one-off [effect]s. Screen work starts on first observation ([onInitialize]);
+ * work that must stop when nobody looks runs in [whileObserved].
  *
- * What `WhileSubscribed` stops: only what is collected in the [state] upstream, that is the copy of
- * the state and [whileObserved], 5 s after the last observer leaves. What it does not stop: work
- * started from [onInitialize] or [onEvent] in `viewModelScope`, which runs until it ends, a newer
- * load cancels it, or the ViewModel is cleared.
- *
- * User events and results are two types: the UI holds [onEvent] and can only send what the user
- * did; results ([R]: loaded, failed, loading, and what a user event changes on screen) are produced
- * by the ViewModel's own work, applied with [dispatch] and read only by [reduce], the one place
- * that changes the state. The type, not a convention, keeps the screen from injecting a result,
- * and a ViewModel can keep its results `internal`, so no public signature carries domain types.
- * *Rejected:* one event type with results that the UI must not send by convention.
+ * User events ([E]) and results ([R]) are two types, so the screen cannot inject a result and a
+ * ViewModel can keep its results `internal`. *Rejected:* one event type for both, with results the
+ * UI must not send by convention.
  *
  * @param S immutable screen state.
  * @param E user events: the only input the UI can send.

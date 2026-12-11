@@ -43,9 +43,9 @@ private const val TITLE_WIDTH = 0.7f
 private const val SUBTITLE_WIDTH = 0.5f
 
 /**
- * One search result: poster, name, "year · genres" and rating. `clickable` makes it one merged node
- * for TalkBack (name, subtitle, "Rating 7.8"), announced as "double-tap to open details"; the poster
- * is decorative because the name says it all.
+ * One row of the search or top-rated list: poster, name, "year · genres" and rating. `clickable`
+ * makes it one merged node for TalkBack (name, subtitle, "Rating 7.8"), announced as "double-tap to
+ * open details"; the poster is decorative because the name says it all.
  */
 @Composable
 internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {

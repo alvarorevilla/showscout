@@ -279,7 +279,7 @@ class DetailScreenTest {
     }
 
     @Test
-    fun `GIVEN an ended show with an air time WHEN shown in English THEN end date and time`() {
+    fun `GIVEN an ended show with an air time WHEN shown THEN end date and time`() {
         // When
         render(DetailState(DetailContent.Success(endedShow)))
 
@@ -289,7 +289,7 @@ class DetailScreenTest {
     }
 
     @Test
-    fun `GIVEN English WHEN shown THEN dates, schedule and rating in English`() {
+    fun `GIVEN a show WHEN shown THEN dates, schedule and rating formatted`() {
         // When
         render(success())
 

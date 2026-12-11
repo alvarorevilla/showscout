@@ -29,7 +29,7 @@ class ScoutRatingTest {
     }
 
     @Test
-    fun `GIVEN English WHEN a rating is shown THEN decimal point and a label`() {
+    fun `GIVEN a rating WHEN shown THEN decimal point and a label`() {
         render()
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.scout_rating, ENGLISH)

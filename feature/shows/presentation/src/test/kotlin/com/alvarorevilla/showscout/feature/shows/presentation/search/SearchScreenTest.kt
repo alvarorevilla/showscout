@@ -213,7 +213,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN English WHEN a row is shown THEN year and genres, unknown ones as sent`() {
+    fun `GIVEN a row WHEN shown THEN year and genres, unknown ones as sent`() {
         // When
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 

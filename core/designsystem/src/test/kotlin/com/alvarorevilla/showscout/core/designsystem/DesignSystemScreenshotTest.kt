@@ -33,9 +33,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Spec A8: one reference image per `Scout*` component and variant, in light and dark. Dynamic color
- * is off so the output does not depend on the machine. Re-record with `recordRoborazziDebug` only
- * after an intended visual change, and review the image diff in the PR.
+ * One reference image per `Scout*` component and variant, in light and dark. Re-record with
+ * `recordRoborazziDebug` only after an intended visual change, and review the image diff in the PR.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
