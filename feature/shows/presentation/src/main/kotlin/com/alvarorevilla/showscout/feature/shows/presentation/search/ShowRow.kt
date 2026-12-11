@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,7 +26,9 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
+import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
+import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightDp
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
 
 // Shared by ShowRow and ShowRowSkeleton, so the skeleton always has the row's shape.
@@ -38,8 +39,8 @@ private val HorizontalPadding = 16.dp
 private val VerticalPadding = 8.dp
 private val PosterToText = 16.dp
 private val LineSpacing = 4.dp
-private val TitleHeight = 18.dp
-private val LineHeight = 14.dp
+private val TitleBarHeight = 18.dp
+private val LineBarHeight = 14.dp
 private val RatingWidth = 40.dp
 private const val TITLE_MAX_LINES = 2
 private const val TITLE_WIDTH = 0.7f
@@ -104,10 +105,16 @@ internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEv
 
 /**
  * Loading version of [ShowRow]: a grey block where each element of the row goes, with the same
- * sizes and paddings. Accessibility is set by the list that repeats it (one "Loading" node).
+ * sizes and paddings; each bar sits in a box as tall as the line it stands for (title, subtitle,
+ * rating), read from the theme's type scale. Accessibility is set by the list that repeats it (one
+ * "Loading" node).
  */
 @Composable
 internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
+    val typography = ScoutTheme.typography
+    val titleWidth = Modifier.fillMaxWidth(TITLE_WIDTH)
+    val subtitleWidth = Modifier.fillMaxWidth(SUBTITLE_WIDTH)
+    val ratingWidth = Modifier.width(RatingWidth)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -117,9 +124,9 @@ internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
     ) {
         ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-            ScoutSkeleton(Modifier.fillMaxWidth(TITLE_WIDTH).height(TitleHeight))
-            ScoutSkeleton(Modifier.fillMaxWidth(SUBTITLE_WIDTH).height(LineHeight))
-            ScoutSkeleton(Modifier.width(RatingWidth).height(LineHeight))
+            SkeletonLine(typography.titleMedium.lineHeightDp(), TitleBarHeight, titleWidth)
+            SkeletonLine(typography.bodyMedium.lineHeightDp(), LineBarHeight, subtitleWidth)
+            SkeletonLine(typography.bodySmall.lineHeightDp(), LineBarHeight, ratingWidth)
         }
     }
 }
