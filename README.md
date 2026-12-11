@@ -71,10 +71,6 @@ Each requirement and the test that proves it: [requirements](docs/requirements.m
 - Top-rated shows on the start screen, a light and dark switch that is remembered, and accessibility (TalkBack,
   48 dp targets, 200 % text). All of them in [extras](docs/screenshots.md#beyond-the-statement).
 
-## Future improvements
-- A disk cache (Room) for offline use with stale-while-revalidate, and one request for identical concurrent queries.
-- The cast in the detail, paging on the start screen, and CI running the full check and the end-to-end tests.
-
 ## License
 MIT, see [LICENSE](LICENSE). Show data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the
 SIL Open Font License 1.1 ([core/designsystem/fonts/Manrope-OFL.txt](core/designsystem/fonts/Manrope-OFL.txt)).
