@@ -66,6 +66,15 @@ class SearchShowsUseCaseTest {
     }
 
     @Test
+    fun `GIVEN Unicode spaces between words WHEN searching THEN one ASCII space`() = runTest {
+        // When: a no-break space and an ideographic space, as pasted text can carry
+        searchShows(UNICODE_SPACED_QUERY)
+
+        // Then: the same search as typed with plain spaces
+        assertEquals(listOf(NORMALIZED_QUERY), repository.searchedQueries)
+    }
+
+    @Test
     fun `GIVEN a long query cut on a space WHEN searched THEN no trailing space is sent`() =
         runTest {
             // When: the 100th character after normalizing is a space
@@ -167,6 +176,7 @@ class SearchShowsUseCaseTest {
         const val SPACE_THEN_MORE = " more"
         const val SPACED_QUERY = "  the   office "
         const val NORMALIZED_QUERY = "the office"
+        const val UNICODE_SPACED_QUERY = "the\u00A0\u3000office"
         const val EXPECTED_MAX = 100
         const val LETTER = "a"
         const val EMOJI = "\uD83D\uDE00"

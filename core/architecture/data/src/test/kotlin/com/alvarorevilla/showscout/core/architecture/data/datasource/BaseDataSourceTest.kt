@@ -126,6 +126,20 @@ class BaseDataSourceTest {
         }
 
     @Test
+    fun `GIVEN a JVM Error WHEN safeCall THEN it is thrown, not mapped and not logged`() =
+        runTest(testDispatcher) {
+            // Given
+            val error = AssertionError(BROKEN)
+
+            // When
+            val thrown = assertFailsWith<AssertionError> { dataSource.call { throw error } }
+
+            // Then: a bug must crash, never read as a network or unknown failure
+            assertEquals(BROKEN, thrown.message)
+            assertTrue(logger.warnings.isEmpty())
+        }
+
+    @Test
     fun `GIVEN a failing block WHEN safeCall THEN the original exception is logged`() =
         runTest(testDispatcher) {
             // Given
@@ -166,5 +180,6 @@ class BaseDataSourceTest {
         const val BAD_REQUEST = 400
         const val EMPTY_BODY = "{}"
         const val CANCELLED = "superseded by a newer query"
+        const val BROKEN = "broken invariant"
     }
 }

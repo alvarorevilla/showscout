@@ -59,4 +59,70 @@ class NetworkMonitorTest {
         // Then
         assertEquals(listOf(Unit), reconnections)
     }
+
+    @Test
+    fun `GIVEN a return while offline WHEN observed THEN no retry until a reconnection`() =
+        runTest {
+            // Given
+            online.value = false
+            var retries = 0
+
+            // When
+            backgroundScope.launch {
+                monitor.retryWhenOnline(returning = true, shouldRetry = { true }) { retries++ }
+            }
+            runCurrent()
+            val retriesWhileOffline = retries
+            online.value = true
+            runCurrent()
+
+            // Then
+            assertEquals(0, retriesWhileOffline)
+            assertEquals(1, retries)
+        }
+
+    @Test
+    fun `GIVEN a return online with nothing to retry WHEN observed THEN no retry`() = runTest {
+        // Given
+        var retries = 0
+
+        // When
+        backgroundScope.launch {
+            monitor.retryWhenOnline(returning = true, shouldRetry = { false }) { retries++ }
+        }
+        runCurrent()
+
+        // Then
+        assertEquals(0, retries)
+    }
+
+    @Test
+    fun `GIVEN the first observation online WHEN observed THEN no retry`() = runTest {
+        // Given
+        var retries = 0
+
+        // When
+        backgroundScope.launch {
+            monitor.retryWhenOnline(returning = false, shouldRetry = { true }) { retries++ }
+        }
+        runCurrent()
+
+        // Then
+        assertEquals(0, retries)
+    }
+
+    @Test
+    fun `GIVEN a return online with an error to retry WHEN observed THEN one retry`() = runTest {
+        // Given
+        var retries = 0
+
+        // When
+        backgroundScope.launch {
+            monitor.retryWhenOnline(returning = true, shouldRetry = { true }) { retries++ }
+        }
+        runCurrent()
+
+        // Then
+        assertEquals(1, retries)
+    }
 }

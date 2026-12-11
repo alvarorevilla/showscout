@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -77,7 +78,31 @@ class SettingsViewModelTest {
             assertTrue(assertNotNull(repository.settings.value.darkTheme))
         }
 
+    @Test
+    fun `GIVEN a slow store WHEN the theme is tapped twice THEN the first write never shows`() =
+        runTest {
+            // Given
+            repository.writeDelayMs = SLOW_WRITE_MS
+            subscribe()
+            val shown = mutableListOf<Boolean?>()
+            backgroundScope.launch { viewModel.state.collect { shown += it.settings?.darkTheme } }
+            viewModel.onEvent(SettingsEvent.SetDarkTheme(dark = true))
+            advanceTimeBy(SECOND_TAP_MS)
+
+            // When
+            viewModel.onEvent(SettingsEvent.SetDarkTheme(dark = false))
+            runCurrent()
+            val secondTap = shown.size - 1
+            advanceTimeBy(SLOW_WRITE_MS)
+            advanceUntilIdle()
+
+            // Then: light from the second tap on, while the first write (dark) lands in between
+            assertEquals(listOf(false), shown.drop(secondTap).distinct())
+            assertEquals(false, repository.settings.value.darkTheme)
+        }
+
     private companion object {
         const val SLOW_WRITE_MS = 1_000L
+        const val SECOND_TAP_MS = 500L
     }
 }

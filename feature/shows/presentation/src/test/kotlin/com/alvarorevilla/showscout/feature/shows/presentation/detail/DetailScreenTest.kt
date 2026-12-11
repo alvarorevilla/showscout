@@ -35,6 +35,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -205,6 +206,19 @@ class DetailScreenTest {
         val header = composeRule.onNodeWithText(YEARS).fetchSemanticsNode()
         val texts = header.config[SemanticsProperties.Text].map { it.text }
         assertEquals(listOf(YEARS, NETWORK, GENRES_EN), texts)
+    }
+
+    @Test
+    fun `GIVEN a schedule with days and time WHEN read by TalkBack THEN without the separator`() {
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then: label and value are one item, and "·" is not read between the day and the time
+        val label = context.getString(R.string.detail_schedule)
+        val row = composeRule.onNodeWithText(label).performScrollTo().fetchSemanticsNode()
+        val texts = row.config[SemanticsProperties.Text].map { it.text }
+        assertEquals(label, texts.first())
+        assertTrue(texts.last().startsWith(SCHEDULE_SPOKEN), texts.last())
     }
 
     @Test
@@ -404,6 +418,7 @@ class DetailScreenTest {
         const val PREMIERED_EN = "Feb 20, 2022"
         const val PREMIERED_LABEL_EN = "Premiered"
         const val SCHEDULE_EN = "Sunday"
+        const val SCHEDULE_SPOKEN = "Sunday, 9:00"
         const val ENDED_NAME = "From Darkness"
         const val ENDED_EN = "Oct 25, 2015"
         const val AIR_HOUR = 21

@@ -29,6 +29,7 @@ class ConnectivityManagerNetworkMonitorTest {
     private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
     private val monitor = ConnectivityManagerNetworkMonitor(context)
     private val wifi: Network = ShadowNetwork.newInstance(WIFI_ID)
+    private val mobile: Network = ShadowNetwork.newInstance(MOBILE_ID)
 
     @Test
     fun `GIVEN no validated network WHEN collecting THEN offline`() = runTest {
@@ -66,6 +67,82 @@ class ConnectivityManagerNetworkMonitorTest {
 
                 // Then
                 assertFalse(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `GIVEN the default moved from Wi-Fi to mobile WHEN mobile is lost THEN offline`() =
+        runTest {
+            // Given: Android sends no onLost for the Wi-Fi it is no longer the default for
+            setActiveNetworkValidated(false)
+            monitor.isOnline.test {
+                assertFalse(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+                assertTrue(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(mobile, capabilities(validated = true))
+                }
+
+                // When
+                callbacks().forEach { it.onLost(mobile) }
+
+                // Then
+                assertFalse(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `GIVEN offline after a switch WHEN a validated default network comes THEN online`() =
+        runTest {
+            // Given
+            setActiveNetworkValidated(false)
+            monitor.isOnline.test {
+                assertFalse(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+                assertTrue(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(mobile, capabilities(validated = true))
+                }
+                callbacks().forEach { it.onLost(mobile) }
+                assertFalse(awaitItem())
+
+                // When
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+
+                // Then
+                assertTrue(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `GIVEN online on mobile WHEN a former default network is lost THEN still online`() =
+        runTest {
+            // Given
+            setActiveNetworkValidated(false)
+            monitor.isOnline.test {
+                assertFalse(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+                assertTrue(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(mobile, capabilities(validated = true))
+                }
+
+                // When
+                callbacks().forEach { it.onLost(wifi) }
+
+                // Then
+                expectNoEvents()
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -161,5 +238,6 @@ class ConnectivityManagerNetworkMonitorTest {
 
     private companion object {
         const val WIFI_ID = 100
+        const val MOBILE_ID = 101
     }
 }
