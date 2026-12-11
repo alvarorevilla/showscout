@@ -20,7 +20,7 @@ class SettingsUseCasesTest {
         SetDarkThemeUseCase(repository)(true)
 
         // Then
-        assertTrue(assertNotNull(repository.settings.value.darkTheme))
+        assertTrue(assertNotNull(repository.stored.darkTheme))
     }
 
     @Test
@@ -32,7 +32,7 @@ class SettingsUseCasesTest {
         SetDarkThemeUseCase(repository)(false)
 
         // Then
-        assertFalse(assertNotNull(repository.settings.value.darkTheme))
+        assertFalse(assertNotNull(repository.stored.darkTheme))
     }
 
     @Test
