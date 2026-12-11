@@ -5,15 +5,14 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** Between the first and the last year: "2022–2026", "2022–" while running. */
-private const val YEAR_DASH = "–"
+/** TVMaze's status of a show still airing; any other status, or none, is not running. */
+private const val STATUS_RUNNING = "Running"
 private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
 
 /**
- * Everything the detail shows. Text that needs no locale is built here: the years from
- * `Int.toString` (Latin digits on any phone; `String.format` would use the phone's locale) and the
- * URLs. Dates, days, time, numbers, genres and status stay raw so the UI formats them (`AppLocale`,
- * the phone's 12/24 h setting, string resources). `null` means "hide this element". Only
+ * Everything the detail shows. Text that needs no locale is built here: the URLs. Years, dates,
+ * days, time, numbers, genres and status stay raw so the UI formats them (`AppLocale`, the phone's
+ * 12/24 h setting, string resources). `null` means "hide this element". Only
  * presentation values: the domain entity stays in the mapper, so a change in the domain model never
  * reaches a composable unseen.
  */
@@ -21,8 +20,8 @@ internal data class ShowDetailUiModel(
     val name: String,
     /** The large poster: the detail has room for it. */
     val posterUrl: String?,
-    /** "2022–2026", "2022–" while running, "2015" when it ended the same year. */
-    val years: String?,
+    /** Which years the header shows (`yearsText`); `null` without a premiere. */
+    val years: Years?,
     val rating: Double?,
     val network: String?,
     /** As TVMaze sends them; the screen rewrites only "Science-Fiction" (`genresText`). */
@@ -42,12 +41,28 @@ internal data class ShowDetailUiModel(
     val airTime: LocalTime?,
     val officialSite: String?,
     val imdbUrl: String?
-)
+) {
+    /**
+     * The header's years as numbers; the screen writes them ("Since" is English text, so it comes
+     * from a string resource). *Rejected:* "2022–" for a show without an end date: TalkBack reads
+     * the bare dash aloud, and TVMaze also leaves the end empty for shows that are not running.
+     */
+    sealed interface Years {
+        /** "2008–2013". */
+        data class Range(val start: Int, val end: Int) : Years
+
+        /** "2015": ended the year it started, or no end date while not running. */
+        data class Single(val year: Int) : Years
+
+        /** "Since 2022": running. */
+        data class Since(val year: Int) : Years
+    }
+}
 
 internal fun Show.toDetailUiModel() = ShowDetailUiModel(
     name = name,
     posterUrl = posterLargeUrl,
-    years = years(premiered, ended),
+    years = years(premiered, ended, running = status == STATUS_RUNNING),
     rating = rating,
     network = network,
     genres = genres,
@@ -63,9 +78,13 @@ internal fun Show.toDetailUiModel() = ShowDetailUiModel(
     imdbUrl = imdbId?.let { IMDB_TITLE_URL.format(it) }
 )
 
-private fun years(premiered: LocalDate?, ended: LocalDate?): String? = when {
+private fun years(
+    premiered: LocalDate?,
+    ended: LocalDate?,
+    running: Boolean
+): ShowDetailUiModel.Years? = when {
     premiered == null -> null
-    ended == null -> "${premiered.year}$YEAR_DASH"
-    ended.year == premiered.year -> premiered.year.toString()
-    else -> "${premiered.year}$YEAR_DASH${ended.year}"
+    ended == null && running -> ShowDetailUiModel.Years.Since(premiered.year)
+    ended == null || ended.year == premiered.year -> ShowDetailUiModel.Years.Single(premiered.year)
+    else -> ShowDetailUiModel.Years.Range(premiered.year, ended.year)
 }

@@ -5,7 +5,7 @@ import java.time.LocalDate
 
 private const val PREMIERED = "2022-02-20"
 private const val NAME = "FROM"
-private const val YEARS = "2022–"
+private const val PREMIERE_YEAR = 2022
 private const val RATING = 7.8
 private const val NETWORK = "MGM+"
 private const val DRAMA = "Drama"
@@ -26,7 +26,7 @@ private const val IMDB = "https://www.imdb.com/title/tt9813792/"
 internal val PreviewShow = ShowDetailUiModel(
     name = NAME,
     posterUrl = null,
-    years = YEARS,
+    years = ShowDetailUiModel.Years.Since(PREMIERE_YEAR),
     rating = RATING,
     network = NETWORK,
     genres = listOf(DRAMA, HORROR, SCIENCE_FICTION),

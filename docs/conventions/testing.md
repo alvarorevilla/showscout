@@ -53,6 +53,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Every search state in light and dark; skeleton aligned with the rows | `SearchScreenScreenshotTest` | presentation |
 | Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load (asserted on `cancelledIds`); NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest` | presentation |
 | Detail years, genres, IMDb URL and schedule as presentation values (no domain type in a UI model: `LayerRulesTest`); missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
+| Years: "Since 2022" only while running, the premiere year alone without an end date otherwise, "2008–2013", one year when it ended the year it started; TalkBack reads the same text | `ShowDetailUiModelTest`, `DetailScreenTest` | presentation |
 | Detail labels, dates, schedule and rating in English, also on a phone in Spanish; plurals and digits in English on a phone in Russian or Arabic; links open or report failure | `DetailScreenTest`, `SearchScreenTest` (hint on a phone in Arabic) | presentation |
 | Only the locale package reads or picks a locale | `LocaleRulesTest` | architecture tests |
 | Rating with a decimal point and a label, also on a phone in Spanish | `ScoutRatingTest` | design system |

@@ -3,8 +3,12 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
 import android.icu.text.SimpleDateFormat
 import android.icu.util.TimeZone
 import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.alvarorevilla.showscout.core.designsystem.locale.AppLocale
+import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.LIST_SEPARATOR
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.ShowDetailUiModel.Years
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -16,6 +20,17 @@ import java.util.concurrent.TimeUnit
 
 // Formatting in [AppLocale], whatever the phone's language; the UI model keeps raw values
 // (decision "Numbers in the UI").
+
+/**
+ * "2008–2013", "2015" or "Since 2022", the same text for TalkBack. The years are plain digits
+ * (`Int.toString`), never formatted with the phone's locale, which could give non-Latin digits.
+ */
+@Composable
+internal fun yearsText(years: Years): String = when (years) {
+    is Years.Range -> "${years.start}$YEAR_DASH${years.end}"
+    is Years.Single -> years.year.toString()
+    is Years.Since -> stringResource(R.string.detail_years_since, years.year.toString())
+}
 
 /** "Feb 20, 2022". */
 internal fun LocalDate.formatted(): String =
@@ -48,6 +63,9 @@ private fun LocalTime.formatted(is24Hour: Boolean): String {
     format.timeZone = TimeZone.GMT_ZONE
     return format.format(Date(TimeUnit.SECONDS.toMillis(toSecondOfDay().toLong())))
 }
+
+/** Between the first and the last year: "2008–2013". */
+private const val YEAR_DASH = "–"
 
 /** ICU skeletons: hour (24 h or 12 h with its day period) and minutes. */
 private const val SKELETON_24_HOUR = "Hm"

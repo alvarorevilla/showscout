@@ -13,8 +13,9 @@ the screen's package. The composables format those values in English (`AppLocale
   known only in composition. The model keeps `rating: Double?` and `genres: List<String>`, and the row builds
   "2022 · Drama, Horror" with the shared separators and `genresText` (`presentation/common/ShowTexts.kt`).
   *Rejected:* formatting in the mapper — it has no access to the 12/24 h setting or to resources.
-- **Text without formatting rules is built in the mapper.** The detail model (`ShowDetailUiModel`) gets its years range
-  ("2022–2026", "2022–") and its IMDb URL from `toDetailUiModel()`: they read the same in every language.
+- **Text without formatting rules is built in the mapper.** The detail model (`ShowDetailUiModel`) gets its IMDb URL
+  from `toDetailUiModel()`. Its years stay numbers (`Years`: `Range`, `Single`, `Since`) because "Since 2022" is
+  English text from a string resource; the screen writes them with `yearsText`.
 - **Only what the row needs.** Poster, name, year, genres and rating ([ux](../../conventions/ux.md)); the detail has
   its own model.
 - **Nullable means "do not show this element".** `year`, `rating` and `posterUrl` are `null` when unknown, so the row

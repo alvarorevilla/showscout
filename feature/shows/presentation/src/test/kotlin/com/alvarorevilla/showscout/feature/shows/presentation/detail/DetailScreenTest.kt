@@ -198,6 +198,15 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN a running show WHEN shown THEN since its premiere year`() {
+        // When
+        render(success())
+
+        // Then
+        composeRule.onNodeWithText(YEARS, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `GIVEN the header WHEN read by TalkBack THEN one item without the visual separator`() {
         // When
         render(success())
@@ -404,6 +413,26 @@ class DetailScreenTest {
         composeRule.onNodeWithText(YEARS_2008_2013, useUnmergedTree = true).assertExists()
     }
 
+    @Test
+    @Config(qualifiers = ARABIC)
+    fun `GIVEN the phone in Arabic WHEN a running show is shown THEN since in Latin digits`() {
+        // When: the running show from 2022
+        render(success())
+
+        // Then
+        composeRule.onNodeWithText(YEARS, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = ARABIC)
+    fun `GIVEN the phone in Arabic WHEN a show ended the year it started THEN Latin digits`() {
+        // When: From Darkness, 2015 only
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then
+        composeRule.onNodeWithText(YEAR_2015, useUnmergedTree = true).assertExists()
+    }
+
     private companion object {
         const val NAME = "FROM"
         const val SHOW_ID = 54723
@@ -411,7 +440,7 @@ class DetailScreenTest {
         /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
         const val SNACKBAR_SHOWN_MS = 500L
         const val KNOWN_TITLE = "FROM (from the list)"
-        const val YEARS = "2022–"
+        const val YEARS = "Since 2022"
         const val NETWORK = "MGM+"
         const val DRAMA = "Drama"
         const val HORROR = "Horror"
@@ -449,6 +478,7 @@ class DetailScreenTest {
         const val RUNTIME_51 = 51
         const val RUNTIME_51_EN = "51 minutes"
         const val YEARS_2008_2013 = "2008–2013"
+        const val YEAR_2015 = "2015"
         val PREMIERED_2008: LocalDate = LocalDate.of(2008, 1, 20)
         val ENDED_2013: LocalDate = LocalDate.of(2013, 9, 29)
         val PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)

@@ -51,7 +51,8 @@ happens in one frame.
 
 ### Detail
 Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
-the header ("2012–2017", "2012–") and full dates in English ("Feb 20, 2022") under Details. Starting (nothing, first
+the header ("2012–2017"; "Since 2022" only while running; the premiere year alone when there is no end date and the
+show is not running, or it ended the year it started) and full dates in English ("Feb 20, 2022") under Details. Starting (nothing, first
 150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists) · Success.
 
 ### Content
@@ -120,7 +121,7 @@ the header ("2012–2017", "2012–") and full dates in English ("Feb 20, 2022")
   "In Development" → "In development"); any other value, known or not, is shown as received.
 - Dates, day names, times and numbers are formatted by the UI with one constant locale, `AppLocale` (`Locale.US`,
   `:core:designsystem`), whatever the phone's language: "Feb 20, 2022", "Sunday", rating "7.8". UI models keep the raw
-  value; the detail's years ("2008–2013") are built with `Int.toString`, never `String.format` (the phone's locale).
+  value; the detail's years ("2008–2013", "Since 2022") are written with `Int.toString`, never `String.format` (the phone's locale).
   `LocaleRulesTest` keeps every file outside the locale package from reading or picking a locale.
 - Layout is always left to right (`supportsRtl="false"`): an English interface is not mirrored on an Arabic or
   Hebrew phone.
