@@ -7,7 +7,6 @@ import android.net.NetworkCapabilities
 import androidx.core.content.getSystemService
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +20,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * - Only a *validated* connection counts as online (a captive portal does not).
  * - State comes from the callback arguments. Android advises against querying `ConnectivityManager`
  *   inside callbacks: in `onLost` the lost network can still be reported as active.
+ * - Only the current default network counts: when the default moves (Wi-Fi to mobile data) Android
+ *   sends no `onLost` for the old one, so a per-network record would keep it online forever.
  * - The callback is registered while the flow is collected and unregistered when it stops.
  */
 internal class ConnectivityManagerNetworkMonitor @Inject constructor(
@@ -34,29 +35,34 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
             close()
             return@callbackFlow
         }
-        // Validation state per network, from the callbacks. Seeded once, before registering.
-        val validated = ConcurrentHashMap<Network, Boolean>()
-        manager.activeNetwork?.let { network ->
-            validated[network] = manager.getNetworkCapabilities(network).isValidated()
-        }
-
         val callback = object : ConnectivityManager.NetworkCallback() {
+            // The default network and whether it is validated. Seeded once, before registering;
+            // the callbacks run one at a time on the system's callback thread.
+            @Volatile var current: Network? = manager.activeNetwork
+
+            @Volatile var validated =
+                current?.let { manager.getNetworkCapabilities(it) }.isValidated()
+
             // onAvailable carries no capabilities; onCapabilitiesChanged always follows it.
             override fun onCapabilitiesChanged(
                 network: Network,
                 capabilities: NetworkCapabilities
             ) {
-                validated[network] = capabilities.isValidated()
-                trySend(validated.containsValue(true))
+                current = network
+                validated = capabilities.isValidated()
+                trySend(validated)
             }
 
+            // A former default lost after the switch changes nothing: it no longer carries traffic.
             override fun onLost(network: Network) {
-                validated.remove(network)
-                trySend(validated.containsValue(true))
+                if (network != current) return
+                current = null
+                validated = false
+                trySend(false)
             }
         }
         manager.registerDefaultNetworkCallback(callback)
-        send(validated.containsValue(true)) // immediate first value
+        send(callback.validated) // immediate first value
         awaitClose { manager.unregisterNetworkCallback(callback) }
     }
         // conflate first, so trySend never fails on a full buffer; then drop repeated values.
