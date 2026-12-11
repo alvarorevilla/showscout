@@ -136,6 +136,37 @@ class SearchShowsUseCaseTest {
         assertEquals(CANCELLED, thrown.message)
     }
 
+    @Test
+    fun `GIVEN 101 characters WHEN capped THEN 100, the search limit`() {
+        // When
+        val capped = SearchShowsUseCase.cap(LETTER.repeat(EXPECTED_MAX + 1))
+
+        // Then
+        assertEquals(EXPECTED_MAX, SearchShowsUseCase.MAX_QUERY_LENGTH)
+        assertEquals(LETTER.repeat(EXPECTED_MAX), capped)
+    }
+
+    @Test
+    fun `GIVEN an emoji across the limit WHEN capped THEN dropped whole, never cut in half`() {
+        // Given: 99 letters + an emoji of two chars = 101 chars
+        val query = LETTER.repeat(EXPECTED_MAX - 1) + EMOJI
+
+        // When
+        val capped = SearchShowsUseCase.cap(query)
+
+        // Then
+        assertEquals(LETTER.repeat(EXPECTED_MAX - 1), capped)
+    }
+
+    @Test
+    fun `GIVEN a query within the limit WHEN capped THEN unchanged`() {
+        // When
+        val capped = SearchShowsUseCase.cap(QUERY)
+
+        // Then
+        assertEquals(QUERY, capped)
+    }
+
     private fun assertNotSearched(query: String) = runTest {
         // Given
         repository.searchResult = Outcome.Success(listOf(aShow()))
@@ -146,29 +177,6 @@ class SearchShowsUseCaseTest {
         // Then
         assertEquals(Outcome.Success(emptyList()), result)
         assertTrue(repository.searchedQueries.isEmpty())
-    }
-
-    @Test
-    fun `GIVEN 101 characters WHEN capped THEN 100, the search limit`() {
-        assertEquals(EXPECTED_MAX, SearchShowsUseCase.MAX_QUERY_LENGTH)
-        assertEquals(
-            LETTER.repeat(EXPECTED_MAX),
-            SearchShowsUseCase.cap(LETTER.repeat(EXPECTED_MAX + 1))
-        )
-    }
-
-    @Test
-    fun `GIVEN an emoji across the limit WHEN capped THEN dropped whole, never cut in half`() {
-        // 99 letters + an emoji of two chars = 101 chars
-        assertEquals(
-            LETTER.repeat(EXPECTED_MAX - 1),
-            SearchShowsUseCase.cap(LETTER.repeat(EXPECTED_MAX - 1) + EMOJI)
-        )
-    }
-
-    @Test
-    fun `GIVEN a query within the limit WHEN capped THEN unchanged`() {
-        assertEquals(QUERY, SearchShowsUseCase.cap(QUERY))
     }
 
     private companion object {

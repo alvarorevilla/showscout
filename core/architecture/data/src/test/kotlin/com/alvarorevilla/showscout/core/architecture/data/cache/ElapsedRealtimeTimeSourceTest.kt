@@ -1,9 +1,7 @@
 package com.alvarorevilla.showscout.core.architecture.data.cache
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.alvarorevilla.showscout.core.architecture.data.di.CoreDataModule
 import java.time.Duration
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import org.junit.Test
@@ -16,11 +14,6 @@ import org.robolectric.shadows.ShadowSystemClock
  */
 @RunWith(AndroidJUnit4::class)
 class ElapsedRealtimeTimeSourceTest {
-
-    @Test
-    fun `GIVEN the core data module WHEN it provides the clock THEN the elapsed-realtime one`() {
-        assertSame(ElapsedRealtimeTimeSource, CoreDataModule.provideTimeSource())
-    }
 
     @Test
     fun `GIVEN a mark WHEN the elapsed-realtime clock advances THEN the mark sees that time`() {

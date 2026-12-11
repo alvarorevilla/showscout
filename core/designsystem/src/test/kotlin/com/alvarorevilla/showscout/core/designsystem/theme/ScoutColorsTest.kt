@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.luminance
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Test
 
 /** The brand palette is complete, neutral and readable in both themes. */
@@ -21,45 +20,61 @@ class ScoutColorsTest {
 
     @Test
     fun `GIVEN both schemes WHEN compared with Material's baseline THEN no tinted default`() {
-        schemes.forEach { (theme, pair) ->
+        // When
+        val leftovers = schemes.associate { (theme, pair) ->
             val (brand, baseline) = pair
-            val leftovers = BRANDED_ROLES.indices.filter { i ->
-                val role = BRANDED_ROLES[i]
+            theme to ACCENT_ROLES.indices.filter { i ->
+                val role = ACCENT_ROLES[i]
                 role(brand) == role(baseline) && !role(brand).isGrey()
             }
-            assertEquals(emptyList(), leftovers, theme)
         }
+
+        // Then
+        assertEquals(mapOf(LIGHT to emptyList(), DARK to emptyList<Int>()), leftovers)
     }
 
     @Test
     fun `GIVEN both schemes WHEN reading brand roles THEN amber accent, graphite or off-white`() {
-        assertEquals(AMBER, ScoutDarkColorScheme.primary)
-        assertEquals(AMBER, ScoutDarkColorScheme.primaryContainer)
-        assertEquals(AMBER, ScoutLightColorScheme.primaryContainer)
-        assertEquals(GRAPHITE, ScoutDarkColorScheme.background)
-        assertEquals(OFF_WHITE, ScoutLightColorScheme.background)
+        // When
+        val roles = listOf(
+            ScoutDarkColorScheme.primary,
+            ScoutDarkColorScheme.primaryContainer,
+            ScoutLightColorScheme.primaryContainer,
+            ScoutDarkColorScheme.background,
+            ScoutLightColorScheme.background
+        )
+
+        // Then
+        assertEquals(listOf(AMBER, AMBER, AMBER, GRAPHITE, OFF_WHITE), roles)
     }
 
     @Test
     fun `GIVEN both schemes WHEN reading the neutral roles THEN pure greys, no tint`() {
-        schemes.forEach { (theme, pair) ->
-            val tinted = NEUTRAL_ROLES.indices.filter { i ->
-                !NEUTRAL_ROLES[i](pair.first).isGrey()
-            }
-            assertEquals(emptyList(), tinted, theme)
+        // When
+        val tinted = schemes.associate { (theme, pair) ->
+            theme to NEUTRAL_ROLES.indices.filter { i -> !NEUTRAL_ROLES[i](pair.first).isGrey() }
         }
+
+        // Then
+        assertEquals(mapOf(LIGHT to emptyList(), DARK to emptyList<Int>()), tinted)
     }
 
     @Test
     fun `GIVEN both schemes WHEN measuring contrast THEN text 4,5 to 1 and UI parts 3 to 1`() {
-        schemes.forEach { (theme, pair) ->
+        // When: the pairs below the minimum, per theme
+        val failures = schemes.flatMap { (theme, pair) ->
             val scheme = pair.first
-            TEXT_PAIRS.forEachIndexed { index, colors ->
-                val (foreground, background) = colors(scheme)
-                assertTrue(contrast(foreground, background) >= TEXT_CONTRAST, theme + PAIR + index)
-            }
-            assertTrue(contrast(scheme.outline, scheme.surface) >= UI_CONTRAST, theme + OUTLINE)
+            val text = TEXT_PAIRS.indices.filter { index ->
+                val (foreground, background) = TEXT_PAIRS[index](scheme)
+                contrast(foreground, background) < TEXT_CONTRAST
+            }.map { index -> theme + PAIR + index }
+            val outline = (theme + OUTLINE)
+                .takeIf { contrast(scheme.outline, scheme.surface) < UI_CONTRAST }
+            text + listOfNotNull(outline)
         }
+
+        // Then
+        assertEquals(emptyList(), failures)
     }
 
     /**
@@ -111,10 +126,11 @@ class ScoutColorsTest {
         )
 
         /**
-         * Every role except error and scrim, which keep Material's values on purpose. A role equal
-         * to the baseline only fails if tinted: enough because Material's neutrals are all lilac.
+         * The accent roles; error and scrim keep Material's values on purpose, and the neutral
+         * roles are checked to be pure greys on their own. A role equal to the baseline only fails
+         * if tinted: enough because Material's neutrals are all lilac.
          */
-        val BRANDED_ROLES: List<(ColorScheme) -> Color> = NEUTRAL_ROLES + listOf(
+        val ACCENT_ROLES: List<(ColorScheme) -> Color> = listOf(
             { it.primary },
             { it.onPrimary },
             { it.primaryContainer },
@@ -133,8 +149,8 @@ class ScoutColorsTest {
 
         /**
          * Foreground on background, in order: body, secondary text, links and star, button, text on
-         * primary, snackbar text and action, placeholder icon, scrolled top bar (failures report
-         * the index).
+         * primary, snackbar text and action, placeholder icon, text on a container (Material's
+         * menus) (failures report the index).
          */
         val TEXT_PAIRS: List<(ColorScheme) -> Pair<Color, Color>> = listOf(
             { it.onSurface to it.surface },

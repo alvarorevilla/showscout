@@ -76,12 +76,20 @@ class ShowMapperTest {
 
     @Test
     fun `GIVEN no id WHEN mapping THEN null`() {
-        assertNull(ShowDto(name = NAME).toDomain())
+        // When
+        val show = ShowDto(name = NAME).toDomain()
+
+        // Then
+        assertNull(show)
     }
 
     @Test
     fun `GIVEN a blank name WHEN mapping THEN null`() {
-        assertNull(ShowDto(id = ID, name = BLANK).toDomain())
+        // When
+        val show = ShowDto(id = ID, name = BLANK).toDomain()
+
+        // Then
+        assertNull(show)
     }
 
     @Test

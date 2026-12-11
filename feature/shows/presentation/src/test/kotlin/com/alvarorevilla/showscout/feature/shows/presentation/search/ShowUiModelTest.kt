@@ -28,12 +28,20 @@ class ShowUiModelTest {
 
     @Test
     fun `GIVEN no premiere date WHEN mapped THEN no year`() {
-        assertNull(aShow(premiered = null).toUiModel().year)
+        // When
+        val row = aShow(premiered = null).toUiModel()
+
+        // Then
+        assertNull(row.year)
     }
 
     @Test
     fun `GIVEN no rating WHEN mapped THEN no rating element`() {
-        assertNull(aShow(rating = null).toUiModel().rating)
+        // When
+        val row = aShow(rating = null).toUiModel()
+
+        // Then
+        assertNull(row.rating)
     }
 
     private companion object {

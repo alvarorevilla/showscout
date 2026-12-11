@@ -49,6 +49,9 @@ class SettingsViewModelTest {
 
     @Test
     fun `GIVEN nobody observes WHEN created THEN not read yet`() = runTest {
+        // When: created in setUp, never collected
+
+        // Then
         assertNull(settings)
     }
 

@@ -30,7 +30,10 @@ class ScoutRatingTest {
 
     @Test
     fun `GIVEN a rating WHEN shown THEN decimal point and a label`() {
+        // When
         render()
+
+        // Then
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.scout_rating, ENGLISH)
         ).assertExists()
@@ -39,7 +42,10 @@ class ScoutRatingTest {
     @Test
     @Config(qualifiers = SPANISH)
     fun `GIVEN the phone in Spanish WHEN a rating is shown THEN decimal point`() {
+        // When
         render()
+
+        // Then
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.scout_rating, ENGLISH)
         ).assertExists()

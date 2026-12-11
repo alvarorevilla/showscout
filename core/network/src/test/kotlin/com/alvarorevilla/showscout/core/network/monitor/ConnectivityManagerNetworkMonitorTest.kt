@@ -36,6 +36,7 @@ class ConnectivityManagerNetworkMonitorTest {
         // Given
         setActiveNetworkValidated(false)
 
+        // When
         monitor.isOnline.test {
             // Then
             assertFalse(awaitItem())
