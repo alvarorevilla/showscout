@@ -20,7 +20,7 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 | Package | Contents |
 |---|---|
 | `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchRoute` / `SearchScreen`, `ShowRow`, `ShowUiModel` + `Show.toUiModel()` |
-| `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` + `Show.toDetailUiModel()`, `DetailFormatting` |
+| `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` (with its `Years`) + `Show.toDetailUiModel()`, `DetailFormatting` (`yearsText`, dates, schedule) |
 | `common` | `SkeletonLine` / `lineHeightDp`: a skeleton bar in a box as tall as one line of a text style (row and detail skeletons); `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
@@ -54,7 +54,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 - Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher) goes in `whileObserved(isReturning)`.
 
 ## Pitfalls
-- Formatting numbers, dates or genres in `toUiModel()`: UI models keep raw values (`rating: Double?`, `LocalDate`, genres as TVMaze sends them) and composables format them with `AppLocale` and the phone's 12/24 h setting (decision "Numbers in the UI"). Only text without formatting rules (the years range, URLs) is built in the mapper.
+- Formatting numbers, dates or genres in `toUiModel()`: UI models keep raw values (`rating: Double?`, `LocalDate`, genres as TVMaze sends them) and composables format them with `AppLocale` and the phone's 12/24 h setting (decision "Numbers in the UI"). Only text without formatting rules (URLs) is built in the mapper; the detail years are numbers (`ShowDetailUiModel.Years`) written by `yearsText`, since "Since 2022" comes from a string resource.
 - Passing the ViewModel down into `XScreen` breaks previews and tests; pass `state` and `onEvent`.
 - Storing a resolved `String` error in state: store `@StringRes` so the reducer stays free of `Context`.
 - Feeding a text field from a `StateFlow` (`value` + `onValueChange`): the round trip can lose characters or move the cursor; give it a `TextFieldState`.
