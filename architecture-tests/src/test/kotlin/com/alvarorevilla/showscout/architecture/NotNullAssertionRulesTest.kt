@@ -47,20 +47,29 @@ class NotNullAssertionRulesTest {
 
     @Test
     fun `GIVEN code with a real assertion WHEN scanned THEN its line is reported`() {
-        assertEquals(listOf(REAL_ASSERTION_LINE), notNullAssertionLines(CODE_WITH_ASSERTION))
+        // When
+        val lines = notNullAssertionLines(CODE_WITH_ASSERTION)
+
+        // Then
+        assertEquals(listOf(REAL_ASSERTION_LINE), lines)
     }
 
     @Test
     fun `GIVEN an assertion inside a string template WHEN scanned THEN it is reported`() {
-        assertEquals(
-            listOf(TEMPLATE_ASSERTION_LINE),
-            notNullAssertionLines(CODE_WITH_TEMPLATE_ASSERTION)
-        )
+        // When
+        val lines = notNullAssertionLines(CODE_WITH_TEMPLATE_ASSERTION)
+
+        // Then
+        assertEquals(listOf(TEMPLATE_ASSERTION_LINE), lines)
     }
 
     @Test
     fun `GIVEN the operator only inside strings, chars and comments WHEN scanned THEN nothing`() {
-        assertEquals(emptyList(), notNullAssertionLines(CODE_WITHOUT_ASSERTION))
+        // When
+        val lines = notNullAssertionLines(CODE_WITHOUT_ASSERTION)
+
+        // Then
+        assertEquals(emptyList(), lines)
     }
 
     /**

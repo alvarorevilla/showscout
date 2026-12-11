@@ -18,16 +18,37 @@ class HelperRulesTest {
 
     @Test
     fun `GIVEN a generic parent WHEN matching its bare name THEN it matches`() {
-        assertTrue(samples.single { it.name == GENERIC_CHILD }.hasParentNamed(USE_CASE))
+        // Given
+        val sample = samples.single { it.name == GENERIC_CHILD }
+
+        // When
+        val matches = sample.hasParentNamed(USE_CASE)
+
+        // Then
+        assertTrue(matches)
     }
 
     @Test
     fun `GIVEN a non-generic parent WHEN matching its name THEN it matches`() {
-        assertTrue(samples.single { it.name == PLAIN_CHILD }.hasParentNamed(BASE_DATA_SOURCE))
+        // Given
+        val sample = samples.single { it.name == PLAIN_CHILD }
+
+        // When
+        val matches = sample.hasParentNamed(BASE_DATA_SOURCE)
+
+        // Then
+        assertTrue(matches)
     }
 
     @Test
     fun `GIVEN a class without that parent WHEN matching THEN it does not match`() {
-        assertFalse(samples.single { it.name == ORPHAN }.hasParentNamed(USE_CASE))
+        // Given
+        val sample = samples.single { it.name == ORPHAN }
+
+        // When
+        val matches = sample.hasParentNamed(USE_CASE)
+
+        // Then
+        assertFalse(matches)
     }
 }

@@ -1,7 +1,17 @@
 package com.alvarorevilla.showscout.architecture
 
 import com.lemonappdev.konsist.api.verify.assertFalse
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Test
+
+/**
+ * `kotlinx.coroutines.Dispatchers` written in code: its import, an import of one of its members
+ * (`Dispatchers.IO`) and a fully qualified use all contain it. Spaces around the dots are allowed by
+ * the language, so they are matched too.
+ */
+private const val DISPATCHERS_PATTERN = "\\bkotlinx\\s*\\.\\s*coroutines\\s*\\.\\s*Dispatchers\\b"
+private val dispatchers = Regex(DISPATCHERS_PATTERN)
 
 /**
  * Dispatchers are injected through `AppDispatchers`, so tests can replace them with a
@@ -11,7 +21,7 @@ import org.junit.Test
 class DispatchersRulesTest {
 
     @Test
-    fun `GIVEN production files WHEN inspecting imports THEN only allowed files use Dispatchers`() {
+    fun `GIVEN production files WHEN inspecting code THEN only allowed files use Dispatchers`() {
         // Given
         val files = productionScope.files
             .filterNot { it.name == DEFAULT_APP_DISPATCHERS }
@@ -21,8 +31,47 @@ class DispatchersRulesTest {
             .filterNot { file -> file.packagee?.name?.matches(testSupportPackage) == true }
 
         // Then
-        files.assertFalse(strict = false) { file ->
-            file.imports.any { it.name == DISPATCHERS_IMPORT }
-        }
+        files.assertFalse(strict = false) { file -> usesDispatchers(file.text) }
+    }
+
+    @Test
+    fun `GIVEN imports of Dispatchers or of a member WHEN scanned THEN both are found`() {
+        // When
+        val found = listOf(CLASS_IMPORT, MEMBER_IMPORT, ALIASED_IMPORT).map(::usesDispatchers)
+
+        // Then
+        assertTrue(found.all { it })
+    }
+
+    @Test
+    fun `GIVEN a fully qualified use in code WHEN scanned THEN it is found`() {
+        // When
+        val found = usesDispatchers(QUALIFIED_USE)
+
+        // Then
+        assertTrue(found)
+    }
+
+    @Test
+    fun `GIVEN the name only in strings, comments or AppDispatchers WHEN scanned THEN nothing`() {
+        // When
+        val found = usesDispatchers(NOT_A_USE)
+
+        // Then
+        assertFalse(found)
+    }
+
+    /** Whether the code of [text] (strings and comments left out) references `Dispatchers`. */
+    private fun usesDispatchers(text: String): Boolean =
+        dispatchers.containsMatchIn(text.codeOnly())
+
+    private companion object {
+        const val CLASS_IMPORT = "import kotlinx.coroutines.Dispatchers\n"
+        const val MEMBER_IMPORT = "import kotlinx.coroutines.Dispatchers.IO\n"
+        const val ALIASED_IMPORT = "import kotlinx.coroutines.Dispatchers as Pool\n"
+        const val QUALIFIED_USE = "val io = kotlinx.coroutines.Dispatchers.IO\n"
+        const val NOT_A_USE = "// kotlinx.coroutines.Dispatchers.IO in a comment\n" +
+            "val name = \"kotlinx.coroutines.Dispatchers\"\n" +
+            "class Default(val pool: AppDispatchers)\n"
     }
 }

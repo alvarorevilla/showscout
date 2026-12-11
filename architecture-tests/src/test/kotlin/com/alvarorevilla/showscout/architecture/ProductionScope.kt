@@ -50,7 +50,6 @@ private const val IDENTIFIER_PATTERN = "\\w+"
 internal val identifier = Regex(IDENTIFIER_PATTERN)
 
 /** Coroutine dispatchers: only these two production files may reference them. */
-internal const val DISPATCHERS_IMPORT = "kotlinx.coroutines.Dispatchers"
 internal const val DEFAULT_APP_DISPATCHERS = "DefaultAppDispatchers"
 internal const val OBSERVE_EFFECTS = "ObserveEffects"
 
