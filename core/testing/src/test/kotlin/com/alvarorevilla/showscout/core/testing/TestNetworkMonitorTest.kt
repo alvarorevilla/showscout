@@ -10,7 +10,7 @@ import org.junit.Test
 class TestNetworkMonitorTest {
 
     @Test
-    fun `GIVEN a monitor online WHEN offline, offline again, then online THEN emits online, offline, online`() =
+    fun `GIVEN online WHEN offline, offline again, then online THEN online, offline, online`() =
         runTest {
             // Given
             val monitor = TestNetworkMonitor(online = true)

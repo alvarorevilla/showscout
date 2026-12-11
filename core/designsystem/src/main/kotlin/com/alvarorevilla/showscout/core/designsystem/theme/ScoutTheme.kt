@@ -25,9 +25,9 @@ fun ScoutTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable 
 }
 
 /**
- * The theme values features read (`ScoutTheme.typography.titleMedium`, `ScoutTheme.colors.primary`).
- * Features never import Material; through this object they still use the same roles, so text and
- * color follow the theme and dark mode.
+ * The theme values features read (`ScoutTheme.typography.titleMedium`,
+ * `ScoutTheme.colors.primary`). Features never import Material; through this object they still use
+ * the same roles, so text and color follow the theme and dark mode.
  */
 object ScoutTheme {
     val typography: Typography

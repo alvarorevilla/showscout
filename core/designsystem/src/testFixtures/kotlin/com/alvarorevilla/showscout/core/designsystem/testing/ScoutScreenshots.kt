@@ -41,12 +41,12 @@ object ScoutScreenshots {
 enum class Capture { Component, Screen }
 
 /**
- * Renders [content] in `ScoutTheme` (light or dark, fixed by [darkTheme]: never the machine's setting),
- * freezes the clock half a shimmer sweep in for both capture modes (deterministic, and the highlight
- * is visible; screens without animations are unaffected), puts the [posters] (test resource paths,
- * used as image URLs by the test data) in Coil's memory cache, and
- * saves `src/test/screenshots/<name>_<light|dark>.png`. Re-record with `recordRoborazziDebug` only
- * after an intended visual change.
+ * Renders [content] in `ScoutTheme` (light or dark, fixed by [darkTheme]: never the machine's
+ * setting), freezes the clock half a shimmer sweep in for both capture modes (deterministic, and
+ * the highlight is visible; screens without animations are unaffected), puts the [posters] (test
+ * resource paths, used as image URLs by the test data) in Coil's memory cache, and saves
+ * `src/test/screenshots/<name>_<light|dark>.png`. Re-record with `recordRoborazziDebug` only after
+ * an intended visual change.
  */
 fun ComposeContentTestRule.captureScout(
     name: String,

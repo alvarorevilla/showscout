@@ -8,7 +8,7 @@ import org.junit.Test
 class RecordingLoggerTest {
 
     @Test
-    fun `GIVEN a logger WHEN two warnings are logged THEN both are recorded in order with their causes`() {
+    fun `GIVEN a logger WHEN two warnings are logged THEN both recorded in order, with causes`() {
         // Given
         val logger = RecordingLogger()
         val cause = IOException()

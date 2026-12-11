@@ -20,7 +20,7 @@ class ScoutColorsTest {
     )
 
     @Test
-    fun `GIVEN both schemes WHEN compared with Material's baseline THEN no tinted default remains`() {
+    fun `GIVEN both schemes WHEN compared with Material's baseline THEN no tinted default`() {
         schemes.forEach { (theme, pair) ->
             val (brand, baseline) = pair
             val leftovers = BRANDED_ROLES.indices.filter { i ->
@@ -32,7 +32,7 @@ class ScoutColorsTest {
     }
 
     @Test
-    fun `GIVEN both schemes WHEN reading the brand roles THEN amber accent and graphite or off-white`() {
+    fun `GIVEN both schemes WHEN reading brand roles THEN amber accent, graphite or off-white`() {
         assertEquals(AMBER, ScoutDarkColorScheme.primary)
         assertEquals(AMBER, ScoutDarkColorScheme.primaryContainer)
         assertEquals(AMBER, ScoutLightColorScheme.primaryContainer)
@@ -133,7 +133,8 @@ class ScoutColorsTest {
 
         /**
          * Foreground on background, in order: body, secondary text, links and star, button, text on
-         * primary, snackbar text and action, placeholder icon, scrolled top bar (failures report the index).
+         * primary, snackbar text and action, placeholder icon, scrolled top bar (failures report
+         * the index).
          */
         val TEXT_PAIRS: List<(ColorScheme) -> Pair<Color, Color>> = listOf(
             { it.onSurface to it.surface },

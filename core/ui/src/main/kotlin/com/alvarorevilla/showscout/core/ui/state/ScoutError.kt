@@ -25,11 +25,10 @@ import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 private val NoteSpacing = 8.dp
 
 /**
- * Error state. The message (with the auto-retry note) is one polite live region, so TalkBack announces it
- * when it appears. The
- * action follows [ErrorUi.recovery]: Back when retrying cannot help (if [onBack] is given; a
- * start screen has nowhere to go and offers Retry), Retry otherwise; a network
- * error also tells the user it will retry by itself when the connection returns.
+ * Error state. The message (with the auto-retry note) is one polite live region, so TalkBack
+ * announces it when it appears. The action follows [ErrorUi.recovery]: Back when retrying cannot
+ * help (if [onBack] is given; a start screen has nowhere to go and offers Retry), Retry otherwise;
+ * a network error also tells the user it will retry by itself when the connection returns.
  */
 @Composable
 fun ScoutError(
@@ -45,11 +44,11 @@ fun ScoutError(
     }
     StateLayout(icon = icon, modifier = modifier) {
         // One announced node: the message and, for network errors, the auto-retry note.
+        val announced = Modifier.semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
+        }
         Column(
-            modifier = Modifier.semantics(mergeDescendants = true) {
-                liveRegion =
-                    LiveRegionMode.Polite
-            },
+            modifier = announced,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(NoteSpacing)
         ) {

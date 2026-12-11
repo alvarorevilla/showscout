@@ -10,7 +10,10 @@ internal const val ROOT_PACKAGE = "com.alvarorevilla.showscout"
 /** Package of every feature module. */
 internal const val FEATURE_PACKAGE = "$ROOT_PACKAGE.feature"
 
-/** Layer names as they appear as package segments (`feature.shows.domain`, `core.architecture.data`). */
+/**
+ * Layer names as they appear as package segments (`feature.shows.domain`,
+ * `core.architecture.data`).
+ */
 internal const val DOMAIN_LAYER = "domain"
 internal const val DATA_LAYER = "data"
 internal const val PRESENTATION_LAYER = "presentation"

@@ -14,7 +14,7 @@ class AppSettingsTest {
     }
 
     @Test
-    fun `GIVEN a stored theme WHEN the theme is resolved THEN the stored one, whatever the system`() {
+    fun `GIVEN a stored theme WHEN resolved THEN the stored one, whatever the system`() {
         assertTrue(AppSettings(darkTheme = true).isDark(systemDark = false))
         assertFalse(AppSettings(darkTheme = false).isDark(systemDark = true))
     }

@@ -11,7 +11,7 @@ import org.junit.Test
 class ErrorUiTest {
 
     @Test
-    fun `GIVEN each recovery WHEN asked about coming back online THEN only RetryWhenOnline retries`() {
+    fun `GIVEN each recovery WHEN asked about coming online THEN only RetryWhenOnline retries`() {
         // The one retry-when-online rule both ViewModels use.
         assertTrue(ErrorUi(R.string.error_network, Recovery.RetryWhenOnline).retriesWhenOnline)
         assertFalse(ErrorUi(R.string.error_server, Recovery.Retry).retriesWhenOnline)

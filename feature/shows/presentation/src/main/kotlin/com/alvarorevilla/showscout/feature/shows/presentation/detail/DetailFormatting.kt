@@ -38,8 +38,8 @@ internal fun formattedSchedule(
 ).takeIf { parts -> parts.isNotEmpty() }?.joinToString(PART_SEPARATOR)
 
 /**
- * [AppLocale]'s hour and minute order and separators, with the hour cycle the user chose. Formatted by
- * ICU, which generated the pattern and so understands every letter in it (day periods included);
+ * [AppLocale]'s hour and minute order and separators, with the hour cycle the user chose. Formatted
+ * by ICU, which generated the pattern and so understands every letter in it (day periods included);
  * the time is placed on a UTC day so no time zone shifts it.
  */
 private fun LocalTime.formatted(is24Hour: Boolean): String {

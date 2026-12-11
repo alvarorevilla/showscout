@@ -39,7 +39,7 @@ class DetailFormattingTest {
     }
 
     @Test
-    fun `GIVEN days and a time WHEN the schedule is formatted THEN English day names and the time`() {
+    fun `GIVEN days and a time WHEN the schedule is formatted THEN English days and the time`() {
         // When
         val text = formattedSchedule(DAYS, airTime, is24Hour = true)
 

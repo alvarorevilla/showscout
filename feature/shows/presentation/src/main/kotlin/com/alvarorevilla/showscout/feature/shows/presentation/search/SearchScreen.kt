@@ -97,8 +97,8 @@ internal fun SearchRoute(
 }
 
 /**
- * Stateless rendering of [SearchState]: previewable and testable without DI. The field edits [query]
- * directly; every other user action is reported as a [SearchEvent].
+ * Stateless rendering of [SearchState]: previewable and testable without DI. The field edits
+ * [query] directly; every other user action is reported as a [SearchEvent].
  */
 @Composable
 internal fun SearchScreen(
@@ -116,7 +116,8 @@ internal fun SearchScreen(
         },
         snackbarState = snackbarState
     ) { padding ->
-        // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside it.
+        // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside
+        // it.
         Column(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
             ScoutSearchField(
                 state = query,
@@ -139,8 +140,8 @@ internal fun SearchScreen(
 
 /**
  * The content under the field. [bottomInset] (navigation bar or keyboard) is the lists' content
- * padding; states that do not scroll pad by it, so they never sit behind the bar or the keyboard. The
- * skeleton is decorative and may run under the bar, as the list it stands for does.
+ * padding; states that do not scroll pad by it, so they never sit behind the bar or the keyboard.
+ * The skeleton is decorative and may run under the bar, as the list it stands for does.
  */
 @Composable
 private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) {
@@ -192,22 +193,22 @@ private fun TopRatedList(
     onEvent: (SearchEvent) -> Unit,
     bottomInset: Dp
 ) = LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
-        item(key = HEADING_KEY, contentType = HEADING_TYPE) {
-            ScoutSectionTitle(
-                text = stringResource(R.string.search_top_rated),
-                modifier = Modifier
-                    .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
-                    .testTag(SearchTestTags.TOP_RATED_HEADING)
-            )
-        }
-        showRows(shows, onEvent)
-        item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
-            val creditModifier = Modifier.fillMaxWidth().padding(ScreenPadding)
-            Box(creditModifier, contentAlignment = Alignment.Center) {
-                Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) })
-            }
+    item(key = HEADING_KEY, contentType = HEADING_TYPE) {
+        ScoutSectionTitle(
+            text = stringResource(R.string.search_top_rated),
+            modifier = Modifier
+                .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
+                .testTag(SearchTestTags.TOP_RATED_HEADING)
+        )
+    }
+    showRows(shows, onEvent)
+    item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
+        val creditModifier = Modifier.fillMaxWidth().padding(ScreenPadding)
+        Box(creditModifier, contentAlignment = Alignment.Center) {
+            Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) })
         }
     }
+}
 
 /** The results of a search: only the rows. */
 @Composable
@@ -272,8 +273,8 @@ private fun LoadingContent() {
 }
 
 /**
- * One preview: [content] under a field showing [text]. The screen reads the text only from the field
- * (the state's own copy is for the reducer), so it is given once, here.
+ * One preview: [content] under a field showing [text]. The screen reads the text only from the
+ * field (the state's own copy is for the reducer), so it is given once, here.
  */
 @Composable
 private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) = ScoutTheme {

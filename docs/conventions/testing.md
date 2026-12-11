@@ -55,7 +55,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Detail years, genres, IMDb URL and schedule as presentation values (no domain type in a UI model: `LayerRulesTest`); missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
 | Detail labels, dates, schedule and rating in English, also on a phone in Spanish; plurals and digits in English on a phone in Russian or Arabic; links open or report failure | `DetailScreenTest`, `SearchScreenTest` (hint on a phone in Arabic) | presentation |
 | Only the locale package reads or picks a locale | `LocaleRulesTest` | architecture tests |
-| Rating with a decimal point and a label, also on a phone in Spanish | `ScoutRatingTest`, `SearchScreenTest` | design system, presentation |
+| Rating with a decimal point and a label, also on a phone in Spanish | `ScoutRatingTest` | design system |
 | Top rated: by rating, unrated out, ties in index order, at most 50 | `GetTopRatedShowsUseCaseTest` | domain |
 | Blank query = top-rated list: at once on launch, after clearing, retried, cancelled by typing | `SearchViewModelTest`, `SearchCancellationTest` | presentation |
 | Image preloading: parallel, once per URL, at most 3 s | `PreloadImagesTest` | core presentation |

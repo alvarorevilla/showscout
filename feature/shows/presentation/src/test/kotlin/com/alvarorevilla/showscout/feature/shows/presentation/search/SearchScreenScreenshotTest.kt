@@ -107,7 +107,10 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val STRANGERS_RATING = 7.7
         private const val LONG_RATING = 5.4
 
-        /** Full row, no rating, no genres, nothing optional, no poster, and text that must ellipsize. */
+        /**
+         * Full row, no rating, no genres, nothing optional, no poster, and text that must
+         * ellipsize.
+         */
         private val ROWS = listOf(
             ShowUiModel(
                 54723,

@@ -46,7 +46,7 @@ internal fun String.isOwnLayerImport(layer: String): Boolean =
 class LayerRulesTest {
 
     @Test
-    fun `GIVEN domain files WHEN inspecting imports THEN nothing from data, presentation or Android`() {
+    fun `GIVEN domain files WHEN inspecting imports THEN no data, presentation or Android`() {
         // Given
         val domainFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DOMAIN_LAYER) }
 
@@ -68,7 +68,7 @@ class LayerRulesTest {
 class PortAndAdapterRulesTest {
 
     @Test
-    fun `GIVEN repository implementations WHEN inspected THEN internal and implementing a domain port`() {
+    fun `GIVEN repository implementations WHEN inspected THEN internal, implementing a port`() {
         // Given
         val implementations = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
 

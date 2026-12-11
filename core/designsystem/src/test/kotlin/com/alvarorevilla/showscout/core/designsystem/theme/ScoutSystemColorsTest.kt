@@ -31,7 +31,7 @@ class ScoutSystemColorsTest {
     }
 
     @Test
-    fun `GIVEN light or dark WHEN the navigation bar scrim is asked THEN the background, translucent`() {
+    fun `GIVEN light or dark WHEN the navigation bar scrim is asked THEN translucent background`() {
         assertEquals(LIGHT_SCRIM, ScoutSystemColors.navigationBarScrim(dark = false))
         assertEquals(DARK_SCRIM, ScoutSystemColors.navigationBarScrim(dark = true))
     }

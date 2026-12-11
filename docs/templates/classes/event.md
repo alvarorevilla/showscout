@@ -49,7 +49,8 @@ by the ViewModel (the field's text, the search pipeline), applied with `dispatch
 /**
  * What the user does on the search screen: the only input the UI can send. Typing is not an event
  * (the field edits the ViewModel's `TextFieldState`), and the pipeline's results are
- * [SearchResult], which only the ViewModel dispatches. Every case is handled by an exhaustive `when`.
+ * [SearchResult], which only the ViewModel dispatches. Every case is handled by an exhaustive
+ * `when`.
  */
 sealed interface SearchEvent {
     /** Keyboard Search action: search the current query now, skipping the debounce. */
@@ -69,10 +70,10 @@ sealed interface SearchEvent {
 ```kotlin
 /**
  * What changes the search state, dispatched only by `SearchViewModel` (the field's text, the search
- * pipeline) and read only by its reducer. Internal and apart from [SearchEvent], so the screen cannot
- * send one and no public signature carries the domain [Show] or [DataError]. Each pipeline result
- * belongs to a query (its own, or the blank field for the top-rated list): the reducer drops a
- * result whose query is no longer the field's.
+ * pipeline) and read only by its reducer. Internal and apart from [SearchEvent], so the screen
+ * cannot send one and no public signature carries the domain [Show] or [DataError]. Each pipeline
+ * result belongs to a query (its own, or the blank field for the top-rated list): the reducer drops
+ * a result whose query is no longer the field's.
  */
 internal sealed interface SearchResult {
     /**

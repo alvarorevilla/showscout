@@ -94,7 +94,7 @@ class ConnectivityManagerNetworkMonitorTest {
         }
 
     @Test
-    fun `GIVEN online WHEN the same state is reported again THEN nothing is emitted`() = runTest {
+    fun `GIVEN back online WHEN reported online again THEN nothing is emitted`() = runTest {
         // Given
         setActiveNetworkValidated(false)
 

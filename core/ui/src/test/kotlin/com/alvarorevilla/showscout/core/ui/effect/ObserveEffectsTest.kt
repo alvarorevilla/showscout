@@ -56,7 +56,7 @@ class ObserveEffectsTest {
     }
 
     @Test
-    fun `GIVEN a started screen that stops WHEN an effect arrives THEN it waits for the next start`() {
+    fun `GIVEN a started screen that stops WHEN an effect arrives THEN it waits for a start`() {
         // Given
         composeRule.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
         effects.trySend(FIRST)

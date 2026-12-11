@@ -44,7 +44,7 @@ class ShowsNavigationTest {
     }
 
     @Test
-    fun `GIVEN a detail on top WHEN back is requested twice THEN search stays, never an empty stack`() {
+    fun `GIVEN a detail on top WHEN back is requested twice THEN search stays, never empty`() {
         // Given
         backStack.add(DetailKey(FIRST_ID, NAME))
 

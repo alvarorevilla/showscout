@@ -60,7 +60,7 @@ class DocsLinksTest {
     }
 
     @Test
-    fun `GIVEN the README WHEN its images are read THEN search, detail and error show in light and dark`() {
+    fun `GIVEN the README WHEN its images are read THEN search, detail, error, light and dark`() {
         // Given
         val links = relativeLinks(File(repoRoot, README))
 
@@ -73,7 +73,7 @@ class DocsLinksTest {
     }
 
     @Test
-    fun `GIVEN an HTML image in a document WHEN its links are read THEN its source is one of them`() {
+    fun `GIVEN an HTML image in a document WHEN its links are read THEN its source is one`() {
         // Given
         val document = File.createTempFile(TEMP_PREFIX, TEMP_SUFFIX).apply {
             deleteOnExit()

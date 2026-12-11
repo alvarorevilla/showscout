@@ -49,12 +49,11 @@ internal object NetworkModule {
 internal fun buildOkHttpClient(isDebug: Boolean): OkHttpClient = OkHttpClient.Builder()
     .apply {
         if (isDebug) {
-            addInterceptor(
-                HttpLoggingInterceptor().apply {
-                    level =
-                        HttpLoggingInterceptor.Level.BASIC
-                }
-            )
+            val logging = HttpLoggingInterceptor().apply {
+                level =
+                    HttpLoggingInterceptor.Level.BASIC
+            }
+            addInterceptor(logging)
         }
     }
     .build()

@@ -34,7 +34,9 @@ class BaseMviViewModelTest {
     private var observing = 0
     private lateinit var viewModel: CounterViewModel
 
-    /** Created after the rule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
+    /**
+     * Created after the rule has replaced Dispatchers.Main, so viewModelScope uses the test one.
+     */
     @Before
     fun setUp() {
         viewModel = CounterViewModel()
@@ -55,17 +57,18 @@ class BaseMviViewModelTest {
         }
 
     @Test
-    fun `GIVEN a new ViewModel WHEN nothing observes it THEN onInitialize has not run`() =
+    fun `GIVEN no observer WHEN created THEN neither onInitialize nor the observed work runs`() =
         runTest(mainDispatcherRule.testDispatcher) {
             // When
             advanceUntilIdle()
 
             // Then
             assertEquals(0, initializations)
+            assertEquals(emptyList(), observedRuns)
         }
 
     @Test
-    fun `GIVEN a collected state WHEN collected again after the upstream stopped THEN onInitialize ran once`() =
+    fun `GIVEN a collected state WHEN collected again after a stop THEN onInitialize ran once`() =
         runTest(mainDispatcherRule.testDispatcher) {
             // Given
             val first = subscribe()
@@ -80,17 +83,7 @@ class BaseMviViewModelTest {
         }
 
     @Test
-    fun `GIVEN a new ViewModel WHEN nothing observes it THEN its observed work never starts`() =
-        runTest(mainDispatcherRule.testDispatcher) {
-            // When
-            advanceUntilIdle()
-
-            // Then
-            assertEquals(emptyList(), observedRuns)
-        }
-
-    @Test
-    fun `GIVEN observed work WHEN unobserved for over 5 s THEN it stops until the next collector`() =
+    fun `GIVEN observed work WHEN unobserved over 5 s THEN it stops until the next collector`() =
         runTest(mainDispatcherRule.testDispatcher) {
             // Given
             val first = subscribe()
@@ -128,7 +121,7 @@ class BaseMviViewModelTest {
         }
 
     @Test
-    fun `GIVEN no collector for more than 5 s WHEN an event is sent THEN state keeps its last value`() =
+    fun `GIVEN no collector for over 5 s WHEN an event is sent THEN state keeps its last value`() =
         runTest(mainDispatcherRule.testDispatcher) {
             // Given: the upstream has stopped
             subscribe().cancel()
@@ -175,7 +168,7 @@ class BaseMviViewModelTest {
         }
 
     @Test
-    fun `GIVEN a reduced state WHEN a side effect reads currentState THEN it sees the latest state`() =
+    fun `GIVEN a reduced state WHEN a side effect reads currentState THEN the latest state`() =
         runTest(mainDispatcherRule.testDispatcher) {
             // Given
             viewModel.onEvent(CounterEvent.Increment)
@@ -190,7 +183,7 @@ class BaseMviViewModelTest {
         }
 
     @Test
-    fun `GIVEN a ViewModel without onInitialize WHEN its state is collected THEN it exposes the initial state`() =
+    fun `GIVEN no onInitialize WHEN the state is collected THEN the initial state`() =
         runTest(mainDispatcherRule.testDispatcher) {
             // Given
             val silent = SilentViewModel()
@@ -279,7 +272,10 @@ class BaseMviViewModelTest {
         const val FIRST_ID = 1
         const val SECOND_ID = 2
 
-        /** Around the 5 s `WhileSubscribed` timeout of the base class (one second before / after it). */
+        /**
+         * Around the 5 s `WhileSubscribed` timeout of the base class (one second before / after
+         * it).
+         */
         const val UPSTREAM_ALIVE_MS = 4_000L
         const val UPSTREAM_STOPPED_MS = 6_000L
     }

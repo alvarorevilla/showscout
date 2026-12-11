@@ -77,10 +77,14 @@ fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifie
         val placeholder = ScoutIcons.Poster to ScoutAsyncImageTestTags.PLACEHOLDER
         val iconAndTag = when {
             url == null -> placeholder
+
             inMemory -> null
+
             state is AsyncImagePainter.State.Success -> null
+
             state is AsyncImagePainter.State.Error ->
                 ScoutIcons.BrokenImage to ScoutAsyncImageTestTags.ERROR
+
             else -> placeholder
         }
         iconAndTag?.let { (icon, tag) ->

@@ -11,7 +11,7 @@ import org.junit.Test
 class DispatchersRulesTest {
 
     @Test
-    fun `GIVEN production files WHEN inspecting imports THEN only the allowed files use Dispatchers`() {
+    fun `GIVEN production files WHEN inspecting imports THEN only allowed files use Dispatchers`() {
         // Given
         val files = productionScope.files
             .filterNot { it.name == DEFAULT_APP_DISPATCHERS }

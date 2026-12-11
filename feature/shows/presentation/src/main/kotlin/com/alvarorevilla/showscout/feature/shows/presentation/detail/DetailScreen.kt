@@ -107,8 +107,9 @@ internal fun DetailRoute(
 }
 
 /**
- * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title] is
- * the name known from the tapped row: the top bar shows it until the loaded show's name is there.
+ * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title]
+ * is the name known from the tapped row: the top bar shows it until the loaded show's name is
+ * there.
  */
 @Composable
 internal fun DetailScreen(
@@ -129,8 +130,8 @@ internal fun DetailScreen(
         },
         snackbarState = snackbarState
     ) { padding ->
-        // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes inside
-        // the scroll; the error, which does not scroll, pads by it.
+        // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes
+        // inside the scroll; the error, which does not scroll, pads by it.
         val bottomInset = padding.calculateBottomPadding()
         Box(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
             when (content) {
@@ -192,7 +193,8 @@ private fun Header(show: ShowDetailUiModel) {
                     .testTag(DetailTestTags.TITLE),
                 style = ScoutTheme.typography.headlineSmall
             )
-            // Years, rating · network and genres: one TalkBack item; the title stays its own heading.
+            // Years, rating · network and genres: one TalkBack item; the title stays its own
+            // heading.
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.spacedBy(LineSpacing)
@@ -251,12 +253,12 @@ private fun DetailSkeleton() {
         Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
             ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
             Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-                SkeletonLine(titleLine, TitleBarHeight, width = Modifier.width(TitleBarWidth))
-                repeat(HEADER_LINES) { SkeletonLine(bodyLine, BodyBarHeight) }
+                SkeletonLine(titleLine, TitleBarHeight, Modifier.width(TitleBarWidth))
+                repeat(HEADER_LINES) { SkeletonLine(bodyLine, BodyBarHeight, ValueLineWidth) }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-            SkeletonLine(sectionLine, BodyBarHeight)
+            SkeletonLine(sectionLine, BodyBarHeight, ValueLineWidth)
             // Lines of one paragraph: no spacing between them, as in the real text.
             Column {
                 repeat(SKELETON_SUMMARY_LINES) {
@@ -272,13 +274,13 @@ private fun DetailSkeleton() {
 private fun TextStyle.lineHeightDp(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
 /**
- * A grey bar of [width] (a fixed width for single values, most of the line for paragraph text),
- * vertically centred in a box as tall as one line of text.
+ * A grey bar vertically centred in a box as tall as one line of text. [modifier] sets its width: a
+ * fixed one for single values, most of the line for paragraph text.
  */
 @Composable
-private fun SkeletonLine(lineHeight: Dp, barHeight: Dp, width: Modifier = ValueLineWidth) =
-    Box(Modifier.height(lineHeight), contentAlignment = Alignment.CenterStart) {
-        ScoutSkeleton(width.height(barHeight))
+private fun SkeletonLine(lineHeight: Dp, barHeight: Dp, modifier: Modifier = Modifier) =
+    Box(modifier.height(lineHeight), contentAlignment = Alignment.CenterStart) {
+        ScoutSkeleton(Modifier.fillMaxWidth().height(barHeight))
     }
 
 @PreviewLightDark

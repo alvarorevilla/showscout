@@ -41,7 +41,9 @@ class DetailViewModelTest {
     private val imagePreloader = FakeImagePreloader()
     private lateinit var viewModel: DetailViewModel
 
-    /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
+    /**
+     * After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one.
+     */
     @Before
     fun setUp() {
         viewModel =
@@ -56,6 +58,13 @@ class DetailViewModelTest {
         backgroundScope.launch { viewModel.state.collect { contents += it.content } }
         runCurrent()
         return contents
+    }
+
+    /** The device goes offline and comes back: one reconnection for the network monitor. */
+    private fun TestScope.reconnect() {
+        networkMonitor.setOnline(false)
+        runCurrent()
+        networkMonitor.setOnline(true)
     }
 
     @Test
@@ -102,7 +111,7 @@ class DetailViewModelTest {
         advanceTimeBy(FAST_MS)
 
         // When
-        imagePreloader.delayMs = 0
+        imagePreloader.delayMs = NO_DELAY
         repository.detailResult =
             Outcome.Success(aShow(id = SHOW_ID, name = OTHER_NAME, posterLargeUrl = POSTER))
         viewModel.onEvent(DetailEvent.Retry)
@@ -114,15 +123,25 @@ class DetailViewModelTest {
     }
 
     @Test
-    fun `GIVEN no poster or a failure WHEN loaded THEN nothing is preloaded`() = runTest {
+    fun `GIVEN a show without a poster WHEN loaded THEN nothing is preloaded`() = runTest {
         // Given
         repository.detailResult = Outcome.Success(aShow(id = SHOW_ID, posterLargeUrl = null))
 
         // When
         subscribe()
         advanceUntilIdle()
+
+        // Then
+        assertEquals(emptyList(), imagePreloader.batches)
+    }
+
+    @Test
+    fun `GIVEN a failure WHEN loaded THEN nothing is preloaded`() = runTest {
+        // Given
         repository.detailResult = Outcome.Failure(DataError.Network)
-        viewModel.onEvent(DetailEvent.Retry)
+
+        // When
+        subscribe()
         advanceUntilIdle()
 
         // Then
@@ -166,7 +185,7 @@ class DetailViewModelTest {
             advanceTimeBy(LOADING_DELAY_MS - 1)
             runCurrent()
             val justBefore = content
-            advanceTimeBy(2)
+            advanceTimeBy(ACROSS_LOADING_DELAY_MS)
             runCurrent()
             val justAfter = content
             advanceUntilIdle()
@@ -254,9 +273,7 @@ class DetailViewModelTest {
         repository.detailResult = Outcome.Success(aShow())
 
         // When
-        networkMonitor.setOnline(false)
-        runCurrent()
-        networkMonitor.setOnline(true)
+        reconnect()
         advanceUntilIdle()
 
         // Then
@@ -276,9 +293,7 @@ class DetailViewModelTest {
             repository.detailResult = Outcome.Success(aShow())
 
             // When
-            networkMonitor.setOnline(false)
-            runCurrent()
-            networkMonitor.setOnline(true)
+            reconnect()
             advanceUntilIdle()
 
             // Then
@@ -286,7 +301,7 @@ class DetailViewModelTest {
         }
 
     @Test
-    fun `GIVEN a network error and the connection back while away WHEN observed again THEN one retry`() =
+    fun `GIVEN a network error and a reconnection while away WHEN observed again THEN one retry`() =
         runTest {
             // Given: the error seen, the screen left, and the connection back while nobody watched
             repository.detailResult = Outcome.Failure(DataError.Network)
@@ -294,9 +309,7 @@ class DetailViewModelTest {
             advanceUntilIdle()
             screen.cancel()
             advanceTimeBy(UPSTREAM_STOPPED_MS)
-            networkMonitor.setOnline(false)
-            runCurrent()
-            networkMonitor.setOnline(true)
+            reconnect()
             runCurrent()
             repository.detailResult = Outcome.Success(aShow())
 
@@ -331,9 +344,7 @@ class DetailViewModelTest {
         advanceUntilIdle()
 
         // When
-        networkMonitor.setOnline(false)
-        runCurrent()
-        networkMonitor.setOnline(true)
+        reconnect()
         advanceUntilIdle()
 
         // Then
@@ -374,6 +385,10 @@ class DetailViewModelTest {
         /** Past the 5 s `WhileSubscribed` timeout: the state is no longer shared. */
         const val UPSTREAM_STOPPED_MS = 6_000L
         const val FAST_MS = 100L
+        const val NO_DELAY = 0L
+
+        /** From 1 ms before the loading delay to 1 ms after it. */
+        const val ACROSS_LOADING_DELAY_MS = 2L
         const val SLOW_MS = 2_000L
     }
 }

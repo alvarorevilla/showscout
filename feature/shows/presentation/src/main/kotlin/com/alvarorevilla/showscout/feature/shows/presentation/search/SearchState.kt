@@ -4,9 +4,9 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 internal const val EMPTY_QUERY = ""
 
 /**
- * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is
- * separate from [content] so the text field never flickers while results load. [query] mirrors the
- * field's `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it.
+ * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is separate
+ * from [content] so the text field never flickers while results load. [query] mirrors the field's
+ * `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it.
  */
 internal data class SearchState(
     val query: String = EMPTY_QUERY,

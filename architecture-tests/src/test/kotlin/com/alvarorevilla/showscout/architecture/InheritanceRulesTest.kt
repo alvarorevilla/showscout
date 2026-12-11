@@ -4,7 +4,9 @@ import com.lemonappdev.konsist.api.ext.list.withNameEndingWith
 import com.lemonappdev.konsist.api.verify.assertTrue
 import org.junit.Test
 
-/** Observes the settings: returns a `Flow`, so it is a plain function, not a `suspend` `UseCase`. */
+/**
+ * Observes the settings: returns a `Flow`, so it is a plain function, not a `suspend` `UseCase`.
+ */
 private const val OBSERVE_SETTINGS_USE_CASE = "ObserveSettingsUseCase"
 
 /**
@@ -28,7 +30,7 @@ class InheritanceRulesTest {
     }
 
     @Test
-    fun `GIVEN remote data source implementations WHEN inspected THEN they extend BaseDataSource`() {
+    fun `GIVEN remote data source implementations WHEN inspected THEN they extend the base`() {
         productionScope.classes().withNameEndingWith(REMOTE_DATA_SOURCE_IMPL_SUFFIX)
             .assertTrue(strict = false) { it.hasParentNamed(BASE_DATA_SOURCE) }
     }

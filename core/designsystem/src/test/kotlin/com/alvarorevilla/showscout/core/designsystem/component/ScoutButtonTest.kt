@@ -19,7 +19,7 @@ class ScoutButtonTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `GIVEN a button WHEN tapped THEN onClick is called and its touch target is at least 48 dp`() {
+    fun `GIVEN a button WHEN tapped THEN onClick, and its touch target is at least 48 dp`() {
         // Given
         var clicks = 0
         composeRule.setContent {
@@ -31,9 +31,8 @@ class ScoutButtonTest {
 
         // Then
         assertEquals(1, clicks)
-        composeRule.onNodeWithText(
-            LABEL
-        ).assertTouchTargetIsAtLeast(composeRule.density)
+        val button = composeRule.onNodeWithText(LABEL)
+        button.assertTouchTargetIsAtLeast(composeRule.density)
     }
 
     private companion object {

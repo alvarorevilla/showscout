@@ -25,7 +25,7 @@ private val interpolation = Regex(INTERPOLATION_PATTERN)
 class StringLiteralRulesTest {
 
     @Test
-    fun `GIVEN all Kotlin sources WHEN scanning string literals THEN each one is a named constant`() {
+    fun `GIVEN all Kotlin sources WHEN scanning string literals THEN each is a named constant`() {
         // Given: Kotlin sources only; Gradle scripts (`.kts`) declare build configuration, not code
         val files = Konsist.scopeFromProject().files.filter { it.extension == KOTLIN_EXTENSION }
         assertTrue(files.isNotEmpty())

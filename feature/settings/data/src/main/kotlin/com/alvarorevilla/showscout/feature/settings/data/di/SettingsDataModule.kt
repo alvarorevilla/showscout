@@ -17,12 +17,18 @@ import dagger.hilt.components.SingletonComponent
 
 private const val SETTINGS_FILE = "settings"
 
-/** Bindings of the settings data layer. Implementations stay `internal`; `:app` only includes this module. */
+/**
+ * Bindings of the settings data layer. Implementations stay `internal`; `:app` only includes this
+ * module.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class SettingsDataModule {
 
-    // Stateless: no @Singleton (decision "DI scoping"); the DataStore below is process-wide by itself.
+    /**
+     * Stateless (the DataStore below is process-wide by itself), so not scoped: decision "DI
+     * scoping".
+     */
     @Binds
     abstract fun bindRepository(impl: SettingsRepositoryImpl): SettingsRepository
 

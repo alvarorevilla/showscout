@@ -25,7 +25,7 @@ class NetworkModuleTest {
     fun tearDown() = server.close()
 
     @Test
-    fun `GIVEN JSON with an unknown field WHEN a service calls the base URL THEN the body decodes`() =
+    fun `GIVEN JSON with an unknown field WHEN a service calls the base URL THEN it decodes`() =
         runTest {
             // Given
             server.enqueue(MockResponse.Builder().body(BODY_WITH_UNKNOWN_FIELD).build())

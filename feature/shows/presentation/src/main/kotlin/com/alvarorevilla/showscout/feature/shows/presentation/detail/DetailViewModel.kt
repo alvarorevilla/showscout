@@ -42,12 +42,11 @@ internal class DetailViewModel @AssistedInject constructor(
      */
     private var loadJob: Job? = null
 
-
     override fun onInitialize() = load()
 
     /**
-     * Automatic recovery: back online after a network error → reload once, through the same Retry as
-     * the button (as search does). Only while the screen is observed: nobody gets a request they
+     * Automatic recovery: back online after a network error → reload once, through the same Retry
+     * as the button (as search does). Only while the screen is observed: nobody gets a request they
      * cannot see.
      */
     override suspend fun whileObserved(isReturning: Boolean) {
@@ -89,12 +88,14 @@ internal class DetailViewModel @AssistedInject constructor(
 
     /**
      * Cancels the previous load and starts a new one. Loading is shown only if the answer and the
-     * poster take longer than [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is caught here.
+     * poster take longer than [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is
+     * caught here.
      */
     private fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            // Internal results go straight to the reducer, as in search; `onEvent` is the UI's door.
+            // Internal results go straight to the reducer, as in search; `onEvent` is the UI's
+            // door.
             val result = withDelayedLoading(onLoading = { dispatch(DetailResult.Loading) }) {
                 getShow(showId).also { outcome ->
                     // The skeleton stays until the poster is ready too (at most 3 s).

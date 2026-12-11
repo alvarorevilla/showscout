@@ -25,11 +25,12 @@ class SettingsViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
-    private val repository =
-        FakeSettingsRepository(AppSettings(darkTheme = null))
+    private val repository = FakeSettingsRepository(AppSettings(darkTheme = null))
     private lateinit var viewModel: SettingsViewModel
 
-    /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
+    /**
+     * After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one.
+     */
     @Before
     fun setUp() {
         viewModel = SettingsViewModel(
@@ -39,10 +40,6 @@ class SettingsViewModelTest {
     }
 
     private val settings get() = viewModel.state.value.settings
-
-    private companion object {
-        const val SLOW_WRITE_MS = 1_000L
-    }
 
     private fun TestScope.subscribe() {
         backgroundScope.launch { viewModel.state.collect {} }
@@ -79,4 +76,8 @@ class SettingsViewModelTest {
             advanceUntilIdle()
             assertTrue(assertNotNull(repository.settings.value.darkTheme))
         }
+
+    private companion object {
+        const val SLOW_WRITE_MS = 1_000L
+    }
 }

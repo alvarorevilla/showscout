@@ -61,11 +61,20 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN search fields WHEN rendered THEN match the reference`() = capture(SEARCH_FIELDS) {
+        val noSearch: () -> Unit = {}
         Column(Modifier.width(BAR_WIDTH)) {
-            ScoutSearchField(TextFieldState(EMPTY), onSearch = {
-            }, placeholder = HINT, Modifier.fillMaxWidth())
-            ScoutSearchField(TextFieldState(QUERY), onSearch = {
-            }, placeholder = HINT, Modifier.fillMaxWidth())
+            ScoutSearchField(
+                TextFieldState(EMPTY),
+                noSearch,
+                placeholder = HINT,
+                Modifier.fillMaxWidth()
+            )
+            ScoutSearchField(
+                TextFieldState(QUERY),
+                noSearch,
+                placeholder = HINT,
+                Modifier.fillMaxWidth()
+            )
         }
     }
 

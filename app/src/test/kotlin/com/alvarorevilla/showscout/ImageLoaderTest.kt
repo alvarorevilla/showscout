@@ -27,7 +27,7 @@ class ImageLoaderTest {
     fun tearDown() = server.close()
 
     @Test
-    fun `GIVEN a poster url WHEN Coil loads it THEN the request goes through the app OkHttpClient`() {
+    fun `GIVEN a poster url WHEN Coil loads it THEN the request goes through the app's client`() {
         // Given
         server.start()
         server.enqueue(MockResponse.Builder().body(NOT_AN_IMAGE).build())

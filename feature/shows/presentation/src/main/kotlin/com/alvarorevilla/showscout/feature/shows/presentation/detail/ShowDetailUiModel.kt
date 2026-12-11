@@ -13,9 +13,9 @@ private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
  * Everything the detail shows. Text that needs no locale is built here: the years from
  * `Int.toString` (Latin digits on any phone; `String.format` would use the phone's locale) and the
  * URLs. Dates, days, time, numbers, genres and status stay raw so the UI formats them (`AppLocale`,
- * the phone's 12/24 h setting, string resources).
- * `null` means "hide this element". Only presentation values: the domain entity stays in the mapper,
- * so a change in the domain model never reaches a composable unseen.
+ * the phone's 12/24 h setting, string resources). `null` means "hide this element". Only
+ * presentation values: the domain entity stays in the mapper, so a change in the domain model never
+ * reaches a composable unseen.
  */
 internal data class ShowDetailUiModel(
     val name: String,

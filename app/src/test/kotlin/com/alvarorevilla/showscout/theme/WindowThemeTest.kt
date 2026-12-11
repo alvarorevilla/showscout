@@ -24,7 +24,8 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = LIGHT_SYSTEM)
 class WindowThemeTest {
 
-    // The app's window theme (AppCompat) is set before onCreate, as the manifest does for MainActivity.
+    // The app's window theme (AppCompat) is set before onCreate, as the manifest does for
+    // MainActivity.
     private val activity = Robolectric.buildActivity(AppCompatActivity::class.java)
         .also { it.get().setTheme(R.style.Theme_ShowScout) }
         .setup()
@@ -36,7 +37,7 @@ class WindowThemeTest {
     private val background get() = (activity.window.decorView.background as ColorDrawable).color
 
     @Test
-    fun `GIVEN dark stored and a light system WHEN applied THEN dark mode, light bar icons, graphite window`() {
+    fun `GIVEN dark stored, light system WHEN applied THEN dark mode, light icons, graphite`() {
         // When
         WindowTheme(activity).apply(AppSettings(darkTheme = true))
 
@@ -71,7 +72,7 @@ class WindowThemeTest {
     }
 
     @Test
-    fun `GIVEN dark applied WHEN something restyles the bars light THEN applying again restores them`() {
+    fun `GIVEN dark applied WHEN the bars are restyled light THEN applying again restores them`() {
         // Given: what AppCompat did on a language change
         val window = WindowTheme(activity)
         window.apply(AppSettings(darkTheme = true))

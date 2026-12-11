@@ -80,13 +80,12 @@ class ScoutTopAppBarTest {
         assertEquals(1, backs)
         // Touch target, not drawn size: Material draws the icon button at 40 dp and extends
         // its touch area to the 48 dp accessibility minimum.
-        composeRule.onNodeWithContentDescription(
-            backDescription
-        ).assertTouchTargetIsAtLeast(composeRule.density)
+        val back = composeRule.onNodeWithContentDescription(backDescription)
+        back.assertTouchTargetIsAtLeast(composeRule.density)
     }
 
     @Test
-    fun `GIVEN a top bar without back WHEN rendered THEN no back button and the title is a heading`() {
+    fun `GIVEN a top bar without back WHEN rendered THEN no back button, the title a heading`() {
         // When
         composeRule.setContent {
             ScoutTheme { ScoutTopAppBar(title = TITLE) }
@@ -94,9 +93,8 @@ class ScoutTopAppBarTest {
 
         // Then
         composeRule.onNodeWithContentDescription(backDescription).assertDoesNotExist()
-        composeRule.onNodeWithText(
-            TITLE
-        ).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        composeRule.onNodeWithText(TITLE).assert(isHeading)
     }
 
     private companion object {

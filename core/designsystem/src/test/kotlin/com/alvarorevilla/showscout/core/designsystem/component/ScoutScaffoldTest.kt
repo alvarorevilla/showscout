@@ -8,7 +8,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,8 +18,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Snackbars through `ScoutSnackbarState` (features never touch Material's host), text buttons, and
- * the edge-to-edge split of the scaffold's padding.
+ * Snackbars through `ScoutSnackbarState` (features never touch Material's host) and the
+ * edge-to-edge split of the scaffold's padding.
  */
 @RunWith(AndroidJUnit4::class)
 class ScoutScaffoldTest {
@@ -45,32 +44,9 @@ class ScoutScaffoldTest {
     }
 
     @Test
-    fun `GIVEN a text button WHEN tapped THEN onClick`() {
-        // Given
-        var clicks = 0
-        composeRule.setContent {
-            ScoutTheme {
-                ScoutTextButton(text = LINK, onClick = { clicks++ })
-            }
-        }
-
-        // When
-        composeRule.onNodeWithText(LINK).performClick()
-
-        // Then
-        assertEquals(1, clicks)
-    }
-
-    @Test
-    fun `GIVEN the scaffold padding WHEN the bottom is left to the scrolling content THEN only top and sides remain`() {
+    fun `GIVEN the scaffold padding WHEN the bottom goes to the content THEN top and sides stay`() {
         // Given: physical sides, as the system-bar insets are (the app is always left to right)
-        val padding =
-            PaddingValues.Absolute(
-                left = START.dp,
-                top = TOP.dp,
-                right = END.dp,
-                bottom = BOTTOM.dp
-            )
+        val padding = PaddingValues.Absolute(START.dp, TOP.dp, END.dp, BOTTOM.dp)
         lateinit var frame: PaddingValues
 
         // When
@@ -96,6 +72,5 @@ class ScoutScaffoldTest {
         const val BOTTOM = 4
         const val MESSAGE = "No app can open this link"
         const val BODY = "Body"
-        const val LINK = "Show data from TVMaze"
     }
 }

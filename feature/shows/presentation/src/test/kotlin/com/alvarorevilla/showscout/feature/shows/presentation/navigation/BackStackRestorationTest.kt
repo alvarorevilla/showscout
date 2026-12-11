@@ -22,7 +22,7 @@ class BackStackRestorationTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `GIVEN search and a detail WHEN the state is saved and restored THEN the same back stack`() {
+    fun `GIVEN search and a detail WHEN saved and restored THEN the same back stack`() {
         // Given
         val restorationTester = StateRestorationTester(composeRule)
         var backStack: NavBackStack<NavKey>? = null

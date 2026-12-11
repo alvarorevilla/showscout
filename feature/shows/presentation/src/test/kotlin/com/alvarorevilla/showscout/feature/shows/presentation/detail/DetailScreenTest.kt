@@ -52,6 +52,7 @@ class DetailScreenTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val events = mutableListOf<DetailEvent>()
+    private val record: (DetailEvent) -> Unit = { events += it }
     private val show = aShow(
         name = NAME,
         premiered = PREMIERED,
@@ -69,10 +70,7 @@ class DetailScreenTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
-                    DetailScreen(title = KNOWN_TITLE, state = state, onEvent = {
-                        events +=
-                            it
-                    })
+                    DetailScreen(title = KNOWN_TITLE, state = state, onEvent = record)
                 }
             }
         }
@@ -125,7 +123,7 @@ class DetailScreenTest {
     }
 
     @Test
-    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation happens at once`() {
+    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation at once`() {
         // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
         val viewModel = DetailViewModel(
             SHOW_ID,
@@ -324,7 +322,7 @@ class DetailScreenTest {
 
     @Test
     @Config(qualifiers = SPANISH)
-    fun `GIVEN the phone in Spanish WHEN the detail is shown THEN labels, dates and numbers in English`() {
+    fun `GIVEN a phone in Spanish WHEN the detail is shown THEN English labels, dates, numbers`() {
         // When
         render(success())
 

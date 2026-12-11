@@ -3,7 +3,8 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 /**
  * What the user does on the search screen: the only input the UI can send. Typing is not an event
  * (the field edits the ViewModel's `TextFieldState`), and the pipeline's results are
- * [SearchResult], which only the ViewModel dispatches. Every case is handled by an exhaustive `when`.
+ * [SearchResult], which only the ViewModel dispatches. Every case is handled by an exhaustive
+ * `when`.
  */
 sealed interface SearchEvent {
     /** Keyboard Search action: search the current query now, skipping the debounce. */

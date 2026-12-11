@@ -40,13 +40,14 @@ class AppGraphTest {
 
     @Test
     fun `GIVEN the app graph WHEN injecting the repository THEN it resolves to the data layer's`() {
-        // Then: the binding from :feature:shows:data is in the graph. Screens share its caches because
-        // the caches are @Singleton (Konsist: NamingRulesTest); the stateless repository is not scoped.
+        // Then: the binding from :feature:shows:data is in the graph. Screens share its caches
+        // because the caches are @Singleton (Konsist: NamingRulesTest); the stateless repository is
+        // not scoped.
         assertEquals(REPOSITORY_IMPL, repository::class.simpleName)
     }
 
     @Test
-    fun `GIVEN the build type WHEN injecting the Logger THEN Logcat in debug, nothing in release`() {
+    fun `GIVEN the build type WHEN injecting the Logger THEN Logcat in debug, none in release`() {
         // Given
         val expected = if (BuildConfig.DEBUG) LogcatLogger::class else NoOpLogger::class
 
