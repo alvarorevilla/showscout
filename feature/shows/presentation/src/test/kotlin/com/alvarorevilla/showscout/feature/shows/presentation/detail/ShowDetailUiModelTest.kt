@@ -37,6 +37,19 @@ class ShowDetailUiModelTest {
     }
 
     @Test
+    fun `GIVEN a running show with an end date WHEN mapped THEN start and end years`() {
+        // When: the end date wins over the status
+        val detail = aShow(premiered = PREMIERED, ended = ENDED, status = RUNNING_STATUS)
+            .toDetailUiModel()
+        val sameYear = aShow(premiered = PREMIERED, ended = SAME_YEAR_END, status = RUNNING_STATUS)
+            .toDetailUiModel()
+
+        // Then
+        assertEquals(ShowDetailUiModel.Years.Range(PREMIERE_YEAR, END_YEAR), detail.years)
+        assertEquals(ShowDetailUiModel.Years.Single(PREMIERE_YEAR), sameYear.years)
+    }
+
+    @Test
     fun `GIVEN no end date and not running WHEN mapped THEN only the premiere year`() {
         listOf(ENDED_STATUS, TBD_STATUS, IN_DEVELOPMENT_STATUS, null).forEach { status ->
             // When
