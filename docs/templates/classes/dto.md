@@ -32,17 +32,19 @@ A DTO is a transport shape only: it carries no logic and never leaves `:feature:
 ## Template
 ```kotlin
 /**
- * Wire model of a TVMaze show (`GET shows/{id}`, each item of `GET shows?page=`, and the `show` field of a search result).
+ * Wire model of a TVMaze show (`GET shows/{id}`, each element of `GET shows?page=0` and the `show`
+ * field of a search result).
  *
  * All fields are nullable on purpose: the API is external and partial records are common.
- * Deciding whether a record is usable is the job of [toDomain], not of the decoder.
+ * Deciding whether a record is usable is the job of the mapper, not of the decoder.
  */
 @Serializable
 internal data class ShowDto(
     val id: Int? = null,
     val name: String? = null,
+    /** Items nullable too: one `null` entry must not fail the whole response. */
     val genres: List<String?>? = null,
-    /** ISO date `yyyy-MM-dd`; parsed (and validated) into `LocalDate` by the mapper. */
+    /** ISO date `yyyy-MM-dd`; parsed (and validated) by the mapper. */
     val premiered: String? = null,
     val ended: String? = null,
     val status: String? = null,
@@ -59,7 +61,7 @@ internal data class ShowDto(
     val externals: ExternalsDto? = null,
     val image: ImageDto? = null,
     /** Contains HTML markup; stripped by the mapper, never rendered as-is. */
-    val summary: String? = null,
+    val summary: String? = null
 )
 
 /**

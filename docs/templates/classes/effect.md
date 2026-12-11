@@ -33,24 +33,24 @@ by `BaseMviViewModel`.
 ```kotlin
 // SearchEffect.kt
 /** One-off actions of the search screen, delivered once; never part of the state. */
-sealed interface SearchEffect {
+internal sealed interface SearchEffect {
     /**
-     * The id, which the detail reads the show by (from the detail cache if it was opened in the last
-     * 5 minutes, else the network), and the known name for its top bar.
+     * The id, which the detail reads the show by (from the detail cache while its entry is valid,
+     * else the network), and the known name for its top bar.
      */
     data class NavigateToDetail(val showId: Int, val name: String) : SearchEffect
 
-    /** Transient message (snackbar), shown once: no app can open the TVMaze link. */
+    /** Transient message (snackbar), shown once. */
     data class ShowMessage(@StringRes val messageRes: Int) : SearchEffect
 }
 
 // DetailEffect.kt
 /** One-off actions of the detail screen, delivered once; never part of the state. */
-sealed interface DetailEffect {
+internal sealed interface DetailEffect {
     /** Back from the top bar, or the recovery of a `NotFound` error. */
     data object NavigateBack : DetailEffect
 
-    /** Transient message (snackbar), e.g. no app can open an external link. Not state: shown once. */
+    /** Transient message (snackbar), e.g. no app can open an external link. */
     data class ShowMessage(@StringRes val messageRes: Int) : DetailEffect
 }
 ```

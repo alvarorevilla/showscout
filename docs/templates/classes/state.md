@@ -34,14 +34,15 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 
 ## Template
 ```kotlin
-private const val EMPTY_QUERY = ""
+/** The blank field: the start screen, which shows the top-rated list. */
+internal const val EMPTY_QUERY = ""
 
 /**
- * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is
- * separate from [content] so the text field never flickers while results load. [query] mirrors the
- * field's `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it.
+ * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is separate
+ * from [content] so the text field never flickers while results load. [query] mirrors the field's
+ * `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it.
  */
-data class SearchState(
+internal data class SearchState(
     val query: String = EMPTY_QUERY,
     val content: SearchContent = SearchContent.Loading
 )
@@ -50,7 +51,7 @@ data class SearchState(
  * The single visible body of the search screen. Exactly one case at a time, so contradictory
  * states (loading and error at once) cannot be represented.
  */
-sealed interface SearchContent {
+internal sealed interface SearchContent {
     /**
      * Blank query: the top-rated shows, so the app shows what it does from the start. Empty only if
      * no show has a rating: then the hint and the TVMaze credit.
@@ -61,9 +62,9 @@ sealed interface SearchContent {
     data object TooShort : SearchContent
 
     /**
-     * The skeleton: from the moment the text changes, or from the start with a restored query, until
-     * the answer (strict: the previous content never stays under a new text). On a Retry the error
-     * stays for 150 ms first, so a fast answer never flashes it.
+     * The skeleton: from the moment the text changes, or from the start with a restored query,
+     * until the answer (strict: the previous content never stays under a new text). On a Retry the
+     * error stays for 150 ms first, so a fast answer never flashes it.
      */
     data object Loading : SearchContent
 

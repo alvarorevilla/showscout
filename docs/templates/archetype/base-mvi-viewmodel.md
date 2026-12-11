@@ -60,8 +60,9 @@ state, how they change it and which effects they send.
 ```kotlin
 /**
  * Base for MVI ViewModels: exposes [state] and [effect], applies results through a pure reducer,
- * and starts screen work lazily on first observation. The UI sends only user events ([E]); results
- * ([R]) are dispatched by the ViewModel alone, so the screen cannot inject one.
+ * and starts screen work lazily on first observation. 5 s after the last observer leaves,
+ * `WhileSubscribed` stops the upstream ([whileObserved]) but keeps the state. The UI sends only user
+ * events ([E]); results ([R]) are dispatched by the ViewModel alone, so the screen cannot inject one.
  *
  * @param S immutable screen state. @param E user events. @param R results, read only by [reduce].
  * @param F one-off effects.
