@@ -10,7 +10,6 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import javax.inject.Singleton
 import retrofit2.Retrofit
 import retrofit2.create
 
@@ -32,9 +31,12 @@ internal abstract class ShowDataModule {
     abstract fun bindRemoteDataSource(impl: ShowRemoteDataSourceImpl): ShowRemoteDataSource
 
     companion object {
-        /** Reuses the shared Retrofit (single OkHttp client and Json) from `:core:network`. */
+        /**
+         * Reuses the shared Retrofit (single OkHttp client and Json) from `:core:network`. Not
+         * scoped (decision "DI scoping"): the service is a stateless proxy, and Retrofit keeps the
+         * parsed methods in the shared instance.
+         */
         @Provides
-        @Singleton
         fun provideTvMazeApi(retrofit: Retrofit): TvMazeApi = retrofit.create()
     }
 }

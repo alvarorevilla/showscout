@@ -25,8 +25,7 @@ internal interface TvMazeApi {
     suspend fun searchShows(@Query(QUERY_PARAM) query: String): List<SearchResultDto>
 
     /**
-     * The first page of the index: up to 250 shows ordered by id (240 today), the same shape as
-     * the detail.
+     * The first page of the index: up to 250 shows ordered by id, the same shape as the detail.
      */
     @GET(INDEX_PATH)
     suspend fun getShowIndex(): List<ShowDto>

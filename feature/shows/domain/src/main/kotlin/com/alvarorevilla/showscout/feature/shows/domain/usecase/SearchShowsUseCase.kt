@@ -45,8 +45,9 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
         fun normalize(query: String): String = query.trim().replace(WHITESPACE, SPACE)
 
         /**
-         * [query] cut to [MAX_QUERY_LENGTH] characters, never splitting an emoji (a surrogate pair)
-         * at the limit. Applied by [invoke] to the normalized query, so requests stay bounded.
+         * [query] cut to [MAX_QUERY_LENGTH] characters, never splitting a surrogate pair (most
+         * emoji) at the limit; an emoji of several code points may lose its last ones. Applied by
+         * [invoke] to the normalized query, so requests stay bounded.
          */
         fun cap(query: String): String {
             val capped = query.take(MAX_QUERY_LENGTH)
