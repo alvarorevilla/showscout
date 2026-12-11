@@ -45,7 +45,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Touch targets ≥ 48 dp, headings, live regions (errors, no results, search hint), loading description | `ScoutButtonTest`, `ScoutTextButtonTest`, `ScoutSearchFieldTest` (clear button), `ScoutTopAppBarTest`, `ScoutErrorTest`, `SearchScreenTest` "polite live region", `SettingsActionsTest` (one assertion: `assertTouchTargetIsAtLeast`) | design system, core ui |
 | Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
 | Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |
-| README and docs never link to a missing file; the README shows the screenshot references (search, detail, error; light and dark) | `DocsLinksTest` | architecture tests |
+| README and docs never link to a missing file; the screenshots page, linked from the README, shows the screenshot references (search, detail, error; light and dark) | `DocsLinksTest` | architecture tests |
 | Keyboard Search searches at once and only once; Loading never shown on fast answers | `SearchViewModelTest` | presentation |
 | Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
 | Row model keeps raw values (year, genres, rating, small poster); missing ones are `null` | `ShowUiModelTest` | presentation |
@@ -129,7 +129,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`, by import, member import or qualified name; use cases never catch; no `!!` anywhere.
 - Strings: no string literal outside a `const val`, in production, tests and build-logic.
 - Locale: only `:core:designsystem`'s `locale` package chooses or reads a locale (`AppLocale`, `appResources`): `java.util.Locale` imported or qualified, Compose's `Locale.current`, `Locale.getDefault`, a configuration's `locales`.
-- Docs: every relative link in the README and the docs points to a file that exists; the README links the screenshot-test references, so it shows the verified UI.
+- Docs: every relative link in the README and the docs points to a file that exists; the README links the screenshots page, and that page links the screenshot-test references, so it shows the verified UI.
 
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
 
