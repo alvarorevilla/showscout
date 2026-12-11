@@ -24,7 +24,7 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 
-/** Spec A1–A4: `safeCall` maps once, rethrows cancellation and logs every mapped failure. */
+/** `safeCall` maps once, rethrows cancellation and logs every mapped failure. */
 class BaseDataSourceTest {
 
     private val testDispatcher = StandardTestDispatcher()

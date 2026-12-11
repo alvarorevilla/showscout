@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A3: emits every change, starting with the initial state, and never repeats a value. */
+/** Emits every change, starting with the initial state, and never repeats a value. */
 class TestNetworkMonitorTest {
 
     @Test

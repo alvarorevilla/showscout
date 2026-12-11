@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Test
 
-/** Spec A1 and A3: the brand palette is complete, neutral and readable in both themes. */
+/** The brand palette is complete, neutral and readable in both themes. */
 class ScoutColorsTest {
 
     private val schemes = listOf(

@@ -20,8 +20,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /**
- * Spec A1–A7: the cache-first policy wired with the real cache data sources. Only the remote is
- * faked (it is the network boundary); time is a [TestTimeSource], so the TTL costs no real wait.
+ * The cache-first policy wired with the real cache data sources. Only the remote is faked (it is
+ * the network boundary); time is a [TestTimeSource], so the TTL costs no real wait.
  */
 class ShowRepositoryImplTest {
 

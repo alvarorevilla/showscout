@@ -35,10 +35,10 @@ private val skippedDirectories =
     setOf(BUILD_DIR, GRADLE_DIR, GIT_DIR, IDEA_DIR, KOTLIN_DIR, CLAUDE_DIR)
 
 /**
- * Owner rule: no `!!` anywhere, tests and build scripts included. A `!!` turns an unexpected null
- * into a crash without context (in tests, an NPE instead of a failure message). detekt's rule
- * needs type resolution, which does not run here, so this test enforces it: every `.kt` and `.kts`
- * file, ignoring strings, char literals and comments.
+ * No `!!` anywhere, tests and build scripts included. A `!!` turns an unexpected null into a crash
+ * without context (in tests, an NPE instead of a failure message). detekt's rule needs type
+ * resolution, which does not run here, so this test enforces it: every `.kt` and `.kts` file,
+ * ignoring strings, char literals and comments.
  */
 class NotNullAssertionRulesTest {
 

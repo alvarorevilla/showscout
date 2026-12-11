@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Spec A2 and A4: the brand applies on Android 12+ too, and titles use Manrope. */
+/** The brand applies on Android 12+ too, and titles use Manrope. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [ANDROID_14])
 class ScoutThemeTest {
@@ -65,7 +65,7 @@ class ScoutThemeTest {
         Snapshot.sendApplyNotifications()
         composeRule.mainClock.advanceTimeByFrame()
 
-        // Then: a per-color fade made background and text both mid-grey half-way (seen on the phone)
+        // Then: no per-color fade, which would make background and text both mid-grey half-way
         assertSameColors(ScoutDarkColorScheme, colors)
     }
 

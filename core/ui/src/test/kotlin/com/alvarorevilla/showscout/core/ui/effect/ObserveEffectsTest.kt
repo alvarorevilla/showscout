@@ -16,8 +16,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec A7: effects are consumed only while the screen is visible (STARTED), once and in order, so
- * a navigation effect is never handled in the background nor lost.
+ * Effects are consumed only while the screen is visible (STARTED), once and in order, so a
+ * navigation effect is never handled in the background nor lost.
  */
 @RunWith(AndroidJUnit4::class)
 class ObserveEffectsTest {

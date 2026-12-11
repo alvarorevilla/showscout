@@ -41,9 +41,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Spec A7–A8: actions become events, links open (or fail gracefully). #103 A1: labels, dates and
- * numbers in English whatever the phone's language.
- * #86 A1: going back never waits for the snackbar.
+ * Actions become events, links open (or fail gracefully); labels, dates and numbers are in English
+ * whatever the phone's language; going back never waits for the snackbar.
  */
 @RunWith(AndroidJUnit4::class)
 class DetailScreenTest {

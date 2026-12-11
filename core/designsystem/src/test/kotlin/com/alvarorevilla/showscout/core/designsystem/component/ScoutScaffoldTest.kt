@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 
 /**
  * Snackbars through `ScoutSnackbarState` (features never touch Material's host), text buttons, and
- * the edge-to-edge split of the scaffold's padding (#86 R4).
+ * the edge-to-edge split of the scaffold's padding.
  */
 @RunWith(AndroidJUnit4::class)
 class ScoutScaffoldTest {

@@ -43,8 +43,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Spec A11: every user action becomes the right event; accessibility of rows and loading. #86 A1, A6,
- * A8: effects never wait for the snackbar; a row's click action is labelled.
+ * Every user action becomes the right event; accessibility of rows and loading; effects never wait
+ * for the snackbar; a row's click action is labelled.
  */
 @RunWith(AndroidJUnit4::class)
 class SearchScreenTest {

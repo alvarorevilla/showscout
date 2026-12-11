@@ -29,8 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Spec A1–A5 (and #86 A2, A4): loading by id with virtual time; the repository is a fake with a
- * configurable delay.
+ * Loading by id with virtual time; the repository is a fake with a configurable delay.
  */
 class DetailViewModelTest {
 

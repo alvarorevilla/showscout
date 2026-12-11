@@ -15,7 +15,7 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A1: the start screen's ranking of the TVMaze index, with a fake and with a MockK mock. */
+/** The start screen's ranking of the TVMaze index, with a fake and with a MockK mock. */
 class GetTopRatedShowsUseCaseTest {
 
     private val repository = FakeShowRepository()

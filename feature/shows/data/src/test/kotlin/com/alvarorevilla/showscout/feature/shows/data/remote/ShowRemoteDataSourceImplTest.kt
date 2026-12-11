@@ -39,7 +39,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
 
-/** Spec A1–A6: the real HTTP stack against MockWebServer, with real TVMaze responses. */
+/** The real HTTP stack against MockWebServer, with real TVMaze responses. */
 @RunWith(AndroidJUnit4::class)
 class ShowRemoteDataSourceImplTest {
 

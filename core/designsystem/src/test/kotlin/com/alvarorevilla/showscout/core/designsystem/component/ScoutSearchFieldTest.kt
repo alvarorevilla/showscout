@@ -19,7 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec A3–A5: the field searches from the keyboard and clears itself; its text is a `TextFieldState`. */
+/** The field searches from the keyboard and clears itself; its text is a `TextFieldState`. */
 @RunWith(AndroidJUnit4::class)
 class ScoutSearchFieldTest {
 

@@ -11,7 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec A6: 48 dp minimum target; click. */
+/** 48 dp minimum target; click. */
 @RunWith(AndroidJUnit4::class)
 class ScoutButtonTest {
 

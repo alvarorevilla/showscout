@@ -29,10 +29,11 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Spec A1–A3 on the connected phone: the app as in production (Hilt graph, Retrofit, DTOs, mappers,
- * cache, ViewModels, navigation, Compose), with MockWebServer serving real TVMaze responses as the
- * only fake. Not covered: the app's image loader (HiltTestApplication replaces ShowScoutApplication;
- * the fixtures have no posters, so the image preloader returns at once). Names use underscores: instrumented test names cannot have spaces.
+ * The app as in production (Hilt graph, Retrofit, DTOs, mappers, cache, ViewModels, navigation,
+ * Compose), with MockWebServer serving real TVMaze responses as the only fake. Not covered: the
+ * app's image loader (HiltTestApplication replaces ShowScoutApplication; the fixtures have no
+ * posters, so the image preloader returns at once). Names use underscores: instrumented test names
+ * cannot have spaces.
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest

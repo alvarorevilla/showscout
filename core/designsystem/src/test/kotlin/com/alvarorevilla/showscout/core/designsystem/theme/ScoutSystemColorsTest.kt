@@ -10,8 +10,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Owner review: the colors Android draws outside Compose (window, system bars, splash, launcher icon)
- * belong to the theme, not to MainActivity, and must never drift from it.
+ * The colors Android draws outside Compose (window, system bars, splash, launcher icon) belong to
+ * the theme, not to MainActivity, and must never drift from it.
  */
 @RunWith(AndroidJUnit4::class)
 class ScoutSystemColorsTest {

@@ -19,8 +19,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /**
- * Spec A1–A8: the search pipeline with virtual time. The repository is a fake with per-query
- * results and delays, so cancellation and timing are observable without real waits.
+ * The search pipeline with virtual time. The repository is a fake with per-query results and
+ * delays, so cancellation and timing are observable without real waits.
  */
 class SearchViewModelTest : SearchViewModelTestBase() {
     @Test
@@ -363,7 +363,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
     @Test
     fun `GIVEN first launch WHEN created THEN Loading, the index is the only request`() = runTest {
-        // Then: no cache yet, so a request is certain (spec R4)
+        // Then: no cache yet, so a request is certain
         assertEquals(SearchContent.Loading, content)
 
         // When

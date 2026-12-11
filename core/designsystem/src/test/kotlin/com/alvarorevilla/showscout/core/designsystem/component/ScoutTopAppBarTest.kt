@@ -31,7 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/** Spec A6: back navigation, heading semantics and touch targets. */
+/** Back navigation, heading semantics and touch targets. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real pixels for the theme switch
 class ScoutTopAppBarTest {
@@ -60,7 +60,7 @@ class ScoutTopAppBarTest {
         Snapshot.sendApplyNotifications()
         composeRule.mainClock.advanceTimeByFrame()
 
-        // Then: seen on the phone, Material's bar animated its color and lagged a frame behind
+        // Then: no color animation, which would leave the bar a frame behind (Material's does)
         val corner = composeRule.onNodeWithTag(BAR).captureToImage().toPixelMap()[CORNER, CORNER]
         assertEquals(ScoutDarkColorScheme.background, corner)
     }

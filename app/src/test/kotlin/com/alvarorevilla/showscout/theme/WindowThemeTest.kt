@@ -17,8 +17,8 @@ import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
 
 /**
- * Spec R4/R5: what Android draws outside Compose follows the app's theme, which can differ from the
- * system's (seen on the phone: dark icons on graphite, a light navigation bar on a dark app).
+ * What Android draws outside Compose follows the app's theme, which can differ from the system's
+ * (never dark icons on graphite, nor a light navigation bar on a dark app).
  */
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = LIGHT_SYSTEM)

@@ -22,8 +22,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Spec R7 on the phone: switching the theme redraws the screen in place. The activity is not
- * recreated, so nothing flickers and the typed query stays; switching back leaves it as it was.
+ * Switching the theme redraws the screen in place. The activity is not recreated, so nothing
+ * flickers and the typed query stays; switching back leaves it as it was.
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest

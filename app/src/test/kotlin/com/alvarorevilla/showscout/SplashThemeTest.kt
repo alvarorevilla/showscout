@@ -11,8 +11,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Owner report: the splash was graphite even with the phone in light mode. It follows the day/night
- * mode now: off-white with dark amber in light, graphite with amber in dark.
+ * The splash follows the day/night mode: off-white with dark amber in light, graphite with amber in
+ * dark (never graphite with the phone in light mode).
  */
 @RunWith(AndroidJUnit4::class)
 class SplashThemeTest {

@@ -4,7 +4,7 @@ import kotlin.test.assertSame
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Test
 
-/** Spec A2: every dispatcher is the given test dispatcher. */
+/** Every dispatcher is the given test dispatcher. */
 class TestAppDispatchersTest {
 
     @Test

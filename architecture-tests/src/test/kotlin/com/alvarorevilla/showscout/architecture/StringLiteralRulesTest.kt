@@ -21,7 +21,7 @@ private const val LOCATION_FORMAT = "%s:%d  %s"
 private val interpolation = Regex(INTERPOLATION_PATTERN)
 
 /**
- * Owner rule: every string in code is a named constant, tests included; user-visible text lives in
+ * Every string in code is a named constant, tests included; user-visible text lives in
  * `strings.xml`. detekt only catches duplicates, so this test enforces the rule itself.
  *
  * A literal is allowed only inside a `const val` declaration, or when it is a pure template of

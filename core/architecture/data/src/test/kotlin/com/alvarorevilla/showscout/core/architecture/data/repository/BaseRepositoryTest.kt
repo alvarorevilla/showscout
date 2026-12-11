@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A6: cache-first reads; only successes are stored. */
+/** Cache-first reads; only successes are stored. */
 class BaseRepositoryTest {
 
     private val cache = mutableMapOf<String, Int>()

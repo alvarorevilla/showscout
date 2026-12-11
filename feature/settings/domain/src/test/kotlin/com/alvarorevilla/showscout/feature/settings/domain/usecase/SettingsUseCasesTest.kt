@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A2: the theme received is the theme stored; observing returns the repository's flow. */
+/** The theme received is the theme stored; observing returns the repository's flow. */
 class SettingsUseCasesTest {
 
     private val repository = FakeSettingsRepository(AppSettings(darkTheme = null))

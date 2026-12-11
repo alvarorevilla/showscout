@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A1–A4: the search business rule, with a fake and with a MockK mock of the repository. */
+/** The search business rule, with a fake and with a MockK mock of the repository. */
 class SearchShowsUseCaseTest {
 
     private val repository = FakeShowRepository()

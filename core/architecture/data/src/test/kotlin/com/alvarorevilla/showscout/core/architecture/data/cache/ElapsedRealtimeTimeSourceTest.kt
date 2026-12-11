@@ -11,8 +11,8 @@ import org.junit.runner.RunWith
 import org.robolectric.shadows.ShadowSystemClock
 
 /**
- * Spec #81 A1: the cache clock counts deep sleep. Robolectric's `SystemClock` stands in for the
- * device: advancing it is what the elapsed-realtime clock does while the phone sleeps.
+ * The cache clock counts deep sleep. Robolectric's `SystemClock` stands in for the device:
+ * advancing it is what the elapsed-realtime clock does while the phone sleeps.
  */
 @RunWith(AndroidJUnit4::class)
 class ElapsedRealtimeTimeSourceTest {

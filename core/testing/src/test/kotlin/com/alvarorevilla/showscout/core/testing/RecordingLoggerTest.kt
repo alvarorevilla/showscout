@@ -4,7 +4,7 @@ import java.io.IOException
 import kotlin.test.assertEquals
 import org.junit.Test
 
-/** Spec A4: warnings are recorded in order, with their messages and causes. */
+/** Warnings are recorded in order, with their messages and causes. */
 class RecordingLoggerTest {
 
     @Test

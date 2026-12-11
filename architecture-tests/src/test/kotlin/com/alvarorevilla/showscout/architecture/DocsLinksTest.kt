@@ -44,13 +44,13 @@ private const val HTML_IMAGE_NOT_READ = "An <img src> was not read as a link: "
 /** Folders that are not part of the docs: build output, tool state, agent worktrees. */
 private val SKIPPED_DIRS = setOf(BUILD_DIR, GRADLE_DIR, KOTLIN_DIR, GIT_DIR, IDEA_DIR, CLAUDE_DIR)
 
-/** The screens the README must show, each in light and dark (spec #16, R3). */
+/** The screens the README must show, each in light and dark. */
 private val README_SCREENS = listOf(SEARCH_TOP_RATED, SEARCH_SUCCESS, DETAIL_FULL, SEARCH_ERROR)
 private val THEMES = listOf(LIGHT, DARK)
 
 /**
- * Spec #16 (R3, R4): the README and the docs never point to a file that does not exist, and the
- * README shows the UI the screenshot tests verify, by linking their reference images.
+ * The README and the docs never point to a file that does not exist, and the README shows the UI
+ * the screenshot tests verify, by linking their reference images.
  */
 class DocsLinksTest {
 

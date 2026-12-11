@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Spec A5: the detail use case delegates and propagates the Outcome (fake and MockK mock). */
+/** The detail use case delegates and propagates the Outcome (fake and MockK mock). */
 class GetShowUseCaseTest {
 
     private val repository = FakeShowRepository()

@@ -16,8 +16,8 @@ import kotlinx.coroutines.withContext
 import org.junit.Test
 
 /**
- * Spec A5 and #81: TTL, eviction, size bound (least recently used first), independent keys,
- * rewrite and concurrent use.
+ * TTL, eviction, size bound (least recently used first), independent keys, rewrite and concurrent
+ * use.
  */
 class InMemoryCacheTest {
 

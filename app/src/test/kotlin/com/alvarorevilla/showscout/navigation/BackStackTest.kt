@@ -8,8 +8,8 @@ import kotlin.test.assertEquals
 import org.junit.Test
 
 /**
- * The host's system Back never pops the last screen. Found on the phone: system back pressed
- * together with the detail's top-bar back emptied the stack and NavDisplay crashed.
+ * The host's system Back never pops the last screen: system back pressed together with the detail's
+ * top-bar back must not empty the stack (NavDisplay crashes on an empty one).
  */
 class BackStackTest {
 

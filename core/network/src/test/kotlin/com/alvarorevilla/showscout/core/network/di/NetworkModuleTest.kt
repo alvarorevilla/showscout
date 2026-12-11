@@ -13,7 +13,7 @@ import org.junit.Test
 import retrofit2.create
 import retrofit2.http.GET
 
-/** Spec A1–A2: the stack the module builds talks to the base URL, decodes leniently, logs in debug only. */
+/** The stack the module builds talks to the base URL, decodes leniently, logs in debug only. */
 class NetworkModuleTest {
 
     private val server = MockWebServer()
@@ -58,7 +58,7 @@ class NetworkModuleTest {
         // When
         val client = buildOkHttpClient(isDebug = false)
 
-        // Then: owner decision, the same defaults as Now in Android
+        // Then: the same defaults as Now in Android
         assertEquals(DEFAULT_TIMEOUT_MS, client.connectTimeoutMillis)
         assertEquals(DEFAULT_TIMEOUT_MS, client.readTimeoutMillis)
         assertEquals(DEFAULT_TIMEOUT_MS, client.writeTimeoutMillis)

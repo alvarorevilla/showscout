@@ -16,9 +16,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Spec A10: one reference per search state, light and dark. The start screen and the results use
- * real TVMaze data and posters ([ScreenshotShows], as in the README); the rows' edge cases (no
- * rating, genres or poster, a name too long) have their own reference.
+ * One reference per search state, light and dark. The start screen and the results use real TVMaze
+ * data and posters ([ScreenshotShows], as in the README); the rows' edge cases (no rating, genres
+ * or poster, a name too long) have their own reference.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

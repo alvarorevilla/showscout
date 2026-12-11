@@ -21,7 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec A2: the action matches the recovery, and the message is announced. */
+/** The action matches the recovery, and the message is announced. */
 @RunWith(AndroidJUnit4::class)
 class ScoutErrorTest {
 

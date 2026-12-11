@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 
-/** Spec A1: each error has one message and the only recovery that can work. */
+/** Each error has one message and the only recovery that can work. */
 class ErrorUiTest {
 
     @Test

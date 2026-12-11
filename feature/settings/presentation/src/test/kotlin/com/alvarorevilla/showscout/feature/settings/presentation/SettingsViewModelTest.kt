@@ -19,7 +19,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec A5: the state follows the stored settings; taps go through the use cases. */
+/** The state follows the stored settings; taps go through the use cases. */
 class SettingsViewModelTest {
 
     @get:Rule

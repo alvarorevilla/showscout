@@ -17,7 +17,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec A1–A6 (and #86 A3: observed work), through a minimal counter ViewModel. */
+/** Observed work), through a minimal counter ViewModel. */
 class BaseMviViewModelTest {
 
     @get:Rule
