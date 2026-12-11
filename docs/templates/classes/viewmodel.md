@@ -19,6 +19,8 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
     call) at the keystroke. *Rejected:* `debounce` before `flatMapLatest` — the old search survives the debounce
     window and its answer can land under the new text.
   - A typed load waits 350 ms first, so one request is made per typing pause; a trailing space restarts nothing.
+    Whether a text is a new search is decided once, in `onQueryChanged`, and carried by `QueryChanged.isNewSearch`,
+    so the reducer stays pure and does not repeat the rule.
   - The restored query, keyboard Search and Retry are immediate loads; every load gets the next `generation`, so a repeat is a new value.
   - Strict while waiting: the reducer replaces the content at once (`TooShort` or the skeleton).
   - Results carry their query; the reducer drops any that is not the field's (safety net).
@@ -44,6 +46,9 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   `SearchShowsUseCase.cap`, so the state cannot grow without bound; the use case applies `cap` to every request.
 - **Query persisted in `SavedStateHandle`.** After process death the text comes back and the pipeline searches it
   again. The in-memory cache does not survive process death, so that search goes to the network.
+- **Names with one meaning:** `requestedLoad` (the load the screen wants), `resultsFor(query)` (one load as a flow),
+  `withSkeletonAndPosters` (Loading after 150 ms and the posters preloaded), `Load.waitsDebounce`; the class KDoc
+  lists where the query lives (field, `SavedStateHandle`, state, requested load).
 - **Automatic retry when back online, only while observed.** The ViewModel collects `NetworkMonitor.reconnections()`
   (only a return to online, never the initial value) in `whileObserved(isReturning)`, so it runs only while the screen's state
   is observed: no request is sent for a screen nobody sees. It sends `onEvent(Retry)` only if the visible error's

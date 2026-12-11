@@ -48,10 +48,10 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | README and docs never link to a missing file; the README shows the screenshot references (search, detail, error; light and dark) | `DocsLinksTest` | architecture tests |
 | Keyboard Search searches at once and only once; Loading never shown on fast answers | `SearchViewModelTest` | presentation |
 | Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
-| Row model keeps raw values (year, genres as received, rating, small poster); missing ones are `null` | `ShowUiModelTest` | presentation |
+| Row model keeps raw values (year, genres, rating, small poster); missing ones are `null` | `ShowUiModelTest` | presentation |
 | Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
 | Every search state in light and dark; skeleton aligned with the rows | `SearchScreenScreenshotTest` | presentation |
-| Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load; NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest` | presentation |
+| Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load (asserted on `cancelledIds`); NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest` | presentation |
 | Detail years, genres, IMDb URL and schedule as presentation values (no domain type in a UI model: `LayerRulesTest`); missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
 | Detail labels, dates, schedule and rating in English, also on a phone in Spanish; plurals and digits in English on a phone in Russian or Arabic; links open or report failure | `DetailScreenTest`, `SearchScreenTest` (hint on a phone in Arabic) | presentation |
 | Only the locale package reads or picks a locale | `LocaleRulesTest` | architecture tests |
@@ -73,11 +73,12 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Double tap opens one detail; two quick backs never empty the stack | `ShowsNavigationTest`, `BackStackTest` | presentation, app |
 | Back stack survives rotation and process death | `BackStackRestorationTest` (real saver) + device check | presentation |
 | Every `DataError` has a message and a recovery | `ErrorUiTest` | core ui |
-| Invalid items dropped, HTML stripped, blank strings (status, language, network, site, IMDb id) as `null` | `ShowMapperTest` | data |
+| Invalid items dropped, HTML stripped, blank strings (status, language, network, site, IMDb id, posters, dates; blank genres dropped) as `null` | `ShowMapperTest` | data |
 | A message effect never delays a navigation effect (snackbar in its own coroutine) | `SearchScreenTest`, `DetailScreenTest` "message effect then a navigation effect" | presentation |
 | Observed-only work stops 5 s after the last observer and restarts with the next; no automatic retry with no observer | `BaseMviViewModelTest` "observed work", `SearchViewModelTest`, `DetailViewModelTest` "no observer" | core presentation, presentation |
 | A row's TalkBack action reads "open details"; the air time follows the 12/24 h setting; English day names | `SearchScreenTest` "click action", `DetailFormattingTest` (Robolectric) | presentation |
 | Edge-to-edge split of the scaffold padding (the bottom goes to the scrolling content) | `ScoutScaffoldTest` | design system |
+| A text button reports its tap | `ScoutTextButtonTest` | design system |
 | Each screen state looks right (TopRated, TooShort, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
 | Design system components | `Scout*ScreenshotTest` | core designsystem |
 | Whole flow on a real device | `SearchToDetailTest` | app |

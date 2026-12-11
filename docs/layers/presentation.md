@@ -54,7 +54,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 - Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher) goes in `whileObserved(isReturning)`.
 
 ## Pitfalls
-- Formatting numbers, dates or genres in `toUiModel()`: UI models keep raw values (`rating: Double?`, `LocalDate`, genres as received) and composables format them with `AppLocale` and the phone's 12/24 h setting (decision "Numbers in the UI"). Only text without formatting rules (the years range, URLs) is built in the mapper.
+- Formatting numbers, dates or genres in `toUiModel()`: UI models keep raw values (`rating: Double?`, `LocalDate`, genres as TVMaze sends them) and composables format them with `AppLocale` and the phone's 12/24 h setting (decision "Numbers in the UI"). Only text without formatting rules (the years range, URLs) is built in the mapper.
 - Passing the ViewModel down into `XScreen` breaks previews and tests; pass `state` and `onEvent`.
 - Storing a resolved `String` error in state: store `@StringRes` so the reducer stays free of `Context`.
 - Feeding a text field from a `StateFlow` (`value` + `onValueChange`): the round trip can lose characters or move the cursor; give it a `TextFieldState`.
