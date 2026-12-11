@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
+import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -235,7 +236,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             runCurrent()
 
             // When: the connection returns during the new text's debounce
-            reconnect()
+            reconnect(networkMonitor)
             advanceUntilIdle()
 
             // Then

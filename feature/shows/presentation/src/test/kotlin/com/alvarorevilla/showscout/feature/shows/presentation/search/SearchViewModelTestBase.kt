@@ -5,6 +5,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
+import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
@@ -65,13 +66,6 @@ abstract class SearchViewModelTestBase {
     protected fun type(query: String) {
         viewModel.query.setTextAndPlaceCursorAtEnd(query)
         Snapshot.sendApplyNotifications()
-    }
-
-    /** The device goes offline and comes back: one reconnection for the network monitor. */
-    internal fun TestScope.reconnect() {
-        networkMonitor.setOnline(false)
-        runCurrent()
-        networkMonitor.setOnline(true)
     }
 
     /** Like [subscribe], recording whole states (query and content together). */

@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.data.mapper
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.core.network.json.NetworkJson
 import com.alvarorevilla.showscout.feature.shows.data.TvMazeFixtures
 import com.alvarorevilla.showscout.feature.shows.data.fixture
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ExternalsDto
@@ -8,7 +9,6 @@ import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ImageDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.NetworkDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.SearchResultDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
-import com.alvarorevilla.showscout.feature.shows.data.testJson
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import java.time.DayOfWeek
@@ -26,7 +26,7 @@ class ShowMapperTest {
     @Test
     fun `GIVEN the real detail of show 54723 WHEN mapping THEN every field it has is mapped`() {
         // Given
-        val dto = testJson.decodeFromString<ShowDto>(fixture(TvMazeFixtures.SHOW_54723))
+        val dto = NetworkJson.decodeFromString<ShowDto>(fixture(TvMazeFixtures.SHOW_54723))
 
         // When
         val show = dto.toDomain()
@@ -38,7 +38,7 @@ class ShowMapperTest {
     @Test
     fun `GIVEN a real result with a network and an air time WHEN mapping THEN both are mapped`() {
         // Given: From Darkness in the real "from" search: BBC One, Sundays at 21:00, ended
-        val dto = testJson.decodeFromString<List<SearchResultDto>>(
+        val dto = NetworkJson.decodeFromString<List<SearchResultDto>>(
             fixture(TvMazeFixtures.SEARCH_FROM)
         )
             .mapNotNull(SearchResultDto::show)
@@ -59,7 +59,9 @@ class ShowMapperTest {
     @Test
     fun `GIVEN odd fields WHEN mapping THEN clean text, web channel, nulls and valid days only`() {
         // Given
-        val dto = testJson.decodeFromString<ShowDto>(fixture(TvMazeFixtures.SHOW_WITH_ODD_FIELDS))
+        val dto = NetworkJson.decodeFromString<ShowDto>(
+            fixture(TvMazeFixtures.SHOW_WITH_ODD_FIELDS)
+        )
 
         // When
         val show = checkNotNull(dto.toDomain())
@@ -197,7 +199,7 @@ class ShowMapperTest {
     @Test
     fun `GIVEN null entries in genres and days WHEN decoding and mapping THEN they are skipped`() {
         // Given
-        val dto = testJson.decodeFromString<ShowDto>(WITH_NULL_ENTRIES)
+        val dto = NetworkJson.decodeFromString<ShowDto>(WITH_NULL_ENTRIES)
 
         // When
         val show = checkNotNull(dto.toDomain())

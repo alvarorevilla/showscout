@@ -1,8 +1,11 @@
 package com.alvarorevilla.showscout.core.testing
 
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 
 /**
  * Connectivity controlled by the test. Backed by a `StateFlow`, so it starts with [online],
@@ -17,4 +20,15 @@ class TestNetworkMonitor(online: Boolean = true) : NetworkMonitor {
     fun setOnline(online: Boolean) {
         state.value = online
     }
+}
+
+/**
+ * The device goes offline and comes back: one reconnection for [monitor]. The offline value is
+ * delivered first ([runCurrent]), so collectors see a return to online, not a repeated value.
+ */
+@OptIn(ExperimentalCoroutinesApi::class) // runCurrent
+fun TestScope.reconnect(monitor: TestNetworkMonitor) {
+    monitor.setOnline(false)
+    runCurrent()
+    monitor.setOnline(true)
 }

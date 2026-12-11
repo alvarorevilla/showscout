@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.core.network.di
 
 import com.alvarorevilla.showscout.core.network.BuildConfig
+import com.alvarorevilla.showscout.core.network.json.NetworkJson
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,10 +24,9 @@ private const val JSON_MEDIA_TYPE = "application/json"
 @InstallIn(SingletonComponent::class)
 internal object NetworkModule {
 
-    /** Unknown fields are ignored: the public API returns far more than the app reads. */
+    /** The app's one JSON configuration, shared with the data tests. */
     @Provides
-    @Singleton
-    fun provideJson(): Json = Json { ignoreUnknownKeys = true }
+    fun provideJson(): Json = NetworkJson
 
     @Provides
     @Singleton
@@ -50,8 +50,7 @@ internal fun buildOkHttpClient(isDebug: Boolean): OkHttpClient = OkHttpClient.Bu
     .apply {
         if (isDebug) {
             val logging = HttpLoggingInterceptor().apply {
-                level =
-                    HttpLoggingInterceptor.Level.BASIC
+                level = HttpLoggingInterceptor.Level.BASIC
             }
             addInterceptor(logging)
         }
