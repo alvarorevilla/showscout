@@ -5,7 +5,6 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader

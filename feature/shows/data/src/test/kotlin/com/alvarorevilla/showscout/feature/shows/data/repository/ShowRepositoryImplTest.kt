@@ -41,7 +41,7 @@ class ShowRepositoryImplTest {
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(QUERY)
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-            timeSource += TTL - 1.seconds
+            timeSource += TTL - MARGIN
 
             // When
             val result = repository.search(QUERY)
@@ -136,7 +136,7 @@ class ShowRepositoryImplTest {
         // Given
         remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
         repository.getById(FIRST_ID)
-        timeSource += TTL - 1.seconds
+        timeSource += TTL - MARGIN
 
         // When
         val result = repository.getById(FIRST_ID)
@@ -195,7 +195,7 @@ class ShowRepositoryImplTest {
             remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.getIndex()
             remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-            timeSource += TTL - 1.seconds
+            timeSource += TTL - MARGIN
 
             // When
             val result = repository.getIndex()
@@ -249,7 +249,7 @@ class ShowRepositoryImplTest {
                     throw e
                 }
             }
-            advanceTimeBy(SLOW_MS / 2)
+            advanceTimeBy(HALF_WAY_MS)
 
             // When
             job.cancel()
@@ -267,7 +267,7 @@ class ShowRepositoryImplTest {
             remote.searchResult = Outcome.Success(listOf(aShow()))
             remote.searchDelayMs = SLOW_MS
             val job = launch { repository.search(QUERY) }
-            advanceTimeBy(SLOW_MS / 2)
+            advanceTimeBy(HALF_WAY_MS)
             job.cancel()
             runCurrent()
             remote.searchDelayMs = 0
@@ -285,6 +285,9 @@ class ShowRepositoryImplTest {
          * cache's lifetime must fail these tests and be a deliberate decision.
          */
         val TTL = 5.minutes
+
+        /** How far before the TTL a read still hits the cache. */
+        val MARGIN = 1.seconds
         const val QUERY = "FROM"
         const val OTHER_CASING_QUERY = "from"
         const val UNTRIMMED_QUERY = " FROM"
@@ -294,5 +297,6 @@ class ShowRepositoryImplTest {
         const val FIRST_ID = 1
         const val SECOND_ID = 2
         const val SLOW_MS = 2_000L
+        const val HALF_WAY_MS = SLOW_MS / 2
     }
 }

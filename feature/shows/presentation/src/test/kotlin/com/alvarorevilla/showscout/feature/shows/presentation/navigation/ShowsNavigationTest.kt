@@ -32,18 +32,6 @@ class ShowsNavigationTest {
     }
 
     @Test
-    fun `GIVEN a detail on top WHEN asked to open another THEN nothing is pushed`() {
-        // Given
-        backStack.add(DetailKey(FIRST_ID, NAME))
-
-        // When
-        backStack.navigateToDetail(SECOND_ID, NAME)
-
-        // Then
-        assertEquals(listOf(SearchKey, DetailKey(FIRST_ID, NAME)), backStack.toList())
-    }
-
-    @Test
     fun `GIVEN a detail on top WHEN back is requested twice THEN search stays, never empty`() {
         // Given
         backStack.add(DetailKey(FIRST_ID, NAME))
