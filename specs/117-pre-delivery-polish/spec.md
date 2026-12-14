@@ -7,13 +7,13 @@
 | Status | Approved |
 
 ## Context
-Findings of the pre-delivery review (hiring-panel, Kotlin/Compose and test reviewers) chosen by the owner:
+Findings of the pre-delivery review (overall, Kotlin/Compose and test reviewers) chosen by the owner:
 the start-screen heading promises more than it ranks, and two failures can pass unseen. A debug APK linked from the README lets a reviewer try the app without Android Studio 2026.2.
 
 ## Scope
 - The start-screen heading renamed; the screenshots that show it recorded again.
 - A warning when the network callback cannot be registered, and when TVMaze items are dropped.
-- The README links the release APK. (The loading delay is already pinned: `DelayedLoadingTest` asserts 150 ms.)
+- The README links the debug APK attached to the latest release. (The loading delay is already pinned: `DelayedLoadingTest` asserts 150 ms.)
 
 ## Out of scope
 The demo GIF is recorded again in the release (#115), since it shows the heading. Internal names stay.

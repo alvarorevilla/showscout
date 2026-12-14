@@ -1,4 +1,10 @@
-# Spec — README layout (#112)
+# Spec — ISSUE-112 README layout
+
+| | |
+|---|---|
+| Issue | [#112](https://github.com/alvarorevilla/showscout/issues/112) |
+| Milestone | v1.0.0 |
+| Status | Approved |
 
 ## Summary
 The short README (#107) reads oddly: the screenshots sit inside a text paragraph and lists are heavy with bold. A cleaner layout: a centred header with the demo GIF and two screenshots in one row at the same height, short sentences without bold in the lists, one command per line in the run block.

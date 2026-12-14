@@ -69,7 +69,7 @@ private val EXCLUDED_GENERATED_CLASSES = listOf(
 
 /**
  * Root project: formatting and static analysis of the root scripts and build-logic, and the
- * coverage report aggregated over the logic modules with its 80 % rule. Kept in build-logic so the
+ * coverage report aggregated over the logic modules with its minimum line coverage. Kept in build-logic so the
  * root build script holds no configuration of its own.
  */
 class RootConventionPlugin : Plugin<Project> {

@@ -80,6 +80,19 @@ class InMemoryCacheTest {
         assertNull(cache.get(MISSING_KEY))
     }
 
+    @Test
+    fun `GIVEN a full cache WHEN a new value is put THEN the least recently used goes`() = runTest {
+        // Given: room for two; KEY_A is read after KEY_B was stored
+        val small = InMemoryCache<String, Int>(ttl = 5.minutes, timeSource = timeSource, maxEntries = 2)
+        small.put(KEY_A, 1)
+        small.put(KEY_B, 2)
+        small.get(KEY_A)
+        // When
+        small.put(KEY, 3)
+        // Then
+        assertNull(small.get(KEY_B))
+        assertEquals(1, small.get(KEY_A))
+    }
 
     @Test
     fun `GIVEN many coroutines on several threads WHEN writing and reading THEN no write is lost`() = runTest {
@@ -109,4 +122,5 @@ class InMemoryCacheTest {
 - Rewriting a key returns the new value and restarts its TTL.
 - Keys expire independently.
 - Missing key returns `null`.
+- A full cache drops the least recently used entry (LRU, at most 50 by default).
 - Concurrent writes and reads from many threads lose nothing and do not throw.

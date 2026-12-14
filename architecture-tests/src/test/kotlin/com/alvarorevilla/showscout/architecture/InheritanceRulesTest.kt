@@ -11,7 +11,7 @@ private const val OBSERVE_SETTINGS_USE_CASE = "ObserveSettingsUseCase"
 
 /**
  * Every class of a kind extends its archetype base, so all of them behave the same way. One
- * documented exception: [OBSERVE_SETTINGS_USE_CASE] (decision "Settings observation").
+ * exception: [OBSERVE_SETTINGS_USE_CASE], which returns a `Flow` instead of one result.
  */
 class InheritanceRulesTest {
 

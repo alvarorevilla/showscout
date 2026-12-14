@@ -142,8 +142,13 @@ class SearchShowsUseCaseTest {
         val capped = SearchShowsUseCase.cap(LETTER.repeat(EXPECTED_MAX + 1))
 
         // Then
-        assertEquals(EXPECTED_MAX, SearchShowsUseCase.MAX_QUERY_LENGTH)
         assertEquals(LETTER.repeat(EXPECTED_MAX), capped)
+    }
+
+    @Test
+    fun `GIVEN the search limit WHEN read THEN 100 characters`() {
+        // Then: pinned here, so changing it is a visible change of behaviour
+        assertEquals(EXPECTED_MAX, SearchShowsUseCase.MAX_QUERY_LENGTH)
     }
 
     @Test

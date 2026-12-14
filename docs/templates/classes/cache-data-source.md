@@ -5,10 +5,10 @@
 ## Purpose
 Keeps recently fetched results in memory for 5 minutes so repeated searches and re-opened details do not hit the
 network. There is one cache data source per responsibility: `ShowSearchCacheDataSource` (normalized query →
-`List<Show>`) and `ShowDetailCacheDataSource` (show id → `Show`).
+`List<Show>`), `ShowDetailCacheDataSource` (show id → `Show`) and `ShowIndexCacheDataSource` (the start list).
 
 ## Why it is designed this way
-- **Two separate, typed cache data sources over a generic engine.** Each one names a responsibility and fixes its
+- **Three separate, typed cache data sources over a generic engine.** Each one names a responsibility and fixes its
   key and value types, so the repository cannot store a list under an id or a show under a query. The generic
   [InMemoryCache](../archetype/in-memory-cache.md) holds the hard parts once (TTL, `Mutex`, expiry on read).
   *Rejected:* injecting a raw `InMemoryCache<Any, Any>` or one shared cache keyed by strings — it loses type safety,

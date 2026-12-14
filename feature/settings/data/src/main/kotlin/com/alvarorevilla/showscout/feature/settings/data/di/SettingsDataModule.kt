@@ -26,8 +26,8 @@ private const val SETTINGS_FILE = "settings"
 internal abstract class SettingsDataModule {
 
     /**
-     * Stateless (the DataStore below is process-wide by itself), so not scoped: decision "DI
-     * scoping".
+     * Stateless (the DataStore below is process-wide by itself), so not scoped: a singleton would
+     * keep an object alive for nothing.
      */
     @Binds
     abstract fun bindRepository(impl: SettingsRepositoryImpl): SettingsRepository

@@ -13,7 +13,7 @@ internal const val IMAGE_WAIT_MS = 3_000L
  * complete screen instead of posters popping in. Implemented in `:app` with Coil.
  */
 interface ImagePreloader {
-    /** Returns when every image is loaded or failed, or after [IMAGE_WAIT_MS]. */
+    /** Returns when every image is loaded or failed, or after 3 s (`IMAGE_WAIT_MS`). */
     suspend fun preload(urls: List<String>)
 }
 

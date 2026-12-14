@@ -65,7 +65,7 @@ Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.Navigate
 - Pushing a `DetailKey` from the screen on every recomposition instead of from an effect handler creates duplicate entries.
 - Navigation 3 1.2.2 API names are verified (the code compiles against them); recheck them when updating the version.
 - Single pane on every device (owner decision); a list-detail layout for large screens (Material 3 adaptive with
-  Navigation 3) is a future improvement.
+  Navigation 3) is out of scope.
 - An effect still queued when its entry is disposed would be delivered when the entry returns; the collector
   delivers immediately while composed, so in practice the window is a frame.
 - Effects are fire-once: collect them with `ObserveEffects` (`repeatOnLifecycle(STARTED)`), not in a bare `LaunchedEffect` that may miss them.

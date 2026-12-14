@@ -281,8 +281,8 @@ class ShowRepositoryImplTest {
 
     private companion object {
         /**
-         * The statement's 5 minutes, pinned here rather than read from `CACHE_TTL`: changing the
-         * cache's lifetime must fail these tests and be a deliberate decision.
+         * The 5 minutes, pinned here rather than read from `CACHE_TTL`: changing the cache's
+         * lifetime must fail these tests.
          */
         val TTL = 5.minutes
 

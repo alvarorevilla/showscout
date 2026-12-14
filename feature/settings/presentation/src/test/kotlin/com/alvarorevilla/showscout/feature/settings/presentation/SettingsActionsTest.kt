@@ -36,7 +36,7 @@ class SettingsActionsTest {
     )
 
     @Test
-    fun `GIVEN light shown WHEN the theme is tapped THEN its label and SetDarkTheme(dark)`() {
+    fun `GIVEN light shown WHEN the theme is tapped THEN its label, a 48 dp target and SetDarkTheme(dark = true)`() {
         // Given
         render(darkTheme = false)
 
@@ -51,7 +51,7 @@ class SettingsActionsTest {
     }
 
     @Test
-    fun `GIVEN dark shown WHEN the theme is tapped THEN SetDarkTheme(light)`() {
+    fun `GIVEN dark shown WHEN the theme is tapped THEN SetDarkTheme(dark = false)`() {
         // Given
         render(darkTheme = true)
 

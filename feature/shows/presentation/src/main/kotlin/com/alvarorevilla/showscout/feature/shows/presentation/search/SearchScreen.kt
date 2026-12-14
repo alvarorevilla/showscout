@@ -140,7 +140,8 @@ internal fun SearchScreen(
 
 /**
  * The content under the field. [bottomInset] (navigation bar or keyboard) is the lists' content
- * padding; states that do not scroll pad by it, so they never sit behind the bar or the keyboard.
+ * padding; the other states (hint, empty, error) pad by it outside their own scroll, so they never
+ * sit behind the bar or the keyboard.
  * The skeleton is decorative and may run under the bar, as the list it stands for does.
  */
 @Composable

@@ -21,7 +21,8 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
   is shown in the Route's own `rememberCoroutineScope`, so a navigation sent after a message never waits for it.
 - **Edge-to-edge lists:** the Screen pads by `padding.withoutBottom()` and gives the bottom inset (navigation bar
   or keyboard) to the scrolling content as `contentPadding` (detail: bottom padding inside the scroll), so content
-  scrolls under the navigation bar and the last item clears it. States that do not scroll pad by it.
+  scrolls under the navigation bar and the last item clears it. The other states pad by it, outside their own
+  scroll.
 - **A single `onEvent: (SearchEvent) -> Unit`** instead of one lambda per action: the signature stays stable as
   events are added, and it mirrors the ViewModel's single entry point.
 - **Exhaustive `when (content)`** (the body takes the content, not the whole state) renders exactly one of
@@ -120,7 +121,8 @@ internal fun SearchScreen(
 
 /**
  * The content under the field. [bottomInset] (navigation bar or keyboard) is the lists' content
- * padding; states that do not scroll pad by it, so they never sit behind the bar or the keyboard.
+ * padding; the other states (hint, empty, error) pad by it outside their own scroll, so they never
+ * sit behind the bar or the keyboard.
  */
 @Composable
 private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) {

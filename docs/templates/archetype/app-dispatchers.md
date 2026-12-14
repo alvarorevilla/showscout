@@ -13,22 +13,19 @@ constructor instead of referencing `Dispatchers.IO` directly, so tests can run t
   so `advanceUntilIdle()` would not wait for it and tests become slow or flaky. This follows the official Android
   coroutines guidance of injecting dispatchers.
 - **Interface plus default implementation.** Production binds `DefaultAppDispatchers`; tests construct the
-  interface with one `TestDispatcher` for all three properties, so everything runs on a single scheduler.
-- **Three named roles (`io`, `default`, `main`).** Callers express intent (blocking I/O, CPU work, UI) rather than
-  a concrete thread pool.
+  interface with a `TestDispatcher` for `io`, so everything runs on a single scheduler.
+- **Only `io`.** It is the app's only dispatcher switch (`safeCall`); the UI runs on `viewModelScope`'s Main and
+  nothing does CPU-heavy work, so `default` and `main` would be unused.
 - **Lives in `:core:common` (pure JVM).** It has no Android dependency, so any module can use it. It is bound
   in `CoreDataModule` (`:core:architecture:data`) because that module already hosts Hilt and the core bindings.
-- **No qualifiers.** A single typed object is simpler than three `@Qualifier`-annotated `CoroutineDispatcher`
-  bindings and cannot be mixed up at injection sites.
+- **No qualifiers.** A typed object is simpler than `@Qualifier`-annotated `CoroutineDispatcher` bindings and cannot
+  be mixed up at injection sites; a new role is one more property.
 
 ## Rules
 - Any class that calls `withContext` receives `AppDispatchers` in its constructor.
 - In practice only the data layer switches threads (via `BaseDataSource.safeCall`); ViewModels use
   `viewModelScope` and use cases never switch dispatchers.
 - Never reference `Dispatchers.*` outside `DefaultAppDispatchers`.
-
-- **Only `io`.** It is the app's only dispatcher switch (`safeCall`); `default` and `main` were removed in #57 because
-  nothing used them (the UI runs on `viewModelScope`'s Main).
 
 ## Template
 ```kotlin
@@ -54,11 +51,11 @@ class TestAppDispatchers(testDispatcher: TestDispatcher) : AppDispatchers {
     override val io: CoroutineDispatcher = testDispatcher
 }
 ```
-Bound in `CoreDataModule` (`:core:architecture:data`). Tests pass a `TestDispatcher` for all three.
+Bound in `CoreDataModule` (`:core:architecture:data`). Tests pass a `TestDispatcher` for `io`.
 
 ## How to test it
 `DefaultAppDispatchersTest` checks that the production dispatchers are the platform ones. Every other test passes a
-`TestDispatcher` for all three, through a test `AppDispatchers` (see [test-viewmodel](../tests/test-viewmodel.md)).
+`TestDispatcher` for `io`, through a test `AppDispatchers` (see [test-viewmodel](../tests/test-viewmodel.md)).
 `javax.inject` gives `@Inject` without Hilt, so `:core:common` stays pure Kotlin.
 
 ## Common mistakes it prevents

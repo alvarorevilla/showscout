@@ -18,8 +18,8 @@ import java.time.format.TextStyle
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
-// Formatting in [AppLocale], whatever the phone's language; the UI model keeps raw values
-// (decision "Numbers in the UI").
+// Formatting in [AppLocale], whatever the phone's language; the UI model keeps raw values, so
+// what is shown and what is tested come from one place.
 
 /**
  * "2008–2013", "2015" or "Since 2022", the same text for TalkBack. The years are plain digits

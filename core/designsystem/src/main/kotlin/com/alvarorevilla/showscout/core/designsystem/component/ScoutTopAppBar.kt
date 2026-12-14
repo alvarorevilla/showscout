@@ -2,8 +2,6 @@ package com.alvarorevilla.showscout.core.designsystem.component
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -54,12 +52,11 @@ fun ScoutTopAppBar(
         ),
         navigationIcon = {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        ScoutIcons.Back,
-                        contentDescription = stringResource(R.string.scout_cd_back)
-                    )
-                }
+                ScoutIconButton(
+                    icon = ScoutIcons.Back,
+                    contentDescription = stringResource(R.string.scout_cd_back),
+                    onClick = onBack
+                )
             }
         }
     )

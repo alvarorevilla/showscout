@@ -6,7 +6,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
  * [SearchResult], which only the ViewModel dispatches. Every case is handled by an exhaustive
  * `when`.
  */
-sealed interface SearchEvent {
+internal sealed interface SearchEvent {
     /** Keyboard Search action: search the current query now, skipping the debounce. */
     data object Submitted : SearchEvent
 

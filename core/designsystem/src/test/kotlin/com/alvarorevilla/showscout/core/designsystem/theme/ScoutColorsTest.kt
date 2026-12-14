@@ -78,7 +78,7 @@ class ScoutColorsTest {
     }
 
     /**
-     * Channels at most 2/255 apart: the off-white #FAFAF8 counts as neutral, Material's lilac
+     * Channels at most 2.5/255 apart: the off-white #FAFAF8 counts as neutral, Material's lilac
      * tints (#FEFBFF, #E7E0EC) do not.
      */
     private fun Color.isGrey() =

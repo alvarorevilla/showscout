@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Coil uses the app's single `OkHttpClient` (decision "Coil and OkHttp"). Observable proof: after
+ * Coil uses the app's single `OkHttpClient`, so posters share its pool and cache. Proof: after
  * an image request, the connection lives in the pool of the client Hilt injected into the real
  * application. With Coil's own client that pool would stay empty.
  */

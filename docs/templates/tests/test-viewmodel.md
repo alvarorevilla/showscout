@@ -158,7 +158,7 @@ class SearchViewModelTest {
         type(QUERY); advanceUntilIdle()
         repository.searchResult = Outcome.Success(listOf(aShow()))
         // When
-        networkMonitor.setOnline(false); networkMonitor.setOnline(true); advanceUntilIdle()
+        reconnect(networkMonitor); advanceUntilIdle() // offline then online, seen as two values
         // Then
         assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
         assertTrue(content is SearchContent.Success)

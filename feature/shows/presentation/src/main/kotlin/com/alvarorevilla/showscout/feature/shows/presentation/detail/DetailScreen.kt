@@ -129,11 +129,11 @@ internal fun DetailScreen(
         snackbarState = snackbarState
     ) { padding ->
         // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes
-        // inside the scroll; the error, which does not scroll, pads by it.
+        // inside the scroll; the error pads by it outside its own scroll.
         val bottomInset = padding.calculateBottomPadding()
         Box(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
             when (content) {
-                // The first 150 ms: nothing, so a cached show appears without a skeleton flash.
+                // The loading delay: nothing, so a cached show appears without a skeleton flash.
                 DetailContent.Starting -> Unit
 
                 DetailContent.Loading -> DetailSkeleton()

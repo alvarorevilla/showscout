@@ -37,7 +37,7 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 :feature:settings:data ──────► domain, :core:common (DataStore)
 :feature:settings:domain ────► :core:architecture:domain
 :core:architecture:data ─────► :core:architecture:domain, :core:common
-:core:architecture:presentation ► :core:architecture:domain
+:core:architecture:presentation ► lifecycle-viewmodel only
 :core:ui ────────────────────► :core:designsystem, :core:architecture:domain
 :core:network ───────────────► :core:common
 *:testing ───────────────────► consumed only from test source sets

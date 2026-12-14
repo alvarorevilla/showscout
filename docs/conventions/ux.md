@@ -82,7 +82,7 @@ show is not running, or it ended the year it started) and full dates in English 
 | List row | Double tap / two rows quickly | Only one detail is opened |
 | Poster | Missing or fails to load | Placeholder / error image, never an empty box |
 | Detail link | No app can open it | Snackbar "No app can open this link"; no crash |
-| Any | Unexpected bug outside the data layer | Not caught on purpose: hiding bugs is worse than a crash in a test app |
+| Any | Unexpected bug outside the data layer | Not caught on purpose: a crash shows the bug; catching it would hide it |
 
 ## Accessibility checklist
 - [ ] `contentDescription` on meaningful images; `null` on decorative ones (row posters next to the name are decorative).
@@ -157,7 +157,7 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   error's Retry) stays above the keyboard. Found on the device check of #12.
 - **Edge-to-edge lists** (owner decision, #86): the search list and the detail content scroll under the navigation
   bar; the bottom inset (bar or keyboard) is their content padding, so the last item clears it. Empty, error and
-  hint states do not scroll and pad by it. The JVM screenshots have no system bars, so this is checked on the phone
+  hint states pad by it outside their own scroll. The JVM screenshots have no system bars, so this is checked on the phone
   (gesture and 3-button navigation, keyboard open).
 - **Automatic retry only while the screen is observed** (#86): a reconnection while the app is in the background
   (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it

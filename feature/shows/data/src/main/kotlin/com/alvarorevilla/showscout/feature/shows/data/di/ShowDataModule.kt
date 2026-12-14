@@ -22,7 +22,7 @@ import retrofit2.create
 internal abstract class ShowDataModule {
 
     /**
-     * Stateless (its caches are the app-scoped singletons), so not scoped: decision "DI scoping".
+     * Stateless (its caches are the app-scoped singletons), so not scoped.
      */
     @Binds
     abstract fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
@@ -33,8 +33,8 @@ internal abstract class ShowDataModule {
     companion object {
         /**
          * Reuses the shared Retrofit (single OkHttp client and Json) from `:core:network`. Not
-         * scoped (decision "DI scoping"): the service is a stateless proxy, and Retrofit keeps the
-         * parsed methods in the shared instance.
+         * scoped: the service is a stateless proxy, and Retrofit keeps the parsed methods in the
+         * shared instance.
          */
         @Provides
         fun provideTvMazeApi(retrofit: Retrofit): TvMazeApi = retrofit.create()

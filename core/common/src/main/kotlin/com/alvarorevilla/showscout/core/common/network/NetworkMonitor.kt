@@ -34,7 +34,8 @@ fun NetworkMonitor.reconnections(): Flow<Unit> = isOnline
  *   reconnection that happened while nobody observed the screen was missed.
  *
  * Not on the first observation: an error that happened while online must not be repeated just
- * because the screen appeared.
+ * because the screen appeared. Best effort: a reconnection in the instant between reading the
+ * current state and subscribing is missed; the Retry button still covers it.
  */
 suspend fun NetworkMonitor.retryWhenOnline(
     returning: Boolean,

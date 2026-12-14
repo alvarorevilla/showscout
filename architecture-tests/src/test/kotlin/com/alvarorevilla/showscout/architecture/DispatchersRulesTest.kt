@@ -36,7 +36,7 @@ class DispatchersRulesTest {
     }
 
     @Test
-    fun `GIVEN imports of Dispatchers or of a member WHEN scanned THEN both are found`() {
+    fun `GIVEN imports of Dispatchers, of a member or aliased WHEN scanned THEN all are found`() {
         // When
         val found = listOf(CLASS_IMPORT, MEMBER_IMPORT, ALIASED_IMPORT).map(::usesDispatchers)
 

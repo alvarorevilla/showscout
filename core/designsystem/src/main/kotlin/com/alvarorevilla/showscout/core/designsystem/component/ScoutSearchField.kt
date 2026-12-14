@@ -6,7 +6,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,12 +51,11 @@ fun ScoutSearchField(
             null
         } else {
             {
-                IconButton(onClick = { state.clearText() }) {
-                    Icon(
-                        ScoutIcons.Clear,
-                        contentDescription = stringResource(R.string.scout_cd_clear_search)
-                    )
-                }
+                ScoutIconButton(
+                    icon = ScoutIcons.Clear,
+                    contentDescription = stringResource(R.string.scout_cd_clear_search),
+                    onClick = { state.clearText() }
+                )
             }
         },
         inputTransformation = inputTransformation,
