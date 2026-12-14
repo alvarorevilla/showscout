@@ -13,7 +13,7 @@ import javax.inject.Inject
 /**
  * Cache-first [ShowRepository]: a valid cached entry is returned without network; otherwise the
  * remote result is returned and stored only when it is a success. The single entry point that
- * coordinates the sources, as the official architecture guide recommends.
+ * coordinates the sources, so no caller can read the network around the cache.
  */
 internal class ShowRepositoryImpl @Inject constructor(
     private val remote: ShowRemoteDataSource,

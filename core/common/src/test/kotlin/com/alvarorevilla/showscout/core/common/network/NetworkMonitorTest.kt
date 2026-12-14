@@ -125,4 +125,23 @@ class NetworkMonitorTest {
         // Then
         assertEquals(1, retries)
     }
+
+    @Test
+    fun `GIVEN nothing to retry WHEN the device reconnects THEN no retry`() = runTest {
+        // Given: observed, and the visible content is not an error that waits for the network
+        var retries = 0
+        backgroundScope.launch {
+            monitor.retryWhenOnline(returning = false, shouldRetry = { false }) { retries++ }
+        }
+        runCurrent()
+
+        // When
+        online.value = false
+        runCurrent()
+        online.value = true
+        runCurrent()
+
+        // Then
+        assertEquals(0, retries)
+    }
 }

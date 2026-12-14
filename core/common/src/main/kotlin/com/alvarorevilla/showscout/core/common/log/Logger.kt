@@ -7,5 +7,6 @@ package com.alvarorevilla.showscout.core.common.log
  * debug builds, nothing in release.
  */
 interface Logger {
+    /** Logs a recovered failure under [tag]; [throwable] is its original cause, if any. */
     fun warn(tag: String, message: String, throwable: Throwable? = null)
 }

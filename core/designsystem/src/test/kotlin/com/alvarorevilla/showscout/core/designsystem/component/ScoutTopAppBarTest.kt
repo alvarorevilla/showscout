@@ -31,7 +31,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/** Back navigation, heading semantics and touch targets. */
+/**
+ * Theme switch in one frame (transparent bar), back navigation, heading semantics and touch
+ * targets.
+ */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real pixels for the theme switch
 class ScoutTopAppBarTest {

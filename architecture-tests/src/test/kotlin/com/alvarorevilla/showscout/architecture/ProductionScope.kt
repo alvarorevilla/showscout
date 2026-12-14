@@ -49,7 +49,7 @@ internal const val PACKAGE_SEPARATOR = '.'
 private const val IDENTIFIER_PATTERN = "\\w+"
 internal val identifier = Regex(IDENTIFIER_PATTERN)
 
-/** Coroutine dispatchers: only these two production files may reference them. */
+/** Coroutine dispatchers: only these two production files (and test support) may reference them. */
 internal const val DEFAULT_APP_DISPATCHERS = "DefaultAppDispatchers"
 internal const val OBSERVE_EFFECTS = "ObserveEffects"
 
@@ -77,7 +77,8 @@ internal val productionScope: KoScope
     get() = Konsist.scopeFromProduction()
 
 /** True when the package belongs to the given layer, e.g. `….feature.shows.domain.usecase`. */
-internal fun String?.isInLayer(layer: String): Boolean = this?.split('.')?.contains(layer) == true
+internal fun String?.isInLayer(layer: String): Boolean =
+    this?.split(PACKAGE_SEPARATOR)?.contains(layer) == true
 
 /** True for imports of our own packages of the given layer. */
 internal fun String.isOwnLayerImport(layer: String): Boolean =

@@ -36,7 +36,8 @@ class SplashThemeTest {
 
         // Then
         assertEquals(
-            app(DesignSystemR.color.scout_off_white) to app(DesignSystemR.color.scout_amber_dark),
+            resolved(DesignSystemR.color.scout_off_white) to
+                resolved(DesignSystemR.color.scout_amber_dark),
             colors
         )
     }
@@ -49,12 +50,13 @@ class SplashThemeTest {
 
         // Then
         assertEquals(
-            app(DesignSystemR.color.scout_graphite) to app(DesignSystemR.color.scout_amber),
+            resolved(DesignSystemR.color.scout_graphite) to
+                resolved(DesignSystemR.color.scout_amber),
             colors
         )
     }
 
-    private fun app(color: Int) =
+    private fun resolved(color: Int) =
         ApplicationProvider.getApplicationContext<Context>().getColor(color)
 }
 
