@@ -8,6 +8,10 @@ import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import com.alvarorevilla.showscout.core.testing.RecordingLogger
+import io.mockk.every
+import io.mockk.mockk
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -27,7 +31,8 @@ class ConnectivityManagerNetworkMonitorTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
-    private val monitor = ConnectivityManagerNetworkMonitor(context)
+    private val logger = RecordingLogger()
+    private val monitor = ConnectivityManagerNetworkMonitor(context, logger)
     private val wifi: Network = ShadowNetwork.newInstance(WIFI_ID)
     private val mobile: Network = ShadowNetwork.newInstance(MOBILE_ID)
 
@@ -200,11 +205,40 @@ class ConnectivityManagerNetworkMonitorTest {
             }
 
             // When
-            ConnectivityManagerNetworkMonitor(contextWithoutConnectivity).isOnline.test {
+            ConnectivityManagerNetworkMonitor(contextWithoutConnectivity, logger).isOnline.test {
                 // Then
                 assertFalse(awaitItem())
                 awaitComplete()
             }
+        }
+
+    @Test
+    fun `GIVEN registering the callback throws WHEN collecting THEN the seeded value and a warning`() =
+        runTest {
+            // Given: some devices refuse the callback (too many registered, a denied permission)
+            val failure = SecurityException(REGISTRATION_DENIED)
+            val refusingManager = mockk<ConnectivityManager>(relaxed = true) {
+                every { activeNetwork } returns null
+                every {
+                    registerDefaultNetworkCallback(any<ConnectivityManager.NetworkCallback>())
+                } throws failure
+            }
+            val refusingContext = object : ContextWrapper(context) {
+                override fun getSystemService(name: String): Any? =
+                    if (name == Context.CONNECTIVITY_SERVICE) {
+                        refusingManager
+                    } else {
+                        super.getSystemService(name)
+                    }
+            }
+
+            // When
+            ConnectivityManagerNetworkMonitor(refusingContext, logger).isOnline.test {
+                // Then
+                assertFalse(awaitItem())
+                awaitComplete()
+            }
+            assertEquals(listOf(failure), logger.warnings.map { it.throwable })
         }
 
     @Test
@@ -240,5 +274,6 @@ class ConnectivityManagerNetworkMonitorTest {
     private companion object {
         const val WIFI_ID = 100
         const val MOBILE_ID = 101
+        const val REGISTRATION_DENIED = "registration denied"
     }
 }
