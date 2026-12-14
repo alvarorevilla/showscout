@@ -104,7 +104,8 @@ internal class DetailViewModel @AssistedInject constructor(
                     }
                 }
             }
-            // A cancelled load (a newer Retry) never reaches the screen.
+            // Second guard: a cancelled load (a newer Retry) already stops at its last suspension; this
+            // keeps it from reaching the screen even if that code changes.
             ensureActive()
             dispatch(
                 result.fold(onSuccess = DetailResult::Loaded, onFailure = DetailResult::Failed)
