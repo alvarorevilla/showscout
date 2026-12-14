@@ -26,6 +26,8 @@ complexity:
 exceptions:
   TooGenericExceptionCaught:
     # safeCall is the single place that classifies every failure into a DataError on purpose.
+    # The network monitor catches RuntimeException because Android's refusal to register a callback
+    # (TooManyRequestsException) is a hidden RuntimeException subclass.
     # Setting excludes replaces detekt's defaults, so the default test globs are listed again.
     excludes:
       - '**/test/**'
@@ -35,6 +37,7 @@ exceptions:
       - '**/androidUnitTest/**'
       - '**/androidInstrumentedTest/**'
       - '**/core/architecture/data/datasource/BaseDataSource.kt'
+      - '**/core/network/monitor/ConnectivityManagerNetworkMonitor.kt'
 
 style:
   UnusedImports:

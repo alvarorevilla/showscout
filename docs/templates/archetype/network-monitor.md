@@ -77,6 +77,9 @@ suspend fun NetworkMonitor.retryWhenOnline(
 }
 
 // :core:network
+private const val TAG = "NetworkMonitor"
+private const val REGISTRATION_FAILED = "Default-network callback refused; automatic retry is off"
+
 /**
  * [NetworkMonitor] backed by `ConnectivityManager`'s default-network callback.
  *
@@ -85,10 +88,14 @@ suspend fun NetworkMonitor.retryWhenOnline(
  *   inside callbacks: in `onLost` the lost network can still be reported as active.
  * - Only the current default network counts: when the default moves (Wi-Fi to mobile data) Android
  *   sends no `onLost` for the old one, so a per-network record would keep it online forever.
- * - The callback is registered while the flow is collected and unregistered when it stops.
+ * - The callback is registered while the flow is collected and unregistered when it stops. If
+ *   Android refuses it (too many callbacks, a denied permission on some builds), the failure is
+ *   logged and the flow ends after the seeded value, as with no `ConnectivityManager`: automatic
+ *   retry is a convenience, so it never crashes the app; Retry still works.
  */
 internal class ConnectivityManagerNetworkMonitor @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val logger: Logger
 ) : NetworkMonitor {
 
     override val isOnline: Flow<Boolean> = callbackFlow {
@@ -127,7 +134,13 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
         // The seeded value first, then the callbacks: a callback fired while registering is never
         // overtaken by the older seed.
         send(callback.validated)
-        manager.registerDefaultNetworkCallback(callback)
+        try {
+            manager.registerDefaultNetworkCallback(callback)
+        } catch (e: RuntimeException) {
+            logger.warn(TAG, REGISTRATION_FAILED, e)
+            close()
+            return@callbackFlow
+        }
         awaitClose { manager.unregisterNetworkCallback(callback) }
     }
         // conflate first, so trySend never fails on a full buffer; then drop repeated values.

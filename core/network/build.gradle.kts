@@ -22,5 +22,6 @@ dependencies {
     testImplementation(projects.core.testing)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.robolectric)
+    testImplementation(libs.mockk)
     testImplementation(libs.androidx.test.ext.junit)
 }

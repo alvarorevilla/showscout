@@ -260,8 +260,7 @@ class SearchScreenTest {
         render(TOP_RATED)
 
         // Then
-        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING)
-            .assertTextEquals(context.getString(R.string.search_top_rated))
+        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertTextEquals(HEADING_EN)
         composeRule.onNodeWithText(ROW.name).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
     }
@@ -383,6 +382,7 @@ class SearchScreenTest {
         const val MORE_TEXT = " and"
         const val ARABIC = "ar"
         const val TOO_SHORT_EN = "Type at least 2 characters"
+        const val HEADING_EN = "Highly rated"
         const val RATING_EN = "7.8"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
         const val NAME = "FROM"

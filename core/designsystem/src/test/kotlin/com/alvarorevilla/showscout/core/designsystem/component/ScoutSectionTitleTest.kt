@@ -31,6 +31,6 @@ class ScoutSectionTitleTest {
     }
 
     private companion object {
-        const val TITLE = "Top rated"
+        const val TITLE = "Highly rated"
     }
 }

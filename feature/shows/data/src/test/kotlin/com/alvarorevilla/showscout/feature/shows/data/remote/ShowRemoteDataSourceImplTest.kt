@@ -44,6 +44,7 @@ import retrofit2.create
 class ShowRemoteDataSourceImplTest {
 
     private val server = MockWebServer()
+    private val logger = RecordingLogger()
     private lateinit var dataSource: ShowRemoteDataSourceImpl
 
     /** HTTP calls OkHttp reports as cancelled. */
@@ -70,7 +71,7 @@ class ShowRemoteDataSourceImplTest {
         dataSource = ShowRemoteDataSourceImpl(
             api = api,
             dispatchers = TestAppDispatchers(UnconfinedTestDispatcher()),
-            logger = RecordingLogger()
+            logger = logger
         )
     }
 
@@ -152,6 +153,46 @@ class ShowRemoteDataSourceImplTest {
         val shows = assertIs<Outcome.Success<List<Show>>>(result).value
         assertEquals(VALID_IDS_IN_INVALID_FIXTURE, shows.map(Show::id))
     }
+
+    @Test
+    fun `GIVEN invalid items in the list WHEN searching THEN one warning with how many were dropped`() =
+        runTest {
+            // Given
+            server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_WITH_INVALID_ITEMS)))
+
+            // When
+            dataSource.search(QUERY)
+
+            // Then
+            assertEquals(listOf(DROPPED_3_OF_5), logger.warnings.map { it.message })
+        }
+
+    @Test
+    fun `GIVEN only valid items WHEN searching THEN nothing is logged`() = runTest {
+        // Given
+        server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_FROM)))
+
+        // When
+        dataSource.search(QUERY)
+
+        // Then
+        assertEquals(emptyList(), logger.warnings)
+    }
+
+    @Test
+    fun `GIVEN an invalid item in the index WHEN loading it THEN the valid shows and one warning`() =
+        runTest {
+            // Given
+            server.enqueue(ok(INDEX_WITH_INVALID_ITEM))
+
+            // When
+            val result = dataSource.getIndex()
+
+            // Then
+            val shows = assertIs<Outcome.Success<List<Show>>>(result).value
+            assertEquals(listOf(SHOW_ID), shows.map(Show::id))
+            assertEquals(listOf(DROPPED_1_OF_2), logger.warnings.map { it.message })
+        }
 
     @Test
     fun `GIVEN HTTP 429 WHEN searching THEN RateLimited`() = runTest {
@@ -256,6 +297,9 @@ class ShowRemoteDataSourceImplTest {
         const val NOT_FOUND = 404
         const val SERVICE_UNAVAILABLE = 503
         const val INDEX_TARGET = "/shows?page=0"
+        const val INDEX_WITH_INVALID_ITEM = """[{"id":1},{"id":54723,"name":"FROM"}]"""
+        const val DROPPED_3_OF_5 = "Invalid TVMaze items dropped: 3 of 5"
+        const val DROPPED_1_OF_2 = "Invalid TVMaze items dropped: 1 of 2"
         val INDEX_IDS = listOf(1, 82, 144, 153, 169)
     }
 }

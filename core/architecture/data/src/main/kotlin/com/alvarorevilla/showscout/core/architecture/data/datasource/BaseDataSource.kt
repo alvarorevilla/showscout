@@ -21,7 +21,11 @@ private val HTTP_SERVER_ERRORS = HTTP_SERVER_ERROR_MIN..HTTP_SERVER_ERROR_MAX
  * Base for remote data sources: runs a call on the IO dispatcher and converts any exception into
  * `Outcome.Failure(DataError)`, except coroutine cancellation, which must keep propagating.
  */
-abstract class BaseDataSource(private val dispatchers: AppDispatchers, private val logger: Logger) {
+abstract class BaseDataSource(
+    private val dispatchers: AppDispatchers,
+    /** Also for subclasses, to report data they recover from (for example, items they drop). */
+    protected val logger: Logger
+) {
 
     /**
      * Executes [block] on [AppDispatchers.io] and returns its result as an [Outcome].

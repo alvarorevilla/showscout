@@ -20,8 +20,11 @@
 | Detail | `GET https://api.tvmaze.com/shows/{id}` |
 
 ## How to run
-Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), Android SDK Platform 37.2 and JDK 21, which Gradle
-fetches itself.
+To try it without building, install the debug APK attached to the
+[latest release](https://github.com/alvarorevilla/showscout/releases/latest).
+
+To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), Android SDK Platform 37.2 and JDK 21,
+which Gradle fetches itself.
 
 ```sh
 # Install on a connected device or emulator
