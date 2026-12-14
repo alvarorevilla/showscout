@@ -17,7 +17,7 @@ complexity:
     # fixture builders such as aShow(...) take one defaulted parameter per field on purpose.
     excludes: ['**/test/**', '**/androidTest/**', '**/testing/src/main/**']
   StringLiteralDuplication:
-    # Every string lives in a named constant, tests included (owner decision): duplicates fail the build.
+    # Every string lives in a named constant, tests included: duplicates fail the build.
     active: true
     threshold: 2
     excludeStringsWithLessThan5Characters: false

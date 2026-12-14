@@ -1,5 +1,5 @@
-# Single source of versions for the whole build (latest stable at the time of each task).
-# Libraries are added by the task that first uses them; nothing is declared "just in case".
+# Single source of versions for the whole build: latest stable versions.
+# Every entry is used by at least one module; nothing is declared "just in case".
 
 [versions]
 # Build toolchain

@@ -110,7 +110,7 @@ abstract class SearchViewModelTestBase {
         const val ACROSS_LOADING_DELAY_MS = 2L
         const val NO_DELAY = 0L
 
-        /** The statement's debounce, pinned here: changing it must be a deliberate decision. */
+        /** The 350 ms debounce, pinned here: changing it must fail these tests. */
         const val DEBOUNCE_MS = 350L
         const val TYPING_GAP_MS = 100L
         const val FAST_MS = 100L

@@ -137,7 +137,7 @@ class SettingsViewModelTest {
             viewModel.onEvent(SettingsEvent.SetDarkTheme(dark = true))
             advanceUntilIdle()
 
-            // Then: nothing stored, the screen keeps the choice (decision "Preference errors")
+            // Then: nothing stored, the screen keeps the choice for the session
             assertNull(repository.stored.darkTheme)
             assertEquals(true, settings?.darkTheme)
         }

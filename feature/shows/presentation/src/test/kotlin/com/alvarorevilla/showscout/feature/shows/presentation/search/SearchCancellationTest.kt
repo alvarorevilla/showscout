@@ -16,7 +16,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /**
- * The statement's cancellation requirement, in one place: a new text or a Retry cancels the request
+ * The cancellation requirement, in one place: a new text or a Retry cancels the request
  * in flight at once (asserted on the repository's `cancelledQueries`, not inferred from the state);
  * keyboard Search and a reconnection run the field's text, never an older one; and the reducer
  * drops any result that is not the field's, so an older answer never reaches the screen.

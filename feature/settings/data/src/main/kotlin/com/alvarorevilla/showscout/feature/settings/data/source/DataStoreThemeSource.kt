@@ -29,7 +29,7 @@ internal class DataStoreThemeSource @Inject constructor(
 
     /**
      * An unreadable file means "nothing stored": the app follows the system instead of failing.
-     * Logged, not returned: the user cannot fix it (decision "Preference errors").
+     * Logged, not returned: the user cannot fix it.
      */
     val darkTheme: Flow<Boolean?> = dataStore.data
         .catch { error ->
