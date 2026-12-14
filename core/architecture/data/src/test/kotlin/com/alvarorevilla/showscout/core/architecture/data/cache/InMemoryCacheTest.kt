@@ -154,6 +154,23 @@ class InMemoryCacheTest {
     }
 
     @Test
+    fun `GIVEN an expired entry WHEN read THEN it is removed and frees its slot`() = runTest {
+        // Given: room for three; "from" expires, then two fresh values fill the cache
+        val small = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = SMALL_SIZE)
+        small.put(KEY, FIRST_VALUE)
+        timeSource += TTL
+        small.put(OTHER_KEY, SECOND_VALUE)
+        small.put(THIRD_KEY, FIRST_VALUE)
+        assertNull(small.get(KEY))
+
+        // When
+        small.put(FOURTH_KEY, SECOND_VALUE)
+
+        // Then: the expired entry was dropped on read, so no valid value was evicted
+        assertEquals(SECOND_VALUE, small.get(OTHER_KEY))
+    }
+
+    @Test
     fun `GIVEN the default size WHEN one value more than 50 is put THEN the first is gone`() =
         runTest {
             // Given

@@ -146,6 +146,16 @@ class SearchShowsUseCaseTest {
     }
 
     @Test
+    fun `GIVEN padding that pushes a query over the limit WHEN searched THEN normalized first`() =
+        runTest {
+            // When: 100 letters after leading spaces; the spaces must not take room from them
+            searchShows(BLANK_QUERY + LETTER.repeat(EXPECTED_MAX))
+
+            // Then
+            assertEquals(listOf(LETTER.repeat(EXPECTED_MAX)), repository.searchedQueries)
+        }
+
+    @Test
     fun `GIVEN the search limit WHEN read THEN 100 characters`() {
         // Then: pinned here, so changing it is a visible change of behaviour
         assertEquals(EXPECTED_MAX, SearchShowsUseCase.MAX_QUERY_LENGTH)

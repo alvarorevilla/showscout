@@ -104,7 +104,8 @@ internal const val VISIBLE_ROWS = 8
  * Where the query lives:
  * - [query], the field's `TextFieldState`: the source, edited by the field;
  * - `savedStateHandle[KEY_QUERY]`: a copy that survives process death;
- * - [SearchState.query]: a copy for the reducer, which drops results of any other query;
+ * - [SearchState.query]: a copy for the reducer, which drops results of any other query, and for
+ *   the screen, which shows content only while it matches the field;
  * - [requestedLoad]: the trimmed text of the load the screen wants now.
  */
 @HiltViewModel
@@ -330,6 +331,17 @@ internal class SearchViewModel @Inject constructor(
  */
 private fun initialState(query: String) =
     SearchState(query = query, content = waitingContent(SearchShowsUseCase.normalize(query)))
+
+/**
+ * What the screen shows under a field holding [fieldText]. The field changes at once; this state
+ * follows a few dispatches later, so until it does, its content belongs to the previous text and
+ * the screen shows what a new search shows instead: never a result of a previous search.
+ */
+internal fun SearchState.contentFor(fieldText: CharSequence): SearchContent {
+    val fieldQuery = SearchShowsUseCase.normalize(fieldText.toString())
+    val stateQuery = SearchShowsUseCase.normalize(query)
+    return if (fieldQuery == stateQuery) content else waitingContent(fieldQuery)
+}
 
 /** The content while [trimmed]'s answer is pending: why nothing is searched, or the skeleton. */
 private fun waitingContent(trimmed: String): SearchContent = when {

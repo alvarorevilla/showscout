@@ -52,6 +52,15 @@ class ErrorUiTest {
     }
 
     @Test
+    fun `GIVEN a timeout WHEN mapped THEN the server message and retry, not the offline one`() {
+        // When: the phone is online, so waiting for a reconnection would never retry
+        val error = DataError.Timeout.toErrorUi()
+
+        // Then
+        assertEquals(ErrorUi(R.string.error_server, Recovery.Retry), error)
+    }
+
+    @Test
     fun `GIVEN not found WHEN mapped THEN go back, never a retry that cannot succeed`() {
         // When
         val error = DataError.NotFound.toErrorUi()

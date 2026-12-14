@@ -5,6 +5,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.common.dispatchers.AppDispatchers
 import com.alvarorevilla.showscout.core.common.log.Logger
 import java.io.IOException
+import java.io.InterruptedIOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
@@ -49,8 +50,8 @@ abstract class BaseDataSource(
 }
 
 /**
- * The single exception-to-error table: HTTP 404, 429 and 5xx by code, I/O as a network failure,
- * anything else unknown. Private: tested through `safeCall`, one case per row.
+ * The single exception-to-error table: HTTP 404, 429 and 5xx by code, a timeout, other I/O as a
+ * network failure, anything else unknown. Private: tested through `safeCall`, one case per row.
  */
 private fun Throwable.toDataError(): DataError = when (this) {
     is HttpException -> when (code()) {
@@ -59,6 +60,10 @@ private fun Throwable.toDataError(): DataError = when (this) {
         in HTTP_SERVER_ERRORS -> DataError.Server(code())
         else -> DataError.Unknown
     }
+
+    // Before IOException, which it extends: OkHttp's socket and call timeouts throw it (any
+    // InterruptedIOException maps here).
+    is InterruptedIOException -> DataError.Timeout
 
     is IOException -> DataError.Network
 

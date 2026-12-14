@@ -111,7 +111,8 @@ internal fun SearchScreen(
                 inputTransformation = SearchQueryCap
             )
             SearchBody(
-                content = state.content,
+                // Read in composition, so the content and the field change in the same frame.
+                content = state.contentFor(query.text),
                 onEvent = onEvent,
                 bottomInset = padding.calculateBottomPadding()
             )
@@ -195,7 +196,11 @@ internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEv
 @PreviewLightDark
 @Composable
 private fun SearchSuccessPreview() = ScoutTheme {
-    SearchScreen(TextFieldState(PREVIEW_QUERY), SearchState(content = SearchContent.Success(PreviewRows)), onEvent = {})
+    SearchScreen(
+        TextFieldState(PREVIEW_QUERY),
+        SearchState(query = PREVIEW_QUERY, content = SearchContent.Success(PreviewRows)),
+        onEvent = {}
+    )
 }
 ```
 The detail follows the same shape: `DetailRoute(showId, title, onBack)` gets its ViewModel with assisted injection

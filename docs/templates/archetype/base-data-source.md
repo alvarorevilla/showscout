@@ -76,6 +76,8 @@ private fun Throwable.toDataError(): DataError = when (this) {
         in HTTP_SERVER_ERRORS -> DataError.Server(code())
         else -> DataError.Unknown
     }
+    // Before IOException, which it extends: OkHttp's socket and call timeouts throw it.
+    is InterruptedIOException -> DataError.Timeout
     is IOException -> DataError.Network
     else -> DataError.Unknown
 }

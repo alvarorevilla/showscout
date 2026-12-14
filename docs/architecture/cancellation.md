@@ -47,6 +47,7 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - **Cancel at the keystroke, debounce inside the load.** With `debounce` before `flatMapLatest`, the running search stayed alive for 350 ms after the text changed, and an answer landing then was shown under the new text. Rejected: cancelling only when the debounce emits.
 - **Retry and keyboard Search as new loads** instead of a separate `launch`: they are cancelled by a new text exactly like any other load. A side `launch` could finish after a newer query and show stale data.
 - **Results carry their query**, so the reducer can drop one that is not the field's: correct even if a future change lets a stale result slip through.
+- **The screen pairs content with the field**: the field changes at once and the state a few dispatches later, so the screen shows the content only while it belongs to the field's text (`SearchState.contentFor`); in between it shows what a new search shows, never a previous result.
 - **Rethrowing `CancellationException`**: swallowing it lets a cancelled coroutine keep running and emit an error state for a search the user has abandoned.
 - **Debounce in the ViewModel** (not in the UI) keeps the timing testable with `advanceTimeBy`.
 

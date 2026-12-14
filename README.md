@@ -43,7 +43,8 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 - Every change of the normalized text (trimmed, single spaces), a keyboard Search or a Retry starts a new load.
 - `flatMapLatest` cancels the running load at once, its HTTP call included.
 - Only typing waits for the 350 ms debounce; Search and Retry run at once.
-- Each result carries its query and the reducer drops any other, so a stale result never shows.
+- Each result carries its query and the reducer drops any other; the screen also shows content only for the text in
+  the field, so a stale result never shows, not even for a frame.
 
 More in [cancellation](docs/architecture/cancellation.md).
 
