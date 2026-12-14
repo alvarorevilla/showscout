@@ -26,7 +26,7 @@ one.
 | Id | Requirement |
 |---|---|
 | R1 | `:feature:{shows,settings}:{domain,testing}` and `:core:testing` use the JVM library convention. |
-| R2 | Nothing else changes: same dependencies direction, all tests green, coverage still verified. |
+| R2 | Nothing else changes: same dependency direction, all tests green, coverage still verified. |
 | R3 | Docs (CLAUDE.md, modules, decisions, templates) say which modules are JVM. |
 
 ## Acceptance scenarios

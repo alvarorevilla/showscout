@@ -15,7 +15,7 @@ A sweep of the whole repository for anything unused: declarations in production,
 - `ScoutIcons.all` moved from production into the screenshot test that uses it.
 
 ## Out of scope
-The duplicate MockK test dependency in `:core:network` is removed in #117 (it was added there). Other code R8 reports as unused at run time is used at compile time (constants, DI bindings, previews) or by design (`SettingsEffect`, the effect type of a screen without effects).
+The duplicate MockK test dependency in `:core:network` is removed in #117 (it was added there; it did not reach `develop` and was removed in #121). Other code R8 reports as unused at run time is used at compile time (constants, DI bindings, previews) or by design (`SettingsEffect`, the effect type of a screen without effects).
 
 ## Requirements
 | Id | Requirement |
