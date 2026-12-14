@@ -244,6 +244,27 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
+    fun `GIVEN an error WHEN Retry comes before the field reports a new text THEN searched at once`() =
+        runTest {
+            // Given
+            repository.searchResults = mapOf(QUERY to Outcome.Failure(DataError.Network))
+            subscribe()
+            type(QUERY)
+            advanceUntilIdle()
+
+            // When: the field changed, but its snapshot has not reached the ViewModel yet
+            type(NEWER_QUERY)
+            viewModel.onEvent(SearchEvent.Retry)
+            runCurrent()
+
+            // Then: Retry reads the field: the new text now, without the debounce, and the failed
+            // query is not run again
+            assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
+            advanceUntilIdle()
+            assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
+        }
+
+    @Test
     fun `GIVEN an error WHEN Retry comes before the field reports a new text THEN the new one`() =
         runTest {
             // Given

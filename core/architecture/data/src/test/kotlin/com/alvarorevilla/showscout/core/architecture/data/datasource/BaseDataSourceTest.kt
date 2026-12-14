@@ -5,6 +5,8 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.common.dispatchers.AppDispatchers
 import com.alvarorevilla.showscout.core.testing.RecordingLogger
 import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.SocketTimeoutException
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -85,6 +87,14 @@ class BaseDataSourceTest {
     @Test
     fun `GIVEN an IOException WHEN safeCall THEN Network`() =
         assertMapsTo(IOException(), DataError.Network)
+
+    @Test
+    fun `GIVEN a socket timeout WHEN safeCall THEN Timeout, not Network`() =
+        assertMapsTo(SocketTimeoutException(), DataError.Timeout)
+
+    @Test
+    fun `GIVEN a call timeout WHEN safeCall THEN Timeout`() =
+        assertMapsTo(InterruptedIOException(), DataError.Timeout)
 
     @Test
     fun `GIVEN any other exception WHEN safeCall THEN Unknown`() =
