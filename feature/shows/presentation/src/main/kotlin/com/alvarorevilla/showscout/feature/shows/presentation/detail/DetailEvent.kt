@@ -4,7 +4,8 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
  * What the user does on the detail screen: the only input the UI can send. The load's results are
  * [DetailResult], which only the ViewModel dispatches. Handled by an exhaustive `when`.
  */
-sealed interface DetailEvent {
+internal sealed interface DetailEvent {
+    /** The Retry button of an error: loads the show again. */
     data object Retry : DetailEvent
 
     /** Top bar back, or the Back action of a `NotFound` error. */
