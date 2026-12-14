@@ -50,7 +50,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 - Features MUST build UI only with `Scout*` components (`:core:designsystem`, `:core:ui`); importing `androidx.compose.material3` from a feature is forbidden and fails the architecture tests.
 - Composables MUST receive UI models (`ShowUiModel`, `ShowDetailUiModel`), never `Show` or DTOs; all text from string resources.
 - Interactive elements under test MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
-- Scrolling content draws edge to edge: the screen pads by `padding.withoutBottom()` and the bottom inset is the list's `contentPadding` (or bottom padding inside a `verticalScroll`); content that does not scroll pads by it.
+- Scrolling content draws edge to edge: the screen pads by `padding.withoutBottom()` and the bottom inset is the list's `contentPadding` (or bottom padding inside a `verticalScroll`); the other states pad by it, outside their own scroll.
 - Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher) goes in `whileObserved(isReturning)`.
 
 ## Pitfalls

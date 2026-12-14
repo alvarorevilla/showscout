@@ -98,5 +98,5 @@ themes. `Capture.Component` crops to the component on a padded surface; `Capture
 
 ## Pitfalls
 - Theme following the machine: pass `darkTheme` explicitly so the output never depends on it.
-- Loading real images: use the placeholder; network is not available.
+- Downloading images: use the posters in `src/test/resources` (`captureScout(posters = …)`); there is no network.
 - Re-recording to "make it pass" without looking at the diff.

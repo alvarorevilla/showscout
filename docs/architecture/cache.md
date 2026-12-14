@@ -30,7 +30,7 @@ ShowRepositoryImpl (extends BaseRepository)
 - **`Mutex` over `ConcurrentHashMap`**: read-check-expire-remove must be atomic; a `Mutex` suspends instead of blocking a thread.
 - **Cache domain `Show`, not DTOs**: entries are already validated and mapped; DTOs never leave the remote package.
 - **Do not cache failures**: a transient network error must not block the next attempt for 5 minutes.
-- **In memory only**: offline/disk cache is out of scope (listed as a future improvement).
+- **In memory only**: a disk cache for offline use is out of scope.
 
 ## Rules
 - A new cached resource MUST get its own `XCacheDataSource` delegating to `InMemoryCache`; MUST NOT reuse another data source's cache.

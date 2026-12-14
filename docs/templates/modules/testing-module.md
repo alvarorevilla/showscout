@@ -1,8 +1,11 @@
 # Module — testing
 
 ## When to use
-Used by `:core:testing` (generic helpers: `MainDispatcherRule`, `TestAppDispatchers`, fakes of core contracts (time uses `kotlin.time.TestTimeSource` directly)) `:feature:shows:testing`
-(feature fakes: `FakeShowRepository`, `Show` fixtures) and `:feature:settings:testing` (`FakeSettingsRepository`).
+Used by:
+- `:core:testing`: generic helpers (`MainDispatcherRule`, `TestAppDispatchers`, fakes of core contracts); time uses
+  `kotlin.time.TestTimeSource` directly.
+- `:feature:shows:testing`: feature fakes (`FakeShowRepository`, `Show` fixtures).
+- `:feature:settings:testing`: `FakeSettingsRepository`.
 
 - Test helpers are shared by several modules; copying them into each `src/test` would let them drift apart.
   A dedicated module gives one implementation of each fake and fixture.

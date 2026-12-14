@@ -21,7 +21,7 @@ requestedLoad                          // MutableStateFlow<Load(query, waitsDebo
 ```
 | Input | Load | Effect |
 |---|---|---|
-| Typed text (trimmed text changed) | waits the debounce | The running load is cancelled now; the new one waits 350 ms, so fast typing sends one request |
+| Typed text (trimmed text changed) | waits for the debounce | The running load is cancelled now; the new one waits 350 ms, so fast typing sends one request |
 | Same trimmed text (a trailing space) | none | Nothing restarts and the content stays; `onQueryChanged` decides it once and the reducer reads `QueryChanged.isNewSearch` |
 | Keyboard Search | immediate | Searches the field's text now; ignored if that search already ran and succeeded |
 | Retry, back online after a network error | immediate, next `generation` | Re-runs the field's text now (`generation` makes it a new value) |
@@ -32,7 +32,7 @@ content never stays under a new text.
 
 Timeline for a slow first request:
 ```
-t=0     "from"   → load(from) waits the debounce
+t=0     "from"   → load(from) waits for the debounce
 t=350            → request for "from" starts (slow)
 t=450   "lost"   → load(from) CANCELLED, its HTTP request dropped; skeleton at once
 t=800            → request for "lost" starts → Loaded(lost) → results
