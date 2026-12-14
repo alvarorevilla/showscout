@@ -41,7 +41,8 @@ thread and classified.
  */
 abstract class BaseDataSource(
     private val dispatchers: AppDispatchers,
-    private val logger: Logger,
+    /** Also for subclasses, to report data they recover from (for example, items they drop). */
+    protected val logger: Logger,
 ) {
 
     /**
