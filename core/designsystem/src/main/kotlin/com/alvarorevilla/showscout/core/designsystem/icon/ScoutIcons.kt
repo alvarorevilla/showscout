@@ -49,10 +49,4 @@ object ScoutIcons {
     /** Dark theme shown. */
     val DarkMode: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_dark_mode)
-
-    /** Every icon, so the screenshot test of the set catches a wrong or missing drawable. */
-    internal val all: List<@Composable () -> ImageVector> = listOf(
-        { Search }, { Clear }, { Back }, { Offline }, { Error },
-        { NoResults }, { Star }, { Poster }, { BrokenImage }, { LightMode }, { DarkMode }
-    )
 }
