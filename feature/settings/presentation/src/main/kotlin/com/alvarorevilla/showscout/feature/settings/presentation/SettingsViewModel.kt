@@ -19,15 +19,14 @@ class SettingsViewModel @Inject constructor(
 ) : BaseMviViewModel<SettingsState, SettingsEvent, SettingsResult, SettingsEffect>(
     SettingsState()
 ) {
+    /** Taps counted so far; only the last tap's write may end the shown choice. */
+    private var taps = 0
 
     override fun onInitialize() {
         viewModelScope.launch {
             observeSettings().collect { dispatch(SettingsResult.Loaded(it)) }
         }
     }
-
-    /** Taps counted so far; only the last tap's write may end the shown choice. */
-    private var taps = 0
 
     override fun onEvent(event: SettingsEvent) {
         when (event) {

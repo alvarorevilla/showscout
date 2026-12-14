@@ -41,7 +41,9 @@ class MainActivity : AppCompatActivity() {
         installSplashScreen().setKeepOnScreenCondition { !themeApplied }
         super.onCreate(savedInstanceState)
         // Applied by the activity, not from Compose: the splash must not wait for a frame it is
-        // holding back. It also turns on edge-to-edge, with the theme's system bars.
+        // holding back. It also turns on edge-to-edge, with the theme's system bars. Not tied to
+        // the lifecycle on purpose: applying the theme is idempotent and must happen while stopped
+        // too, so the app returns in the chosen theme.
         lifecycleScope.launch {
             settings.state.mapNotNull { it.settings }.collect(::applyTheme)
         }

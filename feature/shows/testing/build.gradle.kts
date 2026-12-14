@@ -6,5 +6,5 @@ plugins {
 
 dependencies {
     api(projects.feature.shows.domain) // the fakes implement and return domain types
-    api(projects.core.testing)
+    implementation(libs.kotlinx.coroutines.core) // delay and CancellationException in the fakes
 }

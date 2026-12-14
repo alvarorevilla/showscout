@@ -21,7 +21,7 @@ requestedLoad                          // MutableStateFlow<Load(query, waitsDebo
 ```
 | Input | Load | Effect |
 |---|---|---|
-| Typed text (trimmed text changed) | waits the debounce | The running load is cancelled now; the new one waits 350 ms, so fast typing sends one request |
+| Typed text (trimmed text changed) | waits for the debounce | The running load is cancelled now; the new one waits 350 ms, so fast typing sends one request |
 | Same trimmed text (a trailing space) | none | Nothing restarts and the content stays; `onQueryChanged` decides it once and the reducer reads `QueryChanged.isNewSearch` |
 | Keyboard Search | immediate | Searches the field's text now; ignored if that search already ran and succeeded |
 | Retry, back online after a network error | immediate, next `generation` | Re-runs the field's text now (`generation` makes it a new value) |
@@ -32,7 +32,7 @@ content never stays under a new text.
 
 Timeline for a slow first request:
 ```
-t=0     "from"   → load(from) waits the debounce
+t=0     "from"   → load(from) waits for the debounce
 t=350            → request for "from" starts (slow)
 t=450   "lost"   → load(from) CANCELLED, its HTTP request dropped; skeleton at once
 t=800            → request for "lost" starts → Loaded(lost) → results
@@ -47,6 +47,7 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - **Cancel at the keystroke, debounce inside the load.** With `debounce` before `flatMapLatest`, the running search stayed alive for 350 ms after the text changed, and an answer landing then was shown under the new text. Rejected: cancelling only when the debounce emits.
 - **Retry and keyboard Search as new loads** instead of a separate `launch`: they are cancelled by a new text exactly like any other load. A side `launch` could finish after a newer query and show stale data.
 - **Results carry their query**, so the reducer can drop one that is not the field's: correct even if a future change lets a stale result slip through.
+- **The screen pairs content with the field**: the field changes at once and the state a few dispatches later, so the screen shows the content only while it belongs to the field's text (`SearchState.contentFor`); in between it shows what a new search shows, never a previous result.
 - **Rethrowing `CancellationException`**: swallowing it lets a cancelled coroutine keep running and emit an error state for a search the user has abandoned.
 - **Debounce in the ViewModel** (not in the UI) keeps the timing testable with `advanceTimeBy`.
 

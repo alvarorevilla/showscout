@@ -24,6 +24,7 @@ data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery) {
 fun DataError.toErrorUi(): ErrorUi = when (this) {
     DataError.Network -> ErrorUi(R.string.error_network, Recovery.RetryWhenOnline)
     DataError.RateLimited -> ErrorUi(R.string.error_rate_limited, Recovery.Retry)
+    DataError.Timeout -> ErrorUi(R.string.error_server, Recovery.Retry)
     is DataError.Server -> ErrorUi(R.string.error_server, Recovery.Retry)
     DataError.NotFound -> ErrorUi(R.string.error_not_found, Recovery.GoBack)
     DataError.Unknown -> ErrorUi(R.string.error_unknown, Recovery.Retry)

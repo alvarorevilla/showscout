@@ -20,8 +20,11 @@
 | Detail | `GET https://api.tvmaze.com/shows/{id}` |
 
 ## How to run
-Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), Android SDK Platform 37.2 and JDK 21, which Gradle
-fetches itself.
+To try it without building, install the debug APK attached to the
+[latest release](https://github.com/alvarorevilla/showscout/releases/latest).
+
+To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), Android SDK Platform 37.2 and JDK 21
+(Gradle downloads it if missing).
 
 ```sh
 # Install on a connected device or emulator
@@ -39,16 +42,18 @@ fetches itself.
 ### Cancellation
 - Every change of the normalized text (trimmed, single spaces), a keyboard Search or a Retry starts a new load.
 - `flatMapLatest` cancels the running load at once, its HTTP call included.
-- Only typing waits the 350 ms debounce; Search and Retry run at once.
-- Each result carries its query and the reducer drops any other, so a stale result never shows.
+- Only typing waits for the 350 ms debounce; Search and Retry run at once.
+- Each result carries its query and the reducer drops any other; the screen also shows content only for the text in
+  the field, so a stale result never shows, not even for a frame.
 
 More in [cancellation](docs/architecture/cancellation.md).
 
 ### Cache
 - In memory, one entry per normalized query, case ignored.
-- Valid for 5 minutes on `SystemClock.elapsedRealtimeNanos`, so phone sleep counts and clock changes do not.
+- Valid for 5 minutes on `SystemClock.elapsedRealtimeNanos`: time asleep counts, changes to the device clock do not.
 - While valid, no network call. Once expired, the next request for that query fetches again and the screen updates.
-- Only successes are stored, at most 50 entries (least recently used out). Detail and start list have their own.
+- Only successes are stored, at most 50 entries (least recently used out). The detail and the start list have
+  their own caches, with the same rules.
 
 More in [cache](docs/architecture/cache.md).
 

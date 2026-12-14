@@ -6,5 +6,4 @@ plugins {
 
 dependencies {
     api(projects.feature.settings.domain) // the fake implements and returns domain types
-    api(projects.core.testing)
 }

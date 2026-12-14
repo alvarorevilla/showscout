@@ -7,7 +7,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
-private const val PREVIEW_TITLE = "Top rated"
+private const val PREVIEW_TITLE = "Highly rated"
 
 /** Title of a section of a screen: `titleMedium`, and a heading so TalkBack can jump to it. */
 @Composable

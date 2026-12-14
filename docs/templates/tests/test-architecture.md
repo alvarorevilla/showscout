@@ -118,7 +118,7 @@ class InheritanceRulesTest {
 - Cache data sources end with `CacheDataSource`, live in a `cache` package and are `@Singleton` (strict: the rule fails
   if no cache exists, so it never passes by checking nothing).
 - Feature modules do not import `androidx.compose.material3` or Coil; they use `Scout*` components.
-- `State`, `Event` and `Effect` types each live in their own file.
+- `State`, `Event`, `Result` and `Effect` types each live in their own file.
 - Only `DefaultAppDispatchers` and `ObserveEffects` (UI, main thread) use `Dispatchers` in production code: its
   import, an import of a member (`Dispatchers.IO`) or a fully qualified use, read in code only (strings and comments
   left out), with samples that prove each form is caught (`DispatchersRulesTest`). A wildcard

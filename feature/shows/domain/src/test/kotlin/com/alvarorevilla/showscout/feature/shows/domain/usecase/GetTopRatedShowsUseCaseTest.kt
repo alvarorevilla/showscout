@@ -128,6 +128,8 @@ class GetTopRatedShowsUseCaseTest {
         const val LOW = 6.0
         const val HIGH = 8.0
         const val TOP = 9.2
+
+        /** The production limit, written out: changing it must fail this test. */
         const val MAX_SHOWS = 50
         const val EXTRA = 10
         const val TENTHS = 10.0

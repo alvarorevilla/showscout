@@ -23,6 +23,7 @@ internal sealed interface SearchResult {
     /** [query]'s answer takes longer than the loading delay: show the skeleton. */
     data class Loading(val query: String) : SearchResult
 
+    /** [query]'s answer: Empty when [shows] is empty, Success otherwise. */
     data class Loaded(val query: String, val shows: List<Show>) : SearchResult
 
     data class Failed(val query: String, val error: DataError) : SearchResult

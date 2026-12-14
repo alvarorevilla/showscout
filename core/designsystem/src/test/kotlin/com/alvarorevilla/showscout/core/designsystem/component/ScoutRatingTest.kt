@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.core.designsystem.component
 import android.content.Context
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.R
@@ -34,6 +35,7 @@ class ScoutRatingTest {
         render()
 
         // Then
+        composeRule.onNodeWithText(ENGLISH, useUnmergedTree = true).assertExists()
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.scout_rating, ENGLISH)
         ).assertExists()
@@ -46,14 +48,15 @@ class ScoutRatingTest {
         render()
 
         // Then
+        composeRule.onNodeWithText(ENGLISH, useUnmergedTree = true).assertExists()
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.scout_rating, ENGLISH)
         ).assertExists()
     }
 
     private companion object {
-        const val RATING = 8.0
-        const val ENGLISH = "8.0"
+        const val RATING = 8.5
+        const val ENGLISH = "8.5"
         const val SPANISH = "es"
     }
 }

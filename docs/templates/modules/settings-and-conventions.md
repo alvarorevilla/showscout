@@ -43,7 +43,7 @@ They derive each module's `namespace` from its path (`:core:ui` → `com.alvaror
 
 ## Why
 - **Convention plugins avoid duplicated build config.** SDK levels, JVM target, Compose setup, Hilt, lint and
-  coverage would otherwise be copied into 13 `build.gradle.kts` files and drift apart. With `build-logic`, each
+  coverage would otherwise be copied into every module's `build.gradle.kts` and drift apart. With `build-logic`, each
   module declares only what is specific to it (its dependencies; the namespace is derived from its path), and a change such as raising
   `compileSdk` is made once. This is the approach used by Now in Android.
 - **Plugins compose by module type.** `android.feature` builds on `android.library` + Compose + Hilt, so the module

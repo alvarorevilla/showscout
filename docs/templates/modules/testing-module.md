@@ -1,8 +1,11 @@
 # Module — testing
 
 ## When to use
-Used by `:core:testing` (generic helpers: `MainDispatcherRule`, `TestAppDispatchers`, fakes of core contracts (time uses `kotlin.time.TestTimeSource` directly)) `:feature:shows:testing`
-(feature fakes: `FakeShowRepository`, `Show` fixtures) and `:feature:settings:testing` (`FakeSettingsRepository`).
+Used by:
+- `:core:testing`: generic helpers (`MainDispatcherRule`, `TestAppDispatchers`, fakes of core contracts); time uses
+  `kotlin.time.TestTimeSource` directly.
+- `:feature:shows:testing`: feature fakes (`FakeShowRepository`, `Show` fixtures).
+- `:feature:settings:testing`: `FakeSettingsRepository`.
 
 - Test helpers are shared by several modules; copying them into each `src/test` would let them drift apart.
   A dedicated module gives one implementation of each fake and fixture.
@@ -20,7 +23,9 @@ dependencies {
     // `api` on purpose: a test that adds this module gets the whole test stack in one line.
     api(projects.core.common)  // NetworkMonitor and Logger, implemented by the fakes
     api(libs.junit); api(libs.kotlin.test); api(libs.kotlinx.coroutines.test); api(libs.turbine); api(libs.mockk)
-    // feature testing: api(projects.feature.shows.domain); api(projects.core.testing)  // the fakes implement domain interfaces
+    // feature testing: api(projects.feature.shows.domain)  // the fakes implement domain interfaces
+    //   plus only the libraries the fakes use (e.g. implementation(libs.kotlinx.coroutines.core));
+    //   its consumers add testImplementation(projects.core.testing) themselves for the test stack
 }
 ```
 

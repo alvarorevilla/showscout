@@ -9,6 +9,9 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import javax.inject.Inject
 
 private const val INVALID_SHOW = "The API returned a show without id or name"
+private const val TAG = "ShowRemoteDataSource"
+private const val ITEMS_DROPPED = "Invalid TVMaze items dropped: "
+private const val OF = " of "
 
 /**
  * TVMaze-backed [ShowRemoteDataSource]. Every call runs inside `safeCall` (io dispatcher, errors
@@ -22,18 +25,29 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
 ) : BaseDataSource(dispatchers, logger),
     ShowRemoteDataSource {
 
-    /** Invalid items are dropped; the rest of the list is still shown. */
+    /** Invalid items are dropped and logged; the rest of the list is still shown. */
     override suspend fun search(query: String): ShowOutcome<List<Show>> = safeCall {
-        api.searchShows(query).mapNotNull { it.show?.toDomain() }
+        api.searchShows(query).toValidShows { it.show?.toDomain() }
     }
 
-    /** Invalid items are dropped, as in [search]. */
+    /** Invalid items are dropped and logged, as in [search]. */
     override suspend fun getIndex(): ShowOutcome<List<Show>> = safeCall {
-        api.getShowIndex().mapNotNull { it.toDomain() }
+        api.getShowIndex().toValidShows { it.toDomain() }
     }
 
     /** A single invalid show has nothing to fall back to: it becomes `DataError.Unknown`. */
     override suspend fun getById(id: Int): ShowOutcome<Show> = safeCall {
         requireNotNull(api.getShow(id).toDomain()) { INVALID_SHOW }
+    }
+
+    /**
+     * Maps every item and keeps the valid ones. The dropped count is logged, so a change in the
+     * TVMaze schema that empties every list shows up in the log instead of only as "no results".
+     */
+    private fun <T> List<T>.toValidShows(toShow: (T) -> Show?): List<Show> {
+        val shows = mapNotNull(toShow)
+        val dropped = size - shows.size
+        if (dropped > 0) logger.warn(TAG, "$ITEMS_DROPPED$dropped$OF$size")
+        return shows
     }
 }

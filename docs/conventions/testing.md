@@ -46,11 +46,9 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
 | Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |
 | README and docs never link to a missing file; the screenshots page, linked from the README, shows the screenshot references (search, detail, error; light and dark) | `DocsLinksTest` | architecture tests |
-| Keyboard Search searches at once and only once; Loading never shown on fast answers | `SearchViewModelTest` | presentation |
 | Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
 | Row model keeps raw values (year, genres, rating, small poster); missing ones are `null` | `ShowUiModelTest` | presentation |
 | Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
-| Every search state in light and dark; skeleton aligned with the rows | `SearchScreenScreenshotTest` | presentation |
 | Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load (asserted on `cancelledIds`); NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest` | presentation |
 | Detail years, genres, IMDb URL and schedule as presentation values (no domain type in a UI model: `LayerRulesTest`); missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
 | Years: "Since 2022" only while running, the premiere year alone without an end date otherwise, "2008–2013", one year when it ended the year it started; TalkBack reads the same text | `ShowDetailUiModelTest`, `DetailScreenTest` | presentation |
@@ -70,10 +68,9 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Exception → `DataError`; cancellation and JVM `Error`s rethrown, not logged; cause logged | `BaseDataSourceTest` | core data |
 | 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
 | Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |
-| No skeleton flash on fast answers; TooShort hint; 100-char cap; keyboard Search; query restored | `SearchViewModelTest` | presentation |
+| No skeleton flash on fast answers; TooShort hint; 100-char cap; keyboard Search at once and only once; query restored | `SearchViewModelTest` | presentation |
 | Double tap opens one detail; two quick backs never empty the stack | `ShowsNavigationTest`, `BackStackTest` | presentation, app |
 | Back stack survives rotation and process death | `BackStackRestorationTest` (real saver) + device check | presentation |
-| Every `DataError` has a message and a recovery | `ErrorUiTest` | core ui |
 | Invalid items dropped, HTML stripped, blank strings (status, language, network, site, IMDb id, posters, dates; blank genres dropped) as `null` | `ShowMapperTest` | data |
 | A message effect never delays a navigation effect (snackbar in its own coroutine) | `SearchScreenTest`, `DetailScreenTest` "message effect then a navigation effect" | presentation |
 | Observed-only work stops 5 s after the last observer and restarts with the next; no automatic retry with no observer | `BaseMviViewModelTest` "observed work", `SearchViewModelTest`, `DetailViewModelTest` "no observer" | core presentation, presentation |
@@ -125,7 +122,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Layers: domain imports nothing from data, presentation or Android UI; presentation never imports data.
 - Ports and adapters: every `*RepositoryImpl` is `internal` and implements an interface declared in a domain package.
 - Inheritance: use cases implement `UseCase` (except `ObserveSettingsUseCase`, which returns a `Flow`); ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
-- Naming and packages: cache data sources live in a `cache` package and are `@Singleton`; each MVI `State`, `Event` and `Effect` lives in its own file.
+- Naming and packages: cache data sources live in a `cache` package and are `@Singleton`; each MVI `State`, `Event`, `Result` and `Effect` lives in its own file.
 - Design system: features never import `androidx.compose.material3` or Coil; they use `Scout*` components.
 - Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`, by import, member import or qualified name; use cases never catch; no `!!` anywhere.
 - Strings: no string literal outside a `const val`, in production, tests and build-logic.

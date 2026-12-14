@@ -23,18 +23,22 @@ Screen: ScoutError(message, Retry | Back); Network errors also retry when the de
 | `HttpException` 5xx | `Server(code)` |
 | `HttpException` 404 | `NotFound` |
 | `HttpException` other 4xx | `Unknown` |
-| `IOException` (no connection, timeout) | `Network` |
+| `InterruptedIOException` (socket or call timeout: connected, no answer in time) | `Timeout` |
+| other `IOException` (no connection, connection failed) | `Network` |
 | anything else (incl. JSON decoding errors and `requireNotNull` on an invalid DTO) | `Unknown` |
 | `CancellationException` | **rethrown**, never mapped |
 
-- `DataError` is a sealed interface: `Network`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown`.
+- `DataError` is a sealed interface: `Network`, `Timeout`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown`.
 - `safeCall` also sends the original exception to the injected `Logger` (debug builds only), so `Unknown` can be diagnosed.
+- TVMaze items that cannot be mapped (no id or name) are dropped from a list and their count is logged, so a schema change that empties every list shows in the log, not only as "no results". A single show that cannot be mapped is `Unknown`.
+- If Android refuses the default-network callback, `ConnectivityManagerNetworkMonitor` logs it and its flow ends after the seeded value: automatic retry is off, Retry still works, the app does not crash.
 - Use cases do not catch; they apply business rules and propagate the `Outcome`.
 - The ViewModel turns `Failure` into an internal result (`Failed`); the reducer stores the `ErrorUi` from `DataError.toErrorUi()` (`:core:ui`): a message resource plus the **recovery** the screen offers.
 
 | `DataError` | Message | Recovery |
 |---|---|---|
 | `Network` | No connection | Retry button **and automatic retry when the device is back online** (`NetworkMonitor`) |
+| `Timeout` | The service is having problems (the phone is online, so no wait for a reconnection) | Retry |
 | `RateLimited` | Too many searches, try again in a moment | Retry |
 | `Server(code)` | The service is having problems | Retry |
 | `NotFound` | This show is no longer available | **Back** (retrying cannot succeed) |

@@ -5,6 +5,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.common.dispatchers.AppDispatchers
 import com.alvarorevilla.showscout.core.common.log.Logger
 import java.io.IOException
+import java.io.InterruptedIOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
@@ -21,7 +22,11 @@ private val HTTP_SERVER_ERRORS = HTTP_SERVER_ERROR_MIN..HTTP_SERVER_ERROR_MAX
  * Base for remote data sources: runs a call on the IO dispatcher and converts any exception into
  * `Outcome.Failure(DataError)`, except coroutine cancellation, which must keep propagating.
  */
-abstract class BaseDataSource(private val dispatchers: AppDispatchers, private val logger: Logger) {
+abstract class BaseDataSource(
+    private val dispatchers: AppDispatchers,
+    /** Also for subclasses, to report data they recover from (for example, items they drop). */
+    protected val logger: Logger
+) {
 
     /**
      * Executes [block] on [AppDispatchers.io] and returns its result as an [Outcome].
@@ -45,8 +50,8 @@ abstract class BaseDataSource(private val dispatchers: AppDispatchers, private v
 }
 
 /**
- * The single exception-to-error table: HTTP 404, 429 and 5xx by code, I/O as a network failure,
- * anything else unknown. Private: tested through `safeCall`, one case per row.
+ * The single exception-to-error table: HTTP 404, 429 and 5xx by code, a timeout, other I/O as a
+ * network failure, anything else unknown. Private: tested through `safeCall`, one case per row.
  */
 private fun Throwable.toDataError(): DataError = when (this) {
     is HttpException -> when (code()) {
@@ -55,6 +60,10 @@ private fun Throwable.toDataError(): DataError = when (this) {
         in HTTP_SERVER_ERRORS -> DataError.Server(code())
         else -> DataError.Unknown
     }
+
+    // Before IOException, which it extends: OkHttp's socket and call timeouts throw it (any
+    // InterruptedIOException maps here).
+    is InterruptedIOException -> DataError.Timeout
 
     is IOException -> DataError.Network
 

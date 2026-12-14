@@ -10,8 +10,8 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * In-memory [SettingsRepository] that writes like DataStore: one write at a time, in the order they
- * were asked, each taking [writeDelayMs] of virtual time and emitting its value (never merged with
- * the next one, so tests see every stored value reach the screen).
+ * were asked, each taking [writeDelayMs] of virtual time. Unlike DataStore's conflated reads, it
+ * emits every stored value, so tests see each one reach the screen.
  */
 class FakeSettingsRepository(initial: AppSettings = AppSettings(darkTheme = null)) :
     SettingsRepository {

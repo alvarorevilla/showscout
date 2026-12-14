@@ -10,7 +10,7 @@
     </plurals>
     <string name="search_empty">No shows found for \"%1$s\"</string>
     <string name="search_loading">Loading results</string>
-    <string name="search_top_rated">Top rated</string>
+    <string name="search_top_rated">Highly rated</string>
     <string name="search_credit">Show data from TVMaze</string>
     <!-- TalkBack: "Double-tap to open details". -->
     <string name="search_open_details">open details</string>

@@ -96,5 +96,5 @@ class SearchShowsUseCaseTest {
 - Blank or one-character query (after trim) → `Outcome.Success(emptyList())`, repository not called.
 - Exactly two characters → repository is called (boundary of `MIN_QUERY_LENGTH`).
 - Padded query → repository receives the trimmed value.
-- One MockK test: `coVerify(exactly = 1)` on the interaction, `confirmVerified` for no extra calls.
+- MockK tests: `coVerify(exactly = 1)` on the interaction, `confirmVerified` for no extra calls.
 - `CancellationException` is propagated, never wrapped in `Outcome.Failure`.

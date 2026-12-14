@@ -98,13 +98,14 @@ internal class DetailViewModel @AssistedInject constructor(
             // door.
             val result = withDelayedLoading(onLoading = { dispatch(DetailResult.Loading) }) {
                 getShow(showId).also { outcome ->
-                    // The skeleton stays until the poster is ready too (at most 3 s).
+                    // The skeleton stays until the poster is ready too (the preloader caps the wait).
                     if (outcome is Outcome.Success) {
                         outcome.value.posterLargeUrl?.let { imagePreloader.preload(listOf(it)) }
                     }
                 }
             }
-            // A cancelled load (a newer Retry) never reaches the screen.
+            // Second guard: a cancelled load (a newer Retry) already stops at its last suspension; this
+            // keeps it from reaching the screen even if that code changes.
             ensureActive()
             dispatch(
                 result.fold(onSuccess = DetailResult::Loaded, onFailure = DetailResult::Failed)

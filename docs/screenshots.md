@@ -6,8 +6,8 @@ start screen, a search for "dark", the detail of Dark). They are the UI the test
 
 | | Start (top rated) | Results | Detail | Error |
 |---|---|---|---|---|
-| **Light** | ![Top rated, light](../feature/shows/presentation/src/test/screenshots/search_top_rated_light.png) | ![Results, light](../feature/shows/presentation/src/test/screenshots/search_success_light.png) | ![Detail, light](../feature/shows/presentation/src/test/screenshots/detail_full_light.png) | ![Error, light](../feature/shows/presentation/src/test/screenshots/search_error_light.png) |
-| **Dark** | ![Top rated, dark](../feature/shows/presentation/src/test/screenshots/search_top_rated_dark.png) | ![Results, dark](../feature/shows/presentation/src/test/screenshots/search_success_dark.png) | ![Detail, dark](../feature/shows/presentation/src/test/screenshots/detail_full_dark.png) | ![Error, dark](../feature/shows/presentation/src/test/screenshots/search_error_dark.png) |
+| **Light** | ![Highly rated, light](../feature/shows/presentation/src/test/screenshots/search_top_rated_light.png) | ![Results, light](../feature/shows/presentation/src/test/screenshots/search_success_light.png) | ![Detail, light](../feature/shows/presentation/src/test/screenshots/detail_full_light.png) | ![Error, light](../feature/shows/presentation/src/test/screenshots/search_error_light.png) |
+| **Dark** | ![Highly rated, dark](../feature/shows/presentation/src/test/screenshots/search_top_rated_dark.png) | ![Results, dark](../feature/shows/presentation/src/test/screenshots/search_success_dark.png) | ![Detail, dark](../feature/shows/presentation/src/test/screenshots/detail_full_dark.png) | ![Error, dark](../feature/shows/presentation/src/test/screenshots/search_error_dark.png) |
 
 The demo GIF was recorded on a physical phone (Android 14): cold start, top-rated list, search "dark", open the show
 Dark, back. Re-record the references after an intended visual change with `./gradlew recordRoborazziDebug`.

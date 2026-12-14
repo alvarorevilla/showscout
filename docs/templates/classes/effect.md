@@ -21,7 +21,7 @@ by `BaseMviViewModel`.
   so effects are not handled while the UI is in the background.
 - **Carries the id and the known name.** The detail screen loads its own data by id; the name only fills its top
   bar meanwhile; see [navigation](../../architecture/navigation.md).
-- **Separate file and type from State and Event**, keeping the three MVI roles distinct.
+- **Separate file and type from State and Event**, keeping the MVI roles (state, event, result, effect) distinct.
 
 ## Rules
 - `sealed interface XEffect`; one case per one-off action (navigation, snackbar, external intent).

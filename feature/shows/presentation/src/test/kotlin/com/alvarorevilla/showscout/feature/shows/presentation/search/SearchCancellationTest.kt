@@ -16,7 +16,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /**
- * The statement's cancellation requirement, in one place: a new text or a Retry cancels the request
+ * The cancellation requirement, in one place: a new text or a Retry cancels the request
  * in flight at once (asserted on the repository's `cancelledQueries`, not inferred from the state);
  * keyboard Search and a reconnection run the field's text, never an older one; and the reducer
  * drops any result that is not the field's, so an older answer never reaches the screen.
@@ -244,6 +244,27 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
+    fun `GIVEN an error WHEN Retry comes before the field reports a new text THEN searched at once`() =
+        runTest {
+            // Given
+            repository.searchResults = mapOf(QUERY to Outcome.Failure(DataError.Network))
+            subscribe()
+            type(QUERY)
+            advanceUntilIdle()
+
+            // When: the field changed, but its snapshot has not reached the ViewModel yet
+            type(NEWER_QUERY)
+            viewModel.onEvent(SearchEvent.Retry)
+            runCurrent()
+
+            // Then: Retry reads the field: the new text now, without the debounce, and the failed
+            // query is not run again
+            assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
+            advanceUntilIdle()
+            assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
+        }
+
+    @Test
     fun `GIVEN an error WHEN Retry comes before the field reports a new text THEN the new one`() =
         runTest {
             // Given
@@ -417,7 +438,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN results WHEN the text goes away and back at once THEN its results come again`() =
+    fun `GIVEN results WHEN the text goes away and back in two frames THEN its results come again`() =
         runTest {
             // Given
             repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
@@ -425,12 +446,13 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             type(QUERY)
             advanceUntilIdle()
 
-            // When: two keystrokes with no pause, ending on the same text
+            // When: two keystrokes the pipeline sees one by one, ending on the text already loaded
             type(QUERY.dropLast(1))
+            runCurrent()
             type(QUERY)
             advanceUntilIdle()
 
-            // Then: the skeleton never stays forever
+            // Then: the results of that text come back; the skeleton of the edit does not stay
             assertEquals(listOf(SHOW_NAME), state.shows())
         }
 }

@@ -106,7 +106,11 @@ class DataStoreThemeSourceTest {
 
             // Then
             assertNull(darkTheme)
-            assertEquals(DISK_FAILURE, logger.warnings.single().throwable?.message)
+            val warning = logger.warnings.single()
+            assertEquals(
+                listOf(TAG, READ_FAILED, DISK_FAILURE),
+                listOf(warning.tag, warning.message, warning.throwable?.message)
+            )
         }
 
     @Test
@@ -116,11 +120,18 @@ class DataStoreThemeSourceTest {
             DataStoreThemeSource(brokenDisk, logger).setDarkTheme(true)
 
             // Then
-            assertEquals(DISK_FAILURE, logger.warnings.single().throwable?.message)
+            val warning = logger.warnings.single()
+            assertEquals(
+                listOf(TAG, WRITE_FAILED, DISK_FAILURE),
+                listOf(warning.tag, warning.message, warning.throwable?.message)
+            )
         }
 
     private companion object {
         const val DISK_FAILURE = "disk failure"
+        const val TAG = "Settings"
+        const val READ_FAILED = "Theme preference unreadable; following the system"
+        const val WRITE_FAILED = "Theme preference not stored; kept for this session"
         const val GARBAGE = "not a preferences file"
         const val FILE_NAME = "settings.preferences_pb"
     }

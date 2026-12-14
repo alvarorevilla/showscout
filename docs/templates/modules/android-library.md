@@ -26,7 +26,7 @@ plugins {
 dependencies {
     // feature data:    feature domain, :core:architecture:data, :core:network, :core:common, retrofit, serialization
     // arch data:       :core:architecture:domain, :core:common, retrofit (HttpException)
-    // arch presentation: :core:architecture:domain, lifecycle-viewmodel
+    // arch presentation: lifecycle-viewmodel only
     testImplementation(projects.core.testing)   // shared rules and clock helpers, test source set only
 }
 ```

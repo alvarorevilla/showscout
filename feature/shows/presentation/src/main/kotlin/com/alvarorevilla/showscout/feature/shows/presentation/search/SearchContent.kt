@@ -19,7 +19,8 @@ internal sealed interface SearchContent {
     /**
      * The skeleton: from the moment the text changes, or from the start with a restored query,
      * until the answer (strict: the previous content never stays under a new text). On a Retry the
-     * error stays for 150 ms first, so a fast answer never flashes it.
+     * error stays for the loading delay (`LOADING_DELAY_MS`) first, so a fast answer never flashes
+     * it.
      */
     data object Loading : SearchContent
 

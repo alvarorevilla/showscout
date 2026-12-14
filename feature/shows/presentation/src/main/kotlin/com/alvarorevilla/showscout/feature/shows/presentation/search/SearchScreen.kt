@@ -130,7 +130,8 @@ internal fun SearchScreen(
                 inputTransformation = SearchQueryCap
             )
             SearchBody(
-                content = state.content,
+                // Read in composition, so the content and the field change in the same frame.
+                content = state.contentFor(query.text),
                 onEvent = onEvent,
                 bottomInset = padding.calculateBottomPadding()
             )
@@ -140,7 +141,8 @@ internal fun SearchScreen(
 
 /**
  * The content under the field. [bottomInset] (navigation bar or keyboard) is the lists' content
- * padding; states that do not scroll pad by it, so they never sit behind the bar or the keyboard.
+ * padding; the other states (hint, empty, error) pad by it outside their own scroll, so they never
+ * sit behind the bar or the keyboard.
  * The skeleton is decorative and may run under the bar, as the list it stands for does.
  */
 @Composable
@@ -277,12 +279,11 @@ private fun LoadingContent() {
 }
 
 /**
- * One preview: [content] under a field showing [text]. The screen reads the text only from the
- * field (the state's own copy is for the reducer), so it is given once, here.
+ * One preview: [content] for [text], under a field showing it, as on screen.
  */
 @Composable
 private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) = ScoutTheme {
-    SearchScreen(TextFieldState(text), SearchState(content = content), onEvent = {})
+    SearchScreen(TextFieldState(text), SearchState(query = text, content = content), onEvent = {})
 }
 
 @PreviewLightDark

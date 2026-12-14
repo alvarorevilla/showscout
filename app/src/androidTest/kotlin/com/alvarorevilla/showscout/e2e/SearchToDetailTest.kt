@@ -75,7 +75,7 @@ class SearchToDetailTest {
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(query)
 
     @Test
-    fun GIVEN_launch_WHEN_the_start_screen_shows_THEN_top_rated_first_and_a_row_opens_its_detail() {
+    fun GIVEN_launch_WHEN_shown_THEN_highly_rated_first_and_a_tap_opens_its_detail() {
         // Given
         serve { target ->
             if (target == TOP_RATED_DETAIL_TARGET) ok(TOP_RATED_DETAIL_FIXTURE) else NOT_FOUND
@@ -101,7 +101,7 @@ class SearchToDetailTest {
     }
 
     @Test
-    fun GIVEN_results_WHEN_a_show_is_tapped_THEN_its_detail_and_back_to_the_list() {
+    fun GIVEN_results_WHEN_a_row_is_tapped_THEN_its_detail_and_back_shows_the_results() {
         // Given
         serve { target ->
             when (target) {

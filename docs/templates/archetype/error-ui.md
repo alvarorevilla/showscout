@@ -44,6 +44,7 @@ data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery) {
 /** The single `DataError` → UI mapping. Exhaustive on purpose: a new error does not compile until mapped. */
 fun DataError.toErrorUi(): ErrorUi = when (this) {
     DataError.Network -> ErrorUi(R.string.error_network, Recovery.RetryWhenOnline)
+    DataError.Timeout -> ErrorUi(R.string.error_server, Recovery.Retry)
     DataError.RateLimited -> ErrorUi(R.string.error_rate_limited, Recovery.Retry)
     is DataError.Server -> ErrorUi(R.string.error_server, Recovery.Retry)
     DataError.NotFound -> ErrorUi(R.string.error_not_found, Recovery.GoBack)

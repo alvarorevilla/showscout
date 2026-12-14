@@ -44,18 +44,21 @@ internal const val VISIBLE_ROWS = 8
 /**
  * Search screen, also the start screen: a blank query shows the top-rated shows.
  *
- * Every change of the trimmed text starts a new [Load] at once, and `flatMapLatest` cancels the one
- * in flight (and its HTTP request) at that moment, not when the debounce ends. A typed load waits
- * the 350 ms debounce as its first step, so fast typing still sends one request; the restored
- * query, a keyboard Search and a Retry skip it. Each result carries its query and [reduce] drops
- * any that is not the field's, so an older answer can never reach the screen. Every state change
- * goes through [reduce] as a [SearchResult]; the screen sends only [SearchEvent]s. Internal, like
- * its results: only this module's route creates it.
+ * - Every change of the trimmed text starts a new [Load] at once; `flatMapLatest` cancels the one
+ *   in flight, its HTTP request included, at that moment, not when the debounce ends.
+ * - Only a typed load waits for the debounce, as its first step, so fast typing sends one
+ *   request; the restored query, a keyboard Search and a Retry run at once.
+ * - Each result carries its query and [reduce] drops any that is not the field's, so an older
+ *   answer never reaches the screen.
+ *
+ * Every state change goes through [reduce] as a [SearchResult]; the screen sends only
+ * [SearchEvent]s. Internal, like its results: only this module's route creates it.
  *
  * Where the query lives:
  * - [query], the field's `TextFieldState`: the source, edited by the field;
  * - `savedStateHandle[KEY_QUERY]`: a copy that survives process death;
- * - [SearchState.query]: a copy for the reducer, which drops results of any other query;
+ * - [SearchState.query]: a copy for the reducer, which drops results of any other query, and for
+ *   the screen, which shows content only while it matches the field;
  * - [requestedLoad]: the trimmed text of the load the screen wants now.
  */
 @HiltViewModel
@@ -85,8 +88,9 @@ internal class SearchViewModel @Inject constructor(
     )
 
     /**
-     * The load whose request has started (its debounce is over): the rest are still waiting. Only
-     * touched on the main thread (`viewModelScope`, no `flowOn`), so it needs no synchronization.
+     * The load whose request has started (its debounce is over). It differs from
+     * `requestedLoad.value` only while a typed load still waits its debounce. Only touched on the
+     * main thread (`viewModelScope`, no `flowOn`), so it needs no synchronization.
      */
     private var started: Load? = null
 
@@ -134,15 +138,17 @@ internal class SearchViewModel @Inject constructor(
             // Keyboard Search: the text in the field, now. Nothing to do if that search already ran
             // and succeeded; on an error it acts as Retry.
             SearchEvent.Submitted -> {
-                // Synced first, so it searches what the field shows even before `snapshotFlow`
-                // emits.
-                onQueryChanged(query.text.toString())
-                val waiting = requestedLoad.value != started
+                val text = syncFieldText()
+                val debouncePending = requestedLoad.value != started
                 val failed = currentState.content is SearchContent.Error
-                if (waiting || failed) restart()
+                if (debouncePending || failed) {
+                    requestedLoad.value = nextLoad(text, waitsDebounce = false)
+                }
             }
 
-            SearchEvent.Retry -> restart()
+            // Runs the field's text again, now, cancelling whatever is in flight.
+            SearchEvent.Retry ->
+                requestedLoad.value = nextLoad(syncFieldText(), waitsDebounce = false)
 
             is SearchEvent.ShowClicked -> sendEffect(
                 SearchEffect.NavigateToDetail(event.showId, event.name)
@@ -171,21 +177,21 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * Runs the field's query again, now, cancelling whatever is in flight. The field is synced
-     * first, as keyboard Search does: a text typed just before, not yet seen by `snapshotFlow`, is
-     * still a new search and replaces the content.
+     * Reads the field and handles its text as a change, before `snapshotFlow` sees it: keyboard
+     * Search and Retry act on what the field shows, and a text typed just before is still a new
+     * search that replaces the content.
      */
-    private fun restart() {
-        val text = query.text.toString()
-        onQueryChanged(text)
-        requestedLoad.value = nextLoad(SearchShowsUseCase.normalize(text), waitsDebounce = false)
-    }
+    private fun syncFieldText(): String = query.text.toString().also(::onQueryChanged)
 
     /**
-     * The next [Load], always a new value (its generation), so a repeat still replaces the last.
+     * The next [Load] for [text], normalized; always a new value (its generation), so a repeat still
+     * replaces the last.
      */
-    private fun nextLoad(trimmed: String, waitsDebounce: Boolean) =
-        Load(trimmed, waitsDebounce, generation = requestedLoad.value.generation + 1)
+    private fun nextLoad(text: String, waitsDebounce: Boolean) = Load(
+        SearchShowsUseCase.normalize(text),
+        waitsDebounce,
+        generation = requestedLoad.value.generation + 1
+    )
 
     /** Pure transition function. Results of a query that is no longer the field's are dropped. */
     override fun reduce(state: SearchState, result: SearchResult): SearchState = when (result) {
@@ -263,9 +269,9 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * What the screen wants: the trimmed [query] and whether it waits the debounce first. Every new
-     * load gets the next [generation], so two loads are equal only if they are the same load:
-     * typing "fro" and back to "from", or a Retry, is always a new value (a `StateFlow` drops
+     * What the screen wants: the trimmed [query] and whether it waits for the debounce first.
+     * Every new load gets the next [generation], so two loads are equal only if they are the same
+     * load: typing "fro" and back to "from", or a Retry, is always a new value (a `StateFlow` drops
      * repeats).
      */
     private data class Load(val query: String, val waitsDebounce: Boolean, val generation: Int = 0)
@@ -278,6 +284,17 @@ internal class SearchViewModel @Inject constructor(
  */
 private fun initialState(query: String) =
     SearchState(query = query, content = waitingContent(SearchShowsUseCase.normalize(query)))
+
+/**
+ * What the screen shows under a field holding [fieldText]. The field changes at once; this state
+ * follows a few dispatches later, so until it does, its content belongs to the previous text and
+ * the screen shows what a new search shows instead: never a result of a previous search.
+ */
+internal fun SearchState.contentFor(fieldText: CharSequence): SearchContent {
+    val fieldQuery = SearchShowsUseCase.normalize(fieldText.toString())
+    val stateQuery = SearchShowsUseCase.normalize(query)
+    return if (fieldQuery == stateQuery) content else waitingContent(fieldQuery)
+}
 
 /** The content while [trimmed]'s answer is pending: why nothing is searched, or the skeleton. */
 private fun waitingContent(trimmed: String): SearchContent = when {

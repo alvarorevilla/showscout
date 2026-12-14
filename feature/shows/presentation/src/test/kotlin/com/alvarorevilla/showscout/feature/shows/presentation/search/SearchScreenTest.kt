@@ -58,7 +58,13 @@ class SearchScreenTest {
 
     private var field = TextFieldState()
 
-    private fun render(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) =
+    /** Renders [state] under a field that shows its query, as on screen, unless a test set one. */
+    private fun render(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) {
+        if (field.text.isEmpty()) field = TextFieldState(state.query)
+        renderAsIs(state, uriHandler)
+    }
+
+    private fun renderAsIs(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) =
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
@@ -66,6 +72,20 @@ class SearchScreenTest {
                 }
             }
         }
+
+    @Test
+    fun `GIVEN results of a query WHEN the field already shows another text THEN none of them`() {
+        // Given: the field changed at once; the state still holds the answer to the previous text
+        field = TextFieldState(NEWER_TEXT)
+
+        // When
+        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then: what a new search shows, never the previous text's rows
+        composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
+            .assertExists()
+    }
 
     @Test
     fun `GIVEN the field WHEN typing THEN the query state holds the text, no event`() {
@@ -260,8 +280,7 @@ class SearchScreenTest {
         render(TOP_RATED)
 
         // Then
-        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING)
-            .assertTextEquals(context.getString(R.string.search_top_rated))
+        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertTextEquals(HEADING_EN)
         composeRule.onNodeWithText(ROW.name).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
     }
@@ -380,9 +399,11 @@ class SearchScreenTest {
         const val CURSOR = 10
         const val LETTERS = 90
         const val QUERY = "from"
+        const val NEWER_TEXT = "lost"
         const val MORE_TEXT = " and"
         const val ARABIC = "ar"
         const val TOO_SHORT_EN = "Type at least 2 characters"
+        const val HEADING_EN = "Highly rated"
         const val RATING_EN = "7.8"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
         const val NAME = "FROM"

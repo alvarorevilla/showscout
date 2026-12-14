@@ -17,7 +17,7 @@ complexity:
     # fixture builders such as aShow(...) take one defaulted parameter per field on purpose.
     excludes: ['**/test/**', '**/androidTest/**', '**/testing/src/main/**']
   StringLiteralDuplication:
-    # Every string lives in a named constant, tests included (owner decision): duplicates fail the build.
+    # Every string lives in a named constant, tests included: duplicates fail the build.
     active: true
     threshold: 2
     excludeStringsWithLessThan5Characters: false
@@ -26,15 +26,14 @@ complexity:
 exceptions:
   TooGenericExceptionCaught:
     # safeCall is the single place that classifies every failure into a DataError on purpose.
-    # Setting excludes replaces detekt's defaults, so the default test globs are listed again.
+    # The network monitor catches RuntimeException because Android's refusal to register a callback
+    # (TooManyRequestsException) is a hidden RuntimeException subclass.
+    # Setting excludes replaces detekt's defaults, so the test globs this project needs (test, androidTest) are listed explicitly.
     excludes:
       - '**/test/**'
       - '**/androidTest/**'
-      - '**/commonTest/**'
-      - '**/jvmTest/**'
-      - '**/androidUnitTest/**'
-      - '**/androidInstrumentedTest/**'
       - '**/core/architecture/data/datasource/BaseDataSource.kt'
+      - '**/core/network/monitor/ConnectivityManagerNetworkMonitor.kt'
 
 style:
   UnusedImports:

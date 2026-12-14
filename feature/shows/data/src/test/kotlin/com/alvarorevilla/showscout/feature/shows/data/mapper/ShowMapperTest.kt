@@ -7,6 +7,7 @@ import com.alvarorevilla.showscout.feature.shows.data.fixture
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ExternalsDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ImageDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.NetworkDto
+import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ScheduleDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.SearchResultDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
@@ -74,6 +75,24 @@ class ShowMapperTest {
         assertNull(show.posterSmallUrl)
         assertNull(show.posterLargeUrl)
         assertNull(show.rating)
+    }
+
+    @Test
+    fun `GIVEN an impossible air time and end date WHEN mapping THEN both null, the show still maps`() {
+        // Given
+        val dto = ShowDto(
+            id = ID,
+            name = NAME,
+            ended = NOT_A_DATE,
+            schedule = ScheduleDto(time = NOT_A_TIME, days = listOf(MONDAY))
+        )
+
+        // When
+        val show = checkNotNull(dto.toDomain())
+
+        // Then
+        assertNull(show.ended)
+        assertEquals(Schedule(days = listOf(DayOfWeek.MONDAY), time = null), show.schedule)
     }
 
     @Test
@@ -229,6 +248,9 @@ class ShowMapperTest {
         const val RUNTIME = 60
         const val AVERAGE_RUNTIME = 62
         const val ENDED_TEXT = "2020-04-27"
+        const val NOT_A_DATE = "garbage"
+        const val NOT_A_TIME = "25:99"
+        const val MONDAY = "Monday"
         val ENDED_DATE: LocalDate = LocalDate.of(2020, 4, 27)
         val FROM_DARKNESS_ENDED: LocalDate = LocalDate.of(2015, 10, 25)
         val FROM_PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
