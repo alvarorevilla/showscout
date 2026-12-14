@@ -2,8 +2,7 @@ package com.alvarorevilla.showscout
 
 import com.alvarorevilla.showscout.core.common.log.Logger
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
-import com.alvarorevilla.showscout.log.LogcatLogger
-import com.alvarorevilla.showscout.log.NoOpLogger
+import com.alvarorevilla.showscout.log.loggerFor
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -17,9 +16,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Spec A8: the real Hilt graph of the app (every production module) provides what the screens
- * will ask for. Dagger only validates requested bindings, so without this test a missing binding
- * would surface only when the first screen injects the repository.
+ * The real Hilt graph of the app (every production module, only the base URL replaced by
+ * [TestBaseUrlModule]) provides the repository the screens inject and the Logger of its build type.
+ * Dagger only validates requested bindings, so a missing or wrong one would otherwise surface only
+ * at runtime.
  */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
@@ -40,18 +40,16 @@ class AppGraphTest {
 
     @Test
     fun `GIVEN the app graph WHEN injecting the repository THEN it resolves to the data layer's`() {
-        // Then: the binding from :feature:shows:data is in the graph. Screens share its caches because
-        // the caches are @Singleton (Konsist: NamingRulesTest); the stateless repository is not scoped.
+        // Then: the binding from :feature:shows:data is in the graph. Screens share its caches
+        // because the caches are @Singleton (Konsist: NamingRulesTest); the stateless repository is
+        // not scoped.
         assertEquals(REPOSITORY_IMPL, repository::class.simpleName)
     }
 
     @Test
-    fun `GIVEN the build type WHEN injecting the Logger THEN Logcat in debug, nothing in release`() {
-        // Given
-        val expected = if (BuildConfig.DEBUG) LogcatLogger::class else NoOpLogger::class
-
-        // Then
-        assertEquals(expected, logger::class)
+    fun `GIVEN the app graph WHEN injecting the Logger THEN it resolves to the build type's`() {
+        // Then: the choice itself is tested in LoggerModuleTest
+        assertEquals(loggerFor(BuildConfig.DEBUG)::class, logger::class)
     }
 }
 

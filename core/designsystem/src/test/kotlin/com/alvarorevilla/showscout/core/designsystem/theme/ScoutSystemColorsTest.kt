@@ -10,8 +10,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Owner review: the colors Android draws outside Compose (window, system bars, splash, launcher icon)
- * belong to the theme, not to MainActivity, and must never drift from it.
+ * The colors Android draws outside Compose (window, system bars, splash, launcher icon) belong to
+ * the theme, not to MainActivity, and must never drift from it.
  */
 @RunWith(AndroidJUnit4::class)
 class ScoutSystemColorsTest {
@@ -20,36 +20,43 @@ class ScoutSystemColorsTest {
 
     @Test
     fun `GIVEN light or dark WHEN the window background is asked THEN the theme's background`() {
+        // When
+        val backgrounds = listOf(false, true).map { ScoutSystemColors.windowBackground(dark = it) }
+
+        // Then
         assertEquals(
-            ScoutLightColorScheme.background.toArgb(),
-            ScoutSystemColors.windowBackground(dark = false)
-        )
-        assertEquals(
-            ScoutDarkColorScheme.background.toArgb(),
-            ScoutSystemColors.windowBackground(dark = true)
+            listOf(ScoutLightColorScheme.background, ScoutDarkColorScheme.background)
+                .map { it.toArgb() },
+            backgrounds
         )
     }
 
     @Test
-    fun `GIVEN light or dark WHEN the navigation bar scrim is asked THEN the background, translucent`() {
-        assertEquals(LIGHT_SCRIM, ScoutSystemColors.navigationBarScrim(dark = false))
-        assertEquals(DARK_SCRIM, ScoutSystemColors.navigationBarScrim(dark = true))
+    fun `GIVEN light or dark WHEN the navigation bar scrim is asked THEN translucent background`() {
+        // When
+        val scrims = listOf(false, true).map { ScoutSystemColors.navigationBarScrim(dark = it) }
+
+        // Then
+        assertEquals(listOf(LIGHT_SCRIM, DARK_SCRIM), scrims)
     }
 
     @Test
-    fun `GIVEN the brand XML colors WHEN read THEN the same as the theme's`() {
-        assertEquals(ScoutDarkColorScheme.primary.toArgb(), context.getColor(R.color.scout_amber))
-        assertEquals(
-            ScoutLightColorScheme.primary.toArgb(),
-            context.getColor(R.color.scout_amber_dark)
+    fun `GIVEN the brand XML colors WHEN read THEN the same as the Kotlin brand colors`() {
+        // Given
+        val xmlColors = listOf(
+            R.color.scout_amber,
+            R.color.scout_amber_dark,
+            R.color.scout_graphite,
+            R.color.scout_off_white
         )
+
+        // When
+        val read = xmlColors.map(context::getColor)
+
+        // Then
         assertEquals(
-            ScoutDarkColorScheme.background.toArgb(),
-            context.getColor(R.color.scout_graphite)
-        )
-        assertEquals(
-            ScoutLightColorScheme.background.toArgb(),
-            context.getColor(R.color.scout_off_white)
+            listOf(Amber, AmberDark, Graphite, OffWhite).map { it.toArgb() },
+            read
         )
     }
 

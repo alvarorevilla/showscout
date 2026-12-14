@@ -3,7 +3,7 @@
 `:core:ui` · pkg `core.ui.error`
 
 ## Purpose
-Turns a `DataError` into what the screen needs: a localized message and **how the user recovers** (retry, retry
+Turns a `DataError` into what the screen needs: a message resource and **how the user recovers** (retry, retry
 automatically when online, or go back). It is the only place where errors become UI.
 
 ## Why it is designed this way
@@ -12,27 +12,39 @@ automatically when online, or go back). It is the only place where errors become
   screens consistent.
 - **Exhaustive `when` without `else`.** A new `DataError` case does not compile until it has a message and a
   recovery.
-- **`@StringRes`, not `String`.** The reducer stays free of `Context` and the text follows the current locale.
+- **`@StringRes`, not `String`.** The reducer stays free of `Context` and of resolved text.
 - **Shared in `:core:ui`.** Every feature and `ScoutError` use the same mapping.
 
 ## Template
 ```kotlin
+// Recovery.kt
 /** How the user gets out of an error state. */
 enum class Recovery {
     /** Show a Retry button. */
     Retry,
+
     /** Show a Retry button and also retry automatically when the device is back online. */
     RetryWhenOnline,
-    /** Retrying cannot help (e.g. the show no longer exists): offer Back instead. */
-    GoBack,
+
+    /** Retrying cannot help (the show no longer exists): offer Back instead. */
+    GoBack
 }
 
-/** Render model of an error: localized message plus the recovery the UI must offer. */
-data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery)
+// ErrorUi.kt
+/**
+ * Render model of an error: a message resource plus the recovery the UI must offer. Message and
+ * recovery travel together so no screen offers a Retry that can never succeed. `@StringRes`, not
+ * `String`: reducers stay free of `Context` and of resolved text.
+ */
+data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery) {
+    /** The one retry-when-online rule: both ViewModels retry by it, and ScoutError shows the offline icon. */
+    val retriesWhenOnline: Boolean get() = recovery == Recovery.RetryWhenOnline
+}
 
-/** Single DataError → UI mapping. Exhaustive on purpose: no `else`. */
+/** The single `DataError` → UI mapping. Exhaustive on purpose: a new error does not compile until mapped. */
 fun DataError.toErrorUi(): ErrorUi = when (this) {
     DataError.Network -> ErrorUi(R.string.error_network, Recovery.RetryWhenOnline)
+    DataError.Timeout -> ErrorUi(R.string.error_server, Recovery.Retry)
     DataError.RateLimited -> ErrorUi(R.string.error_rate_limited, Recovery.Retry)
     is DataError.Server -> ErrorUi(R.string.error_server, Recovery.Retry)
     DataError.NotFound -> ErrorUi(R.string.error_not_found, Recovery.GoBack)

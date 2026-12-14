@@ -16,7 +16,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Spec A8: each screen state, full screen, light and dark. */
+/** Each screen state, full screen, light and dark. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
@@ -41,8 +41,17 @@ class CoreUiScreenshotTest(private val darkTheme: Boolean) {
         ScoutError(error = DataError.NotFound.toErrorUi(), onRetry = {}, onBack = {})
     }
 
+    @Test
+    fun `GIVEN a server error WHEN rendered THEN matches the reference`() = capture(ERROR_SERVER) {
+        ScoutError(
+            error = DataError.Server(INTERNAL_SERVER_ERROR).toErrorUi(),
+            onRetry = {},
+            onBack = {}
+        )
+    }
+
     private fun capture(name: String, content: @Composable () -> Unit) =
-        composeRule.captureScout(name, darkTheme, Capture.Screen, content)
+        composeRule.captureScout(name, darkTheme, Capture.Screen, content = content)
 
     companion object {
         @JvmStatic
@@ -52,6 +61,8 @@ class CoreUiScreenshotTest(private val darkTheme: Boolean) {
         private const val EMPTY = "scout_empty"
         private const val ERROR_NETWORK = "scout_error_network"
         private const val ERROR_NOT_FOUND = "scout_error_not_found"
+        private const val ERROR_SERVER = "scout_error_server"
+        private const val INTERNAL_SERVER_ERROR = 500
         private const val NO_RESULTS = "No shows found for \"zzzz\""
     }
 }

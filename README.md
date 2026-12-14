@@ -1,47 +1,81 @@
-# ShowScout
+<h1 align="center">ShowScout</h1>
 
-Android app to search TV shows and view their details, built with Jetpack Compose over the public [TVMaze API](https://www.tvmaze.com/api).
+<p align="center">Search TV shows and open their details: an Android app in Jetpack Compose over the public TVMaze API.</p>
 
-A small, focused app whose goal is to show clean architecture, correct concurrency and cancellation, an in-memory cache with expiry, and a solid test suite.
-
-## Screenshots
-<!-- Added in v1.0.0 (#16): search, detail and error states in light and dark, taken from the Roborazzi screenshot-test references, so the README always shows the verified UI. -->
-_Coming with the v1.0.0 release._
-
-## Features
-- **Search** with a text field; results in a list (poster, name, year · genres, rating).
-- **Cancellation**: a new query cancels the ongoing request; results from a previous search are never shown.
-- **Detail** with poster and full information (genres, dates, status, rating, network, language, runtime, schedule, summary, links).
-- **Cache**: search results and show details are cached in memory for 5 minutes; a valid entry is returned without network.
-- Retry on error, skeleton loading, light/dark theme in the ShowScout brand (amber on graphite), English and Spanish (following the phone),
-  and a light/dark switch on the main screen that is remembered.
-
-## Tech stack
-Jetpack Compose · Material 3 · multi-module (feature × layer + core) · MVI with reducer · Navigation 3 · Hilt · Kotlin Coroutines & Flow · Retrofit 3 + kotlinx.serialization · Coil · JUnit 4, MockK, Turbine, Compose UI Test, MockWebServer · Roborazzi screenshot tests · Spotless/ktlint, detekt, Kover · Konsist architecture tests.
+<p align="center">
+  <img src="docs/images/showscout-demo.gif" height="520"
+       alt="Cold start, top-rated list, searching &quot;dark&quot;, opening the show Dark and going back">
+  <img src="feature/shows/presentation/src/test/screenshots/search_success_light.png" height="520" alt="Results, light">
+  <img src="feature/shows/presentation/src/test/screenshots/detail_full_dark.png" height="520" alt="Detail, dark">
+</p>
+<p align="center"><a href="docs/screenshots.md">Every screen in light and dark</a></p>
 
 ## API
-[TVMaze](https://www.tvmaze.com/api) — public, no API key.
-- Search: `GET https://api.tvmaze.com/search/shows?q={query}`
-- Start screen (top rated): `GET https://api.tvmaze.com/shows?page=0`
-- Detail: `GET https://api.tvmaze.com/shows/{id}`
-- Data licensed CC BY-SA; TVMaze is credited in the app.
+[TVMaze](https://www.tvmaze.com/api), public and without an API key, so the app runs as is. Data under CC BY-SA 4.0.
 
-## Architecture
-Clean Architecture with dependency inversion: domain depends on no other layer. See [docs/](docs/README.md): [architecture](docs/architecture/overview.md), [layers](docs/layers), [conventions](docs/conventions) and [templates](docs/templates/README.md).
+| Use | Endpoint |
+|---|---|
+| Search (at most 10 results) | `GET https://api.tvmaze.com/search/shows?q={query}` |
+| Start screen, ranked by rating | `GET https://api.tvmaze.com/shows?page=0` |
+| Detail | `GET https://api.tvmaze.com/shows/{id}` |
 
 ## How to run
-Requirements: latest Android Studio and Android SDK 37. Gradle runs on JDK 21 and downloads it automatically if missing.
+To try it without building, install the debug APK attached to the
+[latest release](https://github.com/alvarorevilla/showscout/releases/latest).
 
-    ./gradlew installDebug                                   # install the app
-    ./gradlew testDebugUnitTest                              # unit tests
-    ./gradlew connectedDebugAndroidTest                      # E2E (connected phone)
-    ./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
-                                                             # full pre-push check
-    ./gradlew recordRoborazziDebug                           # re-record screenshot tests
+To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), Android SDK Platform 37.2 and JDK 21
+(Gradle downloads it if missing).
 
-## Future improvements
-Cast in the detail screen · accessibility checks in UI tests · disk cache (offline) · request de-duplication for identical concurrent queries.
+```sh
+# Install on a connected device or emulator
+./gradlew installDebug
+
+# Full check, run before every push (there is no CI)
+./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify
+
+# End-to-end tests on a connected device
+./gradlew connectedDebugAndroidTest
+```
+
+## Decisions
+
+### Cancellation
+- Every change of the normalized text (trimmed, single spaces), a keyboard Search or a Retry starts a new load.
+- `flatMapLatest` cancels the running load at once, its HTTP call included.
+- Only typing waits for the 350 ms debounce; Search and Retry run at once.
+- Each result carries its query and the reducer drops any other; the screen also shows content only for the text in
+  the field, so a stale result never shows, not even for a frame.
+
+More in [cancellation](docs/architecture/cancellation.md).
+
+### Cache
+- In memory, one entry per normalized query, case ignored.
+- Valid for 5 minutes on `SystemClock.elapsedRealtimeNanos`: time asleep counts, changes to the device clock do not.
+- While valid, no network call. Once expired, the next request for that query fetches again and the screen updates.
+- Only successes are stored, at most 50 entries (least recently used out). The detail and the start list have
+  their own caches, with the same rules.
+
+More in [cache](docs/architecture/cache.md).
+
+### Architecture
+- Data, Domain and Presentation are Gradle modules per feature: `presentation → domain ← data`.
+- The domain is pure Kotlin/JVM and defines the repository port; errors are values (`Outcome<T, DataError>`).
+- MVI with one pure reducer, Compose for the UI, Hilt for injection; Konsist tests enforce the rules.
+
+More in the [overview](docs/architecture/overview.md) and the [decisions](docs/architecture/decisions.md), each with
+its reason and rejected alternative.
+
+## Tests
+Use cases with mocked repositories (MockK), the cache with an injected clock, ViewModels in virtual time, plus Compose
+UI, screenshot, architecture and end-to-end tests. `koverVerify` requires 80 % line coverage of the logic.
+Each requirement and the test that proves it: [requirements](docs/requirements.md).
+
+## Beyond the statement
+- English only: TVMaze has no Spanish, so a Spanish interface read half translated. If the API served Spanish, the
+  app would ship both languages with a language selector.
+- Top-rated shows on the start screen, a light and dark switch that is remembered, and accessibility (TalkBack,
+  48 dp targets, 200 % text). All of them in [extras](docs/screenshots.md#beyond-the-statement).
 
 ## License
-MIT — see [LICENSE](LICENSE). The Manrope font is under the SIL Open Font License 1.1
-([core/designsystem/fonts/Manrope-OFL.txt](core/designsystem/fonts/Manrope-OFL.txt)).
+MIT, see [LICENSE](LICENSE). Show data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the
+SIL Open Font License 1.1 ([core/designsystem/fonts/Manrope-OFL.txt](core/designsystem/fonts/Manrope-OFL.txt)).

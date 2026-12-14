@@ -28,6 +28,6 @@ dependencies {
 - `:core:ui` may depend on `:core:architecture:domain` (for `DataError`) and `:core:designsystem`; it must never
   depend on a feature module.
 - `:core:designsystem` must not depend on `:core:ui` (the dependency goes the other way).
-- User-facing text lives in `values/` and `values-es/`; never hardcode strings in shared composables.
+- User-facing text lives in `values/` (English only); never hardcode strings in shared composables.
 - Rely on strong skipping; add `@Immutable` only when the compiler reports an unstable type.
 - Full graph: [dependency-rules](dependency-rules.md).

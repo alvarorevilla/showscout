@@ -21,8 +21,8 @@ validated, defaulted and cleaned.
   name would create entities the app cannot use.
 - **Only essential fields are required.** Everything else maps to `null` or an empty value, matching the
   nullability of [Show](entity.md); the UI decides how to present missing data.
-- **Cleaning happens here, once.** HTML is stripped from `summary`, `network` falls back to `webChannel`, nested
-  objects are flattened, so no consumer repeats the logic.
+- **Cleaning happens here, once.** HTML is stripped from `summary`, `network` falls back to `webChannel`, blank
+  strings become `null`, nested objects are flattened, so no consumer repeats the logic.
 
 ## Rules
 - Name it `to<Target>()`; declare it `internal` at top level in a `<Source>Mapper.kt` file.
@@ -37,70 +37,74 @@ validated, defaulted and cleaned.
  * Turns a wire show into a domain [Show], or `null` when it cannot be used: without an `id` it
  * cannot be opened, without a name it cannot be shown. Callers drop `null`s from lists.
  * Everything else is cleaned here, once: HTML stripped, `webChannel` fallback, typed dates,
- * invalid values turned into `null` instead of reaching the UI.
+ * blank or invalid values turned into `null` instead of reaching the UI as an empty row or a
+ * broken link.
  */
 internal fun ShowDto.toDomain(): Show? {
-    val validName = name?.takeIf { it.isNotBlank() }
+    val validName = name.nonBlank()
     if (id == null || validName == null) return null
     return Show(
         id = id,
         name = validName,
-        genres = genres.orEmpty().filterNotNull(),
+        genres = genres.orEmpty().mapNotNull { genre -> genre.nonBlank() },
         premiered = premiered.toLocalDateOrNull(),
         ended = ended.toLocalDateOrNull(),
-        status = status,
-        language = language,
+        status = status.nonBlank(),
+        language = language.nonBlank(),
         runtimeMinutes = runtime ?: averageRuntime,
         rating = rating?.average,
-        network = network?.name ?: webChannel?.name,
+        network = network?.name.nonBlank() ?: webChannel?.name.nonBlank(),
         schedule = schedule?.toDomain(),
-        officialSite = officialSite,
-        imdbId = externals?.imdb,
-        posterSmallUrl = image?.medium,
-        posterLargeUrl = image?.original,
+        officialSite = officialSite.nonBlank(),
+        imdbId = externals?.imdb.nonBlank(),
+        posterSmallUrl = image?.medium.nonBlank(),
+        posterLargeUrl = image?.original.nonBlank(),
         summary = summary?.stripHtml().orEmpty()
     )
 }
 
 /** Unknown day names are dropped; an empty time means "not given". */
 private fun ScheduleDto.toDomain() = Schedule(
-    days = days.orEmpty().mapNotNull { it?.toDayOfWeekOrNull() },
+    days = days.orEmpty().mapNotNull { day -> day?.toDayOfWeekOrNull() },
     time = time.toLocalTimeOrNull()
 )
 
 /**
  * HTML → plain text with every entity decoded (`&amp;`, `&eacute;`…), using AndroidX's
- * `HtmlCompat` (owner decision) instead of a hand-written regex.
+ * `HtmlCompat` (official, no extra library) instead of a hand-written regex, which misses entities.
  */
 private fun String.stripHtml(): String =
     HtmlCompat.fromHtml(this, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim()
 
+/** The API may send a blank string for a missing value: like `null`, it means "not given". */
+private fun String?.nonBlank(): String? = this?.takeIf { text -> text.isNotBlank() }
+
 // Parsing helpers: an invalid value from the API becomes null, it never throws. Only the parse
 // exception is caught, so a real bug still surfaces.
-private fun String?.toLocalDateOrNull(): LocalDate? = this?.let {
+private fun String?.toLocalDateOrNull(): LocalDate? = nonBlank()?.let { text ->
     try {
-        LocalDate.parse(it)
+        LocalDate.parse(text)
     } catch (_: DateTimeParseException) {
         null
     }
 }
 
-private fun String?.toLocalTimeOrNull(): LocalTime? = this?.takeIf { it.isNotBlank() }?.let {
+private fun String?.toLocalTimeOrNull(): LocalTime? = nonBlank()?.let { text ->
     try {
-        LocalTime.parse(it)
+        LocalTime.parse(text)
     } catch (_: DateTimeParseException) {
         null
     }
 }
 
 private fun String.toDayOfWeekOrNull(): DayOfWeek? =
-    DayOfWeek.entries.firstOrNull { it.name.equals(this, ignoreCase = true) }
+    DayOfWeek.entries.firstOrNull { day -> day.name.equals(this, ignoreCase = true) }
 ```
 
 ## How to test it
 Robolectric unit tests (`HtmlCompat` needs Android classes): build a `ShowDto` or decode a real
 TVMaze fixture, call `toDomain()`, assert the result. Cover missing `id`, blank `name`,
-the `webChannel` fallback and HTML stripping. Repository-level behavior is covered in
+the `webChannel` fallback, blank optional strings and HTML stripping. Repository-level behavior is covered in
 [test-repository](../tests/test-repository.md).
 
 ## Common mistakes it prevents

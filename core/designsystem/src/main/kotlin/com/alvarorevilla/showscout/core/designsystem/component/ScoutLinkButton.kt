@@ -12,7 +12,8 @@ private const val PREVIEW_URL = "https://www.tvmaze.com/"
 /**
  * A link to an external page (TVMaze credit, official site, IMDb). Opening a URL throws when no app
  * on the device can handle it; the link reports that through [onLinkError] (the screen shows a
- * message) instead of crashing. Used by search and detail, so it lives here (owner rule).
+ * message) instead of crashing. Used by search and detail, so it lives here: one definition of
+ * the rule instead of a copy per screen.
  */
 @Composable
 fun ScoutLinkButton(

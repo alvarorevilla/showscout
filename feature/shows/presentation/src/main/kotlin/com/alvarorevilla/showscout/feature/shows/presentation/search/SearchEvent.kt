@@ -1,16 +1,12 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
-import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
-import com.alvarorevilla.showscout.feature.shows.domain.model.Show
-
 /**
- * Everything that can happen on the search screen. User events come from the UI; internal ones
- * come from the search pipeline, never from the UI. Every case is handled by an exhaustive `when`.
+ * What the user does on the search screen: the only input the UI can send. Typing is not an event
+ * (the field edits the ViewModel's `TextFieldState`), and the pipeline's results are
+ * [SearchResult], which only the ViewModel dispatches. Every case is handled by an exhaustive
+ * `when`.
  */
-sealed interface SearchEvent {
-    // User
-    data class QueryChanged(val query: String) : SearchEvent
-
+internal sealed interface SearchEvent {
     /** Keyboard Search action: search the current query now, skipping the debounce. */
     data object Submitted : SearchEvent
 
@@ -22,18 +18,4 @@ sealed interface SearchEvent {
 
     /** No app could open a link (the TVMaze credit); reported instead of crashing. */
     data object LinkFailed : SearchEvent
-
-    // Internal results of the pipeline
-
-    /** One character: below the minimum length, nothing is searched. */
-    data object QueryTooShort : SearchEvent
-
-    /** The blank query's list: the top-rated shows. */
-    data class TopRatedLoaded(val shows: List<Show>) : SearchEvent
-
-    data object Loading : SearchEvent
-
-    data class Loaded(val query: String, val shows: List<Show>) : SearchEvent
-
-    data class Failed(val error: DataError) : SearchEvent
 }

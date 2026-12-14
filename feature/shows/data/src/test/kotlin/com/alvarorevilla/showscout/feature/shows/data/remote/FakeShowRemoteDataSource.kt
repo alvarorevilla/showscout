@@ -2,7 +2,7 @@ package com.alvarorevilla.showscout.feature.shows.data.remote
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
-import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import kotlinx.coroutines.delay
 
@@ -17,11 +17,14 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
     var indexResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
     /** Virtual delay of every search; lets a test cancel a request in flight. */
-    var searchDelayMs: Long = 0
+    var searchDelayMs: Long = NO_DELAY
 
     val searchedQueries = mutableListOf<String>()
     val requestedIds = mutableListOf<Int>()
-    val requestedPages = mutableListOf<Int>()
+
+    /** How many times [getIndex] was called. */
+    var indexRequests = 0
+        private set
 
     override suspend fun search(query: String): ShowOutcome<List<Show>> {
         searchedQueries += query
@@ -34,8 +37,12 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
         return detailResult
     }
 
-    override suspend fun getIndex(page: Int): ShowOutcome<List<Show>> {
-        requestedPages += page
+    override suspend fun getIndex(): ShowOutcome<List<Show>> {
+        indexRequests++
         return indexResult
+    }
+
+    private companion object {
+        const val NO_DELAY = 0L
     }
 }

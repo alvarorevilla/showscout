@@ -22,41 +22,54 @@ It calls the endpoint, maps DTOs to `Show`, and converts every failure into a va
 - **Dispatchers are injected** (`AppDispatchers`), so tests run on a `TestDispatcher`.
 
 ## Rules
-- Public interface `<Entity>RemoteDataSource` returning `ShowOutcome<T>`; `internal` impl `...Impl`.
+- `internal` interface `<Entity>RemoteDataSource` returning `ShowOutcome<T>` (only the repository uses it); `internal` impl `...Impl`.
 - Extend `BaseDataSource(dispatchers, logger)`; the body of every function is a single `safeCall { }`.
 - Map DTO → domain inside the `safeCall` block, so mapping failures are also captured.
 - No caching, no business rules, no `try/catch`, no `runCatching`, no hardcoded `Dispatchers.IO`.
 
 ## Template
 ```kotlin
+// ShowRemoteDataSource.kt
 /**
- * Remote source of shows. Never throws for expected failures: network, HTTP and
- * malformed-data errors come back as `Outcome.Failure(DataError)`.
+ * Remote source of shows. An interface so the repository is tested with a fake, without HTTP.
+ * Returns domain models: DTOs never leave this source.
  */
-interface ShowRemoteDataSource {
+internal interface ShowRemoteDataSource {
     suspend fun search(query: String): ShowOutcome<List<Show>>
+
     suspend fun getById(id: Int): ShowOutcome<Show>
+
+    suspend fun getIndex(): ShowOutcome<List<Show>>
 }
 
+// ShowRemoteDataSourceImpl.kt
+private const val INVALID_SHOW = "The API returned a show without id or name"
+
 /**
- * Retrofit-backed implementation. All calls run through [safeCall], which moves work to the
- * IO dispatcher, maps exceptions to `DataError` and rethrows `CancellationException` so a
- * superseded search is really cancelled.
+ * TVMaze-backed [ShowRemoteDataSource]. Every call runs inside `safeCall` (io dispatcher, errors
+ * mapped once, cancellation rethrown), and mapping happens inside it too, so a mapping failure is
+ * a `DataError` and never a crash.
  */
 internal class ShowRemoteDataSourceImpl @Inject constructor(
     private val api: TvMazeApi,
     dispatchers: AppDispatchers,
-    logger: Logger,
-) : BaseDataSource(dispatchers, logger), ShowRemoteDataSource {
+    logger: Logger
+) : BaseDataSource(dispatchers, logger),
+    ShowRemoteDataSource {
 
-    /** Invalid results (no show, no id, blank name) are dropped; valid ones are kept. */
-    override suspend fun search(query: String) = safeCall {
+    /** Invalid items are dropped; the rest of the list is still shown. */
+    override suspend fun search(query: String): ShowOutcome<List<Show>> = safeCall {
         api.searchShows(query).mapNotNull { it.show?.toDomain() }
     }
 
-    /** An unusable record has no fallback, so it becomes a failure via [safeCall]. */
-    override suspend fun getById(id: Int) = safeCall {
-        requireNotNull(api.getShow(id).toDomain())
+    /** Invalid items are dropped, as in [search]. */
+    override suspend fun getIndex(): ShowOutcome<List<Show>> = safeCall {
+        api.getShowIndex().mapNotNull { it.toDomain() }
+    }
+
+    /** A single invalid show has nothing to fall back to: it becomes `DataError.Unknown`. */
+    override suspend fun getById(id: Int): ShowOutcome<Show> = safeCall {
+        requireNotNull(api.getShow(id).toDomain()) { INVALID_SHOW }
     }
 }
 ```

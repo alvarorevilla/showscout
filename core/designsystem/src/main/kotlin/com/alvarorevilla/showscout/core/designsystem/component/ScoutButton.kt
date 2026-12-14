@@ -2,8 +2,6 @@ package com.alvarorevilla.showscout.core.designsystem.component
 
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -23,13 +21,14 @@ fun ScoutButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     Button(
         onClick = onClick,
         modifier = modifier,
-        // The bright amber with dark text in both themes; light `primary` is a darker amber for text.
+        // The bright amber with dark text in both themes; light `primary` is a darker amber for
+        // text.
         colors = ButtonDefaults.buttonColors(
             containerColor = ScoutTheme.colors.primaryContainer,
             contentColor = ScoutTheme.colors.onPrimaryContainer
         )
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
+        ScoutText(text = text, style = ScoutTheme.typography.labelLarge)
     }
 }
 

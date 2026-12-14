@@ -5,12 +5,15 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.common.dispatchers.AppDispatchers
 import com.alvarorevilla.showscout.core.testing.RecordingLogger
 import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.SocketTimeoutException
 import kotlin.coroutines.ContinuationInterceptor
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
@@ -23,7 +26,7 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 
-/** Spec A1–A4: `safeCall` maps once, rethrows cancellation and logs every mapped failure. */
+/** `safeCall` maps once, rethrows cancellation and logs every mapped failure. */
 class BaseDataSourceTest {
 
     private val testDispatcher = StandardTestDispatcher()
@@ -37,7 +40,7 @@ class BaseDataSourceTest {
     private val dataSource = TestDataSource(dispatchers, logger)
 
     @Test
-    fun `GIVEN a block that returns WHEN safeCall THEN Success with the value on the io dispatcher`() =
+    fun `GIVEN a block that returns WHEN safeCall THEN Success with the value, on io`() =
         runTest(testDispatcher) {
             // Given
             var dispatcher: ContinuationInterceptor? = null
@@ -86,6 +89,14 @@ class BaseDataSourceTest {
         assertMapsTo(IOException(), DataError.Network)
 
     @Test
+    fun `GIVEN a socket timeout WHEN safeCall THEN Timeout, not Network`() =
+        assertMapsTo(SocketTimeoutException(), DataError.Timeout)
+
+    @Test
+    fun `GIVEN a call timeout WHEN safeCall THEN Timeout`() =
+        assertMapsTo(InterruptedIOException(), DataError.Timeout)
+
+    @Test
     fun `GIVEN any other exception WHEN safeCall THEN Unknown`() =
         assertMapsTo(IllegalStateException(), DataError.Unknown)
 
@@ -120,7 +131,21 @@ class BaseDataSourceTest {
 
             // Then
             assertTrue(job.isCancelled)
-            assertEquals(null, result)
+            assertNull(result)
+            assertTrue(logger.warnings.isEmpty())
+        }
+
+    @Test
+    fun `GIVEN a JVM Error WHEN safeCall THEN it is thrown, not mapped and not logged`() =
+        runTest(testDispatcher) {
+            // Given
+            val error = AssertionError(BROKEN)
+
+            // When
+            val thrown = assertFailsWith<AssertionError> { dataSource.call { throw error } }
+
+            // Then: a bug must crash, never read as a network or unknown failure
+            assertEquals(BROKEN, thrown.message)
             assertTrue(logger.warnings.isEmpty())
         }
 
@@ -165,5 +190,6 @@ class BaseDataSourceTest {
         const val BAD_REQUEST = 400
         const val EMPTY_BODY = "{}"
         const val CANCELLED = "superseded by a newer query"
+        const val BROKEN = "broken invariant"
     }
 }

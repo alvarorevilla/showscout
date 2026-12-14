@@ -1,9 +1,16 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import android.content.Context
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,6 +19,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextRange
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
@@ -19,16 +28,24 @@ import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Spec A11: every user action becomes the right event; accessibility of rows and loading. */
+/**
+ * Every user action becomes the right event; accessibility of rows and loading; effects never wait
+ * for the snackbar; a row's click action is labelled.
+ */
 @RunWith(AndroidJUnit4::class)
 class SearchScreenTest {
 
@@ -37,21 +54,41 @@ class SearchScreenTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val events = mutableListOf<SearchEvent>()
+    private val record: (SearchEvent) -> Unit = { events += it }
 
-    private fun render(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) =
+    private var field = TextFieldState()
+
+    /** Renders [state] under a field that shows its query, as on screen, unless a test set one. */
+    private fun render(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) {
+        if (field.text.isEmpty()) field = TextFieldState(state.query)
+        renderAsIs(state, uriHandler)
+    }
+
+    private fun renderAsIs(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) =
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
-                    SearchScreen(state = state, onEvent = {
-                        events +=
-                            it
-                    })
+                    SearchScreen(query = field, state = state, onEvent = record)
                 }
             }
         }
 
     @Test
-    fun `GIVEN the field WHEN typing THEN QueryChanged`() {
+    fun `GIVEN results of a query WHEN the field already shows another text THEN none of them`() {
+        // Given: the field changed at once; the state still holds the answer to the previous text
+        field = TextFieldState(NEWER_TEXT)
+
+        // When
+        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then: what a new search shows, never the previous text's rows
+        composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
+            .assertExists()
+    }
+
+    @Test
+    fun `GIVEN the field WHEN typing THEN the query state holds the text, no event`() {
         // Given
         render(SearchState())
 
@@ -59,7 +96,52 @@ class SearchScreenTest {
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(QUERY)
 
         // Then
-        assertEquals(listOf<SearchEvent>(SearchEvent.QueryChanged(QUERY)), events)
+        assertEquals(QUERY, field.text.toString())
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN the field WHEN 101 characters are typed THEN 100 kept`() {
+        // Given
+        render(SearchState())
+
+        // When
+        val tooLong = LETTER.repeat(MAX_LENGTH + 1)
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(tooLong)
+
+        // Then
+        assertEquals(LETTER.repeat(MAX_LENGTH), field.text.toString())
+    }
+
+    @Test
+    fun `GIVEN text WHEN pasting in the middle beyond the limit THEN only the paste is cut`() {
+        // Given: 90 letters and a tail (95 characters, room for 5), the cursor at 10
+        field = TextFieldState(LETTER.repeat(LETTERS) + TAIL, TextRange(CURSOR))
+        render(SearchState())
+
+        // When: ten characters pasted at the cursor, five more than fit
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(PASTE.repeat(PASTED))
+
+        // Then: the tail is kept, the paste is cut to the room left, the cursor stays after it
+        val room = MAX_LENGTH - LETTERS - TAIL.length
+        assertEquals(
+            LETTER.repeat(CURSOR) + PASTE.repeat(room) + LETTER.repeat(LETTERS - CURSOR) + TAIL,
+            field.text.toString()
+        )
+        assertEquals(TextRange(CURSOR + room), field.selection)
+    }
+
+    @Test
+    fun `GIVEN the field WHEN an emoji crosses the limit THEN it is dropped whole`() {
+        // Given: 99 letters plus a two-char emoji is 101 characters
+        render(SearchState())
+
+        // When
+        composeRule.onNodeWithTag(SearchTestTags.FIELD)
+            .performTextInput(LETTER.repeat(MAX_LENGTH - 1) + EMOJI)
+
+        // Then
+        assertEquals(LETTER.repeat(MAX_LENGTH - 1), field.text.toString())
     }
 
     @Test
@@ -99,35 +181,72 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN English WHEN a row is shown THEN year and genres, unknown ones as sent`() {
+    fun `GIVEN a row WHEN read by TalkBack THEN its click action says open details`() {
         // When
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
-        composeRule.onNodeWithText(SUBTITLE_EN, useUnmergedTree = true).assertExists()
-    }
-
-    @Test
-    @Config(qualifiers = SPANISH)
-    fun `GIVEN Spanish WHEN a row is shown THEN genres in Spanish, unknown ones as sent`() {
-        // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
-
-        // Then
-        composeRule.onNodeWithText(SUBTITLE_ES, useUnmergedTree = true).assertExists()
-    }
-
-    @Test
-    @Config(qualifiers = SPANISH)
-    fun `GIVEN Spanish WHEN a rating is shown THEN decimal comma`() {
-        // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
-
-        // Then
-        composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_rating, RATING_ES)
+        composeRule.onNodeWithText(ROW.name).assert(
+            SemanticsMatcher(CLICK_LABEL) { node ->
+                node.config.getOrNull(SemanticsActions.OnClick)?.label ==
+                    context.getString(R.string.search_open_details)
+            }
         )
+    }
+
+    @Test
+    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation at once`() {
+        // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
+        val repository = FakeShowRepository()
+        val viewModel = SearchViewModel(
+            SavedStateHandle(),
+            SearchShowsUseCase(repository),
+            GetTopRatedShowsUseCase(repository),
+            TestNetworkMonitor(),
+            FakeImagePreloader()
+        )
+        val opened = mutableListOf<Int>()
+        composeRule.setContent {
+            ScoutTheme {
+                SearchRoute(onShowClick = { id, _ -> opened += id }, viewModel = viewModel)
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+
+        // When
+        composeRule.runOnIdle {
+            viewModel.onEvent(SearchEvent.LinkFailed)
+            viewModel.onEvent(SearchEvent.ShowClicked(ROW.id, ROW.name))
+        }
+        composeRule.waitForIdle()
+        val openedBeforeAnyFrame = opened.toList()
+        composeRule.mainClock.advanceTimeBy(SNACKBAR_SHOWN_MS)
+
+        // Then
+        assertEquals(listOf(ROW.id), openedBeforeAnyFrame)
+        composeRule.onNodeWithText(context.getString(R.string.error_no_app_for_link))
             .assertExists()
+    }
+
+    @Test
+    fun `GIVEN a row WHEN shown THEN year and genres, unknown ones as sent`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithText(SUBTITLE_SPOKEN, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a row with year and genres WHEN read by TalkBack THEN without the visual separator`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then: name and subtitle in the one merged row node, "·" not read
+        val row = composeRule.onNodeWithText(NAME).fetchSemanticsNode()
+        val texts = row.config[SemanticsProperties.Text].map { it.text }
+        assertEquals(listOf(NAME, SUBTITLE_SPOKEN), texts)
     }
 
     @Test
@@ -161,8 +280,7 @@ class SearchScreenTest {
         render(TOP_RATED)
 
         // Then
-        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING)
-            .assertTextEquals(context.getString(R.string.search_top_rated))
+        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertTextEquals(HEADING_EN)
         composeRule.onNodeWithText(ROW.name).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
     }
@@ -185,7 +303,9 @@ class SearchScreenTest {
         render(SearchState(content = SearchContent.TopRated(emptyList())))
 
         // Then
-        composeRule.onNodeWithText(context.getString(R.string.search_idle_hint)).assertExists()
+        composeRule.onNodeWithText(
+            context.getString(R.string.search_no_rated_shows_hint)
+        ).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
         composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertDoesNotExist()
     }
@@ -225,27 +345,80 @@ class SearchScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.search_empty, QUERY)).assertExists()
     }
 
+    @Test
+    fun `GIVEN no results WHEN read by TalkBack THEN the message is a polite live region`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Empty(QUERY)))
+
+        // Then: it replaces the content, so TalkBack says it as it does an error
+        composeRule.onNodeWithText(context.getString(R.string.search_empty, QUERY))
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
+    }
+
+    @Test
+    fun `GIVEN one character WHEN read by TalkBack THEN the hint is a polite live region`() {
+        // When
+        render(SearchState(query = LETTER, content = SearchContent.TooShort))
+
+        // Then
+        composeRule.onNodeWithText(
+            context.resources.getQuantityString(
+                R.plurals.search_too_short,
+                SearchShowsUseCase.MIN_QUERY_LENGTH,
+                SearchShowsUseCase.MIN_QUERY_LENGTH
+            )
+        ).assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        )
+    }
+
+    @Test
+    @Config(qualifiers = ARABIC)
+    fun `GIVEN the phone in Arabic WHEN one character is typed THEN the hint in English digits`() {
+        // When
+        render(SearchState(query = LETTER, content = SearchContent.TooShort))
+
+        // Then
+        composeRule.onNodeWithText(TOO_SHORT_EN).assertExists()
+    }
+
     private companion object {
-        const val QUERY = "girls"
+        /** The 100-character cap the test names state, pinned: changing it must fail them. */
+        const val MAX_LENGTH = 100
+        const val LETTER = "a"
+        const val CLICK_LABEL = "click label"
+
+        /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
+        const val SNACKBAR_SHOWN_MS = 500L
+        const val EMOJI = "\uD83D\uDE00"
+        const val TAIL = "ZZZZZ"
+        const val PASTE = "X"
+        const val PASTED = 10
+        const val CURSOR = 10
+        const val LETTERS = 90
+        const val QUERY = "from"
+        const val NEWER_TEXT = "lost"
         const val MORE_TEXT = " and"
-        const val SPANISH = "es"
-        const val RATING_EN = "8.0"
-        const val RATING_ES = "8,0"
+        const val ARABIC = "ar"
+        const val TOO_SHORT_EN = "Type at least 2 characters"
+        const val HEADING_EN = "Highly rated"
+        const val RATING_EN = "7.8"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
-        const val NAME = "Girls"
-        const val YEAR = 2012
+        const val NAME = "FROM"
+        const val YEAR = 2022
         const val DRAMA = "Drama"
-        const val COMEDY = "Comedy"
+        const val HORROR = "Horror"
         const val UNKNOWN_GENRE = "Telenovela"
-        const val SUBTITLE_EN = "2012 · Drama, Comedy, Telenovela"
-        const val SUBTITLE_ES = "2012 · Drama, Comedia, Telenovela"
-        const val RATING = 8.0
+        const val SUBTITLE_SPOKEN = "2022, Drama, Horror, Telenovela"
+        const val RATING = 7.8
         val ROW =
             ShowUiModel(
-                id = 139,
+                id = 54723,
                 name = NAME,
                 year = YEAR,
-                genres = listOf(DRAMA, COMEDY, UNKNOWN_GENRE),
+                genres = listOf(DRAMA, HORROR, UNKNOWN_GENRE),
                 rating = RATING,
                 posterUrl = null
             )

@@ -8,9 +8,9 @@
 
 ## Context
 Proves the whole app end to end on the connected phone, deterministically: everything real (Hilt graph, Retrofit,
-DTOs, mappers, cache, ViewModels, navigation, Compose) except the server and the image loader (the test
-application replaces `ShowScoutApplication`; the fixtures have no posters), which is a MockWebServer serving real
-TVMaze responses. The real API and its rate limit never take part.
+DTOs, mappers, cache, ViewModels, navigation, Compose) except the server, which is a MockWebServer serving real
+TVMaze responses, and the image loader (the test application replaces `ShowScoutApplication`; the fixtures have no
+posters). The real API and its rate limit never take part.
 
 ## Scope
 `:app/src/androidTest`:

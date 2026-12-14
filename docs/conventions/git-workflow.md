@@ -11,11 +11,12 @@ Commits and PRs are authored by the repository owner only; no co-author trailers
 | `develop` | Integration | `main` | `release/*` |
 | `feature/issue-<n>-<slug>` | New functionality | `develop` | `develop` |
 | `bugfix/issue-<n>-<slug>` | Fix on `develop` | `develop` | `develop` |
+| `refactor/issue-<n>-<slug>` | Refactors and review fixes | `develop` | `develop` |
 | `docs/issue-<n>-<slug>` | Documentation only | `develop` | `develop` |
 | `release/<version>` | Stabilize a release | `develop` | `main` (tag) and back into `develop` |
 
 Naming: `<issue>` is the issue number, `<slug>` is kebab-case, short and descriptive.
-Examples: `feature/issue-12-search-screen`, `bugfix/issue-27-stale-search-results`, `docs/issue-21-error-handling`, `release/0.2.0`.
+Examples: `feature/issue-12-search-screen`, `bugfix/issue-27-stale-search-results`, `refactor/issue-99-review-fixes`, `docs/issue-21-error-handling`, `release/0.2.0`.
 
 Branches are created **from the issue** (`gh issue develop <n> --name <branch> --base develop`), so GitHub lists them in the issue's *Development* section and links the PR automatically. `develop` is the default branch on GitHub, so merged PRs close their issue.
 
@@ -58,7 +59,8 @@ build: add kover convention plugin
 | `v0.3.0` | Core archetype: domain, testing, data, MVI, network | #3–#7 |
 | `v0.4.0` | Shows domain and data: search, cache, repository | #8–#10 |
 | `v0.5.0` | UI: design system, search, detail, navigation, E2E | #11–#15 |
-| `v1.0.0` | Delivery: final README and release | #16 |
+| `v0.6.0` | Top-rated shows on the start screen, brand, theme switch, skeletons, polish | #57–#74 |
+| `v1.0.0` | Delivery: cancellation at the keystroke, cache clock and size, docs, final README and release | #16, #56, #79–#123 |
 
 - **Before releasing:** the device checklist in [testing](testing.md#verification-on-a-physical-device) is run on a real phone and its result written in the release PR.
 - **Release flow:** `release/x.y.z` from `develop` → version bump and release notes → merge into `main` and back into `develop` → tag `vx.y.z` on `main`.

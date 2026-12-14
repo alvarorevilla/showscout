@@ -6,6 +6,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
+import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
@@ -28,7 +29,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec A1–A5: loading by id with virtual time; the repository is a fake with a configurable delay. */
+/**
+ * Loading by id with virtual time; the repository is a fake with a configurable delay.
+ */
 class DetailViewModelTest {
 
     @get:Rule
@@ -39,7 +42,9 @@ class DetailViewModelTest {
     private val imagePreloader = FakeImagePreloader()
     private lateinit var viewModel: DetailViewModel
 
-    /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
+    /**
+     * After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one.
+     */
     @Before
     fun setUp() {
         viewModel =
@@ -100,7 +105,7 @@ class DetailViewModelTest {
         advanceTimeBy(FAST_MS)
 
         // When
-        imagePreloader.delayMs = 0
+        imagePreloader.delayMs = NO_DELAY
         repository.detailResult =
             Outcome.Success(aShow(id = SHOW_ID, name = OTHER_NAME, posterLargeUrl = POSTER))
         viewModel.onEvent(DetailEvent.Retry)
@@ -112,15 +117,25 @@ class DetailViewModelTest {
     }
 
     @Test
-    fun `GIVEN no poster or a failure WHEN loaded THEN nothing is preloaded`() = runTest {
+    fun `GIVEN a show without a poster WHEN loaded THEN nothing is preloaded`() = runTest {
         // Given
         repository.detailResult = Outcome.Success(aShow(id = SHOW_ID, posterLargeUrl = null))
 
         // When
         subscribe()
         advanceUntilIdle()
+
+        // Then
+        assertEquals(emptyList(), imagePreloader.batches)
+    }
+
+    @Test
+    fun `GIVEN a failure WHEN loaded THEN nothing is preloaded`() = runTest {
+        // Given
         repository.detailResult = Outcome.Failure(DataError.Network)
-        viewModel.onEvent(DetailEvent.Retry)
+
+        // When
+        subscribe()
         advanceUntilIdle()
 
         // Then
@@ -164,7 +179,7 @@ class DetailViewModelTest {
             advanceTimeBy(LOADING_DELAY_MS - 1)
             runCurrent()
             val justBefore = content
-            advanceTimeBy(2)
+            advanceTimeBy(ACROSS_LOADING_DELAY_MS)
             runCurrent()
             val justAfter = content
             advanceUntilIdle()
@@ -224,7 +239,8 @@ class DetailViewModelTest {
             val whileSecondRuns = content
             advanceUntilIdle()
 
-            // Then: the first retry would have answered by now if it had not been cancelled
+            // Then
+            assertEquals(listOf(SHOW_ID), repository.cancelledIds)
             assertEquals(DetailContent.Loading, whileSecondRuns)
             assertIs<DetailContent.Success>(content)
         }
@@ -251,15 +267,54 @@ class DetailViewModelTest {
         repository.detailResult = Outcome.Success(aShow())
 
         // When
-        networkMonitor.setOnline(false)
-        runCurrent()
-        networkMonitor.setOnline(true)
+        reconnect(networkMonitor)
         advanceUntilIdle()
 
         // Then
         assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
         assertIs<DetailContent.Success>(content)
     }
+
+    @Test
+    fun `GIVEN a network error and no observer WHEN the connection returns THEN no request`() =
+        runTest {
+            // Given: the screen saw the error, then left more than 5 s ago (state no longer shared)
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            val screen = launch { viewModel.state.collect {} }
+            advanceUntilIdle()
+            screen.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            repository.detailResult = Outcome.Success(aShow())
+
+            // When
+            reconnect(networkMonitor)
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(listOf(SHOW_ID), repository.requestedIds)
+        }
+
+    @Test
+    fun `GIVEN a network error and a reconnection while away WHEN observed again THEN one retry`() =
+        runTest {
+            // Given: the error seen, the screen left, and the connection back while nobody watched
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            val screen = launch { viewModel.state.collect {} }
+            advanceUntilIdle()
+            screen.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            reconnect(networkMonitor)
+            runCurrent()
+            repository.detailResult = Outcome.Success(aShow())
+
+            // When: the user comes back
+            val back = launch { viewModel.state.collect {} }
+            advanceUntilIdle()
+            back.cancel()
+
+            // Then
+            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+        }
 
     @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
@@ -283,9 +338,7 @@ class DetailViewModelTest {
         advanceUntilIdle()
 
         // When
-        networkMonitor.setOnline(false)
-        runCurrent()
-        networkMonitor.setOnline(true)
+        reconnect(networkMonitor)
         advanceUntilIdle()
 
         // Then
@@ -316,13 +369,20 @@ class DetailViewModelTest {
     }
 
     private companion object {
-        const val OTHER_NAME = "Girls (updated)"
+        const val OTHER_NAME = "FROM (updated)"
         const val POSTER = "https://static.tvmaze.com/poster_large.jpg"
         const val SLOW_POSTER_MS = 1_000L
-        const val SHOW_ID = 139
-        const val NAME = "Girls"
+        const val SHOW_ID = 54723
+        const val NAME = "FROM"
         const val SERVER_ERROR = 503
+
+        /** Past the 5 s `WhileSubscribed` timeout: the state is no longer shared. */
+        const val UPSTREAM_STOPPED_MS = 6_000L
         const val FAST_MS = 100L
+        const val NO_DELAY = 0L
+
+        /** From 1 ms before the loading delay to 1 ms after it. */
+        const val ACROSS_LOADING_DELAY_MS = 2L
         const val SLOW_MS = 2_000L
     }
 }

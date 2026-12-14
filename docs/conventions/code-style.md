@@ -11,27 +11,27 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 ```
 
 ## Formatting
-- Official Kotlin style, 4 spaces, 120 columns, trailing commas, no wildcard imports.
+- Android Studio style (ktlint `android_studio`, set in build-logic; there is no `.editorconfig`): 4 spaces, 100 columns, no trailing commas, no wildcard imports.
 - One public type per file; the file is named after the type (`SearchState.kt`, `SearchEvent.kt`, `SearchEffect.kt`).
-- Named constants for every magic number (`DEBOUNCE_MS = 350L`, `MIN_QUERY_LENGTH = 2`, `TTL = 5.minutes`), in a `private companion object` or as top-level `private const val`.
+- Named constants for every magic number (`DEBOUNCE_MS = 350L`, `MIN_QUERY_LENGTH = 2`, `CACHE_TTL = 5.minutes`), in a `companion object` (public only when another class applies the same rule) or as top-level `private const val`.
 - Exhaustive `when` over sealed types without a catch-all `else`.
 
 ## Strings and constants
 - **No string literals in code, tests included:** every string is a named constant (`const val` in `SCREAMING_CASE`, private to the file or in a dedicated object). The name says what the value is; it is defined once.
-- **User-visible text** lives in `res/values/strings.xml` (and its translations), never in constants.
+- **User-visible text** lives in `res/values/strings.xml`, never in constants.
 - Enforced by `StringLiteralRulesTest` (Konsist, every `.kt` file including tests and build-logic): any literal outside a `const val` fails, with file and line. Pure templates of other values (`"$KEY$index"`) are allowed. detekt's `StringLiteralDuplication` also fails on duplicates.
 
 ## Naming
 | Kind | Pattern | Example |
 |---|---|---|
-| Use case | `VerbNounUseCase` | `SearchShowsUseCase`, `GetShowUseCase` |
+| Use case | `VerbNounUseCase` | `SearchShowsUseCase`, `GetTopRatedShowsUseCase`, `GetShowUseCase` |
 | Repository | `XRepository` / `XRepositoryImpl` | `ShowRepository`, `ShowRepositoryImpl` |
 | Data sources | `XRemoteDataSource(Impl)`, `XYCacheDataSource` | `ShowSearchCacheDataSource` |
 | DTO | `XDto` | `ShowDto`, `SearchResultDto` |
 | MVI | `XState`, `XContent`, `XEvent`, `XEffect`, `XViewModel` | `SearchContent` |
 | Compose | `XRoute` (stateful), `XScreen` (stateless) | `SearchRoute`, `SearchScreen` |
 | Navigation | `XKey`, `xEntries` | `DetailKey`, `showsEntries` |
-| Mappers | `toDomain()`, `toUiModel()` | `ShowDto.toDomain()` |
+| Mappers | `toDomain()`, `toUiModel()`, `toDetailUiModel()` | `ShowDto.toDomain()` |
 | Test doubles | `FakeX`, fixtures `aX(...)` | `FakeShowRepository`, `aShow()` |
 | Design system | `Scout` + Material name | `ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutTheme`, `ScoutIcons` |
 | Screen states (`:core:ui`) | `Scout` + state | `ScoutEmpty`, `ScoutError` |
@@ -40,7 +40,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 ## Visibility
 - Implementations, mappers, DTO-facing APIs and stateless screens are `internal` unless another module needs them.
 - Prefer `val` and immutable collections in public APIs; `MutableStateFlow` / `Channel` stay `private`.
-- **Interfaces only at boundaries**: the repository (domain ↔ data) and the remote data source (to allow a fake). Use cases, mappers, caches and ViewModels are concrete classes.
+- **Interfaces only at boundaries**: the repositories (domain ↔ data), the remote data source (to allow a fake) and the ports to platform services (`AppDispatchers`, `NetworkMonitor`, `Logger`, `ImagePreloader`). Use cases, mappers, caches and ViewModels are concrete classes.
 - **Port and adapter naming**: `ShowRepository` (interface, domain) / `ShowRepositoryImpl` (`internal`, data), bound with one `@Binds` line in the data DI module next to the implementation.
 
 ## Forbidden
@@ -56,7 +56,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 | DTOs/entities in the UI | Couples UI to data | `ShowUiModel` |
 | Logic inside `@Provides` | Untestable DI | Construct only; logic in classes |
 | Work in `ViewModel.init {}` | Runs before the UI observes | `onInitialize()` |
-| Hardcoded user-facing text | Not translatable | String resources |
+| Hardcoded user-facing text | Scattered, untestable copy; no plurals or placeholders | String resources |
 
 ## Compose
 - Compose stability: rely on strong skipping; add `@Immutable` only when the compiler reports an unstable type.

@@ -1,68 +1,88 @@
 # Class — UI model
 
-`:feature:shows:presentation` · pkg `presentation.model` · `data class` + `Show.toUiModel()` mapper
+`:feature:shows:presentation` · pkg `presentation.search` (and `presentation.detail`) · `data class` + `Show.toUiModel()` mapper
 
 ## Purpose
-`ShowUiModel` is a list row ready to display: every value is already formatted, so composables only place text and
-images. It is built from the domain `Show` by the `internal` extension `Show.toUiModel()`.
+`ShowUiModel` is what a list row shows: only the fields it needs, with raw values (a year, the genres as received, the
+rating as a number). It is built from the domain `Show` by the `internal` extension `Show.toUiModel()`, next to it in
+the screen's package. The composables format those values in English (`AppLocale`).
 
 ## Why it is designed this way
-- **Formatting happens once, in the ViewModel, not during composition.** The reducer maps `Show` → `ShowUiModel`
-  when results arrive; composables do no string joins or date parsing on each recomposition.
-  *Rejected:* passing `Show` to composables — formatting logic would spread across UI code and the domain type
-  would leak into the UI ([code-style](../../conventions/code-style.md) forbids entities in the UI).
-- **Only what the row needs.** The list shows poster, name, year · genres and rating ([ux](../../conventions/ux.md)),
-  so the model has five fields; the detail screen has its own state.
-- **Nullable where the UI shows "nothing".** `rating` and `posterUrl` are `null` when unknown so the row can hide
-  the rating or show the Coil placeholder, instead of rendering a fake value.
+- **Raw values, formatted by the UI** (decision "Numbers in the UI"). The rating is "7.8" and dates "Feb 20, 2022" on
+  any phone (`AppLocale`); the air time also needs the phone's 12/24 h setting and some genres a string resource, both
+  known only in composition. The model keeps `rating: Double?` and `genres: List<String>`, and the row builds
+  "2022 · Drama, Horror" with the shared separators and `genresText` (`presentation/common/ShowTexts.kt`).
+  *Rejected:* formatting in the mapper — it has no access to the 12/24 h setting or to resources.
+- **Text without formatting rules is built in the mapper.** The detail model (`ShowDetailUiModel`) gets its IMDb URL
+  from `toDetailUiModel()`. Its years stay numbers (`Years`: `Range`, `Single`, `Since`) because "Since 2022" is
+  English text from a string resource; the screen writes them with `yearsText`.
+- **Only what the row needs.** Poster, name, year, genres and rating ([ux](../../conventions/ux.md)); the detail has
+  its own model.
+- **Nullable means "do not show this element".** `year`, `rating` and `posterUrl` are `null` when unknown, so the row
+  hides them (or `ScoutAsyncImage` shows its placeholder) instead of rendering a fake value.
 - **`id` is kept** as the `LazyColumn` item key and as the payload of `ShowClicked`.
-- **Extension-function mapper**, consistent with the [data mapper](mapper.md): pure, no DI, trivially testable.
-  It is `internal` because only this module builds UI models.
+- **Extension-function mapper**, consistent with the [data mapper](mapper.md): pure, no DI, trivially testable. It is
+  `internal` because only this module builds UI models. The domain type never reaches a composable
+  ([code-style](../../conventions/code-style.md) forbids entities in the UI).
 - **Plain `data class`, no `@Immutable`:** strong skipping covers it.
 
 ## Rules
-- `data class <Entity>UiModel` in `presentation.model` with display-ready `String`s, ids and URLs.
+- `data class <Entity>UiModel` in the package of the screen that shows it, with ids, URLs and raw values.
 - Mapper `internal fun <Entity>.toUiModel()` next to it; pure and synchronous.
-- No `@StringRes` lookups or `Context` in the mapper; locale-dependent text uses resources in composables.
-- Never expose domain types from a UI model.
+- No `Context`, resources or `Locale` in the mapper: dates, times and numbers are formatted by the composables with
+  `AppLocale`.
+- Never expose domain types from a UI model: the detail keeps the schedule as `scheduleDays: List<DayOfWeek>` and
+  `airTime: LocalTime?`, not the domain `Schedule` (`java.time` values such as `LocalDate` are fine). Enforced by
+  `LayerRulesTest`: a `*UiModel`'s properties hold no type imported from a domain `model` package.
 
 ## Template
 ```kotlin
-// PART_SEPARATOR (" · ") and LIST_SEPARATOR (", ") are defined once in presentation/common/ShowTexts.kt.
-
 /**
- * One search-result row, already formatted. Nullable fields mean "do not show this element",
- * never a placeholder value.
+ * One row of the search or top-rated list, with raw values the row formats. Nullable fields mean
+ * "do not show this element", never a placeholder value.
  */
-data class ShowUiModel(
+internal data class ShowUiModel(
     /** Stable key for the list and payload of the navigation. */
     val id: Int,
     val name: String,
-    /** "2012 · Drama, Comedy"; missing parts are omitted, `null` when there are none. */
-    val subtitle: String?,
-    /** One decimal, as TVMaze rates ("6.4", "8.0"). */
-    val rating: String?,
+    /** Premiere year; the row shows "2022 · Drama, Horror", omitting what is missing. */
+    val year: Int?,
+    /** As TVMaze sends them (English); the row rewrites only "Science-Fiction" (`genresText`). */
+    val genres: List<String>,
+    /** Formatted by the UI with `AppLocale` ("7.8" on any phone). */
+    val rating: Double?,
     val posterUrl: String?
 )
 
-/** Builds the row; no dangling separators when the year or the genres are missing. */
+/** Builds the row; formatting belongs to the UI. */
 internal fun Show.toUiModel() = ShowUiModel(
     id = id,
     name = name,
-    subtitle = listOfNotNull(
-        premiered?.year?.toString(),
-        genres.takeIf { it.isNotEmpty() }?.joinToString(LIST_SEPARATOR)
-    ).takeIf { it.isNotEmpty() }?.joinToString(PART_SEPARATOR),
-    rating = rating?.toString(),
+    year = premiered?.year,
+    genres = genres,
+    rating = rating,
     posterUrl = posterSmallUrl
 )
 ```
 
+The row formats in composition, with no dangling separator when the year or the genres are missing:
+```kotlin
+/**
+ * "2022" and "Drama, Horror", shown as "2022 · Drama, Horror"; empty when there is neither year nor
+ * genre, so the line is hidden.
+ */
+@Composable
+private fun subtitleParts(show: ShowUiModel): List<String> =
+    listOfNotNull(show.year?.toString(), genresText(show.genres))
+```
+
 ## How to test it
-Pure unit test: map a `Show` fixture with and without year, genres and rating and assert the strings. It is also
-covered indirectly by `SearchContent.Success` assertions in [test-viewmodel](../tests/test-viewmodel.md).
+Pure unit test of the mapper (`ShowUiModelTest`): map a `Show` fixture with and without premiere date and rating and
+assert the raw values. The formatting is tested where it happens: `SearchScreenTest` (genres as received, decimal point
+also on a phone in Spanish). It is also covered by the `SearchContent.Success` assertions in
+[test-viewmodel](../tests/test-viewmodel.md).
 
 ## Common mistakes it prevents
-- Formatting logic duplicated across composables and re-executed on every recomposition.
+- Text formatted with the phone's locale ("8,0" or "20 feb 2022" in an English screen).
 - Domain entities leaking into Compose code.
 - Subtitles like `" · Drama"` when a field is missing.

@@ -1,12 +1,13 @@
 # Conventions — UX
 
 ## Summary
-Material 3 with the ShowScout brand (amber on graphite), light and dark; every screen renders explicit states; accessible by default; English and Spanish with no hardcoded text.
+Material 3 with the ShowScout brand (amber on graphite), light and dark; every screen renders explicit states; accessible by default; English only, with no hardcoded text.
 Screens are stateless functions of `State`, so each state below has a preview and a test.
 
 ## Theme
 - Material 3 with the brand palette on every Android version (no dynamic color), Manrope titles; light and dark (`ScoutTheme`, `:core:designsystem`).
-- Colors and typography come only from `MaterialTheme`; no hardcoded colors or text sizes in features.
+- Colors and typography come only from `ScoutTheme.colors` / `ScoutTheme.typography` (the `MaterialTheme` roles, read without importing Material); no hardcoded colors or text sizes in features.
+- Light and dark switch in one frame, as the system's own switch does: a per-color fade turned the whole screen grey half-way.
 
 ## Design system
 Every visual building block comes from the design system, prefixed `Scout` (as Now in Android prefixes its components with `Nia`). **A component used in two places moves to the design system** (owner rule):
@@ -15,13 +16,17 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 |---|---|---|
 | `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with the brand palette and type scale, light/dark |
 | `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
-| `ScoutSearchField` | `:core:designsystem` | `OutlinedTextField` configured for search (single line, 100-character cap, IME search, clear button); width and test tag come from the caller's modifier |
+| `ScoutSearchField` | `:core:designsystem` | State-based `OutlinedTextField(TextFieldState)` configured for search (single line, IME search, clear button, optional `InputTransformation`: search passes the 100-character cap); width and test tag come from the caller's modifier |
 | `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |
-| `ScoutAsyncImage` | `:core:designsystem` | Coil `AsyncImage` with placeholder, error and content description |
+| `ScoutAsyncImage` | `:core:designsystem` | Coil's `rememberAsyncImagePainter` in an `Image`, with a poster placeholder (loading or no URL), a broken-image icon on error, and an optional content description |
 | `ScoutIcons` / `ScoutIcon` | `:core:designsystem` | The icon set used by the app, and the icon composable |
 | `ScoutText` / `ScoutTheme.typography` / `ScoutTheme.colors` | `:core:designsystem` | Text and the theme's text styles and color roles, without importing Material |
-| `ScoutTextButton` | `:core:designsystem` | Low-emphasis action with a 48 dp target, for links |
-| `ScoutRating` | `:core:designsystem` | Star + rating in the user's language, read as "Rating 8.0" (search row and detail) |
+| `ScoutTextButton` | `:core:designsystem` | `TextButton`: low-emphasis action with a 48 dp target |
+| `ScoutLinkButton` | `:core:designsystem` | A `ScoutTextButton` that opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb) |
+| `ScoutIconButton` | `:core:designsystem` | `IconButton` for top-bar actions (the theme switch), 48 dp target |
+| `AppLocale` / `appResources()` / `appPluralStringResource` | `:core:designsystem` | Not a component: the one formatting locale (`Locale.US`) and the app's resources resolved with it, for every string with a number |
+| `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
+| `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0" (search row and detail) |
 | `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
 | `ScoutSkeleton` | `:core:designsystem` | Grey block with shimmer: the building block of every loading skeleton |
 | `ScoutEmpty` / `ScoutError` | `:core:ui` | Empty and error-with-Retry screen states |
@@ -30,14 +35,14 @@ Why: one place for look and behaviour, own components distinguishable from Mater
 
 ## States
 ### Top bar of the search screen
-One action at the top right (`SettingsActions`, #64): the icon of the current theme (sun/moon, light ↔ dark). The
-language follows the phone (an in-app switch was removed: TVMaze has English summaries only). Its label says the state and what a tap does ("Theme: light. Switch to dark"); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
+One action at the top right (`SettingsActions`, #64): the icon of the current theme (sun/moon, light ↔ dark). There is
+no language switch: the app is English only, like TVMaze's content. Its label says the state and what a tap does ("Theme: light. Switch to dark"); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
 happens in one frame.
 
 ### Search (`SearchContent`)
 | State | When | UI |
 |---|---|---|
-| `TopRated` | Query empty (first launch, cleared field) | "Top rated" heading, the top-rated shows of the TVMaze index, TVMaze credit at the end; the hint "Find any TV show by its name" if none has a rating |
+| `TopRated` | Query empty (first launch, cleared field) | "Highly rated" heading, the top-rated shows of the first page of the TVMaze index, TVMaze credit at the end; the hint "Find any TV show by its name" if none has a rating |
 | `TooShort` | 1 character | Hint "Type at least 2 characters" |
 | `Loading` | Request (and the posters on screen, at most 3 s) ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
@@ -46,13 +51,14 @@ happens in one frame.
 
 ### Detail
 Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
-the header ("2012–2017", "2012–") and full dates in the user's language under Details. Starting (nothing, first
+the header ("2012–2017"; "Since 2022" only while running; the premiere year alone when there is no end date and the
+show is not running, or it ended the year it started) and full dates in English ("Feb 20, 2022") under Details. Starting (nothing, first
 150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.
 - **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links.
-- Missing optional fields are hidden, not shown as "null" or empty labels.
+- Missing optional fields are hidden, not shown as "null" or empty labels; a blank string from TVMaze counts as missing (the mapper turns it into `null`).
 - Posters use `ScoutAsyncImage` with placeholder and error images; a missing poster shows the placeholder.
 - TVMaze is credited in the app (data licensed CC BY-SA): a "Show data from TVMaze" link at the end of the
   top-rated list (owner decision). A link no app can open shows a snackbar.
@@ -62,7 +68,7 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
 |---|---|---|
 | Search field | Empty / 1 character | Top-rated list (cache-first) / "Type at least 2 characters", no request |
 | Search field | Only spaces | Trimmed → treated as empty |
-| Search field | More than 100 characters | Capped at 100 (ViewModel and field) |
+| Search field | More than 100 characters | Capped at 100 while typing (`SearchQueryCap`, the domain's limit) and in every request (`SearchShowsUseCase.cap`): a surrogate pair (most emoji) across the limit is dropped whole, never cut in half; an emoji of several code points (flags, skin tones) may lose its last ones |
 | Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
 | Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
 | Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the top-rated list over a typed query |
@@ -76,7 +82,7 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
 | List row | Double tap / two rows quickly | Only one detail is opened |
 | Poster | Missing or fails to load | Placeholder / error image, never an empty box |
 | Detail link | No app can open it | Snackbar "No app can open this link"; no crash |
-| Any | Unexpected bug outside the data layer | Not caught on purpose: hiding bugs is worse than a crash in a test app |
+| Any | Unexpected bug outside the data layer | Not caught on purpose: a crash shows the bug; catching it would hide it |
 
 ## Accessibility checklist
 - [ ] `contentDescription` on meaningful images; `null` on decorative ones (row posters next to the name are decorative).
@@ -84,24 +90,43 @@ the header ("2012–2017", "2012–") and full dates in the user's language unde
   40 dp and extends their touch area.
 - [ ] Headings marked with `semantics { heading() }` (detail title, section titles).
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
+- [ ] Messages that replace the content without moving focus are polite live regions too: "No results"
+  (`ScoutEmpty`) and the search hints ("type at least 2 characters", no rated shows), so TalkBack reads them after
+  the typed letter.
 - [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping or broken words (detail rows put the
   label above the value from 1.5×; checked by a 200 % screenshot).
-- [ ] Visual separators ("·") are hidden from TalkBack; related lines are one merged item.
+- [ ] Visual separators ("·") are hidden from TalkBack: the header's mark is cleared, and a line of parts (the row's
+  "2022 · Drama", the schedule's "Sunday · 22:00") is read with a pause instead (`readAsParts`); related lines are one
+  merged item.
 - [ ] Contrast from Material 3 color roles only; never encode meaning in color alone.
-- [ ] Rows are a single merged, clickable node with a clear label (`Modifier.semantics(mergeDescendants = true)`).
-- [ ] Focus order follows reading order; TalkBack reads the list row as one item.
+- [ ] Rows are a single merged, clickable node with a clear label (`clickable(onClickLabel = …)` already merges the row).
+- [ ] Focus order follows reading order; TalkBack reads the list row as one item and its action as "double-tap to
+  open details" (`onClickLabel`, `search_open_details`).
 
 ## i18n
-- English (`values/`) and Spanish (`values-es/`). No hardcoded user-facing text.
-- Every new string MUST be added to both files in the same PR (enforced by `StringsParityTest`).
-- Use placeholders (`%1$s`, `%1$d`) for dynamic values; never concatenate translated fragments.
-- Use `<plurals>` for counts (e.g. runtime minutes).
-- State stores `@StringRes`, not resolved strings, so text follows the current locale.
-- `contentDescription` strings are translated too.
-- Names and summaries from TVMaze are shown as received. **Genres, statuses and languages are translated** (owner
-  decision): they are closed sets of values, not content. Genres and statuses through strings (`genre_*`,
-  `status_*`), languages through the platform's names ("English" → "Inglés"). An unknown value is shown as received.
-- Numbers are formatted in the user's language by the UI (rating "8.0" / "8,0"); UI models keep the raw value.
+- English only (owner decision, #103): `values/` alone, and the APK keeps only English resources
+  (`androidResources.localeFilters += "en"`), so library strings (Material, Compose, TalkBack labels) are English too.
+  Why: the API has no Spanish (TVMaze has no language parameter; summaries and most titles come in English), so a
+  Spanish interface read half translated. If the API served Spanish, the app would ship both languages with a
+  language selector.
+- No hardcoded user-facing text: strings live in resources (`contentDescription` included); placeholders (`%1$s`,
+  `%1$d`) for dynamic values, never concatenated fragments; `<plurals>` for counts (runtime minutes).
+- Strings with a number (`<plurals>`: runtime minutes, the too-short hint) go through `appPluralStringResource`
+  (`appResources()`, the resources resolved with `AppLocale`): the plural category and the digits of `%d` come from
+  the resources' locale, so a phone in Russian would read "51 minute" and one in Arabic non-Latin digits. The
+  activity's locale is not overridden, because the air time reads the phone's 12/24 h setting from it.
+- State stores `@StringRes`, not resolved strings: the reducer stays free of `Context`.
+- Names, summaries, genres, statuses and languages from TVMaze are shown as received. Only three title-case spellings
+  go through strings in sentence case ("Science-Fiction" → "Science fiction", "To Be Determined" → "To be determined",
+  "In Development" → "In development"); any other value, known or not, is shown as received.
+- Dates, day names, times and numbers are formatted by the UI with one constant locale, `AppLocale` (`Locale.US`,
+  `:core:designsystem`), whatever the phone's language: "Feb 20, 2022", "Sunday", rating "7.8". UI models keep the raw
+  value; the detail's years ("2008–2013", "Since 2022") are written with `Int.toString`, never `String.format` (the phone's locale).
+  `LocaleRulesTest` keeps every file outside the locale package from reading or picking a locale.
+- Layout is always left to right (`supportsRtl="false"`): an English interface is not mirrored on an Arabic or
+  Hebrew phone.
+- The air time follows the phone's 12/24 h setting, a user setting rather than a language ("9:00 PM" or "21:00"):
+  `DateFormat.is24HourFormat` picks the skeleton, `getBestDateTimePattern` gives `AppLocale`'s pattern for it.
 
 ## Loading skeletons
 Each screen has its own skeleton, shaped like its content (owner decision). The common skeleton guidance of design
@@ -109,6 +134,10 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - A content composable that can be loading gets a `<Name>Skeleton` **in the same file** (`ShowRowSkeleton` next to
   `ShowRow`), drawing a grey `ScoutSkeleton` block where each real component goes.
 - Both share the same size constants (poster size, paddings, spacing), so they cannot drift apart.
+- A skeleton line is as tall as the text it stands for: the height comes from the theme's type scale
+  (`lineHeight` of the style, in dp at the current font scale), not from a copied number. The row and the detail
+  skeletons share one helper (`SkeletonLine` + `lineHeightDp`, the presentation module's `common` package): a bar
+  centred in a box of that height, so the row skeleton's title, subtitle and rating bars sit where those lines do.
 - The screen's loading state repeats the row skeleton (lists) or composes section skeletons (detail).
 - The whole skeleton is one accessibility node with a "Loading" description (`clearAndSetSemantics`).
 - Every skeleton has a screenshot test next to its real counterpart's.
@@ -126,6 +155,13 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   could loop.
 - **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centred on screen (an
   error's Retry) stays above the keyboard. Found on the device check of #12.
+- **Edge-to-edge lists** (owner decision, #86): the search list and the detail content scroll under the navigation
+  bar; the bottom inset (bar or keyboard) is their content padding, so the last item clears it. Empty, error and
+  hint states pad by it outside their own scroll. The JVM screenshots have no system bars, so this is checked on the phone
+  (gesture and 3-button navigation, keyboard open).
+- **Automatic retry only while the screen is observed** (#86): a reconnection while the app is in the background
+  (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it
+  retries once at once (`NetworkMonitor.retryWhenOnline`), so "we'll try again when you're back online" holds.
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.

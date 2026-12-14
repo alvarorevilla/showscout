@@ -6,11 +6,8 @@ import com.alvarorevilla.showscout.core.designsystem.testing.Capture
 import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
-import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
+import com.alvarorevilla.showscout.feature.shows.presentation.ScreenshotShows
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.LocalTime
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,7 +15,11 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Spec A9: one reference per detail state, light and dark. The poster uses the placeholder. */
+/**
+ * One reference per detail state, light and dark. The full show is Dark, with its real data and
+ * poster ([ScreenshotShows], as in the README); the minimal one has no poster, so it shows the
+ * placeholder.
+ */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
@@ -41,7 +42,7 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN a full show WHEN rendered THEN matches the reference`() =
-        capture(FULL, DetailState(DetailContent.Success(FULL_SHOW)))
+        capture(FULL, DetailState(DetailContent.Success(ScreenshotShows.DARK_DETAIL)))
 
     @Test
     fun `GIVEN a show with only id and name WHEN rendered THEN matches the reference`() =
@@ -50,11 +51,12 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
     @Test
     @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS, fontScale = LARGE_FONT)
     fun `GIVEN a full show at 200 percent font WHEN rendered THEN no word is broken`() =
-        capture(FULL_LARGE_FONT, DetailState(DetailContent.Success(FULL_SHOW)))
+        capture(FULL_LARGE_FONT, DetailState(DetailContent.Success(ScreenshotShows.DARK_DETAIL)))
 
     private fun capture(name: String, state: DetailState) =
-        composeRule.captureScout(name, darkTheme, Capture.Screen) {
-            // The name known from the tapped row, as on the phone: shown while loading or on an error.
+        composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
+            // The name known from the tapped row, as on the phone: shown while loading or on an
+            // error.
             DetailScreen(title = NAME, state = state, onEvent = {})
         }
 
@@ -70,32 +72,10 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val MINIMAL = "detail_minimal"
         private const val FULL_LARGE_FONT = "detail_full_font_200"
         private const val LARGE_FONT = 2.0f
-        private const val NAME = "Girls"
-        private const val MINIMAL_NAME = "Sunshine Girls"
+        private const val NAME = ScreenshotShows.DARK
+        private const val MINIMAL_NAME = "Pictures from..."
         private const val NO_SUMMARY = ""
-        private const val DRAMA = "Drama"
-        private const val ROMANCE = "Romance"
-        private const val SITE = "https://www.hbo.com/girls"
-        private const val IMDB = "tt1723816"
-        private const val SUMMARY =
-            "This Emmy winning series is a comic look at the assorted humiliations " +
-                "and rare triumphs of a group of girls in their 20s."
-        private const val RATING = 6.4
-        private const val ID = 139
-        private const val MINIMAL_ID = 93570
-
-        private val FULL_SHOW = aShow(
-            id = ID,
-            name = NAME,
-            genres = listOf(DRAMA, ROMANCE),
-            premiered = LocalDate.of(2012, 4, 15),
-            ended = LocalDate.of(2017, 4, 16),
-            rating = RATING,
-            schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = LocalTime.of(22, 0)),
-            officialSite = SITE,
-            imdbId = IMDB,
-            summary = SUMMARY
-        ).toDetailUiModel()
+        private const val MINIMAL_ID = 62698
 
         /** Every optional field missing: nothing empty or "null" may appear. */
         private val MINIMAL_SHOW = aShow(

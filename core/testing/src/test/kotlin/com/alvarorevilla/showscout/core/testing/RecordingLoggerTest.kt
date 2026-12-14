@@ -4,11 +4,11 @@ import java.io.IOException
 import kotlin.test.assertEquals
 import org.junit.Test
 
-/** Spec A4: warnings are recorded in order, with their messages and causes. */
+/** Warnings are recorded in order, with their messages and causes. */
 class RecordingLoggerTest {
 
     @Test
-    fun `GIVEN a logger WHEN two warnings are logged THEN both are recorded in order with their causes`() {
+    fun `GIVEN a logger WHEN two warnings are logged THEN both recorded in order, with causes`() {
         // Given
         val logger = RecordingLogger()
         val cause = IOException()

@@ -5,9 +5,9 @@ plugins {
 
 dependencies {
     implementation(projects.core.designsystem)
-    implementation(projects.core.architecture.domain)
+    api(projects.core.architecture.domain) // DataError in DataError.toErrorUi()
+    api(libs.kotlinx.coroutines.core) // Flow in ObserveEffects
     implementation(libs.androidx.lifecycle.runtime.compose) // ObserveEffects: repeatOnLifecycle
-    implementation(libs.kotlinx.coroutines.core)
 
     // Shared test helpers of the design system: screenshot capture and UriHandler fakes.
     testImplementation(testFixtures(projects.core.designsystem))

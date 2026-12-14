@@ -20,8 +20,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /**
- * Spec A1–A7: the cache-first policy wired with the real cache data sources. Only the remote is
- * faked (it is the network boundary); time is a [TestTimeSource], so the TTL costs no real wait.
+ * The cache-first policy wired with the real cache data sources. Only the remote is faked (it is
+ * the network boundary); time is a [TestTimeSource], so the TTL costs no real wait.
  */
 class ShowRepositoryImplTest {
 
@@ -41,7 +41,7 @@ class ShowRepositoryImplTest {
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(QUERY)
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-            timeSource += 5.minutes - 1.seconds
+            timeSource += TTL - MARGIN
 
             // When
             val result = repository.search(QUERY)
@@ -57,7 +57,7 @@ class ShowRepositoryImplTest {
             // Given
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(QUERY)
-            timeSource += 5.minutes
+            timeSource += TTL
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
 
             // When
@@ -86,18 +86,29 @@ class ShowRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN Girls cached WHEN searching padded lowercase girls THEN cache hit`() = runTest {
-        // Given
-        remote.searchResult = Outcome.Success(listOf(aShow()))
-        repository.search(PADDED_QUERY)
+    fun `GIVEN FROM cached WHEN searching from THEN cache hit, the request kept as received`() =
+        runTest {
+            // Given: the query arrives normalized by the use case; only the casing differs
+            remote.searchResult = Outcome.Success(listOf(aShow()))
+            repository.search(QUERY)
 
-        // When
-        val result = repository.search(OTHER_CASING_QUERY)
+            // When
+            val result = repository.search(OTHER_CASING_QUERY)
 
-        // Then
-        assertEquals(Outcome.Success(listOf(aShow())), result)
-        assertEquals(listOf(QUERY), remote.searchedQueries)
-    }
+            // Then
+            assertEquals(Outcome.Success(listOf(aShow())), result)
+            assertEquals(listOf(QUERY), remote.searchedQueries)
+        }
+
+    @Test
+    fun `GIVEN a query WHEN searching THEN the remote receives it as the use case sent it`() =
+        runTest {
+            // When: normalizing is the use case's job, so nothing is trimmed here
+            repository.search(UNTRIMMED_QUERY)
+
+            // Then
+            assertEquals(listOf(UNTRIMMED_QUERY), remote.searchedQueries)
+        }
 
     @Test
     fun `GIVEN two different queries WHEN searching both twice THEN each keeps its own result`() =
@@ -125,7 +136,7 @@ class ShowRepositoryImplTest {
         // Given
         remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
         repository.getById(FIRST_ID)
-        timeSource += 5.minutes - 1.seconds
+        timeSource += TTL - MARGIN
 
         // When
         val result = repository.getById(FIRST_ID)
@@ -140,7 +151,7 @@ class ShowRepositoryImplTest {
         // Given
         remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
         repository.getById(FIRST_ID)
-        timeSource += 5.minutes
+        timeSource += TTL
 
         // When
         repository.getById(FIRST_ID)
@@ -184,14 +195,14 @@ class ShowRepositoryImplTest {
             remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.getIndex()
             remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-            timeSource += 5.minutes - 1.seconds
+            timeSource += TTL - MARGIN
 
             // When
             val result = repository.getIndex()
 
             // Then
             assertEquals(Outcome.Success(listOf(aShow(name = OLD_NAME))), result)
-            assertEquals(listOf(FIRST_PAGE), remote.requestedPages)
+            assertEquals(1, remote.indexRequests)
         }
 
     @Test
@@ -200,14 +211,14 @@ class ShowRepositoryImplTest {
         remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
         repository.getIndex()
         remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-        timeSource += 5.minutes
+        timeSource += TTL
 
         // When
         val result = repository.getIndex()
 
         // Then
         assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), result)
-        assertEquals(listOf(FIRST_PAGE, FIRST_PAGE), remote.requestedPages)
+        assertEquals(2, remote.indexRequests)
     }
 
     @Test
@@ -220,7 +231,7 @@ class ShowRepositoryImplTest {
         repository.getIndex()
 
         // Then
-        assertEquals(listOf(FIRST_PAGE, FIRST_PAGE), remote.requestedPages)
+        assertEquals(2, remote.indexRequests)
     }
 
     @Test
@@ -238,13 +249,14 @@ class ShowRepositoryImplTest {
                     throw e
                 }
             }
-            advanceTimeBy(SLOW_MS / 2)
+            advanceTimeBy(HALF_WAY_MS)
 
             // When
             job.cancel()
             runCurrent()
 
-            // Then: not swallowed into a Failure
+            // Then: not swallowed into a Failure. Guards the repository: wrapping the fetch in a
+            // try/catch (or runCatching) that turns exceptions into a Failure makes this fail.
             assertTrue(cancellationReachedCaller)
         }
 
@@ -255,7 +267,7 @@ class ShowRepositoryImplTest {
             remote.searchResult = Outcome.Success(listOf(aShow()))
             remote.searchDelayMs = SLOW_MS
             val job = launch { repository.search(QUERY) }
-            advanceTimeBy(SLOW_MS / 2)
+            advanceTimeBy(HALF_WAY_MS)
             job.cancel()
             runCurrent()
             remote.searchDelayMs = 0
@@ -268,15 +280,23 @@ class ShowRepositoryImplTest {
         }
 
     private companion object {
-        const val QUERY = "Girls"
-        const val PADDED_QUERY = "  Girls "
-        const val OTHER_CASING_QUERY = " girls "
+        /**
+         * The 5 minutes, pinned here rather than read from `CACHE_TTL`: changing the cache's
+         * lifetime must fail these tests.
+         */
+        val TTL = 5.minutes
+
+        /** How far before the TTL a read still hits the cache. */
+        val MARGIN = 1.seconds
+        const val QUERY = "FROM"
+        const val OTHER_CASING_QUERY = "from"
+        const val UNTRIMMED_QUERY = " FROM"
         const val OTHER_QUERY = "Lost"
         const val OLD_NAME = "Old"
         const val NEW_NAME = "New"
         const val FIRST_ID = 1
         const val SECOND_ID = 2
-        const val FIRST_PAGE = 0
         const val SLOW_MS = 2_000L
+        const val HALF_WAY_MS = SLOW_MS / 2
     }
 }

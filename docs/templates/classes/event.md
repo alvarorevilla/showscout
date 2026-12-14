@@ -1,48 +1,58 @@
-# Class — event
+# Class — event and result
 
-`:feature:shows:presentation` · pkg `presentation.search` (and `presentation.detail`) · `sealed interface`
+`:feature:shows:presentation` · pkg `presentation.search` (and `presentation.detail`) · `sealed interface` × 2
 
 ## Purpose
-`SearchEvent` is the closed set of things that can happen to the search screen: user intents and internal results of
-the search pipeline. It is the input type of `onEvent(event)` and of the pure `reduce(state, event)`.
+`SearchEvent` is the closed set of things the user can do on the search screen: the input type of `onEvent(event)`,
+the only thing the UI can send. `SearchResult` is the closed set of things that change the search state: produced
+by the ViewModel (the field's text, the search pipeline), applied with `dispatch` and read only by the pure
+`reduce(state, result)`.
 
 ## Why it is designed this way
-- **One sealed type for user intents and internal results.** Both kinds go through the same reducer, so every
-  state change is traceable to one event and testable as `reduce(state, event)`. Internal results (`Loading`,
-  `Loaded`, `TopRatedLoaded`, `Failed`, `QueryTooShort`) are emitted by the search flow and applied with `dispatch`.
+- **Two types: user events and internal results** (decision "Internal results"). The type, not a convention, keeps
+  the screen from injecting a result: `onEvent` takes a `SearchEvent` and `dispatch` is `protected`. `SearchResult`
+  is `internal` (and so is the ViewModel), so no public signature carries the domain `Show` or `DataError`.
+  *Rejected:* one public event type with internal results by convention — anything holding `onEvent` could send a
+  fake `Loaded`, and the public type exposed domain types.
+- **One reducer, over results.** Every state change is one `SearchResult`, testable through `reduce`; a user event
+  that changes the state does so through a result (the field's text becomes `QueryChanged`). Pipeline results
+  (`Loading`, `Loaded`, `TopRatedLoaded`, `Failed`) are emitted by the search flow; each carries its query, so the
+  reducer drops a result that is no longer the field's.
   *Rejected:* mutating state directly from the coroutine that receives the result — it splits state logic across
   callbacks and makes the reducer incomplete.
-- **Sealed, so `when` is exhaustive without `else`.** Adding an event forces both `onEvent` and `reduce` to handle it
-  at compile time ([code-style](../../conventions/code-style.md)).
-- **Events carry data, not behavior:** `QueryChanged(query)`, `ShowClicked(showId, name)`. The ViewModel decides what they
-  mean (update the query flow, send an effect).
-- **`Retry` is an object, not a re-sent query.** It bumps a counter combined with the query, so the same query
-  re-runs even though `distinctUntilChanged` would otherwise block it ([cancellation](../../architecture/cancellation.md)).
-- **`Failed` carries `DataError`, not a message:** the reducer maps it to an `ErrorUi`, keeping the event
+- **Sealed, so `when` is exhaustive without `else`.** Adding an event forces `onEvent` to handle it, adding a result
+  forces `reduce` to, at compile time ([code-style](../../conventions/code-style.md)).
+- **Events carry data, not behavior:** `ShowClicked(showId, name)`; the field's text is not an event from the UI (the
+  field edits a `TextFieldState`), the ViewModel turns it into the result `QueryChanged`. The ViewModel decides what
+  events mean (replace the load, send an effect).
+- **`Retry` is an object, not a re-sent query.** It starts a new immediate load of the field's text, with the next
+  `generation`, so a repeat is a new value ([cancellation](../../architecture/cancellation.md)).
+- **`Failed` carries `DataError`, not a message:** the reducer maps it to an `ErrorUi`, keeping the result
   independent of resources.
 - **`Submitted` is separate from `QueryChanged`.** The keyboard's Search action means "I finished typing": it skips the
   debounce and searches at once.
-- **A blank query is not "cleared": it loads the top-rated shows** (`TopRatedLoaded`); only one character is
-  `QueryTooShort`.
-- **Separate from State and Effect, one type per file:** each answers a different question (what happened / what is
-  shown / what to do once).
+- **A blank query is not "cleared": it loads the top-rated shows** (`TopRatedLoaded`); one character shows
+  `TooShort` at once, decided by the reducer when the text changes (nothing searched).
+- **Separate from State and Effect, one type per file:** each answers a different question (what the user did / what
+  changed / what is shown / what to do once).
 
 ## Rules
-- `sealed interface XEvent`; `data object` for events without payload, `data class` otherwise.
-- Group user events first, internal results after, with a comment separating them.
-- Payloads are ids, strings and domain results; no lambdas, `Context` or Compose types.
-- The UI only sends user events; internal events are dispatched by the ViewModel.
+- `sealed interface XEvent` (public) and `internal sealed interface XResult`, each in its own file; `data object`
+  for cases without payload, `data class` otherwise.
+- Events: user actions only; payloads are ids and strings, no domain types, lambdas, `Context` or Compose types.
+- Results: payloads are ids, strings and domain results; only the ViewModel creates and dispatches them.
+- A ViewModel whose results are `internal` is `internal` too (with its route); settings keeps a public
+  `SettingsResult` because `MainActivity` reads its ViewModel.
 
 ## Template
 ```kotlin
 /**
- * Everything that can happen on the search screen. User events come from the UI; internal ones
- * come from the search pipeline, never from the UI. Every case is handled by an exhaustive `when`.
+ * What the user does on the search screen: the only input the UI can send. Typing is not an event
+ * (the field edits the ViewModel's `TextFieldState`), and the pipeline's results are
+ * [SearchResult], which only the ViewModel dispatches. Every case is handled by an exhaustive
+ * `when`.
  */
 sealed interface SearchEvent {
-    // User
-    data class QueryChanged(val query: String) : SearchEvent
-
     /** Keyboard Search action: search the current query now, skipping the debounce. */
     data object Submitted : SearchEvent
 
@@ -54,29 +64,43 @@ sealed interface SearchEvent {
 
     /** No app could open a link (the TVMaze credit); reported instead of crashing. */
     data object LinkFailed : SearchEvent
+}
+```
 
-    // Internal results of the pipeline
+```kotlin
+/**
+ * What changes the search state, dispatched only by `SearchViewModel` (the field's text, the search
+ * pipeline) and read only by its reducer. Internal and apart from [SearchEvent], so the screen
+ * cannot send one and no public signature carries the domain [Show] or [DataError]. Each pipeline
+ * result belongs to a query (its own, or the blank field for the top-rated list): the reducer drops
+ * a result whose query is no longer the field's.
+ */
+internal sealed interface SearchResult {
+    /**
+     * The field's text changed: the ViewModel reads it from its `TextFieldState`. [isNewSearch] is
+     * decided there, once: `false` when the trimmed text is the same search (a trailing space).
+     */
+    data class QueryChanged(val query: String, val isNewSearch: Boolean) : SearchResult
 
-    /** One character: below the minimum length, nothing is searched. */
-    data object QueryTooShort : SearchEvent
+    /** The blank query's list: the top-rated shows. Applied only while the field is blank. */
+    data class TopRatedLoaded(val shows: List<Show>) : SearchResult
 
-    /** The blank query's list: the top-rated shows. */
-    data class TopRatedLoaded(val shows: List<Show>) : SearchEvent
+    /** [query]'s answer takes longer than the loading delay: show the skeleton. */
+    data class Loading(val query: String) : SearchResult
 
-    data object Loading : SearchEvent
+    data class Loaded(val query: String, val shows: List<Show>) : SearchResult
 
-    data class Loaded(val query: String, val shows: List<Show>) : SearchEvent
-
-    data class Failed(val error: DataError) : SearchEvent
+    data class Failed(val query: String, val error: DataError) : SearchResult
 }
 ```
 
 ## How to test it
-Call `onEvent` on the ViewModel and assert the resulting state or effect with Turbine; internal events are verified
-through the states they produce. See [test-viewmodel](../tests/test-viewmodel.md).
+Call `onEvent` on the ViewModel and assert the resulting state or effect with Turbine; results are driven through
+the fake repository and verified through the states they produce. See [test-viewmodel](../tests/test-viewmodel.md).
 
 ## Common mistakes it prevents
 - State changed from several places outside the reducer.
 - New events silently ignored because of a catch-all `else`.
 - Retry not working for an unchanged query.
 - Error text resolved in the wrong layer.
+- A screen (or a test) faking a pipeline result through `onEvent`.

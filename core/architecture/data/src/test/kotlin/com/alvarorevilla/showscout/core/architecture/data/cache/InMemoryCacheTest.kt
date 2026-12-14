@@ -15,7 +15,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Test
 
-/** Spec A5: TTL, eviction, independent keys, rewrite, clear and concurrent use. */
+/**
+ * TTL, eviction, size bound (least recently used first), independent keys, rewrite and concurrent
+ * use.
+ */
 class InMemoryCacheTest {
 
     private val timeSource = TestTimeSource()
@@ -102,39 +105,97 @@ class InMemoryCacheTest {
 
     @Test
     fun `GIVEN many concurrent writers WHEN they finish THEN every value is stored`() = runTest {
+        // Given: room for every write, so only thread safety is under test
+        val roomy = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = CONCURRENT_WRITES)
+
         // When: real threads, so the Mutex is what keeps the map consistent
         withContext(Dispatchers.Default) {
             (1..CONCURRENT_WRITES).map { index ->
-                launch { cache.put(keyOf(index), index) }
+                launch { roomy.put(keyOf(index), index) }
             }.joinAll()
         }
 
         // Then
-        (1..CONCURRENT_WRITES).forEach { index -> assertEquals(index, cache.get(keyOf(index))) }
+        (1..CONCURRENT_WRITES).forEach { index -> assertEquals(index, roomy.get(keyOf(index))) }
     }
 
     @Test
-    fun `GIVEN expired values WHEN many threads read them concurrently THEN all are null and nothing breaks`() =
+    fun `GIVEN expired values WHEN many threads read them at once THEN all null, nothing breaks`() =
         runTest {
-            // Given
-            (1..CONCURRENT_WRITES).forEach { index -> cache.put(keyOf(index), index) }
+            // Given: room for every value, so each one is null because it expired, not evicted
+            val roomy = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = CONCURRENT_WRITES)
+            (1..CONCURRENT_WRITES).forEach { index -> roomy.put(keyOf(index), index) }
             timeSource += TTL
 
             // When: concurrent reads take the read-and-evict path under the Mutex
             val values = withContext(Dispatchers.Default) {
-                (1..CONCURRENT_WRITES).map { index -> async { cache.get(keyOf(index)) } }.awaitAll()
+                (1..CONCURRENT_WRITES).map { index -> async { roomy.get(keyOf(index)) } }.awaitAll()
             }
 
             // Then
             assertTrue(values.all { it == null })
         }
 
+    @Test
+    fun `GIVEN a full cache WHEN a new value is put THEN the least recently used goes`() = runTest {
+        // Given: room for three; "from" is read after the others were stored
+        val small = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = SMALL_SIZE)
+        small.put(KEY, FIRST_VALUE)
+        small.put(OTHER_KEY, SECOND_VALUE)
+        small.put(THIRD_KEY, FIRST_VALUE)
+        small.get(KEY)
+
+        // When
+        small.put(FOURTH_KEY, SECOND_VALUE)
+
+        // Then
+        assertNull(small.get(OTHER_KEY))
+        assertEquals(FIRST_VALUE, small.get(KEY))
+    }
+
+    @Test
+    fun `GIVEN an expired entry WHEN read THEN it is removed and frees its slot`() = runTest {
+        // Given: room for three; "from" expires, then two fresh values fill the cache
+        val small = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = SMALL_SIZE)
+        small.put(KEY, FIRST_VALUE)
+        timeSource += TTL
+        small.put(OTHER_KEY, SECOND_VALUE)
+        small.put(THIRD_KEY, FIRST_VALUE)
+        assertNull(small.get(KEY))
+
+        // When
+        small.put(FOURTH_KEY, SECOND_VALUE)
+
+        // Then: the expired entry was dropped on read, so no valid value was evicted
+        assertEquals(SECOND_VALUE, small.get(OTHER_KEY))
+    }
+
+    @Test
+    fun `GIVEN the default size WHEN one value more than 50 is put THEN the first is gone`() =
+        runTest {
+            // Given
+            repeat(InMemoryCache.DEFAULT_MAX_ENTRIES) { cache.put(keyOf(it), it) }
+
+            // When
+            cache.put(OTHER_KEY, SECOND_VALUE)
+
+            // Then
+            assertNull(cache.get(keyOf(0)))
+            assertEquals(
+                InMemoryCache.DEFAULT_MAX_ENTRIES - 1,
+                cache.get(keyOf(InMemoryCache.DEFAULT_MAX_ENTRIES - 1))
+            )
+        }
+
     private fun keyOf(index: Int) = "$KEY$index"
 
     private companion object {
         val TTL = 5.minutes
-        const val KEY = "girls"
-        const val OTHER_KEY = "gossip"
+        const val KEY = "from"
+        const val OTHER_KEY = "lost"
+        const val THIRD_KEY = "dark"
+        const val FOURTH_KEY = "office"
+        const val SMALL_SIZE = 3
         const val FIRST_VALUE = 1
         const val SECOND_VALUE = 2
         const val CONCURRENT_WRITES = 1_000

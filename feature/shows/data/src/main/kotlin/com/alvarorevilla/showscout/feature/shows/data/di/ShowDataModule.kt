@@ -10,16 +10,20 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import javax.inject.Singleton
 import retrofit2.Retrofit
 import retrofit2.create
 
-/** Bindings of the shows data layer. Implementations stay `internal`; `:app` only includes this module. */
+/**
+ * Bindings of the shows data layer. Implementations stay `internal`; `:app` only includes this
+ * module.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class ShowDataModule {
 
-    /** Stateless (its caches are the app-scoped singletons), so not scoped: decision "DI scoping". */
+    /**
+     * Stateless (its caches are the app-scoped singletons), so not scoped.
+     */
     @Binds
     abstract fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
 
@@ -27,9 +31,12 @@ internal abstract class ShowDataModule {
     abstract fun bindRemoteDataSource(impl: ShowRemoteDataSourceImpl): ShowRemoteDataSource
 
     companion object {
-        /** Reuses the shared Retrofit (single OkHttp client and Json) from `:core:network`. */
+        /**
+         * Reuses the shared Retrofit (single OkHttp client and Json) from `:core:network`. Not
+         * scoped: the service is a stateless proxy, and Retrofit keeps the parsed methods in the
+         * shared instance.
+         */
         @Provides
-        @Singleton
         fun provideTvMazeApi(retrofit: Retrofit): TvMazeApi = retrofit.create()
     }
 }

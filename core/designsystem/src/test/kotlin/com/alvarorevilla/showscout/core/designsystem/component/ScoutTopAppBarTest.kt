@@ -13,17 +13,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.R
+import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutDarkColorScheme
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import kotlin.test.assertEquals
@@ -32,7 +31,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/** Spec A6: back navigation, heading semantics and touch targets. */
+/**
+ * Theme switch in one frame (transparent bar), back navigation, heading semantics and touch
+ * targets.
+ */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real pixels for the theme switch
 class ScoutTopAppBarTest {
@@ -61,7 +63,7 @@ class ScoutTopAppBarTest {
         Snapshot.sendApplyNotifications()
         composeRule.mainClock.advanceTimeByFrame()
 
-        // Then: seen on the phone, Material's bar animated its color and lagged a frame behind
+        // Then: no color animation, which would leave the bar a frame behind (Material's does)
         val corner = composeRule.onNodeWithTag(BAR).captureToImage().toPixelMap()[CORNER, CORNER]
         assertEquals(ScoutDarkColorScheme.background, corner)
     }
@@ -81,13 +83,12 @@ class ScoutTopAppBarTest {
         assertEquals(1, backs)
         // Touch target, not drawn size: Material draws the icon button at 40 dp and extends
         // its touch area to the 48 dp accessibility minimum.
-        composeRule.onNodeWithContentDescription(
-            backDescription
-        ).assertTouchHeightIsEqualTo(MIN_TARGET)
+        val back = composeRule.onNodeWithContentDescription(backDescription)
+        back.assertTouchTargetIsAtLeast(composeRule.density)
     }
 
     @Test
-    fun `GIVEN a top bar without back WHEN rendered THEN no back button and the title is a heading`() {
+    fun `GIVEN a top bar without back WHEN rendered THEN no back button, the title a heading`() {
         // When
         composeRule.setContent {
             ScoutTheme { ScoutTopAppBar(title = TITLE) }
@@ -95,15 +96,13 @@ class ScoutTopAppBarTest {
 
         // Then
         composeRule.onNodeWithContentDescription(backDescription).assertDoesNotExist()
-        composeRule.onNodeWithText(
-            TITLE
-        ).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        composeRule.onNodeWithText(TITLE).assert(isHeading)
     }
 
     private companion object {
         const val BAR = "bar"
         const val CORNER = 2
         const val TITLE = "ShowScout"
-        val MIN_TARGET = 48.dp
     }
 }

@@ -16,7 +16,7 @@ description: Use before writing any ShowScout class, test or module. Every piece
    - Implementations `internal`; one public type per file.
    - No string literals, tests included: named constants; user text in `strings.xml`.
    - Tests named `GIVEN … WHEN … THEN …`, with `// Given // When // Then`.
-   - No `runCatching` in suspend code; rethrow `CancellationException`; errors as `Outcome`.
+   - No `runCatching` in suspend code; rethrow `CancellationException`; errors as `Outcome` (only exception: preference failures, logged; decision "Preference errors").
    - No `!!` anywhere.
    - A UI component used in two places moves to `:core:designsystem` as `Scout*`.
 6. If the code needs to differ from the template, ask the owner (`ask-decision`) and update the template in the same PR.

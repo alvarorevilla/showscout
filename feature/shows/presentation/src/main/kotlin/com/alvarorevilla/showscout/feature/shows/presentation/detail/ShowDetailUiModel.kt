@@ -1,29 +1,30 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
-import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 
-private const val YEAR_RANGE = "%d–%d"
-private const val OPEN_YEAR_RANGE = "%d–"
+/** TVMaze's status of a show still airing; any other status, or none, is not running. */
+private const val STATUS_RUNNING = "Running"
 private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
 
 /**
- * Everything the detail shows. Text derived without language rules (years, URLs) is built here;
- * dates, days, time, numbers, genres, status and language stay raw so the UI shows them in the
- * user's language.
- * `null` means "hide this element".
+ * Everything the detail shows. Text that needs no locale is built here: the URLs. Years, dates,
+ * days, time, numbers, genres and status stay raw so the UI formats them (`AppLocale`, the phone's
+ * 12/24 h setting, string resources). `null` means "hide this element". Only
+ * presentation values: the domain entity stays in the mapper, so a change in the domain model never
+ * reaches a composable unseen.
  */
-data class ShowDetailUiModel(
-    val id: Int,
+internal data class ShowDetailUiModel(
     val name: String,
     /** The large poster: the detail has room for it. */
     val posterUrl: String?,
-    /** "2012–2017", "2012–" while running, "2012" when it ended the same year. */
-    val years: String?,
+    /** Which years the header shows (`yearsText`); `null` without a premiere. */
+    val years: Years?,
     val rating: Double?,
     val network: String?,
-    /** As TVMaze sends them; the screen shows them in the user's language. */
+    /** As TVMaze sends them; the screen rewrites only "Science-Fiction" (`genresText`). */
     val genres: List<String>,
     val summary: String?,
     val status: String?,
@@ -31,16 +32,37 @@ data class ShowDetailUiModel(
     val ended: LocalDate?,
     val language: String?,
     val runtimeMinutes: Int?,
-    val schedule: Schedule?,
+    /**
+     * Air days and time, kept as `java.time` values (the screen names the days in English and
+     * follows the 12/24 h setting). Empty and `null` when TVMaze gives no schedule. *Rejected:*
+     * the domain `Schedule`, which would tie composables to the domain model.
+     */
+    val scheduleDays: List<DayOfWeek>,
+    val airTime: LocalTime?,
     val officialSite: String?,
     val imdbUrl: String?
-)
+) {
+    /**
+     * The header's years as numbers; the screen writes them ("Since" is English text, so it comes
+     * from a string resource). *Rejected:* "2022–" for a show without an end date: TalkBack reads
+     * the bare dash aloud, and TVMaze also leaves the end empty for shows that are not running.
+     */
+    sealed interface Years {
+        /** "2008–2013". */
+        data class Range(val start: Int, val end: Int) : Years
+
+        /** "2015": ended the year it started, or no end date while not running. */
+        data class Single(val year: Int) : Years
+
+        /** "Since 2022": running. */
+        data class Since(val year: Int) : Years
+    }
+}
 
 internal fun Show.toDetailUiModel() = ShowDetailUiModel(
-    id = id,
     name = name,
     posterUrl = posterLargeUrl,
-    years = years(premiered, ended),
+    years = years(premiered, ended, running = status == STATUS_RUNNING),
     rating = rating,
     network = network,
     genres = genres,
@@ -50,14 +72,19 @@ internal fun Show.toDetailUiModel() = ShowDetailUiModel(
     ended = ended,
     language = language,
     runtimeMinutes = runtimeMinutes,
-    schedule = schedule,
+    scheduleDays = schedule?.days.orEmpty(),
+    airTime = schedule?.time,
     officialSite = officialSite,
     imdbUrl = imdbId?.let { IMDB_TITLE_URL.format(it) }
 )
 
-private fun years(premiered: LocalDate?, ended: LocalDate?): String? = when {
+private fun years(
+    premiered: LocalDate?,
+    ended: LocalDate?,
+    running: Boolean
+): ShowDetailUiModel.Years? = when {
     premiered == null -> null
-    ended == null -> OPEN_YEAR_RANGE.format(premiered.year)
-    ended.year == premiered.year -> premiered.year.toString()
-    else -> YEAR_RANGE.format(premiered.year, ended.year)
+    ended == null && running -> ShowDetailUiModel.Years.Since(premiered.year)
+    ended == null || ended.year == premiered.year -> ShowDetailUiModel.Years.Single(premiered.year)
+    else -> ShowDetailUiModel.Years.Range(premiered.year, ended.year)
 }

@@ -8,12 +8,15 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
 /**
- * Binds the [Logger] port in `:app`, the only module that knows the build type (owner decision).
- * Stateless, so not scoped.
+ * Binds the [Logger] port in `:app`, the only module that knows the build type (Logcat in debug,
+ * nothing in release). Stateless, so not scoped.
  */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object LoggerModule {
     @Provides
-    fun provideLogger(): Logger = if (BuildConfig.DEBUG) LogcatLogger() else NoOpLogger
+    fun provideLogger(): Logger = loggerFor(debug = BuildConfig.DEBUG)
 }
+
+/** Logcat in debug builds; nothing in release, so no user query reaches a release log. */
+internal fun loggerFor(debug: Boolean): Logger = if (debug) LogcatLogger() else NoOpLogger

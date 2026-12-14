@@ -4,7 +4,7 @@
 
 ## Purpose
 `SearchEffect` describes one-off actions the ViewModel asks the UI to perform exactly once, such as navigating to the
-detail screen. Effects are not part of the state: they are delivered through a `Channel` exposed as `effect: Flow`
+detail screen or showing a snackbar message. Effects are not part of the state: they are delivered through a `Channel` exposed as `effect: Flow`
 by `BaseMviViewModel`.
 
 ## Why it is designed this way
@@ -14,14 +14,14 @@ by `BaseMviViewModel`.
 - **The ViewModel never holds the back stack or a `NavController`.** It emits `NavigateToDetail(showId, name)`; the route
   translates it into a callback, and the feature's [navigation entries](navigation-entries.md) push `DetailKey`.
   The ViewModel stays testable on the JVM and unaware of Navigation 3.
-- **Buffered `Channel` + `receiveAsFlow()`** (in the [base](../archetype/base-mvi-viewmodel.md)): each effect is
+- **Unlimited `Channel` + `receiveAsFlow()`** (in the [base](../archetype/base-mvi-viewmodel.md)): each effect is
   received by one collector and is kept in the buffer while the UI is stopped, then delivered when collection
   resumes. *Rejected:* `SharedFlow` without replay — effects emitted while no collector is active are lost.
 - **Collected with the lifecycle** by `ObserveEffects` (`repeatOnLifecycle(STARTED)`) in the [screen](screen.md),
   so effects are not handled while the UI is in the background.
 - **Carries the id and the known name.** The detail screen loads its own data by id; the name only fills its top
   bar meanwhile; see [navigation](../../architecture/navigation.md).
-- **Separate file and type from State and Event**, keeping the three MVI roles distinct.
+- **Separate file and type from State and Event**, keeping the MVI roles (state, event, result, effect) distinct.
 
 ## Rules
 - `sealed interface XEffect`; one case per one-off action (navigation, snackbar, external intent).
@@ -32,27 +32,32 @@ by `BaseMviViewModel`.
 ## Template
 ```kotlin
 // SearchEffect.kt
-/**
- * One-time actions for the search screen, delivered once through a buffered Channel.
- * Not stored in state, so they are never replayed after recomposition or rotation.
- */
-sealed interface SearchEffect {
-    /** The id and the known name; the detail screen fetches (or reads from cache) the full show. */
+/** One-off actions of the search screen, delivered once; never part of the state. */
+internal sealed interface SearchEffect {
+    /**
+     * The id, which the detail reads the show by (from the detail cache while its entry is valid,
+     * else the network), and the known name for its top bar.
+     */
     data class NavigateToDetail(val showId: Int, val name: String) : SearchEffect
+
+    /** Transient message (snackbar), shown once. */
+    data class ShowMessage(@StringRes val messageRes: Int) : SearchEffect
 }
 
 // DetailEffect.kt
-sealed interface DetailEffect {
-    /** Back from the toolbar, or the recovery of a `NotFound` error. */
+/** One-off actions of the detail screen, delivered once; never part of the state. */
+internal sealed interface DetailEffect {
+    /** Back from the top bar, or the recovery of a `NotFound` error. */
     data object NavigateBack : DetailEffect
-    /** Transient message (snackbar), e.g. no app can open an external link. Not state: shown once. */
+
+    /** Transient message (snackbar), e.g. no app can open an external link. */
     data class ShowMessage(@StringRes val messageRes: Int) : DetailEffect
 }
 ```
 
 ## How to test it
 Collect `viewModel.effect` with Turbine, send `SearchEvent.ShowClicked(id, name)` and assert
-`NavigateToDetail(id, name)` is emitted once. See [test-viewmodel](../tests/test-viewmodel.md).
+`NavigateToDetail(id, name)` is emitted once; send `LinkFailed` and assert one `ShowMessage`. See [test-viewmodel](../tests/test-viewmodel.md).
 
 ## Common mistakes it prevents
 - Navigating twice after a rotation because the destination was kept in state.

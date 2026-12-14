@@ -11,8 +11,11 @@ class NamingRulesTest {
 
     @Test
     fun `GIVEN cache data sources WHEN inspected THEN they live in a cache package`() {
-        productionScope.classes().withNameEndingWith(CACHE_DATA_SOURCE_SUFFIX)
-            .assertTrue(strict = false) { it.resideInPackage(CACHE_PACKAGE_PATTERN) }
+        // Given
+        val caches = productionScope.classes().withNameEndingWith(CACHE_DATA_SOURCE_SUFFIX)
+
+        // Then
+        caches.assertTrue(strict = false) { it.resideInPackage(CACHE_PACKAGE_PATTERN) }
     }
 
     /**
@@ -21,17 +24,22 @@ class NamingRulesTest {
      */
     @Test
     fun `GIVEN cache data sources WHEN inspected THEN they are Singleton`() {
-        productionScope.classes().withNameEndingWith(CACHE_DATA_SOURCE_SUFFIX)
-            .assertTrue(strict = true) { it.hasAnnotationWithName(SINGLETON_ANNOTATION) }
+        // Given
+        val caches = productionScope.classes().withNameEndingWith(CACHE_DATA_SOURCE_SUFFIX)
+
+        // Then
+        caches.assertTrue(strict = true) { it.hasAnnotationWithName(SINGLETON_ANNOTATION) }
     }
 
     @Test
-    fun `GIVEN MVI State, Event and Effect types WHEN inspected THEN each lives in its own file`() {
+    fun `GIVEN MVI State, Event, Result, Effect and Content types WHEN inspected THEN one file each`() {
+        // Given
         val mviTypes = productionScope.classesAndInterfacesAndObjects()
             .filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
             .filter { type -> MVI_TYPE_SUFFIXES.any { type.name.endsWith(it) } }
             .filter { it.isTopLevel }
 
+        // Then
         mviTypes.assertTrue(strict = false) { it.containingFile.name == it.name }
     }
 }

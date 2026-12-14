@@ -8,7 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,8 +20,10 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
 private const val SHIMMER_LABEL = "shimmer"
 private const val SHIMMER_DURATION_MS = 1_200
-private const val START = 0f
-private const val END = 1f
+
+/** The shimmer's progress runs from 0 to 1 on every pass. */
+private const val PROGRESS_START = 0f
+private const val PROGRESS_END = 1f
 
 /** The highlight travels from one band-width before the start to one after the end. */
 private const val TRAVEL = 3f
@@ -38,11 +39,11 @@ private val PreviewHeight = 16.dp
  */
 @Composable
 fun ScoutSkeleton(modifier: Modifier = Modifier) {
-    val base = MaterialTheme.colorScheme.surfaceVariant
-    val highlight = MaterialTheme.colorScheme.surface
+    val base = ScoutTheme.colors.surfaceVariant
+    val highlight = ScoutTheme.colors.surface
     val progress = rememberInfiniteTransition(SHIMMER_LABEL).animateFloat(
-        initialValue = START,
-        targetValue = END,
+        initialValue = PROGRESS_START,
+        targetValue = PROGRESS_END,
         animationSpec = infiniteRepeatable(tween(SHIMMER_DURATION_MS, easing = LinearEasing)),
         label = SHIMMER_LABEL
     )

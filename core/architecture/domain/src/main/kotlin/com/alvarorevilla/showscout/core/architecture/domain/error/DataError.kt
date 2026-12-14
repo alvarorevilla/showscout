@@ -7,8 +7,14 @@ package com.alvarorevilla.showscout.core.architecture.domain.error
  * Produced only by `BaseDataSource.safeCall`; turned into UI only by `toErrorUi()` in `:core:ui`.
  */
 sealed interface DataError {
-    /** No connectivity or the connection failed (any `IOException`). Retry when back online. */
+    /** No connectivity or the connection failed (any other `IOException`). Retry when back online. */
     data object Network : DataError
+
+    /**
+     * Connected, but the answer did not arrive in time (a socket or call timeout). Not [Network]:
+     * the phone is online, so waiting for a reconnection would never retry.
+     */
+    data object Timeout : DataError
 
     /** HTTP 429: the remote API is throttling requests. Retrying later is expected to succeed. */
     data object RateLimited : DataError

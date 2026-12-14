@@ -10,13 +10,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.font.FontWeight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Spec A2 and A4: the brand applies on Android 12+ too, and titles use Manrope. */
+/** The brand applies on Android 12+ too, and titles use Manrope. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [ANDROID_14])
 class ScoutThemeTest {
@@ -65,12 +64,12 @@ class ScoutThemeTest {
         Snapshot.sendApplyNotifications()
         composeRule.mainClock.advanceTimeByFrame()
 
-        // Then: a per-color fade made background and text both mid-grey half-way (seen on the phone)
+        // Then: no per-color fade, which would make background and text both mid-grey half-way
         assertSameColors(ScoutDarkColorScheme, colors)
     }
 
     @Test
-    fun `GIVEN the typography WHEN read THEN titles in Manrope, body text in Roboto`() {
+    fun `GIVEN the typography WHEN read THEN titles in Manrope, body text in Material's default`() {
         // When
         render(darkTheme = false)
 
@@ -91,8 +90,14 @@ class ScoutThemeTest {
                 assertEquals(Manrope, style.fontFamily)
                 assertEquals(FontWeight.SemiBold, style.fontWeight)
             }
-            listOf(typography.bodyLarge, typography.bodyMedium, typography.labelLarge)
-                .forEach { assertNotEquals(Manrope, it.fontFamily) }
+            // Material's own font (Roboto, the system font on Android), not Manrope.
+            val material = Typography()
+            assertEquals(
+                listOf(material.bodyLarge, material.bodyMedium, material.labelLarge)
+                    .map { it.fontFamily },
+                listOf(typography.bodyLarge, typography.bodyMedium, typography.labelLarge)
+                    .map { it.fontFamily }
+            )
         }
     }
 }
@@ -100,8 +105,8 @@ class ScoutThemeTest {
 private const val ANDROID_14 = 34
 
 /**
- * Every role equal. `ColorScheme` has no value equality and the theme hands out an animated copy,
- * so its description, which lists every role, is compared.
+ * Every role equal. `ColorScheme` has no value equality and `MaterialTheme` hands out a copy, so
+ * its description, which lists every role, is compared.
  */
 private fun assertSameColors(expected: ColorScheme, actual: ColorScheme) =
     assertEquals(expected.toString(), actual.toString())

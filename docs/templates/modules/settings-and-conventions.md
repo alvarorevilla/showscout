@@ -22,7 +22,7 @@ include(":app")
 include(":core:common", ":core:network", ":core:designsystem", ":core:ui", ":core:testing")
 include(":core:architecture:domain", ":core:architecture:data", ":core:architecture:presentation")
 include(":feature:shows:domain", ":feature:shows:data", ":feature:shows:presentation", ":feature:shows:testing")
-include(":feature:settings:domain", ":feature:settings:data", ":feature:settings:presentation")
+include(":feature:settings:domain", ":feature:settings:data", ":feature:settings:presentation", ":feature:settings:testing")
 include(":architecture-tests")
 ```
 
@@ -30,8 +30,8 @@ Convention plugins (`build-logic`, prefix `showscout.*`):
 
 | Plugin | Applied by |
 |---|---|
-| `jvm.library` | [jvm-library](jvm-library.md) |
-| `android.library` | [android-library](android-library.md), [testing-module](testing-module.md) |
+| `jvm.library` | [jvm-library](jvm-library.md), [testing-module](testing-module.md) |
+| `android.library` | [android-library](android-library.md) |
 | `android.library.compose` | [android-library-compose](android-library-compose.md) |
 | `android.feature` | [android-feature](android-feature.md) |
 | `android.application`, `android.application.compose` | [android-application](android-application.md) |
@@ -43,7 +43,7 @@ They derive each module's `namespace` from its path (`:core:ui` → `com.alvaror
 
 ## Why
 - **Convention plugins avoid duplicated build config.** SDK levels, JVM target, Compose setup, Hilt, lint and
-  coverage would otherwise be copied into 13 `build.gradle.kts` files and drift apart. With `build-logic`, each
+  coverage would otherwise be copied into every module's `build.gradle.kts` and drift apart. With `build-logic`, each
   module declares only what is specific to it (its dependencies; the namespace is derived from its path), and a change such as raising
   `compileSdk` is made once. This is the approach used by Now in Android.
 - **Plugins compose by module type.** `android.feature` builds on `android.library` + Compose + Hilt, so the module

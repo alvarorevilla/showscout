@@ -8,7 +8,7 @@ import kotlinx.coroutines.delay
  * every batch of URLs and takes [delayMs] of virtual time, so "Loading until the images are
  * ready" is observable without real downloads.
  */
-internal class FakeImagePreloader(var delayMs: Long = NO_DELAY) : ImagePreloader {
+class FakeImagePreloader(var delayMs: Long = NO_DELAY) : ImagePreloader {
     /** Each call's URLs, in order. */
     val batches = mutableListOf<List<String>>()
 

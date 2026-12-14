@@ -3,12 +3,12 @@
 Location: `:feature:shows:presentation/src/test` · tools: JUnit4, coroutines-test (`StandardTestDispatcher`, `advanceTimeBy`, `backgroundScope`), Turbine, `MainDispatcherRule`, `FakeShowRepository`
 
 ## What it proves
-The search pipeline `debounce(350) → trim → distinctUntilChanged → combine(retry) → flatMapLatest` and the reducer ([viewmodel](../classes/viewmodel.md), [cancellation](../../architecture/cancellation.md)):
+The search pipeline (a `StateFlow` of loads → `flatMapLatest`, debounce inside a typed load) and the reducer ([viewmodel](../classes/viewmodel.md), [cancellation](../../architecture/cancellation.md)):
 - **Debounce**: fast typing triggers one search, for the last query only, and not before 350 ms.
-- **Loading → Success**: content goes through `SearchContent.Loading` before `SearchContent.Success`.
+- **Strict while typing**: a new text replaces the content at once (`Loading` or `TooShort`); a Retry shows `Loading` only after 150 ms.
 - **Blank → the top-rated list, too short → TooShort**, **empty result → Empty**, **failure → Error** with the message of the `DataError`.
-- **A slow previous search never overwrites a newer one** (`flatMapLatest` cancels it).
-- **Retry re-runs the same query**, bypassing `distinctUntilChanged`.
+- **Cancellation** (`SearchCancellationTest`): a keystroke or a Retry cancels the request in flight (asserted on `FakeShowRepository.cancelledQueries`); keyboard Search and a reconnection run the field's text; the reducer drops a result that is not the field's.
+- **Retry re-runs the field's text**, now.
 - **Click → `SearchEffect.NavigateToDetail`**, delivered once as an effect, not as state.
 
 ## Why it is written this way
@@ -31,7 +31,10 @@ class SearchViewModelTest {
     /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
     @Before
     fun setUp() {
-        viewModel = SearchViewModel(SavedStateHandle(), SearchShowsUseCase(repository), networkMonitor)
+        viewModel = SearchViewModel(
+            SavedStateHandle(), SearchShowsUseCase(repository), GetTopRatedShowsUseCase(repository),
+            networkMonitor, FakeImagePreloader()
+        )
     }
     private val content get() = viewModel.state.value.content
 
@@ -44,13 +47,22 @@ class SearchViewModelTest {
         runCurrent()
     }
 
+    /**
+     * Types as the user does: the field edits the ViewModel's `TextFieldState`; Compose announces the
+     * change on screen, a test does it by hand so `snapshotFlow` sees it.
+     */
+    private fun type(text: String) {
+        viewModel.query.setTextAndPlaceCursorAtEnd(text)
+        Snapshot.sendApplyNotifications()
+    }
+
     @Test
     fun `GIVEN fast typing WHEN debounce elapses THEN searches only the last query`() = runTest {
         // Given
         subscribe()
-        viewModel.onEvent(QueryChanged(PARTIAL_QUERY)); advanceTimeBy(100)
+        type(PARTIAL_QUERY); advanceTimeBy(100)
         // When
-        viewModel.onEvent(QueryChanged(QUERY)); advanceTimeBy(349); runCurrent()
+        type(QUERY); advanceTimeBy(349); runCurrent()
         val beforeDebounce = repository.searchedQueries.toList()
         advanceUntilIdle()
         // Then
@@ -65,7 +77,7 @@ class SearchViewModelTest {
         repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
         subscribe()
         // When
-        viewModel.onEvent(QueryChanged(QUERY)); advanceTimeBy(351); runCurrent()
+        type(QUERY); advanceTimeBy(351); runCurrent()
         // Then
         assertEquals(SearchContent.Loading, content)
         advanceUntilIdle()
@@ -78,9 +90,9 @@ class SearchViewModelTest {
         repository.searchResult = Outcome.Success(listOf(aShow()))
         repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
         subscribe()
-        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
+        type(QUERY); advanceUntilIdle()
         // When
-        viewModel.onEvent(QueryChanged(BLANK_QUERY)); advanceUntilIdle()
+        type(BLANK_QUERY); advanceUntilIdle()
         // Then
         assertEquals(listOf(SECOND_ID), assertIs<SearchContent.TopRated>(content).shows.map { it.id })
     }
@@ -91,9 +103,9 @@ class SearchViewModelTest {
         repository.searchResult = Outcome.Success(emptyList())
         subscribe()
         // When
-        viewModel.onEvent(QueryChanged(NO_RESULTS_QUERY)); advanceUntilIdle()
+        type(NO_RESULTS_QUERY); advanceUntilIdle()
         // Then
-        assertEquals(SearchContent.Empty, content)
+        assertEquals(SearchContent.Empty(NO_RESULTS_QUERY), content)
     }
 
     @Test
@@ -102,7 +114,7 @@ class SearchViewModelTest {
         repository.searchResult = Outcome.Failure(DataError.Network)
         subscribe()
         // When
-        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
+        type(QUERY); advanceUntilIdle()
         // Then
         assertEquals(SearchContent.Error(DataError.Network.toErrorUi()), content)
     }
@@ -116,9 +128,9 @@ class SearchViewModelTest {
             NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME))),
         )
         subscribe()
-        viewModel.onEvent(QueryChanged(QUERY)); advanceTimeBy(500)
+        type(QUERY); advanceTimeBy(500)
         // When
-        viewModel.onEvent(QueryChanged(NEWER_QUERY)); advanceUntilIdle()
+        type(NEWER_QUERY); advanceUntilIdle()
         // Then
         assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
         assertEquals(NEWER_SHOW_NAME, (content as SearchContent.Success).shows.single().name)
@@ -129,7 +141,7 @@ class SearchViewModelTest {
         // Given
         repository.searchResult = Outcome.Failure(DataError.Network)
         subscribe()
-        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
+        type(QUERY); advanceUntilIdle()
         repository.searchResult = Outcome.Success(listOf(aShow()))
         // When
         viewModel.onEvent(SearchEvent.Retry); advanceUntilIdle()
@@ -143,10 +155,10 @@ class SearchViewModelTest {
         // Given
         repository.searchResult = Outcome.Failure(DataError.Network)
         subscribe()
-        viewModel.onEvent(QueryChanged(QUERY)); advanceUntilIdle()
+        type(QUERY); advanceUntilIdle()
         repository.searchResult = Outcome.Success(listOf(aShow()))
         // When
-        networkMonitor.setOnline(false); networkMonitor.setOnline(true); advanceUntilIdle()
+        reconnect(networkMonitor); advanceUntilIdle() // offline then online, seen as two values
         // Then
         assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
         assertTrue(content is SearchContent.Success)
@@ -156,28 +168,28 @@ class SearchViewModelTest {
     fun `GIVEN a result WHEN show clicked THEN NavigateToDetail effect`() = runTest {
         viewModel.effect.test {
             // When
-            viewModel.onEvent(SearchEvent.ShowClicked(showId = 139, name = SHOW_NAME))
+            viewModel.onEvent(SearchEvent.ShowClicked(showId = 54723, name = SHOW_NAME))
             // Then
-            assertEquals(SearchEffect.NavigateToDetail(139, SHOW_NAME), awaitItem())
+            assertEquals(SearchEffect.NavigateToDetail(54723, SHOW_NAME), awaitItem())
             expectNoEvents()
         }
     }
 
     private companion object {
-        const val QUERY = "girls"
-        const val PARTIAL_QUERY = "gi"
+        const val QUERY = "from"
+        const val PARTIAL_QUERY = "fr"
         const val BLANK_QUERY = "  "
         const val NO_RESULTS_QUERY = "zzzz"
-        const val NEWER_QUERY = "gossip"
-        const val SHOW_NAME = "Girls"
-        const val NEWER_SHOW_NAME = "Gossip Girl"
+        const val NEWER_QUERY = "lost"
+        const val SHOW_NAME = "FROM"
+        const val NEWER_SHOW_NAME = "Lost"
     }
 }
 ```
 
 ## Checklist of cases
 - Debounce: nothing searched before 350 ms; only the last query is searched.
-- Same query after trim (`"girls"` → `"girls "`) does not search again.
+- Same query after trim (`"from"` → `"from "`) does not search again.
 - Loading is shown while the request is ongoing, then Success with mapped UI models.
 - Blank query → the top-rated list, at once on first launch; one character → TooShort, no request.
 - Empty result → Empty.
@@ -185,7 +197,7 @@ class SearchViewModelTest {
 - Network error + device back online → retried automatically; a non-network error is NOT retried on reconnection.
 - Keyboard Search (`Submitted`) → searched before 350 ms; the later debounce does not search it again.
 - Fast result (< 150 ms) → no Loading state emitted; slow result → Loading, then the result.
-- Query longer than 100 characters → capped in state and in the searched query.
+- Query longer than 100 characters → capped while typing by the field (`SearchQueryCap`, tested in `SearchScreenTest`).
 - Query restored from `SavedStateHandle` → searched again on initialization.
 - Retry tapped several times quickly → only the last attempt produces a state.
 - Slow previous search is cancelled and never overwrites the newer result.

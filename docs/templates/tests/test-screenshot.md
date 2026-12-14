@@ -10,6 +10,7 @@ That every design system component and every screen state looks as intended, in 
 - **Stateless screens.** `SearchScreen(state, onEvent)` receives a state, so each case is "build a state, capture". No ViewModel, no fakes.
 - **One test per state and theme.** A failure names exactly which state changed.
 - **References are committed.** The PR diff shows the image change; re-recording is a deliberate step.
+- **Real posters, never downloaded.** Put the posters in `src/test/resources/posters/`, use their paths as the image URLs of the test data and pass them to `captureScout(posters = …)`, which puts them in Coil's memory cache before the first frame (see `ScreenshotShows` in shows presentation). Keep one case without a poster so the placeholder stays covered. Rejected: placeholders everywhere (the references, and the README, show no image) and generated posters (do not look like the app).
 - **Same tool as Now in Android**, Google's reference app.
 
 ## Template
@@ -24,7 +25,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN no rated shows WHEN rendered THEN matches the reference`() =
-        capture(IDLE, SearchState(content = SearchContent.TopRated(emptyList())))
+        capture(TOP_RATED_EMPTY, SearchState(content = SearchContent.TopRated(emptyList())))
 
     @Test
     fun `GIVEN TopRated WHEN rendered THEN matches the reference`() =
@@ -55,8 +56,8 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         capture(SUCCESS, SearchState(query = QUERY, content = SearchContent.Success(ROWS)))
 
     private fun capture(name: String, state: SearchState) =
-        composeRule.captureScout(name, darkTheme, Capture.Screen) {
-            SearchScreen(state = state, onEvent = {})
+        composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
+            SearchScreen(query = TextFieldState(state.query), state = state, onEvent = {})
         }
 
     companion object {
@@ -64,15 +65,15 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
         fun themes() = ScoutScreenshots.THEMES
 
-        private const val IDLE = "search_idle"
+        private const val TOP_RATED_EMPTY = "search_top_rated_empty"
         private const val TOP_RATED = "search_top_rated"
         private const val TOO_SHORT = "search_too_short"
         private const val LOADING = "search_loading"
         private const val EMPTY = "search_empty"
         private const val ERROR = "search_error"
         private const val SUCCESS = "search_success"
-        private const val QUERY = "girls"
-        private const val ONE_CHARACTER = "g"
+        private const val QUERY = "from"
+        private const val ONE_CHARACTER = "f"
         private const val NO_RESULTS_QUERY = "zzzz"
         // … row fixtures
     }
@@ -97,5 +98,5 @@ themes. `Capture.Component` crops to the component on a padded surface; `Capture
 
 ## Pitfalls
 - Theme following the machine: pass `darkTheme` explicitly so the output never depends on it.
-- Loading real images: use the placeholder; network is not available.
+- Downloading images: use the posters in `src/test/resources` (`captureScout(posters = …)`); there is no network.
 - Re-recording to "make it pass" without looking at the diff.

@@ -20,13 +20,12 @@ object ScoutSystemColors {
     fun windowBackground(dark: Boolean): Int = (if (dark) Graphite else OffWhite).toArgb()
 
     /** Behind the 3-button navigation bar: the background, translucent, over the content. */
-    fun navigationBarScrim(dark: Boolean): Int = (
-        if (dark) {
-            Graphite.copy(
-                alpha = DARK_SCRIM_ALPHA
-            )
+    fun navigationBarScrim(dark: Boolean): Int {
+        val scrim = if (dark) {
+            Graphite.copy(alpha = DARK_SCRIM_ALPHA)
         } else {
             OffWhite.copy(alpha = LIGHT_SCRIM_ALPHA)
         }
-        ).toArgb()
+        return scrim.toArgb()
+    }
 }

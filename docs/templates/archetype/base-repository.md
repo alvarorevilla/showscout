@@ -27,7 +27,7 @@ write and fetch; `cacheFirst` decides the order, so every cached read in the app
 ## Rules
 - Repository implementations extend `BaseRepository`, implement the domain interface and use `cacheFirst` for
   every cached read.
-- Normalize keys before calling (`query.trim().lowercase()` for search) so equivalent requests share an entry.
+- Keys of equivalent requests must be equal: the search query arrives normalized by the use case, the repository only lowercases it (`query.lowercase()`).
 - `fetch` must return the result of `safeCall`; never throw from it.
 - Non-cached operations call the remote data source directly.
 

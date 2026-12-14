@@ -15,23 +15,25 @@ private const val VERIFICATION_GROUP = "verification"
 private const val UNIT_TEST_TASK_DESCRIPTION =
     "Runs the unit tests (alias of `test`, so one command covers JVM and Android modules)."
 
-/** Pure Kotlin/JVM modules (`:core:common`, `:core:architecture:domain`, `:architecture-tests`). */
+/**
+ * Pure Kotlin/JVM modules: `:core:common`, `:core:testing`, `:core:architecture:domain`, the
+ * feature `domain` and `testing` modules and `:architecture-tests`. No Android plugin, so an
+ * Android import does not compile.
+ */
 class JvmLibraryConventionPlugin : Plugin<Project> {
-    override fun apply(target: Project) {
-        with(target) {
-            pluginManager.apply(libs.pluginId(CatalogPlugin.KOTLIN_JVM))
-            extensions.configure<JavaPluginExtension> {
-                sourceCompatibility = ShowScoutBuildConfig.JAVA_VERSION
-                targetCompatibility = ShowScoutBuildConfig.JAVA_VERSION
-            }
-            configureKotlin()
-            configureQuality()
-            addBaseTestLibraries()
-            tasks.register(UNIT_TEST_TASK) {
-                group = VERIFICATION_GROUP
-                description = UNIT_TEST_TASK_DESCRIPTION
-                dependsOn(JVM_TEST_TASK)
-            }
+    override fun apply(target: Project) = with(target) {
+        pluginManager.apply(libs.pluginId(CatalogPlugin.KOTLIN_JVM))
+        extensions.configure<JavaPluginExtension> {
+            sourceCompatibility = ShowScoutBuildConfig.JAVA_VERSION
+            targetCompatibility = ShowScoutBuildConfig.JAVA_VERSION
         }
+        tasks.register(UNIT_TEST_TASK) {
+            group = VERIFICATION_GROUP
+            description = UNIT_TEST_TASK_DESCRIPTION
+            dependsOn(JVM_TEST_TASK)
+        }
+        configureKotlin()
+        configureQuality()
+        addBaseTestLibraries()
     }
 }

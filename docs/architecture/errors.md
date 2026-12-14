@@ -2,6 +2,7 @@
 
 ## Summary
 Errors are values: repositories and use cases return `Outcome<T, DataError>` (typealias `ShowOutcome<T>` in the feature). Nothing throws for control flow.
+The one exception is the settings feature (decision "Preference errors"): a preference that cannot be read or written has a sound fallback (follow the system, keep the theme for the session), so `DataStoreThemeSource` logs the `IOException` and its port returns `Flow<AppSettings>` and `Unit`.
 Exceptions are mapped exactly once, in `BaseDataSource.safeCall`; `CancellationException` is always rethrown.
 
 ## How it works
@@ -10,7 +11,7 @@ Retrofit throws ─► BaseDataSource.safeCall ─► Outcome.Failure(DataError)
                                               │
 use case (no catch, propagates) ◄─────────────┘
                                               │
-ViewModel: fold(onFailure = SearchEvent::Failed)
+ViewModel: fold(onFailure = SearchResult::Failed)
                                               │
 reduce: SearchContent.Error(error.toErrorUi())   // message + recovery, from :core:ui
                                               │
@@ -22,18 +23,22 @@ Screen: ScoutError(message, Retry | Back); Network errors also retry when the de
 | `HttpException` 5xx | `Server(code)` |
 | `HttpException` 404 | `NotFound` |
 | `HttpException` other 4xx | `Unknown` |
-| `IOException` (no connection, timeout) | `Network` |
+| `InterruptedIOException` (socket or call timeout: connected, no answer in time) | `Timeout` |
+| other `IOException` (no connection, connection failed) | `Network` |
 | anything else (incl. JSON decoding errors and `requireNotNull` on an invalid DTO) | `Unknown` |
 | `CancellationException` | **rethrown**, never mapped |
 
-- `DataError` is a sealed interface: `Network`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown`.
+- `DataError` is a sealed interface: `Network`, `Timeout`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown`.
 - `safeCall` also sends the original exception to the injected `Logger` (debug builds only), so `Unknown` can be diagnosed.
+- TVMaze items that cannot be mapped (no id or name) are dropped from a list and their count is logged, so a schema change that empties every list shows in the log, not only as "no results". A single show that cannot be mapped is `Unknown`.
+- If Android refuses the default-network callback, `ConnectivityManagerNetworkMonitor` logs it and its flow ends after the seeded value: automatic retry is off, Retry still works, the app does not crash.
 - Use cases do not catch; they apply business rules and propagate the `Outcome`.
-- The ViewModel turns `Failure` into an internal event; the reducer stores the `ErrorUi` from `DataError.toErrorUi()` (`:core:ui`): a localized message plus the **recovery** the screen offers.
+- The ViewModel turns `Failure` into an internal result (`Failed`); the reducer stores the `ErrorUi` from `DataError.toErrorUi()` (`:core:ui`): a message resource plus the **recovery** the screen offers.
 
 | `DataError` | Message | Recovery |
 |---|---|---|
 | `Network` | No connection | Retry button **and automatic retry when the device is back online** (`NetworkMonitor`) |
+| `Timeout` | The service is having problems (the phone is online, so no wait for a reconnection) | Retry |
 | `RateLimited` | Too many searches, try again in a moment | Retry |
 | `Server(code)` | The service is having problems | Retry |
 | `NotFound` | This show is no longer available | **Back** (retrying cannot succeed) |
@@ -43,15 +48,15 @@ Screen: ScoutError(message, Retry | Back); Network errors also retry when the de
 - **`Outcome` vs exceptions.** Exceptions are invisible in signatures, so callers forget to handle them and a crash replaces an error state. `Outcome` makes failure part of the type and forces exhaustive handling.
 - **`Outcome` vs `kotlin.Result`.** `Result` carries an untyped `Throwable`, so the UI cannot `when` over known cases, and `runCatching` also catches `CancellationException`. `Outcome<T, E>` has a typed, sealed error.
 - **Map once, at the edge.** One mapping in `safeCall` means every remote call behaves the same and use cases stay free of `try/catch`.
-- **Store `@StringRes`, not `String`**, in state: the reducer stays free of `Context`, and text follows the current locale.
+- **Store `@StringRes`, not `String`**, in state: the reducer stays free of `Context` and of resolved text.
 - **A small `DataError`**: the UI only needs to distinguish what it shows differently. `NotFound` exists because it changes the recovery (Back instead of a Retry that would always fail).
 - **Recovery next to the message** (`ErrorUi`): every screen offers the same way out for the same failure.
 - **Automatic retry on reconnection**: the most common mobile failure fixes itself without a tap. The monitor only *triggers* a retry; the request remains the source of truth.
 - **Debug-only logging**: the user gets a category, the developer gets the exception; release logs never contain queries.
 
 ## Rules
-- Repositories and use cases MUST return `Outcome<T, DataError>` / `ShowOutcome<T>`.
-- Only `BaseDataSource.safeCall` MAY catch exceptions from I/O; use cases and ViewModels MUST NOT use `try/catch` for data errors.
+- Repositories and use cases MUST return `Outcome<T, DataError>` / `ShowOutcome<T>` (settings is the documented exception above).
+- Only `BaseDataSource.safeCall` MAY catch exceptions from network I/O (and `DataStoreThemeSource` the `IOException` of a preference); use cases and ViewModels MUST NOT use `try/catch` for data errors.
 - `CancellationException` MUST be rethrown wherever exceptions are caught.
 - MUST NOT use `runCatching` in suspend code or `!!` anywhere.
 - `when` over `DataError` MUST be exhaustive, without `else`, so a new case fails to compile until handled.

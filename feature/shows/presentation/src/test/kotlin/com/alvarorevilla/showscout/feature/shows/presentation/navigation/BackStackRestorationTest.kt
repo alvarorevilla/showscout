@@ -12,8 +12,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec A3: the back stack goes through `rememberNavBackStack`'s real saver (the one used on
- * rotation and process death) and comes back with the same screens.
+ * The back stack goes through `rememberNavBackStack`'s real saver (the one used on rotation and
+ * process death) and comes back with the same screens.
  */
 @RunWith(AndroidJUnit4::class)
 class BackStackRestorationTest {
@@ -22,7 +22,7 @@ class BackStackRestorationTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `GIVEN search and a detail WHEN the state is saved and restored THEN the same back stack`() {
+    fun `GIVEN search and a detail WHEN saved and restored THEN the same back stack`() {
         // Given
         val restorationTester = StateRestorationTester(composeRule)
         var backStack: NavBackStack<NavKey>? = null
@@ -46,8 +46,8 @@ class BackStackRestorationTest {
     }
 
     private companion object {
-        const val SHOW_ID = 139
-        const val NAME = "Girls"
-        const val OTHER_ID = 525
+        const val SHOW_ID = 54723
+        const val NAME = "FROM"
+        const val OTHER_ID = 4771
     }
 }

@@ -7,7 +7,6 @@ build/
 /captures
 .externalNativeBuild
 .cxx
-local.properties
 *.hprof
 # Kotlin 2.x compiler session data
 .kotlin

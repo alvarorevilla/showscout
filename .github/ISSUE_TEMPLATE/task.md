@@ -30,4 +30,4 @@ Copied to `specs/<n>-<slug>/spec.md` as the first commit of the branch.
 ## Out of scope
 
 ## Parent epic
-#17
+#<epic>

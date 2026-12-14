@@ -2,9 +2,10 @@ package com.alvarorevilla.showscout.feature.shows.testing
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
-import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /**
@@ -31,6 +32,10 @@ class FakeShowRepository : ShowRepository {
     var indexRequests = 0
         private set
 
+    /** How many [getIndex] calls were cancelled before answering (asserted, not inferred). */
+    var cancelledIndexRequests = 0
+        private set
+
     /** Virtual delay of every detail request, in milliseconds (Loading and cancellation tests). */
     var detailDelayMs: Long = NO_DELAY
 
@@ -40,24 +45,45 @@ class FakeShowRepository : ShowRepository {
     /** Queries received by [search], in order. */
     val searchedQueries = mutableListOf<String>()
 
+    /** Queries whose [search] was cancelled before answering, in order (asserted, not inferred). */
+    val cancelledQueries = mutableListOf<String>()
+
     /** Ids received by [getById], in order. */
     val requestedIds = mutableListOf<Int>()
 
+    /** Ids whose [getById] was cancelled before answering, in order (asserted, not inferred). */
+    val cancelledIds = mutableListOf<Int>()
+
     override suspend fun search(query: String): ShowOutcome<List<Show>> {
         searchedQueries += query
-        delay(searchDelayMs[query] ?: NO_DELAY)
+        try {
+            delay(searchDelayMs[query] ?: NO_DELAY)
+        } catch (cancelled: CancellationException) {
+            cancelledQueries += query
+            throw cancelled
+        }
         return searchResults[query] ?: searchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
         requestedIds += id
-        delay(detailDelayMs)
+        try {
+            delay(detailDelayMs)
+        } catch (cancelled: CancellationException) {
+            cancelledIds += id
+            throw cancelled
+        }
         return detailResult
     }
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> {
         indexRequests++
-        delay(indexDelayMs)
+        try {
+            delay(indexDelayMs)
+        } catch (cancelled: CancellationException) {
+            cancelledIndexRequests++
+            throw cancelled
+        }
         return indexResult
     }
 

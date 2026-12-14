@@ -1,25 +1,31 @@
 # Module — testing
 
 ## When to use
-Used by `:core:testing` (generic helpers: `MainDispatcherRule`, `TestAppDispatchers`, fakes of core contracts (time uses `kotlin.time.TestTimeSource` directly)) and `:feature:shows:testing`
-(feature fakes: `FakeShowRepository`, `Show` fixtures).
+Used by:
+- `:core:testing`: generic helpers (`MainDispatcherRule`, `TestAppDispatchers`, fakes of core contracts); time uses
+  `kotlin.time.TestTimeSource` directly.
+- `:feature:shows:testing`: feature fakes (`FakeShowRepository`, `Show` fixtures).
+- `:feature:settings:testing`: `FakeSettingsRepository`.
 
 - Test helpers are shared by several modules; copying them into each `src/test` would let them drift apart.
   A dedicated module gives one implementation of each fake and fixture.
 - Generic helpers and feature fakes are split so `core` never depends on a feature, even in tests.
-- They are Android libraries so the same helpers can be used from both unit tests and instrumented tests
-  (`androidTestImplementation`).
+- They are pure Kotlin/JVM modules (#82): they only hold fakes, fixtures and coroutine rules, and the feature
+  testing modules depend on a JVM domain. A JVM jar is also usable from instrumented tests
+  (`androidTestImplementation`). A fake that needs Android classes stays in the `src/test` of its Android module.
 - Fakes that are private to one module (e.g. `FakeShowRemoteDataSource`) stay in that module's `src/test`.
 
 ## Template
 ```kotlin
 // build.gradle.kts
-plugins { alias(libs.plugins.showscout.android.library) }
+plugins { alias(libs.plugins.showscout.jvm.library) }
 dependencies {
     // `api` on purpose: a test that adds this module gets the whole test stack in one line.
     api(projects.core.common)  // NetworkMonitor and Logger, implemented by the fakes
     api(libs.junit); api(libs.kotlin.test); api(libs.kotlinx.coroutines.test); api(libs.turbine); api(libs.mockk)
-    // feature testing: implementation(projects.feature.shows.domain)  // fakes implement domain interfaces
+    // feature testing: api(projects.feature.shows.domain)  // the fakes implement domain interfaces
+    //   plus only the libraries the fakes use (e.g. implementation(libs.kotlinx.coroutines.core));
+    //   its consumers add testImplementation(projects.core.testing) themselves for the test stack
 }
 ```
 

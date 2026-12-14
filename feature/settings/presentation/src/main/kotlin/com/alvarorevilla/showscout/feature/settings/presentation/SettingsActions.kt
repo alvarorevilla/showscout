@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.feature.settings.presentation
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -9,9 +10,9 @@ import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
 /**
- * The theme switch, for the top bar of the main screen. Shows the icon of the theme applied
- * ([darkTheme], worked out once by `MainActivity`; owner decision: it shows what is active), and a
- * label with the state and what the tap does. A tap asks for the opposite.
+ * The theme switch, for the top bar of the main screen. The icon shows the theme applied
+ * ([darkTheme], worked out once by `MainActivity`); the label says the state and what a tap does.
+ * A tap asks for the opposite.
  */
 @Composable
 fun SettingsActions(
@@ -35,8 +36,10 @@ fun SettingsActions(
     )
 }
 
+/** Light and dark: the switch shows the theme on screen (sun in light, moon in dark). */
 @PreviewLightDark
 @Composable
-private fun SettingsActionsPreview() = ScoutTheme {
-    SettingsActions(darkTheme = false, onEvent = {})
+private fun SettingsActionsPreview() {
+    val dark = isSystemInDarkTheme()
+    ScoutTheme(darkTheme = dark) { SettingsActions(darkTheme = dark, onEvent = {}) }
 }

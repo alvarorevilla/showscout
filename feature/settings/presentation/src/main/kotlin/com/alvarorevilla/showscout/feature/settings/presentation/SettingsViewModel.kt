@@ -16,30 +16,50 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val observeSettings: ObserveSettingsUseCase,
     private val setDarkTheme: SetDarkThemeUseCase
-) : BaseMviViewModel<SettingsState, SettingsEvent, SettingsEffect>(SettingsState()) {
+) : BaseMviViewModel<SettingsState, SettingsEvent, SettingsResult, SettingsEffect>(
+    SettingsState()
+) {
+    /** Taps counted so far; only the last tap's write may end the shown choice. */
+    private var taps = 0
 
     override fun onInitialize() {
         viewModelScope.launch {
-            observeSettings(Unit).collect { dispatch(SettingsEvent.Loaded(it)) }
+            observeSettings().collect { dispatch(SettingsResult.Loaded(it)) }
         }
     }
 
-    override fun onEvent(event: SettingsEvent) = when (event) {
-        // Shown at once (the reducer), stored after: the screen does not wait for the disk write.
-        is SettingsEvent.SetDarkTheme -> {
-            dispatch(event)
-            viewModelScope.launch { setDarkTheme(event.dark) }
-            Unit
+    override fun onEvent(event: SettingsEvent) {
+        when (event) {
+            // Shown at once (the reducer), stored after: the screen does not wait for the disk
+            // write. Writes run in order in the store; the reducer knows which one was the last.
+            is SettingsEvent.SetDarkTheme -> {
+                val tap = ++taps
+                dispatch(SettingsResult.DarkThemeChosen(event.dark, tap))
+                viewModelScope.launch {
+                    setDarkTheme(event.dark)
+                    dispatch(SettingsResult.WriteDone(tap))
+                }
+            }
         }
-
-        is SettingsEvent.Loaded -> dispatch(event)
     }
 
-    override fun reduce(state: SettingsState, event: SettingsEvent): SettingsState = when (event) {
-        is SettingsEvent.Loaded -> state.copy(settings = event.settings)
+    override fun reduce(state: SettingsState, result: SettingsResult): SettingsState =
+        when (result) {
+            is SettingsResult.Loaded -> state.copy(stored = result.settings).settled()
 
-        is SettingsEvent.SetDarkTheme -> state.copy(
-            settings = state.settings?.copy(darkTheme = event.dark)
-        )
+            is SettingsResult.DarkThemeChosen ->
+                state.copy(chosenDark = result.dark, latestTap = result.tap)
+
+            is SettingsResult.WriteDone ->
+                state.copy(writtenTap = maxOf(state.writtenTap, result.tap)).settled()
+        }
+
+    /**
+     * The choice stops being shown over the store only once the last tap's write has returned and
+     * the store holds it; an earlier write landing in between, or a failed one, keeps it.
+     */
+    private fun SettingsState.settled(): SettingsState {
+        val confirmed = writtenTap == latestTap && stored?.darkTheme == chosenDark
+        return if (chosenDark != null && confirmed) copy(chosenDark = null) else this
     }
 }

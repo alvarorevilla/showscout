@@ -22,10 +22,18 @@ put() {
   else "$ADB" shell settings put "$1" "$2" "$3"; fi
 }
 
+# No device means empty values: saving them would make a later restore write blanks to the phone.
+require_device() {
+  if [ "$("$ADB" get-state 2>/dev/null)" != "device" ]; then
+    echo "no device connected (check: $ADB devices)"; exit 1
+  fi
+}
+
 case "$1" in
-  save) show > "$STATE_FILE"; echo "saved:"; cat "$STATE_FILE" ;;
+  save) require_device; show > "$STATE_FILE"; echo "saved:"; cat "$STATE_FILE" ;;
   show) show ;;
   restore)
+    require_device
     . "$STATE_FILE"
     "$ADB" shell cmd uimode night "$night" >/dev/null
     put system font_scale "$font_scale"

@@ -34,13 +34,16 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 
 ## Template
 ```kotlin
-private const val EMPTY_QUERY = ""
+/** The blank field: the start screen, which shows the top-rated list. */
+internal const val EMPTY_QUERY = ""
 
 /**
- * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is
- * separate from [content] so the text field never flickers while results load.
+ * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is separate
+ * from [content] so the text field never flickers while results load. [query] mirrors the field's
+ * `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it, and
+ * for the screen, which shows [content] only while it matches the field (`contentFor`).
  */
-data class SearchState(
+internal data class SearchState(
     val query: String = EMPTY_QUERY,
     val content: SearchContent = SearchContent.Loading
 )
@@ -49,7 +52,7 @@ data class SearchState(
  * The single visible body of the search screen. Exactly one case at a time, so contradictory
  * states (loading and error at once) cannot be represented.
  */
-sealed interface SearchContent {
+internal sealed interface SearchContent {
     /**
      * Blank query: the top-rated shows, so the app shows what it does from the start. Empty only if
      * no show has a rating: then the hint and the TVMaze credit.
@@ -59,13 +62,14 @@ sealed interface SearchContent {
     /** One character: tells the user why nothing is searched yet. */
     data object TooShort : SearchContent
 
-    /** Only if the answer takes longer than 150 ms, so cache hits never flash the skeleton. */
+    /**
+     * The skeleton: from the moment the text changes, or from the start with a restored query,
+     * until the answer (strict: the previous content never stays under a new text). On a Retry the
+     * error stays for 150 ms first, so a fast answer never flashes it.
+     */
     data object Loading : SearchContent
 
-    /**
-     * The search for [query] succeeded with no results. Carries the searched
-     * text, not the field's: the user may have kept typing.
-     */
+    /** The search for [query] (the trimmed text in the field) succeeded with no results. */
     data class Empty(val query: String) : SearchContent
 
     data class Success(val shows: List<ShowUiModel>) : SearchContent

@@ -1,6 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.data.remote
 
-import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 
 /**
@@ -12,5 +12,5 @@ internal interface ShowRemoteDataSource {
 
     suspend fun getById(id: Int): ShowOutcome<Show>
 
-    suspend fun getIndex(page: Int): ShowOutcome<List<Show>>
+    suspend fun getIndex(): ShowOutcome<List<Show>>
 }

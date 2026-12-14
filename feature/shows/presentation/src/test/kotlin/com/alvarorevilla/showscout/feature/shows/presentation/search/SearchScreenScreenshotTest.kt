@@ -1,11 +1,13 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.testing.Capture
 import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.presentation.ScreenshotShows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,8 +16,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Spec A10: one reference per search state, light and dark. Posters use the placeholder (no
- * network).
+ * One reference per search state, light and dark. The start screen and the results use real TVMaze
+ * data and posters ([ScreenshotShows], as in the README); the rows' edge cases (no rating, genres
+ * or poster, a name too long) have their own reference.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -27,11 +30,11 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN no rated shows WHEN rendered THEN matches the reference`() =
-        capture(IDLE, SearchState(content = SearchContent.TopRated(emptyList())))
+        capture(TOP_RATED_EMPTY, SearchState(content = SearchContent.TopRated(emptyList())))
 
     @Test
     fun `GIVEN TopRated WHEN rendered THEN matches the reference`() =
-        capture(TOP_RATED, SearchState(content = SearchContent.TopRated(ROWS)))
+        capture(TOP_RATED, SearchState(content = SearchContent.TopRated(ScreenshotShows.TOP_RATED)))
 
     @Test
     fun `GIVEN TooShort WHEN rendered THEN matches the reference`() =
@@ -54,12 +57,21 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     )
 
     @Test
-    fun `GIVEN Success WHEN rendered THEN matches the reference`() =
-        capture(SUCCESS, SearchState(query = QUERY, content = SearchContent.Success(ROWS)))
+    fun `GIVEN Success WHEN rendered THEN matches the reference`() = capture(
+        SUCCESS,
+        SearchState(
+            query = QUERY,
+            content = SearchContent.Success(ScreenshotShows.DARK_RESULTS)
+        )
+    )
+
+    @Test
+    fun `GIVEN rows missing optional fields WHEN rendered THEN matches the reference`() =
+        capture(EDGE_CASES, SearchState(query = FROM_QUERY, content = SearchContent.Success(ROWS)))
 
     private fun capture(name: String, state: SearchState) =
-        composeRule.captureScout(name, darkTheme, Capture.Screen) {
-            SearchScreen(state = state, onEvent = {})
+        composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
+            SearchScreen(query = TextFieldState(state.query), state = state, onEvent = {})
         }
 
     companion object {
@@ -67,69 +79,75 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
         fun themes() = ScoutScreenshots.THEMES
 
-        private const val IDLE = "search_idle"
+        private const val TOP_RATED_EMPTY = "search_top_rated_empty"
         private const val TOP_RATED = "search_top_rated"
         private const val TOO_SHORT = "search_too_short"
         private const val LOADING = "search_loading"
         private const val EMPTY = "search_empty"
         private const val ERROR = "search_error"
         private const val SUCCESS = "search_success"
-        private const val QUERY = "girls"
-        private const val ONE_CHARACTER = "g"
+        private const val QUERY = ScreenshotShows.DARK_QUERY
+        private const val FROM_QUERY = "from"
+        private const val EDGE_CASES = "search_rows_edge_cases"
+        private const val ONE_CHARACTER = "f"
         private const val NO_RESULTS_QUERY = "zzzz"
-        private const val GIRLS = "Girls"
-        private const val GILMORE = "Gilmore Girls"
-        private const val UPPER_GIRLS = "GIRLS"
-        private const val SUNSHINE = "Sunshine Girls"
+        private const val FROM = "FROM"
+        private const val STRANGERS = "Strangers from Hell"
+        private const val FROM_SCRATCH = "From Scratch"
+        private const val PICTURES_FROM = "Pictures from..."
         private const val LONG_NAME = "A show with a name too long for one line of the list"
         private const val DRAMA = "Drama"
         private const val COMEDY = "Comedy"
-        private const val ROMANCE = "Romance"
+        private const val HORROR = "Horror"
+        private const val THRILLER = "Thriller"
         private const val FAMILY = "Family"
         private const val MYSTERY = "Mystery"
         private const val SCIENCE_FICTION = "Science-Fiction"
-        private const val GIRLS_RATING = 6.4
-        private const val GILMORE_RATING = 8.0
-        private const val LONG_RATING = 7.8
+        private const val FROM_RATING = 7.8
+        private const val STRANGERS_RATING = 7.7
+        private const val LONG_RATING = 5.4
 
-        /** Full row, no rating, no genres, nothing optional, and text that must ellipsize. */
+        /**
+         * Full row, no rating, no genres, nothing optional, no poster, and text that must
+         * ellipsize.
+         */
         private val ROWS = listOf(
             ShowUiModel(
-                139,
-                GIRLS,
-                year = 2012,
-                genres = listOf(DRAMA, ROMANCE),
-                GIRLS_RATING,
+                54723,
+                FROM,
+                year = 2022,
+                genres = listOf(DRAMA, HORROR, SCIENCE_FICTION),
+                FROM_RATING,
                 posterUrl = null
             ),
             ShowUiModel(
-                id = 525,
-                name = GILMORE,
-                year = 2000,
-                genres = listOf(DRAMA, COMEDY, ROMANCE),
-                rating = GILMORE_RATING,
+                id = 40651,
+                name = STRANGERS,
+                year = 2019,
+                genres = listOf(DRAMA, THRILLER, MYSTERY),
+                rating = STRANGERS_RATING,
                 posterUrl = null
             ),
             ShowUiModel(
-                41734,
-                UPPER_GIRLS,
-                year = 2018,
+                59029,
+                FROM_SCRATCH,
+                year = 2020,
                 genres = emptyList(),
                 rating = null,
                 posterUrl = null
             ),
             ShowUiModel(
-                93570,
-                SUNSHINE,
+                62698,
+                PICTURES_FROM,
                 year = null,
                 genres = emptyList(),
                 rating = null,
                 posterUrl = null
             ),
             ShowUiModel(
-                id = 33320,
+                id = 37989,
                 name = LONG_NAME,
-                year = 2018,
+                year = 2020,
                 genres = listOf(COMEDY, DRAMA, FAMILY, MYSTERY, SCIENCE_FICTION),
                 rating = LONG_RATING,
                 posterUrl = null

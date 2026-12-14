@@ -2,7 +2,7 @@ package com.alvarorevilla.showscout.feature.shows.domain.usecase
 
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.domain.usecase.UseCase
-import com.alvarorevilla.showscout.feature.shows.domain.error.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import javax.inject.Inject
@@ -18,7 +18,7 @@ class GetTopRatedShowsUseCase @Inject constructor(private val repository: ShowRe
     UseCase<Unit, ShowOutcome<List<Show>>> {
 
     companion object {
-        /** Enough to browse; the index page has about 240 shows. */
+        /** Enough to browse; an index page has up to 250 shows. */
         const val MAX_SHOWS = 50
     }
 

@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.fail
 import org.junit.Test
 
-/** Spec A1–A5: `fold` of [Outcome]. */
+/** `fold` of [Outcome]. */
 class OutcomeTest {
 
     @Test
@@ -14,9 +14,10 @@ class OutcomeTest {
         val outcome: Outcome<Int, DataError> = Outcome.Success(VALUE)
 
         // When
-        val result = outcome.fold(onSuccess = {
-            it * FACTOR
-        }, onFailure = { fail(UNEXPECTED_BRANCH) })
+        val result = outcome.fold(
+            onSuccess = { it * FACTOR },
+            onFailure = { fail(UNEXPECTED_BRANCH) }
+        )
 
         // Then
         assertEquals(VALUE * FACTOR, result)
@@ -37,7 +38,6 @@ class OutcomeTest {
     private companion object {
         const val VALUE = 21
         const val FACTOR = 2
-        const val SERVER_ERROR_CODE = 503
         const val UNEXPECTED_BRANCH = "This branch must not run"
     }
 }

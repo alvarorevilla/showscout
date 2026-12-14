@@ -1,12 +1,13 @@
 # Module — android feature
 
 ## When to use
-Used by `:feature:shows:presentation`: the module that owns a feature's screens, ViewModels and Navigation 3
+Used by `:feature:shows:presentation` and `:feature:settings:presentation`: the module that owns a feature's screens, ViewModels and Navigation 3
 entries.
 
 - A presentation module always needs the same set: Android library, Compose, Hilt (for `@HiltViewModel` and
-  assisted injection), lifecycle/ViewModel and Navigation 3. The `showscout.android.feature` convention plugin
-  applies all of it in one line, so every feature presentation module is configured identically.
+  assisted injection), `hiltViewModel()`, lifecycle/ViewModel and `SavedStateHandle`. The `showscout.android.feature`
+  convention plugin applies all of it in one line, so every feature presentation module is configured identically;
+  Navigation 3 is added only by the modules that own navigation entries.
 - It is a library, not an application: the feature exposes `showsEntries(...)` and `:app` hosts them, so features
   stay independent of each other and of the app shell.
 
@@ -14,15 +15,18 @@ entries.
 ```kotlin
 // build.gradle.kts
 plugins {
-    // Library + compose + hilt + lifecycle/viewmodel/navigation3, configured in build-logic.
+    // Library + compose + hilt + hiltViewModel/lifecycle/SavedStateHandle, configured in build-logic.
+    // Navigation 3 is declared below by the modules that use it.
     alias(libs.plugins.showscout.android.feature)
 }
 dependencies {
     implementation(projects.feature.shows.domain)            // use cases and Show; never the data module
     implementation(projects.core.architecture.presentation)  // BaseMviViewModel
-    implementation(projects.core.ui)                         // ScoutError/Loading/Empty, DataError -> ErrorUi
+    implementation(projects.core.architecture.domain)        // Outcome, DataError
+    implementation(projects.core.ui)                         // ScoutError/ScoutEmpty, DataError -> ErrorUi
     implementation(projects.core.common)                     // NetworkMonitor for automatic retry
     implementation(projects.core.designsystem)               // ScoutTheme for screens and previews
+    implementation(libs.androidx.navigation3.runtime)        // NavKey, NavBackStack, entry DSL
     // No material3 or Coil imports here: posters use ScoutAsyncImage from :core:designsystem
     testImplementation(projects.core.testing)                // MainDispatcherRule
     testImplementation(projects.feature.shows.testing)       // FakeShowRepository, Show fixtures

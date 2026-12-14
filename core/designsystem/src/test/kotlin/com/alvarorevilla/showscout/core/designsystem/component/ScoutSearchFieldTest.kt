@@ -1,9 +1,7 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import android.content.Context
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertTextEquals
@@ -16,13 +14,17 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.R
+import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec A3–A5: the field caps its input, searches from the keyboard and clears itself. */
+/**
+ * The field searches from the keyboard and clears itself with a 48 dp button; its text is a
+ * `TextFieldState`.
+ */
 @RunWith(AndroidJUnit4::class)
 class ScoutSearchFieldTest {
 
@@ -30,21 +32,16 @@ class ScoutSearchFieldTest {
     val composeRule = createComposeRule()
 
     private val clearDescription =
-        ApplicationProvider.getApplicationContext<android.content.Context>()
+        ApplicationProvider.getApplicationContext<Context>()
             .getString(R.string.scout_cd_clear_search)
 
-    private var query by mutableStateOf(EMPTY)
+    private val field = TextFieldState()
     private var searches = 0
 
     private fun setField() = composeRule.setContent {
         ScoutTheme {
-            var text by remember { mutableStateOf(EMPTY) }
             ScoutSearchField(
-                query = text,
-                onQueryChange = {
-                    text = it
-                    query = it
-                },
+                state = field,
                 onSearch = { searches++ },
                 placeholder = PLACEHOLDER,
                 modifier = Modifier.testTag(FIELD)
@@ -66,7 +63,7 @@ class ScoutSearchFieldTest {
     }
 
     @Test
-    fun `GIVEN an empty field THEN there is no clear button`() {
+    fun `GIVEN an empty field WHEN shown THEN there is no clear button`() {
         // When
         setField()
 
@@ -84,8 +81,21 @@ class ScoutSearchFieldTest {
         composeRule.onNodeWithContentDescription(clearDescription).performClick()
 
         // Then
-        assertEquals(EMPTY, query)
+        assertEquals(EMPTY, field.text.toString())
         composeRule.onNodeWithContentDescription(clearDescription).assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN text WHEN the clear button is measured THEN its touch target is at least 48 dp`() {
+        // Given
+        setField()
+
+        // When
+        composeRule.onNodeWithTag(FIELD).performTextInput(QUERY)
+
+        // Then
+        composeRule.onNodeWithContentDescription(clearDescription)
+            .assertTouchTargetIsAtLeast(composeRule.density)
     }
 
     @Test
@@ -103,10 +113,7 @@ class ScoutSearchFieldTest {
     private companion object {
         const val FIELD = "field"
         const val EMPTY = ""
-        const val QUERY = "girls"
-        const val LETTER = "a"
-        const val EMOJI = "📺"
-        const val LIMIT = 100
+        const val QUERY = "from"
         const val PLACEHOLDER = "Search for a show"
     }
 }

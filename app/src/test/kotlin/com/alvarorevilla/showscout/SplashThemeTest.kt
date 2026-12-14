@@ -11,8 +11,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Owner report: the splash was graphite even with the phone in light mode. It follows the day/night
- * mode now: off-white with dark amber in light, graphite with amber in dark.
+ * The splash follows the day/night mode: off-white with dark amber in light, graphite with amber in
+ * dark (never graphite with the phone in light mode).
  */
 @RunWith(AndroidJUnit4::class)
 class SplashThemeTest {
@@ -31,22 +31,32 @@ class SplashThemeTest {
     @Test
     @Config(qualifiers = LIGHT_MODE)
     fun `GIVEN light mode WHEN the splash shows THEN off-white with dark amber`() {
+        // When
+        val colors = splashColors()
+
+        // Then
         assertEquals(
-            app(DesignSystemR.color.scout_off_white) to app(DesignSystemR.color.scout_amber_dark),
-            splashColors()
+            resolved(DesignSystemR.color.scout_off_white) to
+                resolved(DesignSystemR.color.scout_amber_dark),
+            colors
         )
     }
 
     @Test
     @Config(qualifiers = DARK_MODE)
     fun `GIVEN dark mode WHEN the splash shows THEN graphite with amber`() {
+        // When
+        val colors = splashColors()
+
+        // Then
         assertEquals(
-            app(DesignSystemR.color.scout_graphite) to app(DesignSystemR.color.scout_amber),
-            splashColors()
+            resolved(DesignSystemR.color.scout_graphite) to
+                resolved(DesignSystemR.color.scout_amber),
+            colors
         )
     }
 
-    private fun app(color: Int) =
+    private fun resolved(color: Int) =
         ApplicationProvider.getApplicationContext<Context>().getColor(color)
 }
 

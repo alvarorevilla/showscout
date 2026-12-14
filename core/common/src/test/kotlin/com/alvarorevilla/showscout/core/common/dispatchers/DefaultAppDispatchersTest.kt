@@ -4,7 +4,7 @@ import kotlin.test.assertSame
 import kotlinx.coroutines.Dispatchers
 import org.junit.Test
 
-/** Spec A6: production dispatchers are the platform ones; tests replace them with a TestDispatcher. */
+/** Production dispatchers are the platform ones; tests replace them with a TestDispatcher. */
 class DefaultAppDispatchersTest {
 
     @Test

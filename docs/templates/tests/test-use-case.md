@@ -1,17 +1,17 @@
 # Test — Use case
 
-Location: `:feature:shows:domain/src/test` · tools: JUnit4, coroutines-test (`runTest`), MockK (one interaction test), `FakeShowRepository`
+Location: `:feature:shows:domain/src/test` · tools: JUnit4, coroutines-test (`runTest`), MockK (interaction tests), `FakeShowRepository`
 
 ## What it proves
 `SearchShowsUseCase` holds the business rules of a search and nothing else ([use case](../classes/use-case.md)):
 - A valid query returns exactly what the repository returns, **success and failure alike** (use cases do not catch or rewrite errors, see [errors](../../architecture/errors.md)).
-- A query shorter than two characters after trimming returns an empty success **without calling the repository** (no network for "g").
-- The query handed to the repository is **trimmed**.
+- A query shorter than two characters after trimming returns an empty success **without calling the repository** (no network for "f").
+- The query handed to the repository is **trimmed** and **capped** at 100 characters (a 101-character query reaches it as its first 100), and never ends in a space after the cut.
 - A `CancellationException` coming from below is propagated, never turned into an `Outcome.Failure`.
 
 ## Why it is written this way
 - **Fake first**: `FakeShowRepository` gives a configurable `Outcome` and records `searchedQueries`, so most cases assert on returned values and recorded state, not on interactions. These tests survive refactors that do not change behaviour.
-- **One MockK test** verifies the interaction itself (`coVerify` that `search("girls")` is called exactly once with the trimmed value). This is the convention: MockK only where the interaction *is* the requirement ([testing conventions](../../conventions/testing.md)).
+- **MockK tests** verify the interaction itself (`coVerify` that `search("from")` is called exactly once with the trimmed value). Every use-case test has them (`GetShowUseCaseTest`, `GetTopRatedShowsUseCaseTest` too: delegation once with the right argument, the repository's failure returned unchanged), so the domain is proven against a mocked repository, not only a fake. This is the convention: MockK only where the interaction *is* the requirement ([testing conventions](../../conventions/testing.md)).
 - **`runTest`** because `invoke` is `suspend`; no dispatcher rule is needed, the use case does not launch coroutines.
 - **Failures are asserted by equality** on `Outcome.Failure(DataError.X)`, so a use case that swallowed or re-mapped an error would fail the test.
 - **Cancellation**: the repository mock throws `CancellationException`; `assertFailsWith` proves the use case contains no `try/catch` or `runCatching` that would convert it.
@@ -82,9 +82,9 @@ class SearchShowsUseCaseTest {
     }
 
     private companion object {
-        const val QUERY = "girls"
+        const val QUERY = "from"
         const val PADDED_QUERY = "  $QUERY  "
-        const val ONE_CHAR_QUERY = " g "
+        const val ONE_CHAR_QUERY = " f "
         const val CANCELLED_MESSAGE = "cancelled"
     }
 }
@@ -96,5 +96,5 @@ class SearchShowsUseCaseTest {
 - Blank or one-character query (after trim) → `Outcome.Success(emptyList())`, repository not called.
 - Exactly two characters → repository is called (boundary of `MIN_QUERY_LENGTH`).
 - Padded query → repository receives the trimmed value.
-- One MockK test: `coVerify(exactly = 1)` on the interaction, `confirmVerified` for no extra calls.
+- MockK tests: `coVerify(exactly = 1)` on the interaction, `confirmVerified` for no extra calls.
 - `CancellationException` is propagated, never wrapped in `Outcome.Failure`.

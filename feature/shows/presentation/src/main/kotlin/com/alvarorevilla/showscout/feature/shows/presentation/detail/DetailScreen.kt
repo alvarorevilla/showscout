@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -15,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,27 +38,27 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarStat
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
+import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
-import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedGenres
+import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
+import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
+import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightDp
+import kotlinx.coroutines.launch
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
 private val ScreenPadding = 16.dp
 private val SectionSpacing = 24.dp
 private val LineSpacing = 4.dp
+private val PosterToText = 16.dp
 private val PosterWidth = 120.dp
 private val PosterHeight = 176.dp
 private val PosterShape = RoundedCornerShape(8.dp)
 
-// Line heights of the text styles used by the header and sections (headlineSmall, titleMedium,
-// bodyMedium), so each skeleton line occupies exactly the space of the real one.
-private val TitleLineHeight = 32.dp
-private val SectionLineHeight = 24.dp
-private val BodyLineHeight = 20.dp
 private val TitleBarHeight = 24.dp
 private val BodyBarHeight = 14.dp
 private val TitleBarWidth = 160.dp
@@ -67,6 +66,8 @@ private val SkeletonLineWidth = 96.dp
 private const val SKELETON_SUMMARY_LINES = 3
 private const val HEADER_LINES = 3
 private const val SKELETON_WIDE_LINE = 0.9f
+private val ValueLineWidth = Modifier.width(SkeletonLineWidth)
+private val ParagraphLineWidth = Modifier.fillMaxWidth(SKELETON_WIDE_LINE)
 
 /**
  * Stateful entry point: the ViewModel for [showId] (assisted injection; one per back-stack entry,
@@ -74,7 +75,7 @@ private const val SKELETON_WIDE_LINE = 0.9f
  * and snackbars. No rendering logic.
  */
 @Composable
-fun DetailRoute(
+internal fun DetailRoute(
     showId: Int,
     title: String,
     onBack: () -> Unit,
@@ -85,10 +86,14 @@ fun DetailRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberScoutSnackbarState()
     val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             DetailEffect.NavigateBack -> onBack()
-            is DetailEffect.ShowMessage -> snackbar.show(resources.getString(effect.messageRes))
+
+            is DetailEffect.ShowMessage ->
+                // Its own coroutine: the snackbar waits until dismissed, the next effect must not.
+                scope.launch { snackbar.show(resources.getString(effect.messageRes)) }
         }
     }
     DetailScreen(
@@ -100,8 +105,9 @@ fun DetailRoute(
 }
 
 /**
- * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title] is
- * the name known from the tapped row: the top bar shows it until the loaded show's name is there.
+ * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title]
+ * is the name known from the tapped row: the top bar shows it until the loaded show's name is
+ * there.
  */
 @Composable
 internal fun DetailScreen(
@@ -122,9 +128,12 @@ internal fun DetailScreen(
         },
         snackbarState = snackbarState
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes
+        // inside the scroll; the error pads by it outside its own scroll.
+        val bottomInset = padding.calculateBottomPadding()
+        Box(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
             when (content) {
-                // The first 150 ms: nothing, so a cached show appears without a skeleton flash.
+                // The loading delay: nothing, so a cached show appears without a skeleton flash.
                 DetailContent.Starting -> Unit
 
                 DetailContent.Loading -> DetailSkeleton()
@@ -132,6 +141,7 @@ internal fun DetailScreen(
                 is DetailContent.Error -> ScoutError(
                     error = content.error,
                     onRetry = { onEvent(DetailEvent.Retry) },
+                    modifier = Modifier.padding(bottom = bottomInset),
                     onBack = { onEvent(DetailEvent.BackClicked) }
                 )
 
@@ -139,7 +149,8 @@ internal fun DetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(ScreenPadding),
+                        .padding(ScreenPadding)
+                        .padding(bottom = bottomInset),
                     verticalArrangement = Arrangement.spacedBy(SectionSpacing)
                 ) {
                     val show = content.show
@@ -157,10 +168,13 @@ internal fun DetailScreen(
     }
 }
 
-/** Poster beside name, years, rating · network and genres (owner decision). */
+/**
+ * Poster beside name, years, rating · network and genres: the important data fits on the first
+ * screen, also in landscape and at 200 % font.
+ */
 @Composable
 private fun Header(show: ShowDetailUiModel) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ScreenPadding)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
         ScoutAsyncImage(
             url = show.posterUrl,
             // Decorative: the name next to it says what it is.
@@ -177,20 +191,21 @@ private fun Header(show: ShowDetailUiModel) {
                     .testTag(DetailTestTags.TITLE),
                 style = ScoutTheme.typography.headlineSmall
             )
-            // Years, rating · network and genres: one TalkBack item; the title stays its own heading.
+            // Years, rating · network and genres: one TalkBack item; the title stays its own
+            // heading.
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.spacedBy(LineSpacing)
             ) {
-                show.years?.let { DetailText(secondary = true, text = it) }
+                show.years?.let { DetailText(secondary = true, text = yearsText(it)) }
                 RatingAndNetwork(show)
-                localizedGenres(show.genres)?.let { DetailText(secondary = true, text = it) }
+                genresText(show.genres)?.let { DetailText(secondary = true, text = it) }
             }
         }
     }
 }
 
-/** "★ 6.4 · HBO"; the separator is visual only, TalkBack skips it. */
+/** "★ 7.8 · MGM+"; the separator is visual only, TalkBack skips it. */
 @Composable
 private fun RatingAndNetwork(show: ShowDetailUiModel) {
     val rating = show.rating
@@ -215,12 +230,17 @@ private fun RatingAndNetwork(show: ShowDetailUiModel) {
 
 /**
  * Loading version of the detail, line for line: the header's poster and its four lines, then the
- * "Summary" heading and its text. Each bar sits in a box as tall as the real line (the text style's
- * line height), so nothing moves when the data replaces it. One "Loading show" node for TalkBack.
+ * "Summary" heading and its text. Each bar sits in a box as tall as the real line (the line height
+ * of the text style it stands for, read from the theme), so nothing moves when the data replaces
+ * it. One "Loading show" node for TalkBack.
  */
 @Composable
 private fun DetailSkeleton() {
     val description = stringResource(R.string.detail_loading)
+    val typography = ScoutTheme.typography
+    val titleLine = typography.headlineSmall.lineHeightDp()
+    val sectionLine = typography.titleMedium.lineHeightDp()
+    val bodyLine = typography.bodyMedium.lineHeightDp()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -228,58 +248,22 @@ private fun DetailSkeleton() {
             .clearAndSetSemantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(SectionSpacing)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(ScreenPadding)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
             ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
             Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-                SkeletonLine(
-                    lineHeight = TitleLineHeight,
-                    barHeight = TitleBarHeight,
-                    width = TitleBarWidth
-                )
-                repeat(HEADER_LINES) {
-                    SkeletonLine(lineHeight = BodyLineHeight, barHeight = BodyBarHeight)
-                }
+                SkeletonLine(titleLine, TitleBarHeight, Modifier.width(TitleBarWidth))
+                repeat(HEADER_LINES) { SkeletonLine(bodyLine, BodyBarHeight, ValueLineWidth) }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-            SkeletonLine(lineHeight = SectionLineHeight, barHeight = BodyBarHeight)
+            SkeletonLine(sectionLine, BodyBarHeight, ValueLineWidth)
             // Lines of one paragraph: no spacing between them, as in the real text.
             Column {
                 repeat(SKELETON_SUMMARY_LINES) {
-                    SkeletonLine(
-                        lineHeight = BodyLineHeight,
-                        barHeight = BodyBarHeight,
-                        fullWidth = true
-                    )
+                    SkeletonLine(bodyLine, BodyBarHeight, ParagraphLineWidth)
                 }
             }
         }
-    }
-}
-
-/**
- * A grey bar vertically centred in a box as tall as one line of text: [width] for single values,
- * or the whole line ([fullWidth]) for paragraph text.
- */
-@Composable
-private fun SkeletonLine(
-    lineHeight: Dp,
-    barHeight: Dp,
-    width: Dp = SkeletonLineWidth,
-    fullWidth: Boolean = false
-) {
-    Box(Modifier.height(lineHeight), contentAlignment = Alignment.CenterStart) {
-        ScoutSkeleton(
-            (
-                if (fullWidth) {
-                    Modifier.fillMaxWidth(
-                        SKELETON_WIDE_LINE
-                    )
-                } else {
-                    Modifier.width(width)
-                }
-                ).height(barHeight)
-        )
     }
 }
 

@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.Test
 
-/** Spec A9: the row keeps raw values; the screen formats and translates them. */
+/** The row keeps raw values; the screen formats them. */
 class ShowUiModelTest {
 
     @Test
@@ -16,35 +16,43 @@ class ShowUiModelTest {
             id = ID,
             name = NAME,
             premiered = PREMIERED,
-            genres = listOf(DRAMA, COMEDY),
+            genres = listOf(DRAMA, HORROR),
             rating = RATING,
             posterSmallUrl = SMALL,
             posterLargeUrl = LARGE
         ).toUiModel()
 
         // Then
-        assertEquals(ShowUiModel(ID, NAME, YEAR, listOf(DRAMA, COMEDY), RATING, SMALL), row)
+        assertEquals(ShowUiModel(ID, NAME, YEAR, listOf(DRAMA, HORROR), RATING, SMALL), row)
     }
 
     @Test
     fun `GIVEN no premiere date WHEN mapped THEN no year`() {
-        assertNull(aShow(premiered = null).toUiModel().year)
+        // When
+        val row = aShow(premiered = null).toUiModel()
+
+        // Then
+        assertNull(row.year)
     }
 
     @Test
     fun `GIVEN no rating WHEN mapped THEN no rating element`() {
-        assertNull(aShow(rating = null).toUiModel().rating)
+        // When
+        val row = aShow(rating = null).toUiModel()
+
+        // Then
+        assertNull(row.rating)
     }
 
     private companion object {
-        const val ID = 139
-        const val NAME = "Girls"
+        const val ID = 54723
+        const val NAME = "FROM"
         const val DRAMA = "Drama"
-        const val COMEDY = "Comedy"
-        const val YEAR = 2012
-        const val RATING = 6.4
+        const val HORROR = "Horror"
+        const val YEAR = 2022
+        const val RATING = 7.8
         const val SMALL = "https://static.tvmaze.com/small.jpg"
         const val LARGE = "https://static.tvmaze.com/large.jpg"
-        val PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
+        val PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
     }
 }

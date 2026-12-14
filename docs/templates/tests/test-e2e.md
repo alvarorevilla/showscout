@@ -12,7 +12,7 @@ The whole app, wired by Hilt exactly as in production, behaves correctly end to 
 - **`@TestInstallIn` replaces only `BaseUrlModule`**: the base URL is its own `@BaseUrl` binding ([DI module](../classes/di-module.md)) precisely so the test can point Retrofit to a local server while every other binding stays real.
 - **One MockWebServer per test**: `MockWebServerRule` starts a fresh server before the activity launches and shuts it down afterwards, so responses and recorded requests never leak between tests. Hilt builds a new component per test, so the base URL provider reads the current server.
 - **Rule order**: Hilt (0) → server (1) → Compose (2). The server must exist before the activity triggers injection.
-- **JSON fixtures in `src/androidTest/assets`**: real TVMaze payloads (`search_girls.json`, `search_lost.json`, `show_139.json`, `shows_page_0.json`) keep the test deterministic and offline, and also verify DTO parsing against real data.
+- **JSON fixtures in `src/androidTest/assets`**: real TVMaze payloads (`search_from.json`, `search_lost.json`, `show_54723.json`, `show_169.json`, `shows_page_0.json`) keep the test deterministic and offline, and also verify DTO parsing against real data.
 - **`waitUntil…` instead of sleeps**: Compose waits for the UI condition, which absorbs debounce and network latency without fixed delays.
 - **Wait for the first rows**: a lazy list composes only the rows on screen, so a row further down is missing on a small screen. Check the first rows of a result, or scroll to the row.
 - **Request assertions** (`takeRequest().path`) prove that Retry really hit the network again with the same query.
@@ -120,26 +120,26 @@ class SearchToDetailTest {
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(query)
 
     @Test
-    fun GIVEN_results_WHEN_a_show_is_tapped_THEN_its_detail_and_back_to_the_list() {
+    fun GIVEN_results_WHEN_a_row_is_tapped_THEN_its_detail_and_back_shows_the_results() {
         // Given
         serve { target ->
             when (target) {
-                GIRLS_TARGET -> ok(GIRLS_FIXTURE)
+                FROM_TARGET -> ok(FROM_FIXTURE)
                 DETAIL_TARGET -> ok(DETAIL_FIXTURE)
                 else -> NOT_FOUND
             }
         }
 
         // When
-        search(GIRLS_QUERY)
-        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
-        composeRule.onNodeWithText(GIRLS).performClick()
+        search(FROM_QUERY)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        composeRule.onNodeWithText(FROM).performClick()
 
         // Then
         composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
-        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(GIRLS)
+        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(FROM)
         assertEquals(
-            listOf(GIRLS_TARGET, DETAIL_TARGET),
+            listOf(FROM_TARGET, DETAIL_TARGET),
             synchronized(requests) {
                 requests.toList()
             }
@@ -148,8 +148,10 @@ class SearchToDetailTest {
         // When: back
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-        // Then: the results are still there, without a new request
-        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
+        // Then: the results are still there, without a new request. The detail is gone first: its
+        // title is "FROM" too, so it must not be the node found.
+        composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
         assertEquals(2, serverRule.server.requestCount)
     }
 
@@ -158,15 +160,15 @@ class SearchToDetailTest {
         // Given
         val attempts = AtomicInteger()
         serve { target ->
-            if (target == GIRLS_TARGET &&
+            if (target == FROM_TARGET &&
                 attempts.getAndIncrement() == 0
             ) {
                 SERVER_ERROR
             } else {
-                ok(GIRLS_FIXTURE)
+                ok(FROM_FIXTURE)
             }
         }
-        search(GIRLS_QUERY)
+        search(FROM_QUERY)
         val retry = composeRule.activity.getString(CoreUiR.string.action_retry)
         composeRule.waitUntilExactlyOneExists(hasText(retry), TIMEOUT_MS)
 
@@ -174,9 +176,9 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(retry).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasText(GIRLS_RESULT), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
         assertEquals(
-            listOf(GIRLS_TARGET, GIRLS_TARGET),
+            listOf(FROM_TARGET, FROM_TARGET),
             synchronized(requests) {
                 requests.toList()
             }
@@ -185,14 +187,14 @@ class SearchToDetailTest {
 
     @Test
     fun GIVEN_a_slow_search_WHEN_a_new_query_THEN_only_its_results_ever_show() {
-        // Given: "girls" is held by the server until the test releases it; "lost" answers at once.
+        // Given: "from" is held by the server until the test releases it; "lost" answers at once.
         // A latch, not a sleep: deterministic on any phone, however slow.
-        val releaseGirls = CountDownLatch(1)
+        val releaseFrom = CountDownLatch(1)
         serve { target ->
             when (target) {
-                GIRLS_TARGET -> {
-                    releaseGirls.await(HELD_ANSWER_MAX_S, TimeUnit.SECONDS)
-                    ok(GIRLS_FIXTURE)
+                FROM_TARGET -> {
+                    releaseFrom.await(HELD_ANSWER_MAX_S, TimeUnit.SECONDS)
+                    ok(FROM_FIXTURE)
                 }
 
                 LOST_TARGET -> ok(LOST_FIXTURE)
@@ -200,51 +202,51 @@ class SearchToDetailTest {
                 else -> NOT_FOUND
             }
         }
-        search(GIRLS_QUERY)
+        search(FROM_QUERY)
         composeRule.waitUntil(TIMEOUT_MS) { serverRule.server.requestCount == 1 }
 
         try {
             // When
             search(LOST_QUERY)
 
-            // Then: the new results appear while "girls" is still held, so it was not waited for.
+            // Then: the new results appear while "from" is still held, so it was not waited for.
             // Their first row: lower rows are not composed on a small screen.
             composeRule.waitUntilAtLeastOneExists(hasText(LOST), NEW_RESULTS_TIMEOUT_MS)
         } finally {
-            releaseGirls.countDown()
+            releaseFrom.countDown()
         }
 
-        // Then: once "girls" is answered, its results never replace the new ones (the request
+        // Then: once "from" is answered, its results never replace the new ones (the request
         // was cancelled, not just overtaken)
         assertFails {
-            composeRule.waitUntilAtLeastOneExists(hasText(GIRLS_RESULT), STALE_WINDOW_MS)
+            composeRule.waitUntilAtLeastOneExists(hasText(FROM), STALE_WINDOW_MS)
         }
         composeRule.onAllNodesWithText(LOST).onFirst().assertExists()
     }
 
     private companion object {
-        const val GIRLS_FIXTURE = "search_girls.json"
+        const val FROM_FIXTURE = "search_from.json"
         const val LOST_FIXTURE = "search_lost.json"
-        const val DETAIL_FIXTURE = "show_139.json"
-        const val GIRLS_QUERY = "girls"
+        const val DETAIL_FIXTURE = "show_54723.json"
+        const val FROM_QUERY = "from"
         const val LOST_QUERY = "lost"
-        const val GIRLS_TARGET = "/search/shows?q=girls"
+        const val FROM_TARGET = "/search/shows?q=from"
         const val LOST_TARGET = "/search/shows?q=lost"
-        const val DETAIL_TARGET = "/shows/139"
-        const val GIRLS = "Girls"
+        const val DETAIL_TARGET = "/shows/54723"
 
         /**
-         * Second "girls" result, a different show titled in capitals: on screen whatever its size, and
-         * only in those results ("Girls" is also on the start screen).
+         * First "from" result, titled in capitals: on screen whatever its size, and only in those
+         * results (not on the start screen nor in the "lost" results; the other "from" titles, such
+         * as "From Darkness", differ as a whole text).
          */
-        const val GIRLS_RESULT = "GIRLS"
+        const val FROM = "FROM"
 
         /** Title of the first "lost" result (three shows share it). */
         const val LOST = "Lost"
         const val TIMEOUT_MS = 10_000L
 
         /**
-         * Must stay well below OkHttp's 10 s read timeout: a held "girls" request that is not cancelled
+         * Must stay well below OkHttp's 10 s read timeout: a held "from" request that is not cancelled
          * fails at 10 s and frees the queue, so waiting longer would let a non-cancelling pipeline pass.
          */
         const val NEW_RESULTS_TIMEOUT_MS = 5_000L
@@ -252,7 +254,7 @@ class SearchToDetailTest {
         /** Upper bound for a held answer, so a failing test never blocks a server thread forever. */
         const val HELD_ANSWER_MAX_S = 30L
 
-        /** How long a stale result would need to show up after "girls" is released. */
+        /** How long a stale result would need to show up after "from" is released. */
         const val STALE_WINDOW_MS = 3_000L
         const val SERVER_ERROR_CODE = 500
         const val NOT_FOUND_CODE = 404
@@ -264,7 +266,7 @@ class SearchToDetailTest {
 
 ## Checklist of cases
 - Happy path: search → list shows fixture results → tap → detail shows the selected show.
-- Detail request uses only the id (`/shows/139`).
+- Detail request uses only the id (`/shows/54723`).
 - Server error (5xx) → Error state with Retry visible.
 - Retry → same request sent again → results shown.
 - Every test starts with a fresh MockWebServer and enqueues its own fixtures.

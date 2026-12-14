@@ -8,7 +8,10 @@ import com.alvarorevilla.showscout.feature.settings.data.di.settingsCorruptionHa
 import java.io.File
 import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Spec A3: no stored theme means "follow the system"; a stored one survives a new instance. */
+/** No stored theme means "follow the system"; a stored one survives a new instance. */
 class DataStoreThemeSourceTest {
 
     @get:Rule
@@ -49,19 +52,24 @@ class DataStoreThemeSourceTest {
 
     @Test
     fun `GIVEN nothing stored WHEN read THEN null, follow the system`() = runTest {
-        assertNull(source().darkTheme.first())
+        // When
+        val darkTheme = source().darkTheme.first()
+
+        // Then
+        assertNull(darkTheme)
     }
 
     @Test
     fun `GIVEN dark stored WHEN read again THEN dark`() = runTest {
         // Given
         val source = source()
-
-        // When
         source.setDarkTheme(true)
 
+        // When
+        val darkTheme = source.darkTheme.first()
+
         // Then
-        assertEquals(true, source.darkTheme.first())
+        assertTrue(assertNotNull(darkTheme))
     }
 
     @Test
@@ -75,7 +83,7 @@ class DataStoreThemeSourceTest {
         val darkTheme = source().darkTheme.first()
 
         // Then
-        assertEquals(false, darkTheme)
+        assertFalse(assertNotNull(darkTheme))
     }
 
     @Test
@@ -83,8 +91,11 @@ class DataStoreThemeSourceTest {
         // Given
         file.writeText(GARBAGE)
 
-        // When / Then
-        assertNull(source().darkTheme.first())
+        // When
+        val darkTheme = source().darkTheme.first()
+
+        // Then
+        assertNull(darkTheme)
     }
 
     @Test
@@ -95,7 +106,11 @@ class DataStoreThemeSourceTest {
 
             // Then
             assertNull(darkTheme)
-            assertEquals(DISK_FAILURE, logger.warnings.single().throwable?.message)
+            val warning = logger.warnings.single()
+            assertEquals(
+                listOf(TAG, READ_FAILED, DISK_FAILURE),
+                listOf(warning.tag, warning.message, warning.throwable?.message)
+            )
         }
 
     @Test
@@ -105,11 +120,18 @@ class DataStoreThemeSourceTest {
             DataStoreThemeSource(brokenDisk, logger).setDarkTheme(true)
 
             // Then
-            assertEquals(DISK_FAILURE, logger.warnings.single().throwable?.message)
+            val warning = logger.warnings.single()
+            assertEquals(
+                listOf(TAG, WRITE_FAILED, DISK_FAILURE),
+                listOf(warning.tag, warning.message, warning.throwable?.message)
+            )
         }
 
     private companion object {
         const val DISK_FAILURE = "disk failure"
+        const val TAG = "Settings"
+        const val READ_FAILED = "Theme preference unreadable; following the system"
+        const val WRITE_FAILED = "Theme preference not stored; kept for this session"
         const val GARBAGE = "not a preferences file"
         const val FILE_NAME = "settings.preferences_pb"
     }

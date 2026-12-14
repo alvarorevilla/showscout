@@ -14,8 +14,8 @@ thread safety and clock handling are written and tested once (see [cache](../../
   read-only: it removes an expired entry. Concurrent searches on the IO pool could otherwise corrupt the map.
   A coroutine `Mutex` suspends instead of blocking a thread, unlike `synchronized`.
 - **Expiry checked on read (lazy).** No timers or background jobs: an entry is evicted the first time it is read
-  after its TTL. With at most a handful of entries, memory held by stale entries is negligible.
-- **Injected `TimeSource.WithComparableMarks`.** Production uses `TimeSource.Monotonic`, which is immune to
+  after its TTL. At most `maxEntries` (50 by default) are kept: when full, the least recently used goes first (access-ordered `LinkedHashMap`). Test it with a small explicit size: the entry read last survives, the least recently used goes.
+- **Injected `TimeSource.WithComparableMarks`.** Production uses `ElapsedRealtimeTimeSource` (counts deep sleep), which is immune to
   wall-clock changes (unlike `System.currentTimeMillis()`). Tests inject `TestTimeSource` and advance time
   explicitly, so TTL behaviour is verified instantly with no real waits.
 - **`ttl` as a constructor parameter.** The 5-minute value is a product decision made by the cache data source,
@@ -33,21 +33,26 @@ thread safety and clock handling are written and tested once (see [cache](../../
 ## Template
 ```kotlin
 /**
- * Thread-safe in-memory cache whose entries expire [ttl] after being stored.
+ * Thread-safe in-memory cache whose entries expire [ttl] after being stored, holding at most
+ * [maxEntries]: when full, the least recently used entry goes first, so it never grows with every
+ * distinct query.
  *
- * Time comes from an injected [timeSource] so production uses a monotonic clock and tests advance
- * virtual time. Expiry is checked lazily on read; there are no background timers.
+ * Time comes from an injected [timeSource] so production uses a clock that counts deep sleep and
+ * tests advance virtual time. Expiry is checked lazily on read; there are no background timers.
  */
 class InMemoryCache<K : Any, V : Any>(
     private val ttl: Duration,
-    private val timeSource: TimeSource.WithComparableMarks
+    private val timeSource: TimeSource.WithComparableMarks,
+    private val maxEntries: Int = DEFAULT_MAX_ENTRIES
 ) {
     /** Value plus the instant it was stored, used to compute its age. */
     private data class Entry<V>(val value: V, val storedAt: ComparableTimeMark)
 
     /** Guards [entries]; `get` mutates the map too (eviction), so reads are locked as well. */
     private val mutex = Mutex()
-    private val entries = mutableMapOf<K, Entry<V>>()
+
+    /** In access order: a read moves the entry to the end, so the first one is the least recently used. */
+    private val entries = LinkedHashMap<K, Entry<V>>(INITIAL_CAPACITY, LOAD_FACTOR, ACCESS_ORDER)
 
     /** Returns the value if present and younger than [ttl]; otherwise evicts it and returns `null`. */
     suspend fun get(key: K): V? = mutex.withLock {
@@ -58,10 +63,19 @@ class InMemoryCache<K : Any, V : Any>(
     /** Stores [value], replacing any previous entry and restarting its TTL. */
     suspend fun put(key: K, value: V) = mutex.withLock {
         entries[key] = Entry(value, timeSource.markNow())
+        if (entries.size > maxEntries) entries.remove(entries.keys.first())
+    }
+
+    companion object {
+        /** Entries per cache: plenty for a session of searches, small enough to never matter in memory. */
+        internal const val DEFAULT_MAX_ENTRIES = 50
+        private const val INITIAL_CAPACITY = 16
+        private const val LOAD_FACTOR = 0.75f
+        private const val ACCESS_ORDER = true
     }
 }
 ```
-`TimeSource.WithComparableMarks` is bound to `TimeSource.Monotonic` in `CoreDataModule`; tests use `TestTimeSource`.
+`TimeSource.WithComparableMarks` is bound to `ElapsedRealtimeTimeSource` in `CoreDataModule`; tests use `TestTimeSource`.
 Used through cache data sources: [cache data source](../classes/cache-data-source.md).
 
 ## How to test it

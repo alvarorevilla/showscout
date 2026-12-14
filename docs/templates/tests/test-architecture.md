@@ -12,6 +12,10 @@ That the architecture described in the docs is the architecture in the code: dep
 - **Readable failures.** Each test asserts one rule, with a GIVEN/WHEN/THEN name that says which rule was broken.
 - **Production code only.** `productionScope` (`Konsist.scopeFromProduction()`) excludes test sources: the rules describe the shipped architecture.
 - **Names and packages defined once.** `ProductionScope.kt` holds every suffix, base type and package the rules compare against as `internal const val`, plus the `isInLayer` / `isOwnLayerImport` helpers; the tests contain no string literals.
+- **Text rules share one walk.** `DocsLinksTest` and `NotNullAssertionRulesTest` read files through `SourceFiles.kt`
+  (`repoRoot`, `sourceFiles(extensions)`), so they skip the same folders; `StringLiteralRulesTest` reads Konsist's
+  files and shares only the text helpers (`blanked`, `lineAt`). The Kotlin token scan is `KotlinTokens.kt`
+  (`kotlinToken`, `codeOnly`), so the `!!` and string rules agree on what is code.
 - **`strict = false`.** Konsist fails a strict assertion on an empty list; with `strict = false` a rule passes while no class of that kind exists yet, so rules can be written before the first feature that they guard.
 
 ## Template
@@ -46,7 +50,7 @@ internal fun String.isOwnLayerImport(layer: String): Boolean =
 class LayerRulesTest {
 
     @Test
-    fun `GIVEN domain files WHEN inspecting imports THEN nothing from data, presentation or Android`() {
+    fun `GIVEN domain files WHEN inspecting imports THEN no data, presentation or Android`() {
         // Given
         val domainFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DOMAIN_LAYER) }
 
@@ -68,7 +72,7 @@ class LayerRulesTest {
 class PortAndAdapterRulesTest {
 
     @Test
-    fun `GIVEN repository implementations WHEN inspected THEN internal and implementing a domain port`() {
+    fun `GIVEN repository implementations WHEN inspected THEN internal, implementing a port`() {
         // Given
         val implementations = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
 
@@ -92,14 +96,14 @@ class InheritanceRulesTest {
     @Test
     fun `GIVEN use cases WHEN inspected THEN they implement UseCase`() {
         productionScope.classes().withNameEndingWith(USE_CASE)
-            .assertTrue(strict = false) { it.hasParentWithName(USE_CASE) }
+            .assertTrue(strict = false) { it.hasParentNamed(USE_CASE) }
     }
 
     @Test
     fun `GIVEN view models WHEN inspected THEN they extend BaseMviViewModel`() {
         productionScope.classes().withNameEndingWith(VIEW_MODEL_SUFFIX)
             .filterNot { it.name == BASE_MVI_VIEW_MODEL }
-            .assertTrue(strict = false) { it.hasParentWithName(BASE_MVI_VIEW_MODEL) }
+            .assertTrue(strict = false) { it.hasParentNamed(BASE_MVI_VIEW_MODEL) }
     }
 }
 ```
@@ -114,9 +118,15 @@ class InheritanceRulesTest {
 - Cache data sources end with `CacheDataSource`, live in a `cache` package and are `@Singleton` (strict: the rule fails
   if no cache exists, so it never passes by checking nothing).
 - Feature modules do not import `androidx.compose.material3` or Coil; they use `Scout*` components.
-- `State`, `Event` and `Effect` types each live in their own file.
-- Only `DefaultAppDispatchers` and `ObserveEffects` (UI, main thread) use `Dispatchers.*` in production code.
-- Every module's `values` and `values-es` declare the same translatable strings (`StringsParityTest`).
+- `State`, `Event`, `Result` and `Effect` types each live in their own file.
+- Only `DefaultAppDispatchers` and `ObserveEffects` (UI, main thread) use `Dispatchers` in production code: its
+  import, an import of a member (`Dispatchers.IO`) or a fully qualified use, read in code only (strings and comments
+  left out), with samples that prove each form is caught (`DispatchersRulesTest`). A wildcard
+  `kotlinx.coroutines.*` import cannot hide a use: ktlint's `no-wildcard-imports` already fails the build.
 - No `!!` in any `.kt` or `.kts` file, outside strings and comments (`NotNullAssertionRulesTest`).
-- **Inputs:** `:architecture-tests` declares every `.kt`, `.kts` and `strings.xml` of the project as task inputs.
+- Only `:core:designsystem`'s `locale` package (`AppLocale`, `appResources`) uses `java.util.Locale` (imported or
+  fully qualified), Compose's `Locale` / `LocaleList` (imported or `.current`), `Locale.getDefault` or the
+  configuration's `locales`, with samples for each form (`LocaleRulesTest`).
+- **Inputs:** `:architecture-tests` declares every `.kt` and `.kts` file of the project, and the docs with what they
+  link to (images, `.txt` files, `LICENSE`), as task inputs.
   Without them Gradle reuses the last result and a violation in another module passes the normal check.

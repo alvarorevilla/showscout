@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,19 +13,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
+import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
-import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedLanguage
-import com.alvarorevilla.showscout.feature.shows.presentation.common.localizedStatus
+import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
+import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
+import com.alvarorevilla.showscout.feature.shows.presentation.common.statusText
 
 // The sections below the header: summary, details and links. The header and its skeleton live in
 // DetailScreen.kt because they share sizes.
@@ -34,26 +36,31 @@ private val LabelWidth = 112.dp
 /** From this font scale the label column no longer fits its words. */
 private const val LARGE_FONT_SCALE = 1.5f
 
-/** Label/value rows; a missing value hides its row, never "null" or an empty label. */
+/**
+ * Label/value rows; a missing value hides its row, never "null" or an empty label. A value is one
+ * or more parts: the schedule shows "Sunday · 22:00" and is read without the mark.
+ */
 @Composable
 internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifier) {
-    val locale = LocalConfiguration.current.locales[0]
-    // Scans every installed locale: once per language shown, not on each recomposition.
-    val language = show.language?.let { remember(it, locale) { localizedLanguage(it, locale) } }
+    // The phone's 12/24 h setting, read when the section is composed.
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val schedule = remember(show.scheduleDays, show.airTime, is24Hour) {
+        scheduleParts(show.scheduleDays, show.airTime, is24Hour)
+    }
     val rows = listOfNotNull(
-        show.status?.let { stringResource(R.string.detail_status) to localizedStatus(it) },
-        show.premiered?.let { stringResource(R.string.detail_premiered) to it.formatted(locale) },
-        show.ended?.let { stringResource(R.string.detail_ended) to it.formatted(locale) },
-        language?.let { stringResource(R.string.detail_language) to it },
+        show.status?.let { stringResource(R.string.detail_status) to listOf(statusText(it)) },
+        show.premiered?.let { stringResource(R.string.detail_premiered) to listOf(it.formatted()) },
+        show.ended?.let { stringResource(R.string.detail_ended) to listOf(it.formatted()) },
+        show.language?.let { stringResource(R.string.detail_language) to listOf(it) },
         show.runtimeMinutes?.let {
             stringResource(R.string.detail_runtime) to
-                pluralStringResource(R.plurals.detail_minutes, it, it)
+                listOf(appPluralStringResource(R.plurals.detail_minutes, it, it))
         },
-        show.schedule?.formatted(locale)?.let { stringResource(R.string.detail_schedule) to it }
+        schedule.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.detail_schedule) to it }
     )
     if (rows.isEmpty()) return
     Section(title = stringResource(R.string.detail_details), modifier = modifier) {
-        rows.forEach { (label, value) -> DetailRow(label, value) }
+        rows.forEach { (label, parts) -> DetailRow(label, parts) }
     }
 }
 
@@ -68,7 +75,7 @@ internal fun Links(
         show.imdbUrl?.let { stringResource(R.string.detail_imdb) to it }
     )
     if (links.isEmpty()) return
-    // Wraps to a second line when the labels do not fit (large text, long translations).
+    // Wraps to a second line when the labels do not fit (large text, narrow screens).
     FlowRow(modifier) {
         links.forEach { (label, url) ->
             ScoutLinkButton(text = label, url = url, onLinkError = onLinkError)
@@ -89,30 +96,34 @@ internal fun Section(
 }
 
 /**
- * Read by TalkBack as one item: "Premiered, Apr 15, 2012". Label beside the value; with large
- * text (font scale ≥ 1.5) the fixed label column would break words ("Premiere-d"), so the label
- * goes above the value instead (found on the phone at 200 %).
+ * Read by TalkBack as one item: "Premiered, Feb 20, 2022". Label beside the value; with large
+ * text (font scale ≥ 1.5) the fixed label column would break words ("Premiere-d", as it does at
+ * 200 %), so the label goes above the value instead.
  */
 @Composable
-private fun DetailRow(label: String, value: String) {
+private fun DetailRow(label: String, parts: List<String>) {
     val merged = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+    val value = parts.joinToString(PART_SEPARATOR)
+    val spoken = Modifier.readAsParts(parts)
     if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
         Column(merged) {
             DetailText(label, secondary = true)
-            DetailText(value)
+            DetailText(value, spoken)
         }
     } else {
         Row(merged) {
             Box(Modifier.width(LabelWidth)) { DetailText(label, secondary = true) }
-            DetailText(value)
+            DetailText(value, spoken)
         }
     }
 }
 
 /** Body text; [secondary] dims it for supporting information (years, network, labels). */
 @Composable
-internal fun DetailText(text: String, secondary: Boolean = false) = ScoutText(
-    text = text,
-    style = ScoutTheme.typography.bodyMedium,
-    color = if (secondary) ScoutTheme.colors.onSurfaceVariant else Color.Unspecified
-)
+internal fun DetailText(text: String, modifier: Modifier = Modifier, secondary: Boolean = false) =
+    ScoutText(
+        text = text,
+        modifier = modifier,
+        style = ScoutTheme.typography.bodyMedium,
+        color = if (secondary) ScoutTheme.colors.onSurfaceVariant else Color.Unspecified
+    )

@@ -3,14 +3,14 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
 import com.alvarorevilla.showscout.core.ui.error.ErrorUi
 
 /** The single visible body of the detail screen. */
-sealed interface DetailContent {
+internal sealed interface DetailContent {
     /**
-     * The first 150 ms of a load: nothing is drawn yet, so a cached show appears directly instead
-     * of flashing the skeleton.
+     * The start of a load, before the loading delay (`LOADING_DELAY_MS`): nothing is drawn yet, so
+     * a cached show appears directly instead of flashing the skeleton.
      */
     data object Starting : DetailContent
 
-    /** The load takes longer than 150 ms: the skeleton. */
+    /** The load takes longer than the loading delay: the skeleton. */
     data object Loading : DetailContent
 
     data class Success(val show: ShowDetailUiModel) : DetailContent

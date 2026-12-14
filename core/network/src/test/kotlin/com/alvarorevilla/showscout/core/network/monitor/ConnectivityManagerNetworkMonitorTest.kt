@@ -8,6 +8,10 @@ import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import com.alvarorevilla.showscout.core.testing.RecordingLogger
+import io.mockk.every
+import io.mockk.mockk
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -18,8 +22,8 @@ import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
 /**
- * Spec A3–A5 on Robolectric. Callbacks are fired the way Android does (`onAvailable`, then
- * `onCapabilitiesChanged`, later `onLost`) while the system state is left stale on purpose: the
+ * On Robolectric, the tests fire the callbacks by hand (`onCapabilitiesChanged`, `onLost`; once
+ * with `onAvailable` first, as Android does) while the system state is left stale on purpose: the
  * monitor must trust the callback arguments, not query `ConnectivityManager` inside them.
  */
 @RunWith(AndroidJUnit4::class)
@@ -27,14 +31,17 @@ class ConnectivityManagerNetworkMonitorTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
-    private val monitor = ConnectivityManagerNetworkMonitor(context)
+    private val logger = RecordingLogger()
+    private val monitor = ConnectivityManagerNetworkMonitor(context, logger)
     private val wifi: Network = ShadowNetwork.newInstance(WIFI_ID)
+    private val mobile: Network = ShadowNetwork.newInstance(MOBILE_ID)
 
     @Test
     fun `GIVEN no validated network WHEN collecting THEN offline`() = runTest {
         // Given
         setActiveNetworkValidated(false)
 
+        // When
         monitor.isOnline.test {
             // Then
             assertFalse(awaitItem())
@@ -71,6 +78,82 @@ class ConnectivityManagerNetworkMonitorTest {
         }
 
     @Test
+    fun `GIVEN the default moved from Wi-Fi to mobile WHEN mobile is lost THEN offline`() =
+        runTest {
+            // Given: Android sends no onLost for the Wi-Fi it is no longer the default for
+            setActiveNetworkValidated(false)
+            monitor.isOnline.test {
+                assertFalse(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+                assertTrue(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(mobile, capabilities(validated = true))
+                }
+
+                // When
+                callbacks().forEach { it.onLost(mobile) }
+
+                // Then
+                assertFalse(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `GIVEN offline after a switch WHEN a validated default network comes THEN online`() =
+        runTest {
+            // Given
+            setActiveNetworkValidated(false)
+            monitor.isOnline.test {
+                assertFalse(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+                assertTrue(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(mobile, capabilities(validated = true))
+                }
+                callbacks().forEach { it.onLost(mobile) }
+                assertFalse(awaitItem())
+
+                // When
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+
+                // Then
+                assertTrue(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `GIVEN online on mobile WHEN a former default network is lost THEN still online`() =
+        runTest {
+            // Given
+            setActiveNetworkValidated(false)
+            monitor.isOnline.test {
+                assertFalse(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+                assertTrue(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(mobile, capabilities(validated = true))
+                }
+
+                // When
+                callbacks().forEach { it.onLost(wifi) }
+
+                // Then
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `GIVEN a network behind a captive portal WHEN it becomes validated THEN online`() =
         runTest {
             // Given
@@ -94,7 +177,7 @@ class ConnectivityManagerNetworkMonitorTest {
         }
 
     @Test
-    fun `GIVEN online WHEN the same state is reported again THEN nothing is emitted`() = runTest {
+    fun `GIVEN back online WHEN reported online again THEN nothing is emitted`() = runTest {
         // Given
         setActiveNetworkValidated(false)
 
@@ -122,11 +205,40 @@ class ConnectivityManagerNetworkMonitorTest {
             }
 
             // When
-            ConnectivityManagerNetworkMonitor(contextWithoutConnectivity).isOnline.test {
+            ConnectivityManagerNetworkMonitor(contextWithoutConnectivity, logger).isOnline.test {
                 // Then
                 assertFalse(awaitItem())
                 awaitComplete()
             }
+        }
+
+    @Test
+    fun `GIVEN registering the callback throws WHEN collecting THEN the seeded value and a warning`() =
+        runTest {
+            // Given: some devices refuse the callback (too many registered, a denied permission)
+            val failure = SecurityException(REGISTRATION_DENIED)
+            val refusingManager = mockk<ConnectivityManager>(relaxed = true) {
+                every { activeNetwork } returns null
+                every {
+                    registerDefaultNetworkCallback(any<ConnectivityManager.NetworkCallback>())
+                } throws failure
+            }
+            val refusingContext = object : ContextWrapper(context) {
+                override fun getSystemService(name: String): Any? =
+                    if (name == Context.CONNECTIVITY_SERVICE) {
+                        refusingManager
+                    } else {
+                        super.getSystemService(name)
+                    }
+            }
+
+            // When
+            ConnectivityManagerNetworkMonitor(refusingContext, logger).isOnline.test {
+                // Then
+                assertFalse(awaitItem())
+                awaitComplete()
+            }
+            assertEquals(listOf(failure), logger.warnings.map { it.throwable })
         }
 
     @Test
@@ -161,5 +273,7 @@ class ConnectivityManagerNetworkMonitorTest {
 
     private companion object {
         const val WIFI_ID = 100
+        const val MOBILE_ID = 101
+        const val REGISTRATION_DENIED = "registration denied"
     }
 }

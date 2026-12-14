@@ -1,14 +1,17 @@
 package com.alvarorevilla.showscout.feature.settings.domain.usecase
 
-import com.alvarorevilla.showscout.core.architecture.domain.usecase.UseCase
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 import com.alvarorevilla.showscout.feature.settings.domain.repository.SettingsRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 
-/** The settings now and on every change: the theme of the whole app and its switch read them. */
-class ObserveSettingsUseCase @Inject constructor(private val repository: SettingsRepository) :
-    UseCase<Unit, Flow<AppSettings>> {
+/**
+ * The settings now and on every change: the theme of the whole app and its switch read them.
+ * Returns a cold `Flow`, so it is a plain function: the one use case outside `UseCase`, whose
+ * `suspend` shape fits a single answer. *Rejected:* `suspend` returning a `Flow` (nothing to wait
+ * for before the flow exists).
+ */
+class ObserveSettingsUseCase @Inject constructor(private val repository: SettingsRepository) {
 
-    override suspend fun invoke(params: Unit): Flow<AppSettings> = repository.settings
+    operator fun invoke(): Flow<AppSettings> = repository.settings
 }

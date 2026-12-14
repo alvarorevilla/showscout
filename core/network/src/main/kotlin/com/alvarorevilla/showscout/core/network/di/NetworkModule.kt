@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.core.network.di
 
 import com.alvarorevilla.showscout.core.network.BuildConfig
+import com.alvarorevilla.showscout.core.network.json.NetworkJson
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -16,17 +17,16 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 private const val JSON_MEDIA_TYPE = "application/json"
 
 /**
- * The single HTTP stack of the app. One `OkHttpClient` (one connection pool, shared later by
- * Coil), one `Json` and one `Retrofit`; feature data modules only create their services from it.
+ * The single HTTP stack of the app. One `OkHttpClient` (one connection pool, shared by Coil), one
+ * `Json` and one `Retrofit`; feature data modules only create their services from it.
  */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object NetworkModule {
 
-    /** Unknown fields are ignored: the public API returns far more than the app reads. */
+    /** The app's one JSON configuration, shared with the data tests. */
     @Provides
-    @Singleton
-    fun provideJson(): Json = Json { ignoreUnknownKeys = true }
+    fun provideJson(): Json = NetworkJson
 
     @Provides
     @Singleton
@@ -43,18 +43,16 @@ internal object NetworkModule {
 }
 
 /**
- * OkHttp's default timeouts (owner decision). In debug builds a `BASIC` logging interceptor
- * records method, URL, status and duration; release builds log nothing.
+ * OkHttp's default timeouts: no app-specific value to maintain. In debug builds a `BASIC` logging
+ * interceptor records method, URL, status and duration; release builds log nothing.
  */
 internal fun buildOkHttpClient(isDebug: Boolean): OkHttpClient = OkHttpClient.Builder()
     .apply {
         if (isDebug) {
-            addInterceptor(
-                HttpLoggingInterceptor().apply {
-                    level =
-                        HttpLoggingInterceptor.Level.BASIC
-                }
-            )
+            val logging = HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BASIC
+            }
+            addInterceptor(logging)
         }
     }
     .build()

@@ -10,7 +10,10 @@ internal const val ROOT_PACKAGE = "com.alvarorevilla.showscout"
 /** Package of every feature module. */
 internal const val FEATURE_PACKAGE = "$ROOT_PACKAGE.feature"
 
-/** Layer names as they appear as package segments (`feature.shows.domain`, `core.architecture.data`). */
+/**
+ * Layer names as they appear as package segments (`feature.shows.domain`,
+ * `core.architecture.data`).
+ */
 internal const val DOMAIN_LAYER = "domain"
 internal const val DATA_LAYER = "data"
 internal const val PRESENTATION_LAYER = "presentation"
@@ -19,7 +22,7 @@ internal const val PRESENTATION_LAYER = "presentation"
 internal const val ANDROID_PACKAGE = "android."
 internal const val COMPOSE_PACKAGE = "androidx.compose"
 
-/** UI libraries that only `:core:designsystem` may use. */
+/** UI libraries features never import: they use the `Scout*` components instead. */
 internal const val MATERIAL3_PACKAGE = "androidx.compose.material3"
 internal const val COIL_PACKAGE = "coil3"
 
@@ -34,9 +37,19 @@ internal const val REMOTE_DATA_SOURCE_IMPL_SUFFIX = "RemoteDataSourceImpl"
 internal const val BASE_DATA_SOURCE = "BaseDataSource"
 internal const val CACHE_DATA_SOURCE_SUFFIX = "CacheDataSource"
 internal const val CACHE_PACKAGE_PATTERN = "..cache.."
+internal const val UI_MODEL_SUFFIX = "UiModel"
 
-/** Coroutine dispatchers: only the production `AppDispatchers` may reference them. */
-internal const val DISPATCHERS_IMPORT = "kotlinx.coroutines.Dispatchers"
+/** Package segment of the domain entities (`feature.shows.domain.model`). */
+internal const val MODEL_PACKAGE = "model"
+
+/** Separates a simple name from its package in an import. */
+internal const val PACKAGE_SEPARATOR = '.'
+
+/** A Kotlin identifier, to read the type names out of `List<Show>` or `Schedule?`. */
+private const val IDENTIFIER_PATTERN = "\\w+"
+internal val identifier = Regex(IDENTIFIER_PATTERN)
+
+/** Coroutine dispatchers: only these two production files (and test support) may reference them. */
 internal const val DEFAULT_APP_DISPATCHERS = "DefaultAppDispatchers"
 internal const val OBSERVE_EFFECTS = "ObserveEffects"
 
@@ -44,16 +57,17 @@ internal const val OBSERVE_EFFECTS = "ObserveEffects"
  * Packages of the test-support modules (`:core:testing`, `:feature:<name>:testing`): test code that
  * lives in `src/main`. Matched exactly, so a `testing` package elsewhere is still production code.
  */
-internal const val TEST_SUPPORT_PACKAGE_PATTERN =
-    "com\\.alvarorevilla\\.showscout\\.(core|feature\\.[a-z]+)\\.testing(\\..+)?"
-internal val testSupportPackage = Regex(TEST_SUPPORT_PACKAGE_PATTERN)
+private const val TEST_SUPPORT_SUFFIX_PATTERN = "\\.(core|feature\\.[a-z]+)\\.testing(\\..+)?"
+internal val testSupportPackage = Regex(Regex.escape(ROOT_PACKAGE) + TEST_SUPPORT_SUFFIX_PATTERN)
 
-/** MVI types that must each live in their own file. */
+/** MVI types that must each live in their own file (results included). */
 internal const val STATE_SUFFIX = "State"
 internal const val EVENT_SUFFIX = "Event"
 internal const val EFFECT_SUFFIX = "Effect"
 internal const val CONTENT_SUFFIX = "Content"
-internal val MVI_TYPE_SUFFIXES = listOf(STATE_SUFFIX, EVENT_SUFFIX, EFFECT_SUFFIX, CONTENT_SUFFIX)
+internal const val RESULT_SUFFIX = "Result"
+internal val MVI_TYPE_SUFFIXES =
+    listOf(STATE_SUFFIX, EVENT_SUFFIX, RESULT_SUFFIX, EFFECT_SUFFIX, CONTENT_SUFFIX)
 
 /**
  * Production sources of every module. Test sources are excluded on purpose:
@@ -63,7 +77,8 @@ internal val productionScope: KoScope
     get() = Konsist.scopeFromProduction()
 
 /** True when the package belongs to the given layer, e.g. `….feature.shows.domain.usecase`. */
-internal fun String?.isInLayer(layer: String): Boolean = this?.split('.')?.contains(layer) == true
+internal fun String?.isInLayer(layer: String): Boolean =
+    this?.split(PACKAGE_SEPARATOR)?.contains(layer) == true
 
 /** True for imports of our own packages of the given layer. */
 internal fun String.isOwnLayerImport(layer: String): Boolean =

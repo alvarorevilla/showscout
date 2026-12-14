@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import android.content.Context
+import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -22,10 +23,14 @@ import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
+import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -36,7 +41,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Spec A7–A8: actions become events, links open (or fail gracefully), values follow the language. */
+/**
+ * Actions become events, links open (or fail gracefully); labels, dates and numbers are in English
+ * whatever the phone's language; going back never waits for the snackbar.
+ */
 @RunWith(AndroidJUnit4::class)
 class DetailScreenTest {
 
@@ -45,19 +53,17 @@ class DetailScreenTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val events = mutableListOf<DetailEvent>()
+    private val record: (DetailEvent) -> Unit = { events += it }
     private val show = aShow(
         name = NAME,
         premiered = PREMIERED,
-        ended = ENDED,
+        ended = null,
         rating = RATING,
-        schedule = Schedule(
-            days = listOf(DayOfWeek.SUNDAY),
-            time = LocalTime.of(22, 0)
-        ),
+        schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null),
         officialSite = OFFICIAL_SITE,
         imdbId = IMDB_ID,
-        genres = listOf(DRAMA, COMEDY),
-        status = ENDED_STATUS,
+        genres = listOf(DRAMA, HORROR),
+        status = RUNNING_STATUS,
         language = ENGLISH_LANGUAGE
     ).toDetailUiModel()
 
@@ -65,15 +71,20 @@ class DetailScreenTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
-                    DetailScreen(title = KNOWN_TITLE, state = state, onEvent = {
-                        events +=
-                            it
-                    })
+                    DetailScreen(title = KNOWN_TITLE, state = state, onEvent = record)
                 }
             }
         }
 
     private fun success() = DetailState(DetailContent.Success(show))
+
+    /** From Darkness, real data: ended, and aired Sundays at 21:00. */
+    private val endedShow = aShow(
+        name = ENDED_NAME,
+        premiered = LocalDate.of(2015, 10, 4),
+        ended = LocalDate.of(2015, 10, 25),
+        schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = LocalTime.of(AIR_HOUR, 0))
+    ).toDetailUiModel()
 
     @Test
     fun `GIVEN the detail just opened WHEN rendered THEN the known name is in the top bar`() {
@@ -113,6 +124,44 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation at once`() {
+        // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
+        val viewModel = DetailViewModel(
+            SHOW_ID,
+            GetShowUseCase(FakeShowRepository()),
+            TestNetworkMonitor(),
+            FakeImagePreloader()
+        )
+        var backs = 0
+        composeRule.setContent {
+            ScoutTheme {
+                DetailRoute(
+                    showId = SHOW_ID,
+                    title = KNOWN_TITLE,
+                    onBack = { backs++ },
+                    viewModel = viewModel
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+
+        // When
+        composeRule.runOnIdle {
+            viewModel.onEvent(DetailEvent.LinkFailed)
+            viewModel.onEvent(DetailEvent.BackClicked)
+        }
+        composeRule.waitForIdle()
+        val backsBeforeAnyFrame = backs
+        composeRule.mainClock.advanceTimeBy(SNACKBAR_SHOWN_MS)
+
+        // Then
+        assertEquals(1, backsBeforeAnyFrame)
+        composeRule.onNodeWithText(context.getString(R.string.error_no_app_for_link))
+            .assertExists()
+    }
+
+    @Test
     fun `GIVEN the detail WHEN back is tapped THEN BackClicked`() {
         // Given
         render(success())
@@ -149,6 +198,15 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN a running show WHEN shown THEN since its premiere year`() {
+        // When
+        render(success())
+
+        // Then
+        composeRule.onNodeWithText(YEARS, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `GIVEN the header WHEN read by TalkBack THEN one item without the visual separator`() {
         // When
         render(success())
@@ -157,6 +215,21 @@ class DetailScreenTest {
         val header = composeRule.onNodeWithText(YEARS).fetchSemanticsNode()
         val texts = header.config[SemanticsProperties.Text].map { it.text }
         assertEquals(listOf(YEARS, NETWORK, GENRES_EN), texts)
+    }
+
+    @Test
+    fun `GIVEN a schedule with days and time WHEN read by TalkBack THEN without the separator`() {
+        // Given: a 24 h phone, so the spoken time has no day period
+        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, HOURS_24)
+
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then: label and value are one item, and "·" is not read between the day and the time
+        val label = context.getString(R.string.detail_schedule)
+        val row = composeRule.onNodeWithText(label).performScrollTo().fetchSemanticsNode()
+        val texts = row.config[SemanticsProperties.Text].map { it.text }
+        assertEquals(listOf(label, SCHEDULE_SPOKEN), texts)
     }
 
     @Test
@@ -228,7 +301,17 @@ class DetailScreenTest {
     }
 
     @Test
-    fun `GIVEN English WHEN shown THEN dates, schedule and rating in English`() {
+    fun `GIVEN an ended show with an air time WHEN shown THEN end date and time`() {
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then
+        composeRule.onNodeWithText(ENDED_EN).performScrollTo().assertExists()
+        composeRule.onNodeWithText(TIME_EN, substring = true).performScrollTo().assertExists()
+    }
+
+    @Test
+    fun `GIVEN a show WHEN shown THEN dates, schedule and rating formatted`() {
         // When
         render(success())
 
@@ -243,54 +326,161 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN TVMaze values WHEN shown THEN as received, title-case spellings in sentence case`() {
+        // Given
+        val tbd = aShow(
+            genres = listOf(SCIENCE_FICTION, UNKNOWN_GENRE),
+            status = TBD_STATUS,
+            language = UNKNOWN_LANGUAGE
+        ).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(tbd)))
+
+        // Then
+        composeRule.onNodeWithText(GENRES_SENTENCE_CASE, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText(TBD_SENTENCE_CASE, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+        composeRule.onNodeWithText(UNKNOWN_LANGUAGE, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
+    fun `GIVEN a show in development WHEN shown THEN the status in sentence case`() {
+        // Given
+        val planned = aShow(status = IN_DEVELOPMENT_STATUS).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(planned)))
+
+        // Then
+        composeRule.onNodeWithText(IN_DEVELOPMENT_SENTENCE_CASE, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
     @Config(qualifiers = SPANISH)
-    fun `GIVEN Spanish WHEN shown THEN dates, schedule and rating in Spanish`() {
+    fun `GIVEN a phone in Spanish WHEN the detail is shown THEN English labels, dates, numbers`() {
         // When
         render(success())
 
         // Then
-        composeRule.onNodeWithText(PREMIERED_ES).performScrollTo().assertExists()
-        composeRule.onNodeWithText(GENRES_ES, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithText(
-            STATUS_ES,
-            useUnmergedTree = true
-        ).performScrollTo().assertExists()
-        composeRule.onNodeWithText(
-            LANGUAGE_ES,
-            useUnmergedTree = true
-        ).performScrollTo().assertExists()
-        composeRule.onNodeWithText(SCHEDULE_ES, substring = true).performScrollTo().assertExists()
-        composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_rating, RATING_ES)
-        )
-            .assertExists()
+        composeRule.onNodeWithText(PREMIERED_LABEL_EN).performScrollTo().assertExists()
+        composeRule.onNodeWithText(PREMIERED_EN).performScrollTo().assertExists()
+        composeRule.onNodeWithText(GENRES_EN, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText(RUNNING_STATUS, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+        composeRule.onNodeWithText(ENGLISH_LANGUAGE, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+        composeRule.onNodeWithText(SCHEDULE_EN, substring = true).performScrollTo().assertExists()
+        composeRule.onNodeWithContentDescription(RATING_LABEL_EN).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = SPANISH)
+    fun `GIVEN the phone in Spanish WHEN an ended show is shown THEN the end date in English`() {
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then
+        composeRule.onNodeWithText(ENDED_EN).performScrollTo().assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = RUSSIAN)
+    fun `GIVEN the phone in Russian WHEN a runtime is shown THEN English plural and digits`() {
+        // Given
+        val show = aShow(runtimeMinutes = RUNTIME_51).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(show)))
+
+        // Then
+        composeRule.onNodeWithText(RUNTIME_51_EN, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = ARABIC)
+    fun `GIVEN the phone in Arabic WHEN an ended show is shown THEN years in Latin digits`() {
+        // Given
+        val show = aShow(premiered = PREMIERED_2008, ended = ENDED_2013).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(show)))
+
+        // Then
+        composeRule.onNodeWithText(YEARS_2008_2013, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = ARABIC)
+    fun `GIVEN the phone in Arabic WHEN a running show is shown THEN since in Latin digits`() {
+        // When: the running show from 2022
+        render(success())
+
+        // Then
+        composeRule.onNodeWithText(YEARS, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = ARABIC)
+    fun `GIVEN the phone in Arabic WHEN a show ended the year it started THEN Latin digits`() {
+        // When: From Darkness, 2015 only
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then
+        composeRule.onNodeWithText(YEAR_2015, useUnmergedTree = true).assertExists()
     }
 
     private companion object {
-        const val NAME = "Girls"
-        const val KNOWN_TITLE = "Girls (from the list)"
-        const val YEARS = "2012–2017"
-        const val NETWORK = "HBO"
+        const val NAME = "FROM"
+        const val SHOW_ID = 54723
+
+        /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
+        const val SNACKBAR_SHOWN_MS = 500L
+        const val KNOWN_TITLE = "FROM (from the list)"
+        const val YEARS = "Since 2022"
+        const val NETWORK = "MGM+"
         const val DRAMA = "Drama"
-        const val COMEDY = "Comedy"
-        const val ENDED_STATUS = "Ended"
+        const val HORROR = "Horror"
+        const val RUNNING_STATUS = "Running"
         const val ENGLISH_LANGUAGE = "English"
-        const val GENRES_EN = "Drama, Comedy"
-        const val GENRES_ES = "Drama, Comedia"
-        const val STATUS_ES = "Finalizada"
-        const val LANGUAGE_ES = "Inglés"
-        const val RATING = 6.4
-        const val RATING_EN = "6.4"
-        const val RATING_ES = "6,4"
-        const val OFFICIAL_SITE = "https://www.hbo.com/girls"
-        const val IMDB_ID = "tt1723816"
-        const val IMDB_URL = "https://www.imdb.com/title/tt1723816/"
-        const val PREMIERED_EN = "Apr 15, 2012"
-        const val PREMIERED_ES = "15 abr 2012"
+        const val GENRES_EN = "Drama, Horror"
+        const val SCIENCE_FICTION = "Science-Fiction"
+        const val UNKNOWN_GENRE = "Telenovela"
+        const val GENRES_SENTENCE_CASE = "Science fiction, Telenovela"
+        const val TBD_STATUS = "To Be Determined"
+        const val TBD_SENTENCE_CASE = "To be determined"
+        const val IN_DEVELOPMENT_STATUS = "In Development"
+        const val IN_DEVELOPMENT_SENTENCE_CASE = "In development"
+        const val UNKNOWN_LANGUAGE = "Scottish Gaelic"
+        const val RATING = 7.8
+        const val RATING_EN = "7.8"
+        const val RATING_LABEL_EN = "Rating 7.8"
+        const val OFFICIAL_SITE = "https://www.mgmplus.com/series/from"
+        const val IMDB_ID = "tt9813792"
+        const val IMDB_URL = "https://www.imdb.com/title/tt9813792/"
+        const val PREMIERED_EN = "Feb 20, 2022"
+        const val PREMIERED_LABEL_EN = "Premiered"
         const val SCHEDULE_EN = "Sunday"
-        const val SCHEDULE_ES = "domingo"
+        const val SCHEDULE_SPOKEN = "Sunday, 21:00"
+        const val HOURS_24 = "24"
+        const val ENDED_NAME = "From Darkness"
+        const val ENDED_EN = "Oct 25, 2015"
+        const val AIR_HOUR = 21
+
+        /** Only the digits: the English time ends in a narrow no-break space and "PM". */
+        const val TIME_EN = "9:00"
         const val SPANISH = "es"
-        val PREMIERED: LocalDate = LocalDate.of(2012, 4, 15)
-        val ENDED: LocalDate = LocalDate.of(2017, 4, 16)
+        const val RUSSIAN = "ru"
+        const val ARABIC = "ar"
+        const val RUNTIME_51 = 51
+        const val RUNTIME_51_EN = "51 minutes"
+        const val YEARS_2008_2013 = "2008–2013"
+        const val YEAR_2015 = "2015"
+        val PREMIERED_2008: LocalDate = LocalDate.of(2008, 1, 20)
+        val ENDED_2013: LocalDate = LocalDate.of(2013, 9, 29)
+        val PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
     }
 }

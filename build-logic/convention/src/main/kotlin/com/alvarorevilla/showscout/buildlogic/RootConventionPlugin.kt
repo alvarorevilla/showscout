@@ -28,14 +28,19 @@ private val COVERED_MODULES = listOf(
     ModulePath.CORE_ARCHITECTURE_PRESENTATION,
     ModulePath.FEATURE_SHOWS_DOMAIN,
     ModulePath.FEATURE_SHOWS_DATA,
-    ModulePath.FEATURE_SHOWS_PRESENTATION
+    ModulePath.FEATURE_SHOWS_PRESENTATION,
+    ModulePath.FEATURE_SETTINGS_DOMAIN,
+    ModulePath.FEATURE_SETTINGS_DATA,
+    ModulePath.FEATURE_SETTINGS_PRESENTATION
 )
 
 /** Minimum line coverage of the logic, in percent. */
 private const val MIN_LINE_COVERAGE = 80
 private const val COVERAGE_RULE_NAME = "Logic line coverage"
 
-/** Composables and DI modules are verified by screenshot/UI tests and by Hilt, not by line coverage. */
+/**
+ * Composables and DI modules are verified by screenshot/UI tests and by Hilt, not by line coverage.
+ */
 private val EXCLUDED_ANNOTATIONS = listOf(
     KoverExclusion.COMPOSABLE,
     KoverExclusion.PREVIEW,
@@ -64,16 +69,14 @@ private val EXCLUDED_GENERATED_CLASSES = listOf(
 
 /**
  * Root project: formatting and static analysis of the root scripts and build-logic, and the
- * coverage report aggregated over the logic modules with its 80 % rule. Kept in build-logic so the
+ * coverage report aggregated over the logic modules with its minimum line coverage. Kept in build-logic so the
  * root build script holds no configuration of its own.
  */
 class RootConventionPlugin : Plugin<Project> {
-    override fun apply(target: Project) {
-        with(target) {
-            configureRootSpotless()
-            configureRootDetekt()
-            configureCoverage()
-        }
+    override fun apply(target: Project) = with(target) {
+        configureRootSpotless()
+        configureRootDetekt()
+        configureCoverage()
     }
 }
 

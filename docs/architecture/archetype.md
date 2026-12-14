@@ -12,27 +12,32 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 | `UseCase<P, R>` | `:core:architecture:domain` | `suspend operator fun invoke(params: P): R` |
 | `BaseDataSource` | `:core:architecture:data` | `safeCall { }`: IO dispatcher, rethrows cancellation, maps exceptions → `DataError` |
 | `BaseRepository` | `:core:architecture:data` | `cacheFirst(...)`: read cache → fetch → store only `Success` |
-| `InMemoryCache<K, V>` | `:core:architecture:data` | TTL + `Mutex` + injected `TimeSource` |
-| `BaseMviViewModel<S, E, F>` | `:core:architecture:presentation` | State, reducer, one-off effects, idempotent `onInitialize()` |
-| `AppDispatchers` | `:core:common` | Injectable dispatchers (`io`, `default`, `main`) |
+| `InMemoryCache<K, V>` | `:core:architecture:data` | TTL + at most 50 entries (LRU) + `Mutex` + injected `TimeSource` |
+| `BaseMviViewModel<S, E, R, F>` | `:core:architecture:presentation` | State, user events apart from results, reducer, one-off effects, idempotent `onInitialize()`, `whileObserved(isReturning)` |
+| `withDelayedLoading` · `ImagePreloader` | `:core:architecture:presentation` (impl. `:app`, Coil) | Loading only after 150 ms; posters loaded before a screen shows (at most 3 s) |
+| `AppDispatchers` | `:core:common` | Injectable dispatchers: only `io` (the one `safeCall` needs; `Dispatchers.Main` is replaced by `MainDispatcherRule` in tests) |
 | `NetworkMonitor` | `:core:common` (impl. `:core:network`) | `isOnline: Flow<Boolean>`, triggers automatic retry |
 | `Logger` | `:core:common` (impl. `:app`) | Logs the original exception in debug builds |
-| `ErrorUi` / `Recovery` | `:core:ui` | `DataError.toErrorUi()`: localized message + Retry / RetryWhenOnline / GoBack |
+| `ErrorUi` / `Recovery` | `:core:ui` | `DataError.toErrorUi()`: message resource + Retry / RetryWhenOnline / GoBack |
 
 Who uses what:
 ```
-SearchShowsUseCase, GetShowUseCase ─ implements ─► UseCase<P, R>
-ShowRemoteDataSourceImpl ─────────── extends ───► BaseDataSource
-ShowRepositoryImpl ───────────────── extends ───► BaseRepository
-Show{Search,Detail}CacheDataSource ─ delegates ─► InMemoryCache<K, V>
-SearchViewModel, DetailViewModel ─── extends ───► BaseMviViewModel<S, E, F>
+SearchShowsUseCase, GetTopRatedShowsUseCase, GetShowUseCase,
+SetDarkThemeUseCase ──────────────────────────────── implements ─► UseCase<P, R>
+ObserveSettingsUseCase ───────────────────────────── plain operator fun invoke(): Flow (decision "Settings observation")
+ShowRemoteDataSourceImpl ────────────────────────── extends ───► BaseDataSource
+ShowRepositoryImpl ──────────────────────────────── extends ───► BaseRepository
+Show{Search,Detail,Index}CacheDataSource ────────── delegates ─► InMemoryCache<K, V>
+SearchViewModel, DetailViewModel, SettingsViewModel ─ extends ─► BaseMviViewModel<S, E, R, F>
 ```
 
 ### `BaseMviViewModel` contract
 - `state: StateFlow<S>` — starts lazily on first subscription and calls `onInitialize()` exactly once.
-- `effect: Flow<F>` — one-off actions through a buffered `Channel`, delivered once.
-- `onEvent(event)` — the only public entry point for the UI.
-- `reduce(state, event)` — pure; `dispatch(event)` applies it atomically with `update`.
+- `effect: Flow<F>` — one-off actions through an unlimited `Channel`, delivered once, in order, to one collector.
+- `onEvent(event: E)` — the only public entry point for the UI; it takes user events only.
+- `reduce(state, result: R)` — pure; `dispatch(result)` applies it atomically with `update`. Both `protected`: only
+  the ViewModel produces results, so the UI cannot inject one, and `R` can stay `internal` (decision "Internal results").
+- `whileObserved(isReturning)` — suspending work that runs only while the screen is observed (the reconnect watcher).
 
 ## Why
 - **One base per kind** removes boilerplate and makes every feature read the same. Rejected: per-feature helpers, which drift.
