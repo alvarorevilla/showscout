@@ -28,14 +28,10 @@ exceptions:
     # safeCall is the single place that classifies every failure into a DataError on purpose.
     # The network monitor catches RuntimeException because Android's refusal to register a callback
     # (TooManyRequestsException) is a hidden RuntimeException subclass.
-    # Setting excludes replaces detekt's defaults, so the default test globs are listed again.
+    # Setting excludes replaces detekt's defaults, so the test globs this project needs (test, androidTest) are listed explicitly.
     excludes:
       - '**/test/**'
       - '**/androidTest/**'
-      - '**/commonTest/**'
-      - '**/jvmTest/**'
-      - '**/androidUnitTest/**'
-      - '**/androidInstrumentedTest/**'
       - '**/core/architecture/data/datasource/BaseDataSource.kt'
       - '**/core/network/monitor/ConnectivityManagerNetworkMonitor.kt'
 

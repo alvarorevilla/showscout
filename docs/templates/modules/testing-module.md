@@ -20,7 +20,9 @@ dependencies {
     // `api` on purpose: a test that adds this module gets the whole test stack in one line.
     api(projects.core.common)  // NetworkMonitor and Logger, implemented by the fakes
     api(libs.junit); api(libs.kotlin.test); api(libs.kotlinx.coroutines.test); api(libs.turbine); api(libs.mockk)
-    // feature testing: api(projects.feature.shows.domain); api(projects.core.testing)  // the fakes implement domain interfaces
+    // feature testing: api(projects.feature.shows.domain)  // the fakes implement domain interfaces
+    //   plus only the libraries the fakes use (e.g. implementation(libs.kotlinx.coroutines.core));
+    //   its consumers add testImplementation(projects.core.testing) themselves for the test stack
 }
 ```
 

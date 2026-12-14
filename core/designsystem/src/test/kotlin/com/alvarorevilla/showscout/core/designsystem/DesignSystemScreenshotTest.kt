@@ -166,5 +166,11 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
 /** Every icon of [ScoutIcons], so a wrong or missing drawable shows up in the image diff. */
 @Composable
 private fun ScoutIconsSample() {
-    Row { ScoutIcons.all.forEach { icon -> Icon(icon(), contentDescription = null) } }
+    val icons = with(ScoutIcons) {
+        listOf(
+            Search, Clear, Back, Offline, Error, NoResults,
+            Star, Poster, BrokenImage, LightMode, DarkMode
+        )
+    }
+    Row { icons.forEach { icon -> Icon(icon, contentDescription = null) } }
 }
