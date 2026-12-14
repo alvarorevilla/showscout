@@ -133,7 +133,7 @@ internal fun DetailScreen(
         val bottomInset = padding.calculateBottomPadding()
         Box(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
             when (content) {
-                // The first 150 ms: nothing, so a cached show appears without a skeleton flash.
+                // The loading delay: nothing, so a cached show appears without a skeleton flash.
                 DetailContent.Starting -> Unit
 
                 DetailContent.Loading -> DetailSkeleton()
