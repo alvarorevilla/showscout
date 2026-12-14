@@ -120,7 +120,7 @@ class SearchToDetailTest {
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(query)
 
     @Test
-    fun GIVEN_results_WHEN_a_show_is_tapped_THEN_its_detail_and_back_to_the_list() {
+    fun GIVEN_results_WHEN_a_row_is_tapped_THEN_its_detail_and_back_shows_the_results() {
         // Given
         serve { target ->
             when (target) {

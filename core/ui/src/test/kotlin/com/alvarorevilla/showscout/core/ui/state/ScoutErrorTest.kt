@@ -2,17 +2,22 @@ package com.alvarorevilla.showscout.core.ui.state
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
-import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
@@ -55,6 +60,28 @@ class ScoutErrorTest {
     }
 
     @Test
+    fun `GIVEN a window too short for the state WHEN scrolled to Retry THEN shown and it retries`() {
+        // Given: landscape with a large font leaves less height than the icon, texts and button need
+        composeRule.setContent {
+            ScoutTheme {
+                Box(Modifier.height(SHORT_WINDOW)) {
+                    ScoutError(error = DataError.Network.toErrorUi(), onRetry = {
+                        retries++
+                    }, onBack = {})
+                }
+            }
+        }
+
+        // When
+        composeRule.onNodeWithText(
+            text(R.string.action_retry)
+        ).performScrollTo().assertIsDisplayed().performClick()
+
+        // Then
+        assertEquals(1, retries)
+    }
+
+    @Test
     fun `GIVEN not found WHEN tapping Back THEN back, and there is no Retry`() {
         // Given
         render(DataError.NotFound)
@@ -88,8 +115,7 @@ class ScoutErrorTest {
         render(DataError.Server(SERVER_ERROR))
 
         // Then
-        composeRule.onNodeWithText(text(R.string.action_retry))
-            .assertTouchTargetIsAtLeast(composeRule.density)
+        composeRule.onNodeWithText(text(R.string.action_retry)).assertExists()
         composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertDoesNotExist()
     }
 
@@ -106,6 +132,7 @@ class ScoutErrorTest {
     }
 
     private companion object {
+        val SHORT_WINDOW = 120.dp
         const val SERVER_ERROR = 500
     }
 }

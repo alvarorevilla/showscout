@@ -22,8 +22,8 @@ import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
 /**
- * On Robolectric, callbacks are fired the way Android does (`onAvailable`, then
- * `onCapabilitiesChanged`, later `onLost`) while the system state is left stale on purpose: the
+ * On Robolectric, the tests fire the callbacks by hand (`onCapabilitiesChanged`, `onLost`; once
+ * with `onAvailable` first, as Android does) while the system state is left stale on purpose: the
  * monitor must trust the callback arguments, not query `ConnectivityManager` inside them.
  */
 @RunWith(AndroidJUnit4::class)

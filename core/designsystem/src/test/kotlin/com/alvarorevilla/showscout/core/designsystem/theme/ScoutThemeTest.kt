@@ -105,8 +105,8 @@ class ScoutThemeTest {
 private const val ANDROID_14 = 34
 
 /**
- * Every role equal. `ColorScheme` has no value equality and the theme hands out an animated copy,
- * so its description, which lists every role, is compared.
+ * Every role equal. `ColorScheme` has no value equality and `MaterialTheme` hands out a copy, so
+ * its description, which lists every role, is compared.
  */
 private fun assertSameColors(expected: ColorScheme, actual: ColorScheme) =
     assertEquals(expected.toString(), actual.toString())

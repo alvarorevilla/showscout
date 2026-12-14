@@ -41,7 +41,7 @@ class ScoutSystemColorsTest {
     }
 
     @Test
-    fun `GIVEN the brand XML colors WHEN read THEN the same as the theme's`() {
+    fun `GIVEN the brand XML colors WHEN read THEN the same as the Kotlin brand colors`() {
         // Given
         val xmlColors = listOf(
             R.color.scout_amber,
@@ -55,12 +55,7 @@ class ScoutSystemColorsTest {
 
         // Then
         assertEquals(
-            listOf(
-                ScoutDarkColorScheme.primary,
-                ScoutLightColorScheme.primary,
-                ScoutDarkColorScheme.background,
-                ScoutLightColorScheme.background
-            ).map { it.toArgb() },
+            listOf(Amber, AmberDark, Graphite, OffWhite).map { it.toArgb() },
             read
         )
     }

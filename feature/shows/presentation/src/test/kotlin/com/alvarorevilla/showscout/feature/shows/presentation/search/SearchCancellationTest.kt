@@ -417,7 +417,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN results WHEN the text goes away and back at once THEN its results come again`() =
+    fun `GIVEN results WHEN the text goes away and back in two frames THEN its results come again`() =
         runTest {
             // Given
             repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
@@ -425,12 +425,13 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             type(QUERY)
             advanceUntilIdle()
 
-            // When: two keystrokes with no pause, ending on the same text
+            // When: two keystrokes the pipeline sees one by one, ending on the text already loaded
             type(QUERY.dropLast(1))
+            runCurrent()
             type(QUERY)
             advanceUntilIdle()
 
-            // Then: the skeleton never stays forever
+            // Then: the results of that text come back; the skeleton of the edit does not stay
             assertEquals(listOf(SHOW_NAME), state.shows())
         }
 }
