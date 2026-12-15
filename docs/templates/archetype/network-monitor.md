@@ -206,14 +206,20 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
  * - State comes from the callback arguments ([DefaultNetworkCallback]).
  * - The callback is registered while the flow is collected and unregistered when it stops. If
  *   Android refuses it (too many callbacks, a denied permission on some OEM builds), the failure is
- *   logged and the flow ends after the seeded value, as with no `ConnectivityManager`: automatic
- *   retry is a convenience, so it never crashes the app; Retry still works.
+ *   logged and the flow ends with `true`, as with no `ConnectivityManager`: a network nobody can
+ *   follow is reported online (unknown), so no screen shows the offline icon or promises an
+ *   automatic retry that cannot come; Retry still works, and the app never crashes. The monitor
+ *   shares this flow, so its last value is replayed for good: the end must be a value, not the
+ *   completion, which a shared flow never shows. After a refusal the seed can be `false`; the
+ *   following `true` then reads as one reconnection, at most one harmless retry. *Rejected:*
+ *   ending after the seed (a shared flow replays that `false` forever, so every network error
+ *   would promise a retry); each screen reading the completion (a shared flow never completes).
  */
 internal fun validatedDefaultNetwork(context: Context, logger: Logger): Flow<Boolean> =
     callbackFlow {
         val manager = context.getSystemService<ConnectivityManager>()
         if (manager == null) {
-            send(false)
+            send(true)
             close()
             return@callbackFlow
         }
@@ -222,6 +228,7 @@ internal fun validatedDefaultNetwork(context: Context, logger: Logger): Flow<Boo
         // overtaken by the older seed.
         send(callback.validated)
         if (!manager.registerOrWarn(callback, logger)) {
+            send(true)
             close()
             return@callbackFlow
         }
@@ -321,7 +328,7 @@ ViewModel tests use `TestNetworkMonitor`. The Android implementation is tested o
 (`ConnectivityManagerNetworkMonitorTest`): offline without a validated network, online/offline through the
 callbacks, a captive portal becoming validated, a switch of default network followed by its loss (offline, and online
 again with the next validated network), a former default lost (still online), no `ConnectivityManager` and a refused registration (on the
-shared source, `validatedDefaultNetwork`, which ends after the seeded value), the callback unregistered when
+shared source, `validatedDefaultNetwork`, which then ends online), the callback unregistered when
 collection stops, and two collectors sharing one system callback; `AppGraphTest` checks the monitor is one instance. `retryWhenOnline` is tested in `NetworkMonitorTest`: no retry on the
 first observation, one per return to online, none on a return while offline until a reconnection, none when nothing
 waits for the network, one on a return online with an error on screen; a load in flight across a reconnection retried

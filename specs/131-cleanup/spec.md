@@ -39,7 +39,7 @@ Explicit API mode, Compose stability configuration, typed detekt and new Konsist
 | R4 | Strings: "Data from TVMaze"; typographic quotes; consistent final periods; the network error text is true whether or not the device is online; one Back label; docs equal `strings.xml`. |
 | R5 | Every test checks one behavior, with Given, When and Then in that order; shared helpers live in `:core:testing`; no behavior is tested twice; absent links, an implausible rating, an empty search list and an empty index page are tested. |
 | R6 | No platform-type dereference; `remember` keys cover what the block reads; formatters are built once; a show id is never used twice as a lazy-list key; the index page is a `@Query`; opt-ins are scoped with a reason; a unit-input use case is invoked without `Unit`; an empty index page is not cached. |
-| R7 | The automatic-retry note and the offline icon show only while the network monitor reports offline; a network error while online shows the same message, the generic error icon and Retry only; a monitor flow that completes reads as online. |
+| R7 | The automatic-retry note and the offline icon show only while the network monitor reports offline; a network error while online shows the same message, the generic error icon and Retry only; a monitor that cannot follow the network (no `ConnectivityManager`, a refused callback) reports online. |
 | R8 | Docs and templates follow the code: the empty-index exception to "only `Success` is stored", every template code block equal to its source, the decision rows without contradictions. |
 | R9 | Use-case tests: behavior on the fake, MockK only to verify calls (`coVerify` + `confirmVerified`); one stop timeout for derived state; one name for the theme switch; a NaN rating has no rating. |
 
