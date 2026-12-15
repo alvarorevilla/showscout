@@ -33,6 +33,7 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
             dependsOn(JVM_TEST_TASK)
         }
         configureKotlin()
+        configureExplicitApi()
         configureQuality()
         addBaseTestLibraries()
     }
