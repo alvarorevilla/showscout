@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,24 +47,69 @@ private const val LARGE_FONT_SCALE = 1.5f
 internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifier) {
     // The phone's 12/24 h setting, read when the section is composed.
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    val schedule = remember(show.scheduleDays, show.airTime, is24Hour) {
-        scheduleParts(show.scheduleDays, show.airTime, is24Hour)
-    }
-    val rows = listOfNotNull(
-        show.status?.let { stringResource(R.string.detail_status) to listOf(statusText(it)) },
-        show.premiered?.let { stringResource(R.string.detail_premiered) to listOf(it.formatted()) },
-        show.ended?.let { stringResource(R.string.detail_ended) to listOf(it.formatted()) },
-        show.language?.let { stringResource(R.string.detail_language) to listOf(it) },
-        show.runtimeMinutes?.let {
-            stringResource(R.string.detail_runtime) to
-                listOf(appPluralStringResource(R.plurals.detail_minutes, it, it))
-        },
-        schedule.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.detail_schedule) to it }
-    )
+    val rows = remember(show, is24Hour) { detailRows(show, is24Hour) }
     if (rows.isEmpty()) return
     Section(title = stringResource(R.string.detail_details), modifier = modifier) {
-        rows.forEach { (label, parts) -> DetailRow(label, parts) }
+        rows.forEach { row -> DetailRow(stringResource(row.label), row.value.parts()) }
     }
+}
+
+/**
+ * The detail rows of [show], in order, only for the values it has: what is shown is decided here,
+ * without composition, so it is tested as a plain function; the section only resolves resources.
+ * [is24Hour] is the phone's 12/24 h setting for the air time.
+ */
+internal fun detailRows(show: ShowDetailUiModel, is24Hour: Boolean): List<DetailRowData> =
+    listOfNotNull(
+        show.status?.let { status -> DetailRowData(R.string.detail_status, status.toValue()) },
+        show.premiered?.let { date ->
+            DetailRowData(R.string.detail_premiered, DetailValue.Parts(listOf(date.formatted())))
+        },
+        show.ended?.let { date ->
+            DetailRowData(R.string.detail_ended, DetailValue.Parts(listOf(date.formatted())))
+        },
+        show.language?.let { language ->
+            DetailRowData(R.string.detail_language, DetailValue.Parts(listOf(language)))
+        },
+        show.runtimeMinutes?.let { minutes ->
+            DetailRowData(R.string.detail_runtime, DetailValue.Minutes(minutes))
+        },
+        scheduleParts(show.scheduleDays, show.airTime, is24Hour)
+            .takeIf { parts -> parts.isNotEmpty() }
+            ?.let { parts -> DetailRowData(R.string.detail_schedule, DetailValue.Parts(parts)) }
+    )
+
+/** One detail row: its [label] and its [value]. */
+internal data class DetailRowData(@StringRes val label: Int, val value: DetailValue)
+
+/** A row's value, as far as it is known without resources. */
+internal sealed interface DetailValue {
+    /** Text ready to show; several parts are shown with a separator ("Sunday · 22:00"). */
+    data class Parts(val parts: List<String>) : DetailValue
+
+    /** A string resource (a status the app knows). */
+    data class Resource(@StringRes val id: Int) : DetailValue
+
+    /** A runtime, in the plural of minutes. */
+    data class Minutes(val count: Int) : DetailValue
+}
+
+/** A known status is a resource; one the app does not know, as received, never hidden. */
+private fun ShowDetailUiModel.StatusText.toValue(): DetailValue = when (this) {
+    is ShowDetailUiModel.StatusText.Resource -> DetailValue.Resource(id)
+    is ShowDetailUiModel.StatusText.Received -> DetailValue.Parts(listOf(text))
+}
+
+/** The parts to show for this value. */
+@Composable
+private fun DetailValue.parts(): List<String> = when (this) {
+    is DetailValue.Parts -> parts
+
+    is DetailValue.Resource -> listOf(stringResource(id))
+
+    is DetailValue.Minutes -> listOf(
+        appPluralStringResource(R.plurals.detail_minutes, count, count)
+    )
 }
 
 /**
@@ -113,8 +158,8 @@ internal fun Section(
  * 200 %), so the label goes above the value instead.
  */
 @Composable
-private fun DetailRow(label: String, parts: List<String>) {
-    val merged = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+private fun DetailRow(label: String, parts: List<String>, modifier: Modifier = Modifier) {
+    val merged = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
     val value = parts.joinToString(PART_SEPARATOR)
     val spoken = Modifier.readAsParts(parts)
     if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
@@ -139,13 +184,3 @@ internal fun DetailText(text: String, modifier: Modifier = Modifier, secondary: 
         style = ScoutTheme.typography.bodyMedium,
         color = if (secondary) ScoutTheme.colors.onSurfaceVariant else Color.Unspecified
     )
-
-/**
- * "To be determined" for `ToBeDetermined`; a status the app does not know as received, never
- * hidden. Lives with its only caller, so `common` does not depend on the detail's model.
- */
-@Composable
-private fun statusText(status: ShowDetailUiModel.StatusText): String = when (status) {
-    is ShowDetailUiModel.StatusText.Resource -> stringResource(status.id)
-    is ShowDetailUiModel.StatusText.Received -> status.text
-}
