@@ -64,20 +64,19 @@ class GetShowUseCaseTest {
         }
 
     @Test
-    fun `GIVEN a mocked repository failure WHEN getting a show THEN it is asked once`() =
-        runTest {
-            // Given
-            val mockedRepository = mockk<ShowRepository>()
-            coEvery { mockedRepository.getById(SHOW_ID) } returns
-                Outcome.Failure(DataError.Network)
+    fun `GIVEN a mocked repository failure WHEN getting a show THEN it is asked once`() = runTest {
+        // Given
+        val mockedRepository = mockk<ShowRepository>()
+        coEvery { mockedRepository.getById(SHOW_ID) } returns
+            Outcome.Failure(DataError.Network)
 
-            // When
-            GetShowUseCase(mockedRepository)(SHOW_ID)
+        // When
+        GetShowUseCase(mockedRepository)(SHOW_ID)
 
-            // Then: a failure is not retried inside the use case
-            coVerify(exactly = 1) { mockedRepository.getById(SHOW_ID) }
-            confirmVerified(mockedRepository)
-        }
+        // Then: a failure is not retried inside the use case
+        coVerify(exactly = 1) { mockedRepository.getById(SHOW_ID) }
+        confirmVerified(mockedRepository)
+    }
 
     private companion object {
         const val SHOW_ID = 54723

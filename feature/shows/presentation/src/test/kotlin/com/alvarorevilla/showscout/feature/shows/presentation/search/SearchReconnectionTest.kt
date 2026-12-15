@@ -140,37 +140,35 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN offline WHEN a search fails on the network THEN the state says offline`() =
-        runTest {
-            // Given
-            networkMonitor.setOnline(false)
-            repository.defaultSearchResult = Outcome.Failure(DataError.Network)
-            subscribe()
+    fun `GIVEN offline WHEN a search fails on the network THEN the state says offline`() = runTest {
+        // Given
+        networkMonitor.setOnline(false)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+        subscribe()
 
-            // When
-            type(QUERY)
-            advanceUntilIdle()
+        // When
+        type(QUERY)
+        advanceUntilIdle()
 
-            // Then: the reconnection will retry, so the screen may say so
-            assertEquals(SearchContent.Error(DataError.Network), content)
-            assertTrue(state.isOffline)
-        }
+        // Then: the reconnection will retry, so the screen may say so
+        assertEquals(SearchContent.Error(DataError.Network), content)
+        assertTrue(state.isOffline)
+    }
 
     @Test
-    fun `GIVEN online WHEN a search fails on the network THEN the state says online`() =
-        runTest {
-            // Given
-            repository.defaultSearchResult = Outcome.Failure(DataError.Network)
-            subscribe()
+    fun `GIVEN online WHEN a search fails on the network THEN the state says online`() = runTest {
+        // Given
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+        subscribe()
 
-            // When
-            type(QUERY)
-            advanceUntilIdle()
+        // When
+        type(QUERY)
+        advanceUntilIdle()
 
-            // Then: no reconnection is coming, so the screen must not promise a retry
-            assertEquals(SearchContent.Error(DataError.Network), content)
-            assertFalse(state.isOffline)
-        }
+        // Then: no reconnection is coming, so the screen must not promise a retry
+        assertEquals(SearchContent.Error(DataError.Network), content)
+        assertFalse(state.isOffline)
+    }
 
     @Test
     fun `GIVEN offline WHEN a new search is typed THEN the state still says offline`() = runTest {
