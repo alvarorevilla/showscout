@@ -20,12 +20,12 @@ class VisibilityRulesTest {
      * Strict: the rule fails if no result is found.
      */
     @Test
-    fun `GIVEN presentation results WHEN inspected THEN they are internal`() {
+    fun `GIVEN presentation results WHEN inspected THEN they are internal or private`() {
         // Given
         val results = productionScope.classesAndInterfacesAndObjects().presentationResults()
 
         // Then
-        results.assertTrue(strict = true) { it.hasInternalModifier }
+        results.assertTrue(strict = true) { it.isHiddenFromOtherModules() }
     }
 
     @Test
@@ -35,11 +35,19 @@ class VisibilityRulesTest {
             .presentationResults()
 
         // When
-        val notInternal = results.filterNot { it.hasInternalModifier }.map { it.name }
+        val visible = results.filterNot { it.isHiddenFromOtherModules() }.map { it.name }
 
         // Then
-        assertEquals(listOf(PUBLIC_RESULT), notInternal)
+        assertEquals(listOf(PUBLIC_RESULT), visible)
     }
+
+    /**
+     * The rule's one check, shared by the production test and its sample test so both run the
+     * same code: `internal` or `private`, since either keeps the result out of other modules.
+     * *Rejected:* `internal` only (a result private to its file is hidden too).
+     */
+    private fun KoClassAndInterfaceAndObjectDeclaration.isHiddenFromOtherModules(): Boolean =
+        hasInternalModifier || hasPrivateModifier
 
     /** Top-level presentation types named `*Result`; their cases are nested inside them. */
     private fun List<KoClassAndInterfaceAndObjectDeclaration>.presentationResults():
