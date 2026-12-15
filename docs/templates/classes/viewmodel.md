@@ -15,22 +15,24 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   an effect) for user events; `reduce` applies results and never launches work. Both use exhaustive `when` without `else`.
 - **One owner of the text: the field's `TextFieldState`** ([cancellation](../../architecture/cancellation.md)).
   The saved copy, the normalized query and the load are derived from it by one command, `followField(text)`: it saves
-  the text, asks the planner whether it is a new search and, if so, replaces the load and dispatches `QueryChanged`.
-  It runs on every user edit (the field's `inputTransformation` reports the text the edit commits, so the state
-  follows the field in the same frame), on every other write (`snapshotFlow` of a never-equal `FieldWrite`), and
-  before keyboard Search, Retry and every result. *Rejected:* copies of the text in the state, the saved handle, the
-  requested load and the started load, kept in step by a snapshot counter and re-checked by the screen in
-  composition (`contentFor`), which recomposed the screen on every keystroke.
-- **Load planning in `SearchLoadPlanner`**, a small class tested on its own: `type(text)` replaces the load for a new
-  search (a typed, long-enough text waits 350 ms first; blank and one character run at once), `submit(failed)` runs
+  the text and, if its normalized query is not the state's, dispatches `QueryChanged` first (a load may answer inside
+  the next call on `Main.immediate`) and then asks the planner for the load. It runs after every committed write, of
+  any kind (`snapshotFlow` of a never-equal `FieldWrite`), and before keyboard Search, Retry and every result; nothing
+  runs inside an edit. *Rejected:* following edits from the field's `InputTransformation` (it runs before the edit
+  commits, on cursor moves, and never for Clear, undo or programmatic writes); copies of the text in the state, the
+  saved handle and the loads, kept in step by a snapshot counter.
+- **Load planning in `SearchLoadPlanner`**, a small class tested on its own: `type(query)` replaces the load for a new
+  search (a valid query waits 350 ms first; blank and one character run at once), `submit(failed)` runs
   the requested search now if its debounce is pending or it failed, `retry()` always runs it now, and
-  `results(fetch)` is the `flatMapLatest` that cancels the running load, its HTTP call included, at once. Every load
-  has the next `attempt`, so a repeat is a new value. *Rejected:* `debounce` before `flatMapLatest` (the old search
+  `results(fetch)` is the `flatMapLatest` that cancels the running load, its HTTP call included. Every load
+  has the next `attempt`, so a repeat is a new value; `replace()` also cancels the running load in the call, and an
+  answer is delivered only while its load is the requested one, so a superseded attempt never completes or arrives. *Rejected:* `debounce` before `flatMapLatest` (the old search
   survives the debounce window); the planning inside the ViewModel, testable only through the whole screen.
   - Strict while waiting: the reducer replaces the content at once (`TooShort` or the skeleton).
   - Results carry their query; the reducer drops any that is not the state's (`SearchState.query`, the normalized
     query the content belongs to), and the field is followed before each result is applied, so an answer that
     arrives as the user types is dropped, never shown under the new text.
+  - The screen withholds content of another text (`SearchState.contentFor`) in the frame before the state follows.
   - *Rejected:* `launch` per query or `flatMapConcat` / `flatMapMerge` — they either race or wait for obsolete requests.
 - **Results are their own internal type** (`SearchResult`: `QueryChanged`, `TopRatedLoaded`, `Loading`, `Loaded`,
   `Failed`, each belonging to a query, the blank field for the top-rated list; `DetailResult`: `Loading`, `Loaded`,
@@ -50,7 +52,8 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   over `withDelayedLoading`) sends `Loading` only if the request and the images are still running after
   `LOADING_DELAY_MS`, preloads the images of a success and folds the outcome into the screen's result, so cache hits
   render directly, without a one-frame skeleton. Verified with virtual time.
-- **Query capped at 100 characters while typing** by the field's `InputTransformation` (`SearchQueryCap`), which
+- **Query capped at 100 characters while typing** by the field's `InputTransformation` (`SearchQueryCap`, its only
+  one: it changes input and runs no side effect), which
   trims the inserted range with the domain's `SearchQuery.MAX_LENGTH` and the same emoji rule as `SearchQuery.parse`,
   so the state cannot grow without bound; `parse` caps every request.
 - **Automatic retry decided from the domain error.** `SearchContent.Error` keeps the `DataError` (`cause`) and draws
@@ -59,8 +62,8 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 - **Query persisted in `SavedStateHandle`**, written by `followField`. After process death the text comes back and the
   planner searches it again at once. The in-memory cache does not survive process death, so that search goes to the
   network.
-- **Names with one meaning:** `followField` (the one command that follows the owner), `planner.query` (the load's
-  normalized query), `resultsFor(query)` (one load as a flow), `Load.waitsDebounce`, `Load.attempt`.
+- **Names with one meaning:** `followField` (the one command that follows the owner), `SearchState.query` (the
+  normalized query the content belongs to), `resultsFor(query)` (one load as a flow), `Load.waitsDebounce`, `Load.attempt`.
 - **Automatic retry when back online, only while observed.** Both screens call `NetworkMonitor.retryConnectivityErrors`
   (`:core:architecture:presentation`) in `whileObserved(isReturning)` with the visible error: on every reconnection
   (never the initial value), and once when the user comes back to the screen already online, it sends
@@ -79,7 +82,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 ## Rules
 - `@HiltViewModel internal class`, extend `BaseMviViewModel<XState, XEvent, XResult, XEffect>(initialState)`; search derives it from the
   restored query (`initialState(savedQuery)`), so a restored query never shows the top-rated list.
-- Public API is `state`, `effect` and `onEvent` (plus the search field's `query: TextFieldState` and its `inputTransformation`); inputs that drive flows are private `MutableStateFlow`s (the planner's loads, the detail's attempts).
+- Public API is `state`, `effect` and `onEvent` (plus the search field's `query: TextFieldState`); inputs that drive flows are private `MutableStateFlow`s (the planner's loads, the detail's attempts).
 - Start long-lived work in `onInitialize()`; launch it in `viewModelScope`. Work that must run only while the
   screen is observed (the reconnect watcher) goes in `whileObserved(isReturning)`, suspending, not launched.
 - Keep `reduce` pure: no I/O, no `launch`, no effects. Map domain → UI model inside the reducer.
@@ -102,20 +105,25 @@ internal const val VISIBLE_ROWS = 8
 /**
  * Search screen, also the start screen: a blank query shows the top-rated shows.
  *
- * One owner of the text: the field's [query]. Everything else is derived from it by one command,
- * [followField], which takes the field's text and updates, in order, the saved copy (process
- * death), the [SearchLoadPlanner] (what is loaded) and, for a new search, the state (through
- * [reduce]). It runs on every user edit ([inputTransformation], same frame), on every other write
- * to the field (`snapshotFlow`), and before keyboard Search, Retry and every result, so each of
- * them acts on the text the user sees, never on an older copy.
+ * One owner of the text: the field's [query]. Everything else is derived from its committed text
+ * by one command, [followField], which updates, in order, the saved copy (process death), the
+ * state (through [reduce], for a new search) and the [SearchLoadPlanner] (what is loaded). It runs
+ * after every write to the field, whatever made it (typing, paste, the clear button, undo, a
+ * programmatic text), through one `snapshotFlow`, and before keyboard Search, Retry and every
+ * result, so each of them acts on the text the user sees, never on an older copy. Nothing runs
+ * inside an edit: the field's input transformation only caps the length.
  *
- * The planner runs the loads (debounce for typed text only, `flatMapLatest` cancellation down to
- * the HTTP call); each result carries its query and [reduce] drops any that is not the state's, so
- * an older answer never reaches the screen. The screen sends only [SearchEvent]s. Internal, like
- * its results: only this module's route creates it.
+ * The state follows the field at the snapshot apply, which can be a frame after the field shows a
+ * write; the screen closes that frame itself (`SearchState.contentFor`), so it never draws another
+ * text's content. The planner runs the loads (debounce for typed text only, `flatMapLatest`
+ * cancellation down to the HTTP call, an answer delivered only while its load is the requested
+ * one); [reduce] also drops a result of another query. The screen sends only [SearchEvent]s.
+ * Internal, like its results: only this module's route creates it.
  *
- * *Rejected:* the text copied into the state, the saved handle, the requested load and the started
- * load, kept in step by a snapshot counter and re-checked by the screen in composition.
+ * *Rejected:* following each user edit from the field's `InputTransformation`, an API meant to
+ * change or reject input: it runs before the edit commits (a load answering inside it read the old
+ * text), also on cursor moves, and never for the clear button, undo or a programmatic write; and
+ * the text copied into the state, the saved handle and the loads, kept in step by a counter.
  */
 @HiltViewModel
 internal class SearchViewModel @Inject constructor(
@@ -134,25 +142,13 @@ internal class SearchViewModel @Inject constructor(
      */
     val query = TextFieldState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
 
-    /**
-     * The field's input transformation: the domain's length cap ([SearchQueryCap]), then this
-     * ViewModel following the text the edit commits. Every user edit (typing, paste, the keyboard's
-     * suggestions) goes through it, so the state follows the field in the same frame: the screen
-     * draws `state.content` as is and the previous text's rows never show under a new one.
-     * *Rejected:* following the field only through `snapshotFlow`, which sees an edit after the
-     * snapshot apply, a frame after the field shows it; and the screen re-deriving the content from
-     * the field in composition, which recomposed it on every keystroke.
-     */
-    val inputTransformation: InputTransformation = SearchQueryCap.then(FieldFollower())
-
-    private val planner = SearchLoadPlanner(initialText = fieldText)
+    private val planner = SearchLoadPlanner(initialQuery = currentState.query)
 
     /** The field's text now. */
     private val fieldText: String get() = query.text.toString()
 
     override fun onInitialize() {
-        // Every write to the field, also the ones that skip the input transformation (a restored
-        // or programmatic text): the planner never misses the field's last text.
+        // Every write to the field, once committed and applied: the one path that sees them all.
         snapshotFlow { FieldWrite(fieldText) }
             .onEach { write -> followField(write.text) }
             .launchIn(viewModelScope)
@@ -199,22 +195,31 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * The field shows [text] (always its current text): saves it, and if it is a new search, asks
-     * the planner for its load and replaces the content at once (strict: the previous content never
-     * stays under a new text). A trailing or a second inner space keeps the same search, so nothing
-     * restarts and the content stays. Idempotent: calling it twice with the same text does nothing
-     * the second time.
+     * The field committed [text] (always its current text): saves it, and if it is a new search
+     * (its normalized query is not the state's), replaces the content at once (strict: the previous
+     * content never stays under a new text), then asks the planner for its load. A trailing or a
+     * second inner space keeps the same search, so nothing restarts and the content stays.
+     * Idempotent: calling it twice with the same text does nothing the second time.
+     *
+     * The state moves first: on `Dispatchers.Main.immediate` a load whose answer needs no
+     * suspension (cached list, posters in memory) runs inside [SearchLoadPlanner.type] and its
+     * result comes back here through [onResult]; it then finds the state already on its query and
+     * is applied. *Rejected:* asking the planner first (that answer was dropped and the skeleton
+     * stayed for good); deferring every answer with `yield()` (no deferral on an unconfined
+     * dispatcher, and a frame later on the phone).
      */
     private fun followField(text: String) {
         savedStateHandle[KEY_QUERY] = text
-        if (!planner.isNewSearch(text)) return
-        planner.type(text)
-        dispatch(SearchResult.QueryChanged(planner.query))
+        val query = SearchQuery.normalize(text)
+        if (query == currentState.query) return
+        dispatch(SearchResult.QueryChanged(query))
+        planner.type(query)
     }
 
     /**
-     * A load's [result]: the field is followed first, so a text typed while the answer was on its
-     * way is already the state's query and [reduce] drops the older answer.
+     * A load's [result]: the field is followed first, so a text written while the answer was on
+     * its way is already the state's query and [reduce] drops the older answer. Never inside an
+     * edit: the field's committed text is what it reads.
      */
     private fun onResult(result: SearchResult) {
         followField(fieldText)
@@ -287,18 +292,13 @@ internal class SearchViewModel @Inject constructor(
         send(result)
     }
 
-    /** Reports each user edit, with the text it commits, before the field shows it. */
-    private inner class FieldFollower : InputTransformation {
-        override fun TextFieldBuffer.transformInput() = followField(toString())
-    }
-
     /**
      * One write to the field, as `snapshotFlow` reports it. A plain class, so two are never equal:
-     * `snapshotFlow` drops a value equal to the last one it emitted, and after keyboard Search or
-     * Retry followed the field ahead of it, the field can return to that last text ("from" →
-     * "lost", Search, → "from" in one frame) while the load is "lost": that write must still reach
-     * [followField]. *Rejected:* a counter bumped by Search and Retry, read with the text, which
-     * made Search and Retry part of what `snapshotFlow` watched.
+     * `snapshotFlow` drops a value equal to the last one it emitted, but keyboard Search, Retry and
+     * every result follow the field ahead of it, before the apply. The field can then return to the
+     * last emitted text ("from" → "lost", Search, → "from" in one frame) while the state and the
+     * load are "lost": that write must still reach [followField]. *Rejected:* a counter bumped by
+     * Search and Retry, read with the text, which made them part of what `snapshotFlow` watched.
      */
     private class FieldWrite(val text: String)
 }
@@ -313,14 +313,6 @@ private fun initialState(text: String): SearchState {
     return SearchState(query = query, content = waitingContent(query))
 }
 
-/** The content while [query]'s answer is pending: why nothing is searched, or the skeleton. */
-private fun waitingContent(query: String): SearchContent =
-    if (SearchQuery.parse(query) == SearchQuery.Parsed.TooShort) {
-        SearchContent.TooShort
-    } else {
-        SearchContent.Loading
-    }
-
 /** Applies [change] only if the result belongs to the state's [query]; another one is dropped. */
 private inline fun SearchState.ifCurrent(query: String, change: SearchState.() -> SearchState) =
     if (query == this.query) change() else this
@@ -332,71 +324,80 @@ internal const val DEBOUNCE_MS = 350L
 /**
  * Decides which search load runs, and runs it so that every new load cancels the previous one.
  *
- * - [type]: a new search (the normalized text changed) replaces the load at once, cancelling the
- *   one in flight, its HTTP request included; only a long-enough text then waits [DEBOUNCE_MS], so
- *   fast typing sends one request. The same search with other spaces changes nothing.
+ * - [type]: a new search replaces the load at once, cancelling the one in flight, its HTTP request
+ *   included; only a long-enough text then waits [DEBOUNCE_MS], so fast typing sends one request.
  * - [submit] (keyboard Search): runs the requested search now if its debounce is still pending or
  *   it failed; a search that already ran and succeeded is not sent again.
  * - [retry] (Retry button, back online): runs the requested search now, always.
  *
- * The planner never reads the field: the ViewModel tells it the field's text first, so Search and
- * Retry act on the text the user sees. It holds no copy of the text, only the load it asked for.
- * Plain state, no lock: every call comes from the main thread (`viewModelScope`, no `flowOn`).
- * *Rejected:* the planning inside the ViewModel, where the requested load, the started load and a
- * sync counter were mixed with the reducer and could only be tested through the whole screen.
+ * The planner never reads the field and never decides what a new search is: the ViewModel does,
+ * against its state, and tells the planner the normalized query. It holds no copy of the text,
+ * only the load it asked for. Plain state, no lock: every call comes from the main thread
+ * (`viewModelScope`, no `flowOn`). *Rejected:* the planning inside the ViewModel, where the
+ * requested load, the started load and a sync counter were mixed with the reducer and could only
+ * be tested through the whole screen.
  *
- * @param initialText the text the field starts with (blank, or restored after process death): it
- *   loads at once, without the debounce.
+ * @param initialQuery the normalized query the field starts with (blank, or restored after process
+ *   death): it loads at once, without the debounce.
  */
-internal class SearchLoadPlanner(initialText: String) {
+internal class SearchLoadPlanner(initialQuery: String) {
 
-    private val requested = MutableStateFlow(
-        Load(SearchQuery.normalize(initialText), waitsDebounce = false, attempt = 0)
-    )
+    private val requested = MutableStateFlow(Load(initialQuery, waitsDebounce = false, attempt = 0))
 
     /** The load whose request has started (its debounce is over), or `null` before the first. */
     private var started: Load? = null
 
-    /** The normalized query of the requested load: results of any other query are stale. */
-    val query: String get() = requested.value.query
+    /** The coroutine of the running load, cancelled by the next [replace] (see [results]). */
+    private var running: Job? = null
 
-    /** Whether [text] is another search than the requested one, once normalized. */
-    fun isNewSearch(text: String): Boolean = SearchQuery.normalize(text) != query
-
-    /** The field shows [text]: a new search replaces the load; the same search changes nothing. */
-    fun type(text: String) {
-        if (!isNewSearch(text)) return
-        val query = SearchQuery.normalize(text)
-        val typed = SearchQuery.parse(query) is SearchQuery.Parsed.Valid
-        replace(query, waitsDebounce = typed)
-    }
+    /** A new search, [query] (normalized, another than the requested one), replaces the load. */
+    fun type(query: String) =
+        replace(query, waitsDebounce = SearchQuery.parse(query) is SearchQuery.Parsed.Valid)
 
     /** Keyboard Search: now, if the requested search has not run yet or [failed]. */
     fun submit(failed: Boolean) {
         val debouncePending = requested.value != started
-        if (debouncePending || failed) replace(query, waitsDebounce = false)
+        if (debouncePending || failed) replace(requested.value.query, waitsDebounce = false)
     }
 
     /** Retry: the requested search again, now. */
-    fun retry() = replace(query, waitsDebounce = false)
+    fun retry() = replace(requested.value.query, waitsDebounce = false)
 
     /**
      * The results of the requested loads, each from [fetch] for its query. `flatMapLatest`: a new
-     * load cancels the running one at once, debounce or request; only a typed load waits, as its
-     * first step, so the old request never outlives the keystroke.
+     * load cancels the running one, debounce or request; only a typed load waits, as its first
+     * step, so the old request never outlives the keystroke.
+     *
+     * Strict about superseded loads, on any dispatcher:
+     * - [replace] cancels the running load itself, in the call: with a queued main dispatcher
+     *   `flatMapLatest` cancels it only at its next dispatch, and a request answering at that very
+     *   instant completed first;
+     * - each answer travels with its load and is dropped on delivery unless that load is still the
+     *   requested one, so an answer already in `flatMapLatest`'s buffer when a Retry or a Search of
+     *   the same query replaced its load never arrives. Dropping by query could not tell two
+     *   attempts of one query apart.
+     *
+     * One collector only (the ViewModel's): the planner records the started and the running load
+     * here, so a second collector would run every load twice and overwrite both.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun <R> results(fetch: (query: String) -> Flow<R>): Flow<R> = requested.flatMapLatest { load ->
-        flow {
-            if (load.waitsDebounce) delay(DEBOUNCE_MS)
-            started = load
-            emitAll(fetch(load.query))
+    fun <R> results(fetch: (query: String) -> Flow<R>): Flow<R> = requested
+        .flatMapLatest { load ->
+            flow {
+                running = currentCoroutineContext().job
+                if (load.waitsDebounce) delay(DEBOUNCE_MS)
+                started = load
+                emitAll(fetch(load.query).map { result -> Answer(load, result) })
+            }
         }
-    }
+        .filter { answer -> answer.load == requested.value }
+        .map { answer -> answer.result }
 
     /** A new [Load] (the next attempt), so even the same query replaces the last one. */
-    private fun replace(query: String, waitsDebounce: Boolean) =
+    private fun replace(query: String, waitsDebounce: Boolean) {
+        running?.cancel()
         requested.update { last -> Load(query, waitsDebounce, last.attempt + 1) }
+    }
 
     /**
      * One load: the normalized [query] and whether it waits for the debounce. Every load has the
@@ -404,6 +405,9 @@ internal class SearchLoadPlanner(initialText: String) {
      * and a Retry of the same query must still replace it).
      */
     private data class Load(val query: String, val waitsDebounce: Boolean, val attempt: Int)
+
+    /** One [result] of [load]'s fetch, delivered only while [load] is the requested one. */
+    private class Answer<R>(val load: Load, val result: R)
 }
 ```
 ```kotlin

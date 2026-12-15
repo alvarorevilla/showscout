@@ -24,12 +24,15 @@ the connection comes back after a `DataError.Network` failure.
 - **Starts with the current value.** Collectors get an immediate answer instead of waiting for the first callback.
 - **One system callback for the app.** The monitor is a `@Singleton` that shares one upstream with `shareIn` on the
   `@ApplicationScope` scope (provided in `:app`), `WhileSubscribed` with no stop timeout and no replay expiry: the
-  callback is registered while any screen collects and unregistered as soon as none does, and a new collector never
-  gets a stale value that would look like a reconnection. *Rejected:* a cold flow per collector, one system callback
-  per screen (Android caps callbacks per app).
-- **Reconnections, not states.** `reconnections()` drops the first value (the current state), so a request that
-  just failed while online is not repeated; `retryWhenOnline` adds one retry when the user comes back to a screen
-  already online, because a reconnection nobody observed was not seen. Both screens share it.
+  callback is registered while any screen collects and unregistered as soon as none does. A collector arriving while
+  sharing stops can get the replayed value and then the restarted upstream's seed, so `distinctUntilChanged` follows
+  the sharing: `isOnline` never repeats a value. *Rejected:* a cold flow per collector, one system callback per
+  screen (Android caps callbacks per app); trusting the sharing window alone.
+- **Reconnections, not states, in one subscription.** `retryWhenOnline` collects `isOnline` once with `withIndex`:
+  index 0 is the current state, so a request that just failed while online is not repeated, except one retry when
+  the user comes back to a screen already online (a reconnection nobody observed was not seen); every later `true`
+  is a reconnection. Both screens share it. *Rejected:* `first()` and then a second subscription for the
+  reconnections (the second could land while sharing stopped and read a fresh seed as a reconnection).
 - **Fake with a `MutableStateFlow`.** Tests switch connectivity on and off synchronously.
 
 ## Rules
@@ -50,37 +53,36 @@ the connection comes back after a `DataError.Network` failure.
  * on it without Android networking classes. Android implementation: `:core:network`.
  */
 interface NetworkMonitor {
-    /** `true` while the device has a validated internet connection; emits only on changes. */
+    /**
+     * `true` while the device has a validated internet connection: the current state first, then
+     * only changes (never the same value twice in a row).
+     */
     val isOnline: Flow<Boolean>
 }
 
 /**
- * Emits each time the device comes back online. The monitor's first value is the current state,
- * not a reconnection: reacting to it would repeat a request that just failed while the device was
- * already online. Shared by every screen with automatic retry.
- */
-fun NetworkMonitor.reconnections(): Flow<Unit> = isOnline
-    .drop(1)
-    .filter { online -> online }
-    .map { }
-
-/**
  * Automatic retry while a screen is observed, whenever [shouldRetry] says the visible error waits
  * for the network:
- * - on every reconnection;
- * - immediately, once, when the user is [returning] to the screen and the device is online: a
+ * - on every reconnection (a change to online after the first value);
+ * - immediately, once, when the user is [returning] to the screen and the first value is online: a
  *   reconnection that happened while nobody observed the screen was missed.
  *
- * Not on the first observation: an error that happened while online must not be repeated just
- * because the screen appeared.
+ * Not on the first observation: the first value is the current state, not a reconnection, and an
+ * error that happened while online must not be repeated just because the screen appeared.
+ *
+ * One subscription: index 0 is the current state, every later value a change. *Rejected:* reading
+ * the current state with `first()` and then subscribing again for the reconnections; on a shared
+ * monitor the second subscription could land while sharing was stopping, get the replayed value
+ * and then a fresh seed, and that seed looked like a reconnection (a second retry).
  */
 suspend fun NetworkMonitor.retryWhenOnline(
     returning: Boolean,
     shouldRetry: () -> Boolean,
     retry: () -> Unit
-) {
-    if (returning && isOnline.first() && shouldRetry()) retry()
-    reconnections().collect { if (shouldRetry()) retry() }
+) = isOnline.withIndex().collect { (index, online) ->
+    // The first value is the current state: only a screen the user returns to catches up on it.
+    val due = index > 0 || returning
+    if (online && due && shouldRetry()) retry()
 }
 
 // :core:network
@@ -95,9 +97,14 @@ private const val REGISTRATION_FAILED = "Default-network callback refused; autom
  * below). *Rejected:* a cold flow per collector, one system callback per screen.
  *
  * `WhileSubscribed` with no stop timeout and no replay expiry: the callback is registered while
- * someone collects and unregistered as soon as nobody does, and a value older than the last
- * collector is never replayed, so a new collector's first value is the current state, never a
- * stale one that would look like a reconnection.
+ * someone collects and unregistered as soon as nobody does. That does not rule out a repeat: a
+ * collector arriving while sharing is stopping (the stop runs on the scope's dispatcher, later) gets
+ * the replayed value, and then the seed of the restarted upstream; `shareIn` does not compare
+ * values across restarts. `distinctUntilChanged` after sharing, per collector, drops that repeat,
+ * which [NetworkMonitor.isOnline] promises never to send (a repeated `true` read as a reconnection
+ * retries twice). *Rejected:* relying on the sharing window alone, which does not exclude that
+ * repeat; `stateIn` (needs an initial value the monitor does not have before the
+ * callback is registered).
  */
 @Singleton
 internal class ConnectivityManagerNetworkMonitor @Inject constructor(
@@ -110,7 +117,7 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
         scope = scope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0),
         replay = 1
-    )
+    ).distinctUntilChanged()
 }
 
 /**
@@ -236,8 +243,9 @@ callbacks, a captive portal becoming validated, a switch of default network foll
 again with the next validated network), a former default lost (still online), no `ConnectivityManager` and a refused registration (on the
 shared source, `validatedDefaultNetwork`, which ends after the seeded value), the callback unregistered when
 collection stops, and two collectors sharing one system callback; `AppGraphTest` checks the monitor is one instance. `retryWhenOnline` is tested in `NetworkMonitorTest`: no retry on the
-first observation, none on a return while offline until a reconnection, none when nothing waits for the network,
-one on a return online. A mutation that accepts non-validated networks fails two of those tests.
+first observation, one per return to online, none on a return while offline until a reconnection, none when nothing
+waits for the network, one on a return online; `ConnectivityManagerNetworkMonitorTest` re-subscribes on a queued
+dispatcher while sharing stops: no repeated value, one retry. A mutation that accepts non-validated networks fails two of those tests.
 
 ## Common mistakes it prevents
 - Leaking a registered `NetworkCallback`, or registering one per screen.

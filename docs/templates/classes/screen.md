@@ -33,16 +33,19 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
   `ShowList` with an optional header and footer (the top-rated heading and the TVMaze credit). *Rejected:* one list
   composable per content (two copies of the lazy column) and an `isTopRated` switch (a boolean that changes the
   layout).
-- **Only the field reads the text.** The body draws `state.content` as is: the ViewModel follows every edit through
-  the field's `inputTransformation` in the same frame, so a keystroke recomposes the field, not the screen.
-  *Rejected:* re-deriving the content from the field's text in composition.
+- **The content is the field's text's, in every frame.** The body draws `SearchState.contentFor(field text)` through
+  a `derivedStateOf`: the reducer's content when it belongs to the field's text, else the waiting content. The
+  ViewModel follows a write at the snapshot apply, a frame after the field can draw it, and the clear button, undo
+  and programmatic writes pass no edit hook; this check covers them all and recomposes the content only when its
+  answer changes. *Rejected:* following edits from the field's `InputTransformation` (before the commit, not for every
+  write); reading the text in composition without `derivedStateOf` (the screen recomposed per keystroke).
 - **Rows are `clickable` with an `onClickLabel`** ("open details"): `clickable` already merges the row into one
   TalkBack node, which says "double-tap to open details"; no extra `semantics(mergeDescendants = true)`.
 - **The Route and the Screen are `internal`;** the module's public entry point is its navigation entries
   (`showsEntries`). The Route takes the ViewModel, which is `internal` with its results (decision "Internal results").
 
 ## Rules
-- `internal fun XRoute(callbacks..., viewModel = hiltViewModel())`; `internal fun XScreen(state, onEvent, modifier, …)` (search also takes the field's `TextFieldState`, the snackbar state, the top-bar actions and the field's `inputTransformation`). Every composable takes `modifier: Modifier = Modifier`.
+- `internal fun XRoute(callbacks..., viewModel = hiltViewModel())`; `internal fun XScreen(state, onEvent, modifier, …)` (search also takes the field's `TextFieldState`, the snackbar state, and the top-bar actions; the field's cap is always `SearchQueryCap`). Every composable takes `modifier: Modifier = Modifier`.
 - The Screen never reads a ViewModel, `Flow` or `Context`-derived logic; it only renders `state`.
 - Use `collectAsStateWithLifecycle`; collect effects with `ObserveEffects` and an exhaustive `when`.
 - Strings from resources; images with `ScoutAsyncImage` (Coil painter with placeholder/error icons); only `Scout*` components, never `material3` directly; meaningful `contentDescription`.
@@ -51,6 +54,21 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
 
 ## Template
 ```kotlin
+/** TVMaze asks for a link back (data under CC BY-SA). */
+private const val TVMAZE_URL = "https://www.tvmaze.com/"
+private const val PREVIEW_QUERY = "from"
+private const val NO_TEXT = ""
+private const val PREVIEW_ONE_CHARACTER = "f"
+private val ScreenPadding = 16.dp
+private val HeadingPadding = 8.dp
+private const val HEADING_KEY = "top_rated_heading"
+private const val CREDIT_KEY = "tvmaze_credit"
+
+// Content types of the list items: the lazy list reuses an item's composition only for one of the
+// same type, so a row is never recycled into the heading or the credit.
+private const val HEADING_TYPE = "heading"
+private const val CREDIT_TYPE = "credit"
+
 /**
  * Stateful entry point: gets the ViewModel, collects state with the lifecycle and turns effects
  * into navigation and snackbars. No rendering logic.
@@ -75,17 +93,24 @@ internal fun SearchRoute(
         state = state,
         onEvent = viewModel::onEvent,
         snackbarState = snackbar,
-        actions = actions,
-        inputTransformation = viewModel.inputTransformation
+        actions = actions
     )
 }
 
 /**
  * Stateless rendering of [SearchState]: previewable and testable without DI. The field edits
- * [query] directly, through [inputTransformation] (the ViewModel's, which follows each edit; the
- * length cap alone without one); every other user action is reported as a [SearchEvent]. Only the
- * field reads [query]: the content is [SearchState.content] as is (the reducer already made it the
- * field's), so a keystroke recomposes the field, not the screen.
+ * [query] directly, capped by [SearchQueryCap]; every other user action is reported as a
+ * [SearchEvent].
+ *
+ * The content is [SearchState.contentFor] the field's text: the reducer's content when it belongs
+ * to that text, else the waiting one. The ViewModel follows a write at the snapshot apply, which
+ * can come a frame after the field draws it, and the clear button, undo and programmatic writes
+ * never pass through an edit hook; this check is the one guarantee that no frame draws another
+ * text's content, whatever wrote the field. A `derivedStateOf`, so a keystroke recomposes the
+ * content only when the check's answer changes, not on every character. *Rejected:* following
+ * each edit from the field's `InputTransformation` (runs before the edit commits and misses those
+ * writes); routing the clear button through the ViewModel (undo and programmatic writes would still
+ * need this check, and the field would get a second write path).
  */
 @Composable
 internal fun SearchScreen(
@@ -94,9 +119,9 @@ internal fun SearchScreen(
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
     snackbarState: ScoutSnackbarState? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-    inputTransformation: InputTransformation = SearchQueryCap
+    actions: @Composable RowScope.() -> Unit = {}
 ) {
+    val content by remember(query, state) { derivedStateOf { state.contentFor(query.text) } }
     ScoutScaffold(
         modifier = modifier,
         topBar = {
@@ -115,10 +140,10 @@ internal fun SearchScreen(
                     .fillMaxWidth()
                     .padding(horizontal = ScreenPadding)
                     .testTag(SearchTestTags.FIELD),
-                inputTransformation = inputTransformation
+                inputTransformation = SearchQueryCap
             )
             SearchBody(
-                content = state.content,
+                content = content,
                 onEvent = onEvent,
                 bottomInset = padding.calculateBottomPadding()
             )
@@ -215,41 +240,117 @@ private fun ShowList(
     }
 }
 
-// AnnouncedList.kt (own file, internal)
-/** "10 shows" as a polite live region, on a box around the list (the list changes on every scroll). */
+/** What the top-rated list is, above its rows. */
 @Composable
-internal fun AnnouncedList(
-    count: Int,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    val description = appPluralStringResource(R.plurals.search_results_count, count, count)
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .semantics {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = description
-            }
-    ) { content() }
+private fun TopRatedHeading(modifier: Modifier = Modifier) = ScoutSectionTitle(
+    text = stringResource(R.string.search_top_rated),
+    modifier = modifier
+        .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
+        .testTag(SearchTestTags.TOP_RATED_HEADING)
+)
+
+@Composable
+private fun Credit(onLinkError: () -> Unit, modifier: Modifier = Modifier) = ScoutLinkButton(
+    text = stringResource(R.string.search_credit),
+    url = TVMAZE_URL,
+    onLinkError = onLinkError,
+    modifier = modifier
+)
+
+/**
+ * No rated show to list: what to do, and the TVMaze credit. The hint pads itself, as the too-short
+ * one does, so it sits in the same place; only the credit needs the screen padding.
+ */
+@Composable
+private fun NoRatedShowsContent(onLinkError: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Hint(stringResource(R.string.search_no_rated_shows_hint))
+        Credit(onLinkError, Modifier.padding(ScreenPadding))
+    }
 }
 
-// ShowRow.kt: rows keyed by id, with a content type, so a row is never recycled into a heading.
-internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit) =
-    items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
-        ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
-    }
-
-/** One preview per content state, light and dark. */
-@PreviewLightDark
+/**
+ * Why there is nothing to list. It replaces the content as the user types, so it is a polite live
+ * region (as errors and "No results" are): TalkBack reads it after the typed letter, without moving
+ * focus off the field.
+ */
 @Composable
-private fun SearchSuccessPreview() = ScoutTheme {
+private fun Hint(text: String, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(ScreenPadding), contentAlignment = Alignment.Center) {
+        ScoutText(
+            text = text,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = ScoutTheme.typography.bodyLarge,
+            color = ScoutTheme.colors.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * Skeleton rows shaped like [ShowRow]; one "Loading results" node for TalkBack, a polite live region
+ * as the hint is: it replaces the content as the user types, so it is said without moving focus.
+ */
+@Composable
+private fun LoadingContent(modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.search_loading)
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .clearAndSetSemantics {
+                contentDescription = description
+                liveRegion = LiveRegionMode.Polite
+            }
+    ) {
+        // No spacing of its own: the real list has none, so rows land where the skeleton was.
+        repeat(VISIBLE_ROWS) { ShowRowSkeleton() }
+    }
+}
+
+/**
+ * One preview: [content] for [text], under a field showing it, as on screen.
+ */
+@Composable
+private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) = ScoutTheme {
     SearchScreen(
-        TextFieldState(PREVIEW_QUERY),
-        SearchState(query = SearchQuery.normalize(PREVIEW_QUERY), content = SearchContent.Success(PreviewRows)),
+        TextFieldState(text),
+        SearchState(query = SearchQuery.normalize(text), content = content),
         onEvent = {}
     )
 }
+
+@PreviewLightDark
+@Composable
+private fun SearchTopRatedPreview() = SearchPreview(SearchContent.TopRated(PreviewRows), NO_TEXT)
+
+@PreviewLightDark
+@Composable
+private fun SearchNoRatedShowsPreview() =
+    SearchPreview(SearchContent.TopRated(emptyList()), NO_TEXT)
+
+@PreviewLightDark
+@Composable
+private fun SearchTooShortPreview() = SearchPreview(SearchContent.TooShort, PREVIEW_ONE_CHARACTER)
+
+@PreviewLightDark
+@Composable
+private fun SearchLoadingPreview() = SearchPreview(SearchContent.Loading)
+
+@PreviewLightDark
+@Composable
+private fun SearchEmptyPreview() = SearchPreview(SearchContent.Empty(PREVIEW_QUERY))
+
+@PreviewLightDark
+@Composable
+private fun SearchErrorPreview() = SearchPreview(SearchContent.Error(DataError.Network))
+
+@PreviewLightDark
+@Composable
+private fun SearchSuccessPreview() = SearchPreview(SearchContent.Success(PreviewRows))
 ```
 The detail follows the same shape: `DetailRoute(showId, title, onBack)` gets its ViewModel with assisted injection
 (`hiltViewModel<DetailViewModel, DetailViewModel.Factory>(creationCallback = { it.create(showId) })`), and its links

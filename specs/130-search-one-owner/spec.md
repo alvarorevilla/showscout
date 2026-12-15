@@ -19,11 +19,13 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
   derives the saved copy, the normalized query and the load; keyboard Search, Retry and every result read it first.
 - `SearchLoadPlanner`: which load runs (debounce only for typed loads, immediate Search and Retry, a repeat after a
   failure), and the `flatMapLatest` that cancels the previous one. Unit-tested on its own.
-- `SearchState.query` becomes the normalized query the content belongs to, set only by the reducer; the screen
-  draws `state.content` as is (`contentFor` and the sync counter removed).
+- `SearchState.query` becomes the normalized query the content belongs to, set only by the reducer; the sync counter
+  is removed (review: the screen withholds content of another text with `SearchState.contentFor` in a
+  `derivedStateOf`).
 - `DetailViewModel` loads through a retry trigger (`MutableStateFlow` of attempts) and `flatMapLatest`.
-- The field reports each user edit to the ViewModel through its `InputTransformation`, so the state follows the field
-  in the same frame; `snapshotFlow` (of a never-equal value) covers every other write.
+- One `snapshotFlow` (of a never-equal value) follows every committed write to the field; nothing runs inside an
+  edit (review: following edits from the field's `InputTransformation` ran before the commit and missed the clear
+  button, undo and programmatic writes).
 - Shared helpers: `retryConnectivityErrors` and `loadWithSkeleton` (`:core:architecture:presentation`),
   `rememberMessageShower` (`:core:ui`), `linkFailedEffect` and one `ShowList` (shows presentation).
 - `ConnectivityManagerNetworkMonitor` is a singleton sharing one callback flow on an `@ApplicationScope` scope.
@@ -38,14 +40,18 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 ## Requirements
 | Id | Requirement |
 |---|---|
-| R1 | The search field's `TextFieldState` is the only owner of the text; the saved copy, the normalized query and the load are derived from it by one command. No sync counter, no content derived in composition: the reducer emits content for the query it belongs to, and the screen draws `state.content`. |
+| R1 | The search field's `TextFieldState` is the only owner of the text; the saved copy, the normalized query and the load are derived from it by one command. No sync counter: the reducer emits content for the query it belongs to, and the screen draws it only while that query is the field's text (else the waiting content). |
 | R2 | `SearchLoadPlanner` decides and runs the loads: typed loads wait 350 ms, keyboard Search and Retry run at once on the current text, every load cancels the previous one (`flatMapLatest` down to the HTTP call), Search repeats a failed or still-waiting search, and only connectivity errors are retried when back online. |
 | R3 | Every existing behaviour and test holds (adapted in mechanics only); the fuzz scenario (typing, waits, Retry, Search, reconnection, failures over 200+ seeds) proves that every emitted state belongs to the field, no superseded call completes and the final content matches the field. |
 | R4 | Detail cancels like search: a Retry replaces the load through `flatMapLatest`; no manual `Job`. |
 | R5 | One helper each for retry-when-online, load-with-skeleton-and-preload, the link-failed message, the route's message snackbar and the two search lists. |
 | R6 | One system network callback for the whole app: the monitor is a `@Singleton` sharing one upstream (`shareIn`, `WhileSubscribed`) on an injected `@ApplicationScope` scope; the registration guard stays. |
 | R7 | The long functions are split; every UI composable takes `modifier: Modifier = Modifier`; `UiModeManager` is read with `getSystemService<UiModeManager>()`. |
-| R8 | Typing does not recompose the screen: the screen reads no field text, and a keystroke that keeps the same search emits no state. |
+| R8 | Typing does not recompose the screen: the screen reads the field's text only inside a `derivedStateOf` whose answer changes with the search, and a keystroke that keeps the same search emits no state. |
+| R9 | Review: nothing runs inside an edit; the state moves before the load, so a load answering inside the call (eager main, no suspension) is applied, and keyboard Search after any write never leaves the skeleton for good. |
+| R10 | Review: no frame draws another text's content after typing, paste, the clear button, undo or a programmatic write. |
+| R11 | Review: a replaced load is cancelled in the call and its answers never arrive, also for a Retry or Search of the same query (no "tie" exemption in the fuzz test). |
+| R12 | Review: the automatic retry subscribes to the monitor once and the monitor never repeats a value; returning after the 5 s timeout with a connectivity error retries once. |
 
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
@@ -57,7 +63,7 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 | A5 | **GIVEN** random typing (its apply sometimes late), waits, Retry, Search, reconnections and failures **WHEN** run over 256 fixed seeds, on a queued and an eager main dispatcher **THEN** every state belongs to its query (and, eager, to the field), no superseded call completes, the final content matches the field (R3) | `SearchFuzzTest` |
 | A6 | **GIVEN** Search on a new text **WHEN** the old one is back in one frame **THEN** it is searched (R3) | `SearchCancellationTest`, `SearchImmediateMainTest` |
 | A6b | **GIVEN** a text typed before its snapshot apply **WHEN** an older answer arrives **THEN** it is never shown under the new text (R1) | `SearchCancellationTest` |
-| A7 | **GIVEN** results **WHEN** another text is typed into the real screen **THEN** the rows are gone in the same frame (R1) | `SearchScreenTest` |
+| A7 | **GIVEN** results **WHEN** another text is typed into the real screen **THEN** the rows are gone in the same frame (R1) | `SearchScreenTest`, `SearchFieldWritesTest` |
 | A8 | **GIVEN** results **WHEN** a keystroke keeps the same search **THEN** no state is emitted (R8) | `SearchViewModelTest` |
 | A9 | **GIVEN** a slow detail load **WHEN** Retry **THEN** the first is cancelled and its result never lands (R4) | `DetailViewModelTest` |
 | A10 | **GIVEN** a connectivity error, another error or none **WHEN** back online **THEN** only the connectivity error retries (R5) | `RetryConnectivityErrorsTest` |
@@ -66,6 +72,10 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 | A13 | **GIVEN** two collectors of the monitor **WHEN** collecting **THEN** one system callback; the app graph gives one monitor (R6) | `ConnectivityManagerNetworkMonitorTest`, `AppGraphTest` |
 | A14 | **GIVEN** a show **WHEN** its detail rows are built **THEN** only the known ones, in order (R7) | `DetailRowsTest` |
 | A15 | **GIVEN** an image state **WHEN** the placeholder is chosen **THEN** the skeleton while loading, the icon on error or without a URL, none on success (R7) | `PlaceholderForTest` |
+| A17 | **GIVEN** results **WHEN** the field is cleared, or blanked and searched before the apply, on a queued and an eager main with answers that need no suspension **THEN** the top-rated list, no detour, loaded once (R9) | `SearchFollowOrderTest` |
+| A18 | **GIVEN** rows **WHEN** the field is changed by typing, paste, the clear button, undo or code **THEN** the next frame shows none of them; random writes of every kind checked frame by frame (R10) | `SearchFieldWritesTest`, `SearchScreenFuzzTest`, `SearchScreenTest` |
+| A19 | **GIVEN** an answer due at the instant of a Retry, or buffered **WHEN** Retry **THEN** cancelled, never delivered (R11) | `SearchLoadPlannerTest`, `SearchFuzzTest` |
+| A20 | **GIVEN** a collector arriving while sharing stops **WHEN** it subscribes **THEN** no repeated value, one retry; returning online after 5 s **THEN** one retry (R12) | `ConnectivityManagerNetworkMonitorTest`, `NetworkMonitorTest`, `SearchViewModelTest` |
 | A16 | Everything else: no behaviour or visible change | `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport compileDebugAndroidTestKotlin` |
 
 ## Decisions
