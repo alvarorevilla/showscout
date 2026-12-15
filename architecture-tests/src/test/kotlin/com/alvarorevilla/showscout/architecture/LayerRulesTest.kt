@@ -10,9 +10,13 @@ import org.junit.Test
 private const val REPOSITORY_IMPORT = "RepositoryImport"
 private const val USE_CASE_IMPORT = "UseCaseImport"
 
-/** Samples: data importing presentation, `:core:ui`, and a package only named like `core.ui`. */
+/**
+ * Samples: data importing presentation, `:core:ui`, `:core:designsystem`, and a package only named
+ * like `core.ui`.
+ */
 private const val PRESENTATION_IMPORT = "PresentationImport"
 private const val CORE_UI_IMPORT = "CoreUiImport"
+private const val DESIGN_SYSTEM_IMPORT = "DesignSystemImport"
 private const val CORE_UI_LOOKALIKE_IMPORT = "CoreUiLookalikeImport"
 
 /** Dependency direction `presentation → domain ← data`, checked import by import. */
@@ -89,16 +93,17 @@ class LayerRulesTest {
     }
 
     @Test
-    fun `GIVEN presentation, core ui and lookalike imports WHEN checked THEN not the lookalike`() {
+    fun `GIVEN presentation, core ui, design system, lookalike imports WHEN checked THEN all but last`() {
         // When
         val found = listOf(
             sampleFile(PRESENTATION_IMPORT),
             sampleFile(CORE_UI_IMPORT),
+            sampleFile(DESIGN_SYSTEM_IMPORT),
             sampleFile(CORE_UI_LOOKALIKE_IMPORT)
         ).map { it.importsUi() }
 
         // Then
-        assertEquals(listOf(true, true, false), found)
+        assertEquals(listOf(true, true, true, false), found)
     }
 
     /**
