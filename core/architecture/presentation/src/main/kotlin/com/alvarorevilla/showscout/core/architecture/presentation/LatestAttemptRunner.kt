@@ -61,7 +61,7 @@ class LatestAttemptRunner<T>(first: T) {
      * is built.
      */
     @MainThread
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
     fun <R> results(run: (request: T) -> Flow<R>): Flow<R> = attempts
         .flatMapLatest { attempt ->
             flow {

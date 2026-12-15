@@ -25,7 +25,7 @@ private const val PREVIEW_TITLE = "ShowScout"
  * appears only when [onBack] is given, so the start screen cannot show a dead back arrow. [actions]
  * sit at the top right (the search screen's theme switch).
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar and its colors are still experimental
 @Composable
 fun ScoutTopAppBar(
     title: String,

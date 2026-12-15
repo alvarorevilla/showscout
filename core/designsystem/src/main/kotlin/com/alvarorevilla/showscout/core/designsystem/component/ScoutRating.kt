@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,7 +35,8 @@ fun ScoutRating(
     modifier: Modifier = Modifier,
     style: TextStyle = ScoutTheme.typography.bodySmall
 ) {
-    val text = String.format(AppLocale, RATING_FORMAT, rating)
+    // Formatted once per rating, not on every recomposition.
+    val text = remember(rating) { String.format(AppLocale, RATING_FORMAT, rating) }
     val label = stringResource(R.string.scout_rating, text)
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = label },
