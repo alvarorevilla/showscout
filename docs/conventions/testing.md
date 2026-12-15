@@ -176,7 +176,7 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - Asserting behavior on a MockK `ShowRepository` instead of `FakeShowRepository` couples the test to stubs; a MockK test checks only the calls.
 - Testing the repository with a fake cache hides TTL bugs; use the real cache data sources with `TestTimeSource`.
 - E2E with `Thread.sleep`: use `waitUntilExactlyOneExists` / `waitUntil`.
-- E2E waiting for a row below the first few: a lazy list does not compose rows off screen, so on a small screen it never appears. Wait for the first rows (#68: it failed on a 320×640 dp emulator).
+- E2E waiting for a row below the first few: a lazy list does not compose rows off screen, so on a small screen it never appears. Wait for the first rows, which fit even a 320×640 dp screen.
 - Verify the MockWebServer API against the OkHttp version in the catalog.
 
 ## Related

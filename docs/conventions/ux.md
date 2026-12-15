@@ -165,7 +165,7 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   reconnection allows one automatic retry only: a retry that fails the same way while the connection looks online
   waits for the next reconnection (or a tap), since retrying on every error while online could loop.
 - **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centered on screen (an
-  error's Retry) stays above the keyboard. Found on the device check of #12.
+  error's Retry) stays above the keyboard.
 - **Edge-to-edge lists** (owner decision, #86): the search list and the detail content scroll under the navigation
   bar; the bottom inset (bar or keyboard) is their content padding, so the last item clears it. Empty, error and
   hint states pad by it outside their own scroll. The JVM screenshots have no system bars, so this is checked on the phone
