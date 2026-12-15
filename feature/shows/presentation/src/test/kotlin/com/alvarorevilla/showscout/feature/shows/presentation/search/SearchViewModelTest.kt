@@ -58,6 +58,29 @@ class SearchViewModelTest : SearchViewModelTestBase() {
     }
 
     @Test
+    fun `GIVEN results WHEN a keystroke keeps the same search THEN no state is emitted`() =
+        runTest {
+            // Given
+            val handle = SavedStateHandle()
+            viewModel = createViewModel(handle)
+            repository.searchResult = Outcome.Success(listOf(aShow()))
+            val states = subscribeStates()
+            type(QUERY)
+            advanceUntilIdle()
+            val before = states.size
+
+            // When: a trailing space, then a second one; the field changes, the search does not
+            type(QUERY + SPACE)
+            runCurrent()
+            type(QUERY + SPACE + SPACE)
+            advanceUntilIdle()
+
+            // Then: nothing for the screen to draw again; the saved copy still follows the field
+            assertEquals(before, states.size)
+            assertEquals(QUERY + SPACE + SPACE, handle.get<String>(KEY_QUERY))
+        }
+
+    @Test
     fun `GIVEN a blank query WHEN searched THEN the top-rated list and no search`() = runTest {
         // Given
         repository.searchResult = Outcome.Success(listOf(aShow()))

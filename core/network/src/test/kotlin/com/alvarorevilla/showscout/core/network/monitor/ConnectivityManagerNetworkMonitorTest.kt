@@ -14,6 +14,9 @@ import io.mockk.mockk
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.plus
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +35,17 @@ class ConnectivityManagerNetworkMonitorTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
     private val logger = RecordingLogger()
-    private val monitor = ConnectivityManagerNetworkMonitor(context, logger)
+
+    /**
+     * The monitor on an app scope that ends with the test. Unconfined on the test scheduler, so a
+     * callback fired by the test reaches collectors before the next line, as with a cold flow.
+     */
+    private val TestScope.monitor: ConnectivityManagerNetworkMonitor
+        get() = ConnectivityManagerNetworkMonitor(
+            context,
+            logger,
+            backgroundScope + UnconfinedTestDispatcher(testScheduler)
+        )
     private val wifi: Network = ShadowNetwork.newInstance(WIFI_ID)
     private val mobile: Network = ShadowNetwork.newInstance(MOBILE_ID)
 
@@ -204,8 +217,8 @@ class ConnectivityManagerNetworkMonitorTest {
                     if (name == Context.CONNECTIVITY_SERVICE) null else super.getSystemService(name)
             }
 
-            // When
-            ConnectivityManagerNetworkMonitor(contextWithoutConnectivity, logger).isOnline.test {
+            // When: the source the monitor shares
+            validatedDefaultNetwork(contextWithoutConnectivity, logger).test {
                 // Then
                 assertFalse(awaitItem())
                 awaitComplete()
@@ -232,8 +245,8 @@ class ConnectivityManagerNetworkMonitorTest {
                     }
             }
 
-            // When
-            ConnectivityManagerNetworkMonitor(refusingContext, logger).isOnline.test {
+            // When: the source the monitor shares
+            validatedDefaultNetwork(refusingContext, logger).test {
                 // Then
                 assertFalse(awaitItem())
                 awaitComplete()
@@ -254,6 +267,56 @@ class ConnectivityManagerNetworkMonitorTest {
 
         // Then
         assertTrue(callbacks().isEmpty())
+    }
+
+    @Test
+    fun `GIVEN two collectors WHEN both collect THEN one system callback`() = runTest {
+        // Given: two screens observing the one monitor of the app
+        val shared = monitor
+        shared.isOnline.test {
+            awaitItem()
+
+            // When
+            shared.isOnline.test {
+                awaitItem()
+
+                // Then
+                assertEquals(1, callbacks().size)
+                cancelAndIgnoreRemainingEvents()
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `GIVEN a refused callback WHEN collecting the monitor THEN offline, no crash`() = runTest {
+        // Given
+        val refusingManager = mockk<ConnectivityManager>(relaxed = true) {
+            every { activeNetwork } returns null
+            every {
+                registerDefaultNetworkCallback(any<ConnectivityManager.NetworkCallback>())
+            } throws SecurityException(REGISTRATION_DENIED)
+        }
+        val refusingContext = object : ContextWrapper(context) {
+            override fun getSystemService(name: String): Any? =
+                if (name == Context.CONNECTIVITY_SERVICE) {
+                    refusingManager
+                } else {
+                    super.getSystemService(name)
+                }
+        }
+        val refusing = ConnectivityManagerNetworkMonitor(
+            refusingContext,
+            logger,
+            backgroundScope + UnconfinedTestDispatcher(testScheduler)
+        )
+
+        // When
+        refusing.isOnline.test {
+            // Then: the shared flow keeps the seeded value; the monitor never throws
+            assertFalse(awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     private fun callbacks() = shadowOf(connectivityManager).networkCallbacks

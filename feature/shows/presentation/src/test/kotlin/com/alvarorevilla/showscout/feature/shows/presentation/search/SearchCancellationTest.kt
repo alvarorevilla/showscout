@@ -11,6 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -362,6 +363,37 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         assertTrue(states.none { it.shows() == listOf(SHOW_NAME) })
         assertEquals(NEWER_QUERY, state.query)
     }
+
+    @Test
+    fun `GIVEN a text typed before its apply WHEN an older answer arrives THEN never shown under it`() =
+        runTest {
+            // Given: "from" answers at the instant "lost" is typed; each state is checked as it is
+            // emitted, against the field at that moment
+            repository.searchDelayMs = mapOf(QUERY to SLOW_MS)
+            repository.searchResults =
+                mapOf(QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))))
+            val mismatches = mutableListOf<String>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.state.collect { emitted ->
+                    val field = viewModel.query.text.toString()
+                    if (emitted.shows() == listOf(SHOW_NAME) && field != QUERY) mismatches += field
+                }
+            }
+            advanceUntilIdle()
+            type(QUERY)
+            advanceTimeBy(DEBOUNCE_MS + SLOW_MS)
+
+            // When: the field already holds "lost", but its snapshot apply has not been sent yet
+            // (Compose sends it at the next frame), and the answer to "from" arrives now
+            viewModel.query.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
+            runCurrent()
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+
+            // Then: the answer is read with the field, so it is dropped, never shown under "lost"
+            assertEquals(emptyList(), mismatches)
+            assertEquals(NEWER_QUERY, state.query)
+        }
 
     @Test
     fun `GIVEN results WHEN keyboard Search on the same text THEN no new request`() = runTest {

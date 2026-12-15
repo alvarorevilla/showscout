@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,11 +20,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
@@ -36,6 +39,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCa
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
+import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -75,13 +79,30 @@ class SearchScreenTest {
 
     @Test
     fun `GIVEN results of a query WHEN the field already shows another text THEN none of them`() {
-        // Given: the field changed at once; the state still holds the answer to the previous text
-        field = TextFieldState(NEWER_TEXT)
+        // Given: the route of a real ViewModel showing the rows of a restored query
+        val repository = FakeShowRepository().apply {
+            searchResult = Outcome.Success(listOf(aShow(id = ROW.id, name = ROW.name)))
+        }
+        val viewModel = SearchViewModel(
+            SavedStateHandle(mapOf(KEY_QUERY to QUERY)),
+            SearchShowsUseCase(repository),
+            GetTopRatedShowsUseCase(repository),
+            TestNetworkMonitor(),
+            FakeImagePreloader()
+        )
+        composeRule.setContent {
+            ScoutTheme { SearchRoute(onShowClick = { _, _ -> }, viewModel = viewModel) }
+        }
+        composeRule.onNodeWithText(ROW.name).assertExists()
+        composeRule.mainClock.autoAdvance = false
 
-        // When
-        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        // When: another text, and one frame
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(NEWER_TEXT)
+        composeRule.mainClock.advanceTimeByFrame()
 
-        // Then: what a new search shows, never the previous text's rows
+        // Then: the frame that shows the new text shows what a new search shows, never the
+        // previous text's rows
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).assert(hasText(NEWER_TEXT))
         composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
             .assertExists()
