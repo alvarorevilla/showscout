@@ -36,8 +36,8 @@ private const val REGISTRATION_FAILED = "Default-network callback refused; autom
  * the replayed value, and then the seed of the restarted upstream; `shareIn` does not compare
  * values across restarts. `distinctUntilChanged` after sharing, per collector, drops that repeat,
  * which [NetworkMonitor.isOnline] promises never to send (a repeated `true` read as a reconnection
- * retries twice). *Rejected:* trusting the sharing window alone (the previous claim that no stale
- * replay could happen); `stateIn` (needs an initial value the monitor does not have before the
+ * retries twice). *Rejected:* relying on the sharing window alone, which does not exclude that
+ * repeat; `stateIn` (needs an initial value the monitor does not have before the
  * callback is registered).
  */
 @Singleton

@@ -15,21 +15,23 @@ const val LOADING_DELAY_MS = 150L
 
 /**
  * Runs [block] and calls [onLoading] only if it takes longer than [LOADING_DELAY_MS]; the pending
- * call is cancelled as soon as [block] ends or is cancelled, so loading never appears late. Shared
- * by every screen that loads data.
+ * call is cancelled as soon as [block] ends or is cancelled, so loading never appears late.
+ * Internal: screens load through [loadWithSkeleton], its only caller.
  */
-suspend fun <T> withDelayedLoading(onLoading: suspend () -> Unit, block: suspend () -> T): T =
-    coroutineScope {
-        val loading = launch {
-            delay(LOADING_DELAY_MS)
-            onLoading()
-        }
-        try {
-            block()
-        } finally {
-            loading.cancel()
-        }
+internal suspend fun <T> withDelayedLoading(
+    onLoading: suspend () -> Unit,
+    block: suspend () -> T
+): T = coroutineScope {
+    val loading = launch {
+        delay(LOADING_DELAY_MS)
+        onLoading()
     }
+    try {
+        block()
+    } finally {
+        loading.cancel()
+    }
+}
 
 /**
  * A screen's load, the one way every screen loads: [request], and on success the images it shows

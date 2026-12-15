@@ -61,8 +61,8 @@ value class SearchQuery private constructor(val value: String) {
 
         /**
          * The one normalization of a text: trimmed, every run of inner white space (Unicode ones
-         * included) collapsed to one space. Public so the search's load planner tells whether two
-         * texts in the field are the same search with the rule [parse] applies.
+         * included) collapsed to one space. Public: two texts are the same search exactly when
+         * their normalized forms are equal, the rule [parse] applies before capping.
          */
         fun normalize(text: String): String = text.trim().replace(WHITESPACE, SPACE)
 
