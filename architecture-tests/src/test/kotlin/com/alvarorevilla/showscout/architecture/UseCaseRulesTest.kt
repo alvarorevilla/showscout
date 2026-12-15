@@ -8,10 +8,12 @@ import org.junit.Test
 
 /**
  * Every way to catch in code: `catch` is a soft keyword, so the word alone is a `try`/`catch` block
- * (with or without a space before its parenthesis) or the Flow `.catch` operator; `runCatching`
- * plain or with a receiver. Word boundaries leave longer names (`catching`, `catchAll`) out.
+ * (with or without a space before its parenthesis) or the Flow `.catch` operator; any name ending
+ * in `Catching` is a standard-library catch (`runCatching`, `mapCatching`, `recoverCatching`); the
+ * Flow `retry` and `retryWhen` operators catch to retry. Word boundaries leave longer names
+ * (`catching`, `catchAll`, `retryWhenOnline`) out.
  */
-private const val CATCH_PATTERN = """\bcatch\b|\brunCatching\b"""
+private const val CATCH_PATTERN = """\bcatch\b|\b\w*Catching\b|\bretry(When)?\b"""
 private val catchUse = Regex(CATCH_PATTERN)
 
 /**
