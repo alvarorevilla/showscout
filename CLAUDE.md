@@ -7,18 +7,12 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 
 ## Non-negotiable rules
 1. **Tests first.** A failing `test(...)` commit precedes every `feat(...)` commit.
-2. **Copy the template.** Any new class, test or module starts from its file in [`docs/templates/`](docs/templates/README.md). Do not invent new shapes.
-3. **Dependencies point inward.** `presentation → domain ← data`; `core` never depends on a feature; features never depend on each other. → [modules](docs/architecture/modules.md)
-4. **Never swallow cancellation.** `CancellationException` is always rethrown; no `runCatching` in suspend code. → [cancellation](docs/architecture/cancellation.md)
-5. **Errors are values.** Repositories and use cases return `Outcome<T, DataError>`; nothing throws for control flow. The one exception is settings (decision "Preference errors"): a preference failure is logged and has a fallback, so its port returns `Flow<AppSettings>` / `Unit`. → [errors](docs/architecture/errors.md)
-6. **Explain the why.** KDoc and docs state intent and the rejected alternative, not what the code already says. The reviewer reads everything.
-7. **Commits and PRs are authored by the repository owner only**, with no co-author trailers or tool footers.
-8. **Never push red.** No CI exists: run the pre-push check below before every push.
-
-## Before writing code
-- [ ] There is an issue for it, and you are on its `feature/issue-<n>-<slug>` branch from `develop`.
-- [ ] You read the layer doc ([domain](docs/layers/domain.md) · [data](docs/layers/data.md) · [presentation](docs/layers/presentation.md)) and the matching template.
-- [ ] You wrote the test cases from the issue as GIVEN/WHEN/THEN, and they fail.
+2. **Dependencies point inward.** `presentation → domain ← data`; `core` never depends on a feature; features never depend on each other. → [modules](docs/architecture/modules.md)
+3. **Never swallow cancellation.** `CancellationException` is always rethrown; no `runCatching` in suspend code. → [cancellation](docs/architecture/cancellation.md)
+4. **Errors are values.** Repositories and use cases return `Outcome<T, DataError>`; nothing throws for control flow. The one exception is settings (decision "Preference errors"): a preference failure is logged and has a fallback, so its port returns `Flow<AppSettings>` / `Unit`. → [errors](docs/architecture/errors.md)
+5. **Explain the why.** KDoc and docs state intent and the rejected alternative, not what the code already says. The reviewer reads everything.
+6. **Commits and PRs are authored by the repository owner only**, with no co-author trailers or tool footers.
+7. **Never push red.** No CI exists: run the pre-push check below before every push.
 
 ## Architecture at a glance
 - **18 modules:** `:app`; `:core:{common, network, designsystem, ui, testing}`; `:core:architecture:{domain, data, presentation}`; `:feature:shows:{domain, data, presentation, testing}`; `:feature:settings:{domain, data, presentation, testing}`; `:architecture-tests`. Pure Kotlin/JVM: every `domain` and `testing` module, `:core:common` and `:architecture-tests`, so Android does not compile in the domain; the rest are Android libraries.
@@ -45,11 +39,9 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 | Endpoints | `GET search/shows?q=` (≤ 10 results, no paging) · `GET shows?page=0` (start screen) · `GET shows/{id}` |
 | SDK | min 26 · compile 37 (minor 2) · target 37 · JVM 17 bytecode · Gradle on JDK 21 |
 
-## Workflow
+## Git
 - GitFlow: `feature/issue-<n>-<slug>` → PR into `develop`; `release/x.y.z` → `main` + tag. Versions by phase: `v0.1.0` foundation → `v0.5.0` complete app → `v0.6.0` polish → `v1.0.0` delivery → `v1.0.1` final review. → [git workflow](docs/conventions/git-workflow.md)
 - Conventional Commits in English: `test(data): …` then `feat(data): …`, `refactor(...)`, `docs: …`, `build: …`.
-- **Step by step:** follow the project skill [task-workflow](.claude/skills/task-workflow/SKILL.md) for issues, branches, commits, PRs and releases.
-- **Spec-driven:** every task starts with `specs/<n>-<slug>/spec.md` (commit 1), then failing tests (commit 2), then code (commit 3). Branch `feature/issue-<n>-<slug>`, created from the issue.
 - **Every PR comes from an issue** (releases included), assigned to the owner. PR title: `[ISSUE-<number>] <description>` (e.g. `[ISSUE-12] Search screen`); body from [`.github/pull_request_template.md`](.github/pull_request_template.md); the issue is linked through its branch.
 
 ## Commands
@@ -63,14 +55,6 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 ./gradlew installDebug                    # run the app
 ```
 
-## Skills and agents (`.claude/`)
-| Group | Use |
-|---|---|
-| Process | [task-workflow](.claude/skills/task-workflow/SKILL.md) · [release](.claude/skills/release/SKILL.md) · [ask-decision](.claude/skills/ask-decision/SKILL.md) |
-| Code | [new-code](.claude/skills/new-code/SKILL.md) · [new-template](.claude/skills/new-template/SKILL.md) · [add-dependency](.claude/skills/add-dependency/SKILL.md) |
-| Quality | [verify](.claude/skills/verify/SKILL.md) · [device-check](.claude/skills/device-check/SKILL.md) · [write-docs](.claude/skills/write-docs/SKILL.md) |
-| Agent | [pr-reviewer](.claude/agents/pr-reviewer.md): independent, read-only review before every PR |
-
 ## Where things are
 | Need | Go to |
 |---|---|
@@ -79,4 +63,3 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 | Style, forbidden patterns, naming | [code style](docs/conventions/code-style.md) |
 | How to test, which test proves which requirement | [testing](docs/conventions/testing.md) |
 | UI states, accessibility, i18n | [ux](docs/conventions/ux.md) |
-| Template for any class/test/module | [docs/templates/](docs/templates/README.md) |
