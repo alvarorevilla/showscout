@@ -2,12 +2,17 @@ package com.alvarorevilla.showscout.architecture
 
 import com.lemonappdev.konsist.api.ext.list.withNameEndingWith
 import com.lemonappdev.konsist.api.verify.assertTrue
+import kotlin.test.assertEquals
 import org.junit.Test
 
 /**
  * Observes the settings: returns a `Flow`, so it is a plain function, not a `suspend` `UseCase`.
  */
 private const val OBSERVE_SETTINGS_USE_CASE = "ObserveSettingsUseCase"
+
+/** Sample: one repository implementation extends the base, the other only its port. */
+private const val REPOSITORIES = "Repositories"
+private const val WITH_BASE = "WithBaseRepositoryImpl"
 
 /**
  * Every class of a kind extends its archetype base, so all of them behave the same way. One
@@ -42,5 +47,30 @@ class InheritanceRulesTest {
 
         // Then
         classes.assertTrue(strict = true) { it.hasParentNamed(BASE_DATA_SOURCE) }
+    }
+
+    /**
+     * One base for every repository: a policy added to it (as `cacheFirst` is) reaches all of
+     * them, and a repository is recognizable by its type.
+     */
+    @Test
+    fun `GIVEN repository implementations WHEN inspected THEN they extend BaseRepository`() {
+        // Given
+        val classes = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
+
+        // Then
+        classes.assertTrue(strict = true) { it.hasParentNamed(BASE_REPOSITORY) }
+    }
+
+    @Test
+    fun `GIVEN a repository with and one without the base WHEN checked THEN only the first`() {
+        // Given
+        val repositories = sampleFile(REPOSITORIES).classes()
+
+        // When
+        val extending = repositories.filter { it.hasParentNamed(BASE_REPOSITORY) }.map { it.name }
+
+        // Then
+        assertEquals(listOf(WITH_BASE), extending)
     }
 }

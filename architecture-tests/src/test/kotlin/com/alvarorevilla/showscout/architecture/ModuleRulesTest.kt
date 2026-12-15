@@ -25,7 +25,8 @@ class ModuleRulesTest {
     @Test
     fun `GIVEN core files WHEN inspecting code THEN no feature is referenced`() {
         // Given
-        val coreFiles = productionScope.files.filter { it.packagee?.name.isIn(CORE_PACKAGE) }
+        val coreFiles =
+            productionScope.files.filter { it.packagee?.name.isInPackage(CORE_PACKAGE) }
 
         // Then
         coreFiles.assertFalse(strict = true) { file -> referencedFeatures(file.text).isNotEmpty() }
@@ -34,7 +35,8 @@ class ModuleRulesTest {
     @Test
     fun `GIVEN feature files WHEN inspecting code THEN no other feature is referenced`() {
         // Given
-        val featureFiles = productionScope.files.filter { it.packagee?.name.isIn(FEATURE_PACKAGE) }
+        val featureFiles =
+            productionScope.files.filter { it.packagee?.name.isInPackage(FEATURE_PACKAGE) }
 
         // Then
         featureFiles.assertFalse(strict = true) { file ->
@@ -66,10 +68,6 @@ class ModuleRulesTest {
         featureReference.findAll(text.codeOnly())
             .map { it.groupValues[FEATURE_NAME_GROUP] }
             .toSet()
-
-    /** Whether this package is [root] or one of its subpackages. */
-    private fun String?.isIn(root: String): Boolean =
-        this == root || this?.startsWith(root + PACKAGE_SEPARATOR) == true
 
     private companion object {
         const val SHOWS = "shows"
