@@ -2,7 +2,7 @@
 
 ## Summary
 Official Kotlin style, enforced by Spotless + ktlint (formatting), detekt with type resolution (static analysis) and
-the Kotlin compiler (explicit API mode, progressive mode, warnings as errors).
+the Kotlin compiler (progressive mode, warnings as errors).
 Style is not debated in review: if the tools pass and the rules below hold, the style is correct.
 
 ## Commands
@@ -57,9 +57,10 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
   coroutines API's spelling (`isCancelled`, `CancellationException`).
 
 ## Visibility
-- **Explicit API mode** (strict) on every library module and its test fixtures, set in build-logic: every declaration
-  says its visibility, and public functions and properties say their type. `public` only when another module uses it;
-  otherwise `internal` or `private`. Not on `:app` (nothing depends on it) nor `:architecture-tests` (test sources only).
+- **`public` is never written** (owner decision): it is Kotlin's default, so a declaration is public by leaving the
+  modifier out; detekt `RedundantVisibilityModifier` fails on a redundant one. A declaration no other module uses is
+  `internal` or `private`. *Rejected:* explicit API mode, which requires `public` on every public declaration of a library
+  module (about 190 modifiers that say nothing in an app).
 - Implementations, mappers, DTO-facing APIs and stateless screens are `internal` unless another module needs them.
 - Prefer `val` and immutable collections in public APIs; `MutableStateFlow` / `Channel` stay `private`. Test doubles too:
   they record into a private `MutableList` and expose a `List` copy (`RecordingLogger.warnings`,

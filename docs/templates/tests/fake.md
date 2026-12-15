@@ -24,53 +24,53 @@ A fake proves nothing by itself; it is the controllable collaborator that lets t
  * [ShowRepository] for domain and presentation tests: records every call and returns configured
  * results. Delays use `delay`, so they run on virtual time and can be cancelled. No business logic.
  */
-public class FakeShowRepository : ShowRepository {
+class FakeShowRepository : ShowRepository {
     /** Result for any query without an entry in [searchResultsByQuery]. Neutral by default. */
-    public var defaultSearchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+    var defaultSearchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
     /** Per-query results (keyed by the query's text), for tests with several queries. */
-    public var searchResultsByQuery: Map<String, ShowOutcome<List<Show>>> = emptyMap()
+    var searchResultsByQuery: Map<String, ShowOutcome<List<Show>>> = emptyMap()
 
     /** A failure by default, so a test that forgets to set it notices. */
-    public var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
+    var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
 
     /** Result of [getIndex]. Empty success by default. */
-    public var indexResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+    var indexResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
     /** Virtual delay of every index request, in milliseconds (Loading and cancellation tests). */
-    public var indexDelayMs: Long = NO_DELAY
+    var indexDelayMs: Long = NO_DELAY
 
     /** How many times [getIndex] was called. */
-    public var indexRequestCount: Int = 0
+    var indexRequestCount: Int = 0
         private set
 
     /** How many [getIndex] calls were cancelled before answering (asserted, not inferred). */
-    public var cancelledIndexRequestCount: Int = 0
+    var cancelledIndexRequestCount: Int = 0
         private set
 
     /** Virtual delay of every detail request, in milliseconds (Loading and cancellation tests). */
-    public var detailDelayMs: Long = NO_DELAY
+    var detailDelayMs: Long = NO_DELAY
 
     /** Virtual delay per query, in milliseconds. */
-    public var searchDelayMsByQuery: Map<String, Long> = emptyMap()
+    var searchDelayMsByQuery: Map<String, Long> = emptyMap()
 
     /** Texts of the queries received by [search], in order. */
-    public val searchedQueries: List<String>
+    val searchedQueries: List<String>
         get() = recordedSearchedQueries.toList()
     private val recordedSearchedQueries = mutableListOf<String>()
 
     /** Queries whose [search] was cancelled before answering, in order (asserted, not inferred). */
-    public val cancelledQueries: List<String>
+    val cancelledQueries: List<String>
         get() = recordedCancelledQueries.toList()
     private val recordedCancelledQueries = mutableListOf<String>()
 
     /** Ids received by [getById], in order. */
-    public val requestedIds: List<Int>
+    val requestedIds: List<Int>
         get() = recordedRequestedIds.toList()
     private val recordedRequestedIds = mutableListOf<Int>()
 
     /** Ids whose [getById] was cancelled before answering, in order (asserted, not inferred). */
-    public val cancelledIds: List<Int>
+    val cancelledIds: List<Int>
         get() = recordedCancelledIds.toList()
     private val recordedCancelledIds = mutableListOf<Int>()
 
@@ -120,7 +120,7 @@ private val defaultSchedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = n
  * A valid [Show] based on the real data of FROM (TVMaze 54723); override only what the test is
  * about. Like the real show it is still running (no end date) and TVMaze gives no air time.
  */
-public fun aShow(
+fun aShow(
     id: Int = DEFAULT_ID,
     name: String = DEFAULT_NAME,
     genres: List<String> = listOf(DEFAULT_GENRE),
@@ -160,7 +160,7 @@ public fun aShow(
  * [text] parsed as the app parses the search field; fails the test at once if it is not a query
  * worth a request, since the constructor is private on purpose.
  */
-public fun aSearchQuery(text: String): SearchQuery {
+fun aSearchQuery(text: String): SearchQuery {
     val parsed = SearchQuery.parse(text)
     return checkNotNull((parsed as? SearchQuery.Parsed.Valid)?.query) { NOT_A_VALID_QUERY + text }
 }
@@ -223,8 +223,8 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
  * official way to replace `Dispatchers.Main` in tests (the Android testing guide uses them).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-public class MainDispatcherRule(
-    public val testDispatcher: TestDispatcher = StandardTestDispatcher()
+class MainDispatcherRule(
+    val testDispatcher: TestDispatcher = StandardTestDispatcher()
 ) : TestWatcher() {
     override fun starting(description: Description): Unit = Dispatchers.setMain(testDispatcher)
 

@@ -379,9 +379,9 @@ test reads it:
  * would need no more than `internal`). *Rejected:* finding nodes by their text (a copy change
  * would break the tests).
  */
-public object SearchTestTags {
-    public const val FIELD: String = "search_field"
-    public const val HIGHLY_RATED_HEADING: String = "search_highly_rated_heading"
+object SearchTestTags {
+    const val FIELD: String = "search_field"
+    const val HIGHLY_RATED_HEADING: String = "search_highly_rated_heading"
 }
 
 // :feature:shows:presentation · DetailTestTags.kt
@@ -389,8 +389,8 @@ public object SearchTestTags {
  * Stable identifiers for UI and E2E tests, independent of the copy. Public: the E2E tests in `:app`
  * read them.
  */
-public object DetailTestTags {
-    public const val NAME: String = "detail_name"
+object DetailTestTags {
+    const val NAME: String = "detail_name"
 }
 ```
 

@@ -34,7 +34,7 @@ write and fetch; `cacheFirst` decides the order, so every cached read in the app
 ## Template
 ```kotlin
 /** Base for repository implementations; provides the shared cache-first read policy. */
-public abstract class BaseRepository {
+abstract class BaseRepository {
 
     /**
      * Returns a valid cached value without touching the network; otherwise fetches and stores the

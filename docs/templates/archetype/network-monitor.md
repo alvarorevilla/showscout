@@ -65,12 +65,12 @@ the connection comes back after a `DataError.Network` failure.
  * failure. Same shape as Now in Android's `NetworkMonitor`; pure Kotlin so presentation can depend
  * on it without Android networking classes. Android implementation: `:core:network`.
  */
-public interface NetworkMonitor {
+interface NetworkMonitor {
     /**
      * `true` while the device has a validated internet connection: the current state first, then
      * only changes (never the same value twice in a row).
      */
-    public val isOnline: Flow<Boolean>
+    val isOnline: Flow<Boolean>
 }
 
 /**
@@ -106,7 +106,7 @@ public interface NetworkMonitor {
  *
  * @param content what the visible content means for the retry, current value first.
  */
-public suspend fun NetworkMonitor.retryWhenOnline(
+suspend fun NetworkMonitor.retryWhenOnline(
     isReturning: Boolean,
     content: Flow<ContentStatus>,
     retry: () -> Unit
@@ -145,9 +145,9 @@ private const val NOT_SEEN = -1
  * network", which could not see a load in flight, so the retry was kept until any later error used
  * it, also one that happened minutes later while online.
  */
-public sealed interface ContentStatus {
+sealed interface ContentStatus {
     /** A connectivity error is on screen: a reconnection can fix it. */
-    public data object WaitingForNetwork : ContentStatus
+    data object WaitingForNetwork : ContentStatus
 
     /**
      * A load is in flight: its outcome is still to come.
@@ -158,10 +158,10 @@ public sealed interface ContentStatus {
      *   keeps it. *Rejected:* a load without identity, whose retry was used by whichever
      *   load ended next, also one started after the reconnection while online.
      */
-    public data class Loading(val load: Any) : ContentStatus
+    data class Loading(val load: Any) : ContentStatus
 
     /** Anything else: results, another error, a hint. Nothing a reconnection can fix. */
-    public data object Settled : ContentStatus
+    data object Settled : ContentStatus
 }
 
 // :core:network · ConnectivityManagerNetworkMonitor.kt
@@ -297,13 +297,13 @@ private fun NetworkCapabilities?.isValidated(): Boolean =
  * Connectivity controlled by the test. Backed by a `StateFlow`, so it starts with [online],
  * emits only changes and never repeats a value, like the real monitor.
  */
-public class TestNetworkMonitor(online: Boolean = true) : NetworkMonitor {
+class TestNetworkMonitor(online: Boolean = true) : NetworkMonitor {
     private val state = MutableStateFlow(online)
 
     override val isOnline: Flow<Boolean> = state
 
     /** Simulates the device going online or offline. */
-    public fun setOnline(online: Boolean) {
+    fun setOnline(online: Boolean) {
         state.value = online
     }
 
@@ -313,7 +313,7 @@ public class TestNetworkMonitor(online: Boolean = true) : NetworkMonitor {
      * A member, not a `TestScope` extension: only a test monitor can reconnect.
      */
     @OptIn(ExperimentalCoroutinesApi::class) // runCurrent
-    public fun reconnect(scope: TestScope) {
+    fun reconnect(scope: TestScope) {
         setOnline(false)
         scope.runCurrent()
         setOnline(true)

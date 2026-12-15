@@ -29,9 +29,9 @@ builds. Release builds log nothing.
  * user cannot fix any of them). Implementations decide whether anything is written: Logcat in
  * debug builds, nothing in release.
  */
-public interface Logger {
+interface Logger {
     /** Logs a recovered failure under [tag]; [throwable] is its original cause, if any. */
-    public fun warn(tag: String, message: String, throwable: Throwable? = null)
+    fun warn(tag: String, message: String, throwable: Throwable? = null)
 }
 
 // :app · LogcatLogger.kt
@@ -67,14 +67,14 @@ internal fun loggerFor(isDebug: Boolean): Logger = if (isDebug) LogcatLogger() e
 
 // :core:testing · RecordingLogger.kt
 /** Records every warning so tests can assert that a failure was logged with its cause. */
-public class RecordingLogger : Logger {
+class RecordingLogger : Logger {
     /** One recorded call to [warn]. */
-    public data class Warning(val tag: String, val message: String, val throwable: Throwable?)
+    data class Warning(val tag: String, val message: String, val throwable: Throwable?)
 
     private val recorded = mutableListOf<Warning>()
 
     /** Warnings in the order they were logged. */
-    public val warnings: List<Warning>
+    val warnings: List<Warning>
         get() = recorded.toList()
 
     override fun warn(tag: String, message: String, throwable: Throwable?) {

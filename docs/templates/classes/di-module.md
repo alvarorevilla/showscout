@@ -93,10 +93,10 @@ private const val TVMAZE_BASE_URL = "https://api.tvmaze.com/"
 /** Replaced in E2E by a `@TestInstallIn` module that returns the MockWebServer URL. */
 @Module
 @InstallIn(SingletonComponent::class)
-public object BaseUrlModule {
+object BaseUrlModule {
     @Provides
     @BaseUrl
-    public fun provideBaseUrl(): String = TVMAZE_BASE_URL
+    fun provideBaseUrl(): String = TVMAZE_BASE_URL
 }
 ```
 

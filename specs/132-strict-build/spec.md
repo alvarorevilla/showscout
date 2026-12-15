@@ -1,4 +1,4 @@
-# Spec — ISSUE-132 Explicit API, Compose stability, typed detekt, Konsist gaps
+# Spec — ISSUE-132 Visibility, Compose stability, typed detekt, Konsist gaps
 
 | | |
 |---|---|
@@ -15,8 +15,9 @@ stable; detekt runs without type resolution, so its type-dependent rules (corout
 the UI) or are checked by a substring scan that misses `catch(e: …)` and the Flow `.catch { }` operator.
 
 ## Scope
-- Kotlin explicit API mode (strict) and progressive mode through build-logic; every library declaration either
-  explicitly `public` (another module uses it) or `internal` / `private`; explicit return types on public API.
+- Progressive mode through build-logic; every library declaration not used by another module is `internal` or
+  `private`; `public` is never written (Kotlin's default, detekt `RedundantVisibilityModifier`); explicit return types on
+  the API other modules use.
 - Compose compiler configured through build-logic: a stability configuration file at the repository root and optional
   stability reports and metrics behind `-PcomposeReports`.
 - detekt with type resolution (`detektMain`, `detektTest`) in the pre-push check, and its findings fixed.
@@ -32,7 +33,7 @@ Behavior and visual changes: the screenshots verify unchanged.
 ## Requirements
 | Id | Requirement |
 |---|---|
-| R1 | Explicit API mode (strict) on every library module (core, domain, data, presentation, testing; test fixtures included), set in build-logic; `:app` (composition root, nothing depends on it) and `:architecture-tests` (test sources only, which explicit API never checks) are left as they are. Progressive mode on every module. A declaration no other module uses is `internal` or `private`; public functions and properties declare their return types. |
+| R1 | Progressive mode on every module. A library declaration no other module uses is `internal` or `private`; `public` is never written (owner decision: explicit API mode was tried and removed, its `public` modifiers say nothing in an app); functions other modules call declare their return types. |
 | R2 | The Compose compiler reads `compose-stability.conf` (repository root) through build-logic: `kotlin.collections.List<_>` (stable when its elements are), `java.time.LocalDate`, `java.time.LocalTime` and the domain's `DataError` are stable; `-PcomposeReports` writes reports and metrics to each module's `build/compose-reports`. The UI models are stable in the reports. |
 | R3 | detekt runs with type resolution on main and test sources of every module (`detektMain`, `detektTest`) in the pre-push check, with no finding; if the toolchain cannot, the reason is documented. |
 | R4 | Konsist rules, each strict and with self-tests on samples: presentation never imports a domain `repository` package; every `*RepositoryImpl` extends `BaseRepository`, except `SettingsRepositoryImpl` (no cache, no `Outcome`); every top-level presentation `*Result` is internal or private; data never imports presentation, `core.ui` or `core.designsystem`; use cases never catch, by `try`/`catch` (with or without a space), the Flow `.catch` operator, any `*Catching` (`runCatching`, `mapCatching`, `recoverCatching`) or the Flow `retry` / `retryWhen`, read in code only (strings and comments left out). |
@@ -41,7 +42,7 @@ Behavior and visual changes: the screenshots verify unchanged.
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
 |---|---|---|
-| A1 | **GIVEN** a library declaration without a visibility modifier **WHEN** it compiles **THEN** the build fails | explicit API mode, `compileDebugKotlin` |
+| A1 | **GIVEN** a declaration written with `public` **WHEN** detekt runs **THEN** the check fails | detekt `RedundantVisibilityModifier` |
 | A2 | **GIVEN** the Compose reports (`-PcomposeReports`) **WHEN** read **THEN** `ShowUiModel` and `ShowDetailUiModel` are stable and the error contents keep a stable `DataError` | `presentation-classes.txt` |
 | A3 | **GIVEN** a suspend function that calls no suspend function, or a coroutine rule broken **WHEN** the pre-push check runs **THEN** detekt fails it | `detektMain`, `detektTest` |
 | A4 | **GIVEN** a presentation file importing a domain repository **WHEN** scanned **THEN** found | `LayerRulesTest` "a domain repository import" |
@@ -52,5 +53,5 @@ Behavior and visual changes: the screenshots verify unchanged.
 | A9 | **GIVEN** the code **WHEN** the pre-push check runs **THEN** it is green, the screenshots verify unchanged and no unused declaration remains | pre-push check, grep |
 
 ## Decisions
-Rows "Explicit API", "Compose stability", "Typed detekt", "Settings repository base" and "Architecture rule
+Rows "Visibility modifiers", "Compose stability", "Typed detekt", "Settings repository base" and "Architecture rule
 samples" in [decisions](../../docs/architecture/decisions.md).
