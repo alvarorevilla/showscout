@@ -32,7 +32,7 @@ class DispatchersRulesTest {
             .filterNot { file -> file.packagee?.name?.matches(testSupportPackage) == true }
 
         // Then
-        files.assertFalse(strict = false) { file -> usesDispatchers(file.text) }
+        files.assertFalse(strict = true) { file -> usesDispatchers(file.text) }
     }
 
     @Test

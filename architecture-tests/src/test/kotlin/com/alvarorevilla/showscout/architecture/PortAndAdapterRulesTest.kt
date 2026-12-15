@@ -13,7 +13,7 @@ class PortAndAdapterRulesTest {
         val implementations = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
 
         // Then
-        implementations.assertTrue(strict = false) { impl ->
+        implementations.assertTrue(strict = true) { impl ->
             val portName = impl.name.removeSuffix(IMPL_SUFFIX)
             impl.hasInternalModifier &&
                 impl.parents().any { parent ->

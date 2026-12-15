@@ -20,7 +20,7 @@ class UseCaseRulesTest {
         val useCases = productionScope.classes().withNameEndingWith(USE_CASE)
 
         // Then
-        useCases.assertFalse(strict = false) { useCase ->
+        useCases.assertFalse(strict = true) { useCase ->
             useCase.text.contains(RUN_CATCHING) || useCase.text.contains(CATCH_BLOCK)
         }
     }

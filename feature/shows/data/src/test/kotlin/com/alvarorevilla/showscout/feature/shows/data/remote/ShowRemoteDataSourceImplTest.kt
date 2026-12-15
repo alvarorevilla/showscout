@@ -27,6 +27,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import mockwebserver3.SocketEffect
 import okhttp3.Call
 import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaType
@@ -62,14 +63,8 @@ class ShowRemoteDataSourceImplTest {
     @Before
     fun setUp() {
         server.start()
-        val api = Retrofit.Builder()
-            .baseUrl(server.url(ROOT))
-            .client(client)
-            .addConverterFactory(NetworkJson.asConverterFactory(JSON.toMediaType()))
-            .build()
-            .create<TvMazeApi>()
         dataSource = ShowRemoteDataSourceImpl(
-            api = api,
+            api = apiWith(client),
             dispatchers = TestAppDispatchers(UnconfinedTestDispatcher()),
             logger = logger
         )
@@ -77,6 +72,14 @@ class ShowRemoteDataSourceImplTest {
 
     @After
     fun tearDown() = server.close()
+
+    /** The real Retrofit API over [httpClient], pointed at the mock server. */
+    private fun apiWith(httpClient: OkHttpClient) = Retrofit.Builder()
+        .baseUrl(server.url(ROOT))
+        .client(httpClient)
+        .addConverterFactory(NetworkJson.asConverterFactory(JSON.toMediaType()))
+        .build()
+        .create<TvMazeApi>()
 
     @Test
     fun `GIVEN the real from response WHEN searching THEN ten shows and the expected request`() =
@@ -273,6 +276,40 @@ class ShowRemoteDataSourceImplTest {
         assertEquals(Outcome.Failure(DataError.Server(SERVICE_UNAVAILABLE)), result)
     }
 
+    @Test
+    fun `GIVEN a malformed JSON body WHEN searching THEN Unknown, never a crash`() = runTest {
+        // Given
+        server.enqueue(ok(MALFORMED_JSON))
+
+        // When
+        val result = dataSource.search(QUERY)
+
+        // Then
+        assertEquals(Outcome.Failure(DataError.Unknown), result)
+    }
+
+    @Test
+    fun `GIVEN a server that never answers WHEN searching THEN Timeout from the real read timeout`() =
+        runTest {
+            // Given: the request arrives and the server stalls; OkHttp's read timeout ends the wait
+            server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.Stall).build())
+            val impatient = ShowRemoteDataSourceImpl(
+                api = apiWith(
+                    client.newBuilder()
+                        .readTimeout(READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                        .build()
+                ),
+                dispatchers = TestAppDispatchers(UnconfinedTestDispatcher()),
+                logger = logger
+            )
+
+            // When
+            val result = impatient.search(QUERY)
+
+            // Then
+            assertEquals(Outcome.Failure(DataError.Timeout), result)
+        }
+
     private fun ok(body: String) = MockResponse.Builder().body(body).build()
 
     private companion object {
@@ -281,6 +318,8 @@ class ShowRemoteDataSourceImplTest {
         const val WAIT_MS = 5_000L
         const val JSON = "application/json"
         const val EMPTY_LIST = "[]"
+        const val MALFORMED_JSON = "[{\"id\":1,"
+        const val READ_TIMEOUT_MS = 200L
         const val QUERY = "from"
         val FROM_IDS = listOf(54723, 4771, 39523, 56857, 59029, 62698, 44917, 64860, 37989, 40651)
         val VALID_IDS_IN_INVALID_FIXTURE = listOf(54723, 4771)
