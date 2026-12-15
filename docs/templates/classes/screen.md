@@ -375,8 +375,9 @@ test reads it:
 // :feature:shows:presentation · SearchTestTags.kt
 /**
  * Stable identifiers for the nodes tests find, independent of the copy: only nodes a test reads get
- * one. Public: the JVM UI tests of this module and the E2E tests in `:app` read both. *Rejected:*
- * finding nodes by their text (a copy change would break the tests).
+ * one. Public because the E2E tests in `:app`, another module, read both (this module's own tests
+ * would need no more than `internal`). *Rejected:* finding nodes by their text (a copy change
+ * would break the tests).
  */
 public object SearchTestTags {
     public const val FIELD: String = "search_field"
