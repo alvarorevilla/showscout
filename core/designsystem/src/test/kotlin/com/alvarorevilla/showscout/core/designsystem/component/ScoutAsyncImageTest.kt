@@ -18,7 +18,6 @@ import coil3.annotation.DelicateCoilApi
 import coil3.decode.DataSource
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
-import coil3.size.Precision
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
@@ -130,12 +129,7 @@ class ScoutAsyncImageTest {
             )
             .build()
         SingletonImageLoader.setUnsafe(loader)
-        val preload = ImageRequest.Builder(context)
-            .data(image)
-            .size(PRELOAD_PX)
-            .precision(Precision.INEXACT)
-            .build()
-        assertIs<SuccessResult>(runBlocking { loader.execute(preload) })
+        assertIs<SuccessResult>(runBlocking { loader.execute(posterRequest(context, image)) })
 
         // When
         render(url = image)
@@ -160,7 +154,6 @@ class ScoutAsyncImageTest {
         const val PIXELS = 4
         const val LARGE_WIDTH = 1_200
         const val LARGE_HEIGHT = 1_800
-        const val PRELOAD_PX = 1_024
         const val LOADS = 2
         const val QUALITY = 100
         const val TIMEOUT_MS = 5_000L
