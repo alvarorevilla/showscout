@@ -9,7 +9,9 @@ import kotlinx.coroutines.launch
 
 /**
  * How long work may take before the screen shows its loading skeleton. Faster answers (a cache
- * hit) render directly, without a one-frame skeleton flash.
+ * hit) render directly, without a one-frame skeleton flash. Public: the ViewModel tests of
+ * `:feature:shows:presentation` wait across it (decision "Visibility for tests"). *Rejected:* a
+ * copy of the value in those tests (it would drift from the one the screens use).
  */
 public const val LOADING_DELAY_MS: Long = 150L
 
