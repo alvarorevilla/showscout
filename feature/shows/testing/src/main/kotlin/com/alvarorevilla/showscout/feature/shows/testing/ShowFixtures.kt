@@ -24,7 +24,7 @@ private val defaultSchedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = n
  * A valid [Show] based on the real data of FROM (TVMaze 54723); override only what the test is
  * about. Like the real show it is still running (no end date) and TVMaze gives no air time.
  */
-fun aShow(
+public fun aShow(
     id: Int = DEFAULT_ID,
     name: String = DEFAULT_NAME,
     genres: List<String> = listOf(DEFAULT_GENRE),
@@ -64,7 +64,7 @@ fun aShow(
  * [text] parsed as the app parses the search field; fails the test at once if it is not a query
  * worth a request, since the constructor is private on purpose.
  */
-fun aSearchQuery(text: String): SearchQuery {
+public fun aSearchQuery(text: String): SearchQuery {
     val parsed = SearchQuery.parse(text)
     return checkNotNull((parsed as? SearchQuery.Parsed.Valid)?.query) { NOT_A_VALID_QUERY + text }
 }

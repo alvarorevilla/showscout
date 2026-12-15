@@ -7,9 +7,9 @@ package com.alvarorevilla.showscout.core.common.network
  * network", which could not see a load in flight, so the retry was kept until any later error used
  * it, also one that happened minutes later while online.
  */
-sealed interface ContentStatus {
+public sealed interface ContentStatus {
     /** A connectivity error is on screen: a reconnection can fix it. */
-    data object WaitingForNetwork : ContentStatus
+    public data object WaitingForNetwork : ContentStatus
 
     /**
      * A load is in flight: its outcome is still to come.
@@ -20,8 +20,8 @@ sealed interface ContentStatus {
      *   keeps it. *Rejected:* a load without identity, whose retry was used by whichever
      *   load ended next, also one started after the reconnection while online.
      */
-    data class Loading(val load: Any) : ContentStatus
+    public data class Loading(val load: Any) : ContentStatus
 
     /** Anything else: results, another error, a hint. Nothing a reconnection can fix. */
-    data object Settled : ContentStatus
+    public data object Settled : ContentStatus
 }

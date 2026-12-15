@@ -6,18 +6,18 @@ package com.alvarorevilla.showscout.feature.shows.domain.model
  * of comparing TVMaze's spellings. *Rejected:* a plain `String`, which spread the spelling
  * `"Running"` into the UI; an enum without [Other], which would hide a status TVMaze adds later.
  */
-sealed interface ShowStatus {
+public sealed interface ShowStatus {
     /** Still airing new episodes. */
-    data object Running : ShowStatus
+    public data object Running : ShowStatus
 
-    data object Ended : ShowStatus
+    public data object Ended : ShowStatus
 
     /** Between seasons, renewal not decided. */
-    data object ToBeDetermined : ShowStatus
+    public data object ToBeDetermined : ShowStatus
 
     /** Announced, not yet airing. */
-    data object InDevelopment : ShowStatus
+    public data object InDevelopment : ShowStatus
 
     /** A status the app does not know; shown as received, never hidden. */
-    data class Other(val raw: String) : ShowStatus
+    public data class Other(val raw: String) : ShowStatus
 }

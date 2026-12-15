@@ -54,7 +54,7 @@ internal object ScoutErrorTestTags {
  * differently; the offline icon for every network error, untrue while online.
  */
 @Composable
-fun ScoutError(
+public fun ScoutError(
     error: ErrorUi,
     isOffline: Boolean,
     onRetry: () -> Unit,

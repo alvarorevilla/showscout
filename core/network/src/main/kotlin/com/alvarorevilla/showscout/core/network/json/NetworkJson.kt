@@ -7,4 +7,4 @@ import kotlinx.serialization.json.Json
  * far more than the app reads. Provided to Retrofit by `NetworkModule` and read by the data tests,
  * so the tests decode exactly as the app does.
  */
-val NetworkJson: Json = Json { ignoreUnknownKeys = true }
+public val NetworkJson: Json = Json { ignoreUnknownKeys = true }

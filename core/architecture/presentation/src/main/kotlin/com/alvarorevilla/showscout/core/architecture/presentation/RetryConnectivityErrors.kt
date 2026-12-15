@@ -30,13 +30,13 @@ import kotlinx.coroutines.flow.map
  *   the same text keeps the retry; detail passes a constant, since a load there is never replaced
  *   by another one while it runs.
  */
-suspend fun <C> NetworkMonitor.retryConnectivityErrors(
+public suspend fun <C> NetworkMonitor.retryConnectivityErrors(
     isReturning: Boolean,
     visibleContent: Flow<C>,
     errorOf: (C) -> DataError?,
     loadInFlight: (C) -> Any?,
     retry: () -> Unit
-) = retryWhenOnline(
+): Unit = retryWhenOnline(
     isReturning = isReturning,
     content = visibleContent.map { content ->
         val load = loadInFlight(content)

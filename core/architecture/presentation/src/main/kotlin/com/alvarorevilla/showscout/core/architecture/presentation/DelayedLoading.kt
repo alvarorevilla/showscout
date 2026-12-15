@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
  * How long work may take before the screen shows its loading skeleton. Faster answers (a cache
  * hit) render directly, without a one-frame skeleton flash.
  */
-const val LOADING_DELAY_MS = 150L
+public const val LOADING_DELAY_MS: Long = 150L
 
 /**
  * Runs [block] and calls [onLoading] only if it takes longer than [LOADING_DELAY_MS]; the pending
@@ -42,7 +42,7 @@ internal suspend fun <T> withDelayedLoading(
  * same delayed loading, preload and fold, which drifted (one preloaded before the fold, the other
  * after a guard).
  */
-suspend fun <T, E, R> ImagePreloader.loadWithSkeleton(
+public suspend fun <T, E, R> ImagePreloader.loadWithSkeleton(
     request: suspend () -> Outcome<T, E>,
     imagesOf: (T) -> List<String>,
     onLoading: suspend () -> Unit,

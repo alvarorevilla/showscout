@@ -15,7 +15,7 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
  * that already says the same); the tint defaults to the surrounding content color.
  */
 @Composable
-fun ScoutIcon(
+public fun ScoutIcon(
     imageVector: ImageVector,
     contentDescription: String?,
     modifier: Modifier = Modifier,

@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
  * that takes time is launched by the route in its own scope (`rememberCoroutineScope`).
  */
 @Composable
-fun <F> ObserveEffects(effects: Flow<F>, onEffect: (F) -> Unit) {
+public fun <F> ObserveEffects(effects: Flow<F>, onEffect: (F) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnEffect by rememberUpdatedState(onEffect)
     LaunchedEffect(effects, lifecycleOwner) {

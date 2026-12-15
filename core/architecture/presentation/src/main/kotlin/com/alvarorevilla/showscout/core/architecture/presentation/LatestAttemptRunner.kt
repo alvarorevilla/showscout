@@ -37,7 +37,7 @@ import kotlinx.coroutines.job
  *
  * @param first the request the first attempt runs, as soon as [results] is collected.
  */
-class LatestAttemptRunner<T>(first: T) {
+public class LatestAttemptRunner<T>(first: T) {
 
     private val attempts = MutableStateFlow(Attempt(first, number = 0))
 
@@ -45,11 +45,11 @@ class LatestAttemptRunner<T>(first: T) {
     private var running: Job? = null
 
     /** The request of the latest attempt. */
-    val requested: T get() = attempts.value.request
+    public val requested: T get() = attempts.value.request
 
     /** A new attempt running [request]; the running one is cancelled now. */
     @MainThread
-    fun replace(request: T) {
+    public fun replace(request: T) {
         running?.cancel()
         attempts.update { last -> Attempt(request, last.number + 1) }
     }
@@ -62,7 +62,7 @@ class LatestAttemptRunner<T>(first: T) {
      */
     @MainThread
     @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
-    fun <R> results(run: (request: T) -> Flow<R>): Flow<R> = attempts
+    public fun <R> results(run: (request: T) -> Flow<R>): Flow<R> = attempts
         .flatMapLatest { attempt ->
             flow {
                 running = currentCoroutineContext().job

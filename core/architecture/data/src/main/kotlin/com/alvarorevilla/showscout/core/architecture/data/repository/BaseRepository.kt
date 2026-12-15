@@ -5,7 +5,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.domain.result.onSuccess
 
 /** Base for repository implementations; provides the shared cache-first read policy. */
-abstract class BaseRepository {
+public abstract class BaseRepository {
 
     /**
      * Returns a valid cached value without touching the network; otherwise fetches and stores the

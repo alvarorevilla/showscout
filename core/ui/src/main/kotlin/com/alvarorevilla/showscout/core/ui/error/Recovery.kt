@@ -1,7 +1,7 @@
 package com.alvarorevilla.showscout.core.ui.error
 
 /** How the user gets out of an error state. */
-enum class Recovery {
+public enum class Recovery {
     /** Show a Retry button. */
     Retry,
 

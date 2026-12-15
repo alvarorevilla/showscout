@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 private const val TOUCH_TOO_SMALL = "Touch target below the minimum: "
 
 /** Material's and the accessibility guidelines' minimum touch target. */
-val minTouchTarget = 48.dp
+private val minTouchTarget: Dp = 48.dp
 
 /**
  * Asserts the touch area (what a finger can hit, which Material extends beyond the drawn size) is
@@ -17,7 +17,7 @@ val minTouchTarget = 48.dp
  * stock `assertTouchHeightIsEqualTo` / `assertTouchWidthIsEqualTo`, which check one side and exact
  * equality, not a minimum.
  */
-fun SemanticsNodeInteraction.assertTouchTargetIsAtLeast(
+public fun SemanticsNodeInteraction.assertTouchTargetIsAtLeast(
     density: Density,
     min: Dp = minTouchTarget
 ): SemanticsNodeInteraction {

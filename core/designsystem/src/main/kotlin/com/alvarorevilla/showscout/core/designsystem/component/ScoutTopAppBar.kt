@@ -27,7 +27,7 @@ private const val PREVIEW_TITLE = "ShowScout"
  */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar and its colors are still experimental
 @Composable
-fun ScoutTopAppBar(
+public fun ScoutTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,

@@ -17,7 +17,7 @@ private const val PREVIEW_LABEL = "Preview"
  * Material). [contentDescription] says what the button is and does, since the icon alone does not.
  */
 @Composable
-fun ScoutIconButton(
+public fun ScoutIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,

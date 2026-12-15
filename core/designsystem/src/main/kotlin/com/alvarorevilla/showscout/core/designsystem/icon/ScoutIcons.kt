@@ -10,43 +10,43 @@ import com.alvarorevilla.showscout.core.designsystem.R
  * recommends now that the Compose icons library is no longer maintained. Only the
  * icons in use are included; features never reference drawables directly.
  */
-object ScoutIcons {
-    val Search: ImageVector
+public object ScoutIcons {
+    internal val Search: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_search)
-    val Clear: ImageVector
+    internal val Clear: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_close)
-    val Back: ImageVector
+    internal val Back: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_arrow_back)
 
     /** Network errors. */
-    val Offline: ImageVector
+    public val Offline: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_wifi_off)
 
     /** Any other error. */
-    val Error: ImageVector
+    public val Error: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_error)
 
     /** A search without results. */
-    val NoResults: ImageVector
+    public val NoResults: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_search_off)
 
     /** Rating (filled variant: it sits next to a number). */
-    val Star: ImageVector
+    internal val Star: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_star)
 
     /** Poster placeholder: no image, or still loading. */
-    val Poster: ImageVector
+    internal val Poster: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_live_tv)
 
     /** Poster that failed to load. */
-    val BrokenImage: ImageVector
+    internal val BrokenImage: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_broken_image)
 
     /** Light theme shown (the theme switch shows the current theme). */
-    val LightMode: ImageVector
+    public val LightMode: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_light_mode)
 
     /** Dark theme shown. */
-    val DarkMode: ImageVector
+    public val DarkMode: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_dark_mode)
 }

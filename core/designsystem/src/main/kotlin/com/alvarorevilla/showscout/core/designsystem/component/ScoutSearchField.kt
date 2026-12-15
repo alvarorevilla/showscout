@@ -42,7 +42,7 @@ private const val PREVIEW_HINT = "Search for a show"
  * visible label, which changes the design.
  */
 @Composable
-fun ScoutSearchField(
+public fun ScoutSearchField(
     state: TextFieldState,
     onSearch: () -> Unit,
     placeholder: String,

@@ -35,7 +35,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
  *   them.
  * @param F one-off effects (navigation, transient messages).
  */
-abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
+public abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
 
     private val _state = MutableStateFlow(initialState)
 
@@ -55,7 +55,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
      * re-subscriptions. [whileObserved] is merged in, so it shares the upstream's lifetime; it
      * never emits.
      */
-    val state: StateFlow<S> = merge(
+    public val state: StateFlow<S> = merge(
         _state.onStart {
             if (!initialized) {
                 initialized = true
@@ -77,7 +77,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
      * Exactly one collector is expected (the screen's route): with several, each effect would reach
      * only one of them.
      */
-    val effect: Flow<F> = _effect.receiveAsFlow()
+    public val effect: Flow<F> = _effect.receiveAsFlow()
 
     /** Latest state, for subclasses deciding side effects. Never expose it to the UI. */
     protected val currentState: S
@@ -86,7 +86,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     /**
      * Single public entry point for the UI: starts work, sends effects and [dispatch]es results.
      */
-    abstract fun onEvent(event: E)
+    public abstract fun onEvent(event: E)
 
     /**
      * Pure: (state, result) -> new state. No I/O, no coroutines: the same input always gives the
@@ -95,7 +95,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     protected abstract fun reduce(state: S, result: R): S
 
     /** Called once, when [state] is first collected. Override instead of using `init {}`. */
-    protected open fun onInitialize() = Unit
+    protected open fun onInitialize(): Unit = Unit
 
     /**
      * Work that only makes sense while someone looks at the screen (the reconnect watcher): starts
@@ -104,7 +104,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
      * something may have happened while nobody watched. Suspend for as long as it should run, and
      * launch only inside a `coroutineScope`, so its work is cancelled with it.
      */
-    protected open suspend fun whileObserved(isReturning: Boolean) = Unit
+    protected open suspend fun whileObserved(isReturning: Boolean): Unit = Unit
 
     /**
      * [this] as a `StateFlow` with [state]'s lifetime: started by the first collector, stopped
@@ -117,7 +117,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialValue)
 
     /** Applies [result] through [reduce] atomically. */
-    protected fun dispatch(result: R) = _state.update { reduce(it, result) }
+    protected fun dispatch(result: R): Unit = _state.update { reduce(it, result) }
 
     /** Queues a one-off [effect] (e.g. navigation) for the UI, synchronously and in order. */
     protected fun sendEffect(effect: F) {

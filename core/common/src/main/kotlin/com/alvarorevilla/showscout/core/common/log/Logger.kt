@@ -7,7 +7,7 @@ package com.alvarorevilla.showscout.core.common.log
  * user cannot fix any of them). Implementations decide whether anything is written: Logcat in
  * debug builds, nothing in release.
  */
-interface Logger {
+public interface Logger {
     /** Logs a recovered failure under [tag]; [throwable] is its original cause, if any. */
-    fun warn(tag: String, message: String, throwable: Throwable? = null)
+    public fun warn(tag: String, message: String, throwable: Throwable? = null)
 }

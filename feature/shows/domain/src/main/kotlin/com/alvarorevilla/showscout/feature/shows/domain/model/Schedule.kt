@@ -10,4 +10,4 @@ import java.time.LocalTime
  * @param days empty when the source gives no days.
  * @param time `null` when the source gives no time.
  */
-data class Schedule(val days: List<DayOfWeek>, val time: LocalTime?)
+public data class Schedule(val days: List<DayOfWeek>, val time: LocalTime?)

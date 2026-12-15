@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.Flow
  * `suspend` shape fits a single answer. *Rejected:* `suspend` returning a `Flow` (nothing to wait
  * for before the flow exists).
  */
-class ObserveSettingsUseCase @Inject constructor(private val repository: SettingsRepository) {
+public class ObserveSettingsUseCase @Inject constructor(
+    private val repository: SettingsRepository
+) {
 
-    operator fun invoke(): Flow<AppSettings> = repository.settings
+    public operator fun invoke(): Flow<AppSettings> = repository.settings
 }

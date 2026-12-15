@@ -15,7 +15,7 @@ import kotlinx.coroutines.sync.withLock
  * were asked, each taking [writeDelayMs] of virtual time. Unlike DataStore's conflated reads, it
  * emits every stored value, so tests see each one reach the screen.
  */
-class FakeSettingsRepository(initial: AppSettings = AppSettings(ThemeMode.System)) :
+public class FakeSettingsRepository(initial: AppSettings = AppSettings(ThemeMode.System)) :
     SettingsRepository {
     private val values = MutableSharedFlow<AppSettings>(replay = 1).apply { tryEmit(initial) }
     private val writes = Mutex()
@@ -26,19 +26,19 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings(ThemeMode.System
      * Virtual time every collection waits before its first value, like DataStore reading its file
      * (splash tests).
      */
-    var readDelayMs: Long = 0
+    public var readDelayMs: Long = 0
 
     /** What is stored now: the last write that succeeded. */
-    var stored: AppSettings = initial
+    public var stored: AppSettings = initial
         private set
 
     /** Virtual time each write takes, like DataStore's disk write (optimistic UI tests). */
-    var writeDelayMs: Long = 0
+    public var writeDelayMs: Long = 0
 
     /** Writes return without storing anything, as when the disk fails and the source logs it. */
-    var writesFail: Boolean = false
+    public var writesFail: Boolean = false
 
-    override suspend fun setThemeMode(mode: ThemeMode) = writes.withLock {
+    override suspend fun setThemeMode(mode: ThemeMode): Unit = writes.withLock {
         delay(writeDelayMs)
         if (writesFail) return@withLock
         stored = stored.copy(themeMode = mode)

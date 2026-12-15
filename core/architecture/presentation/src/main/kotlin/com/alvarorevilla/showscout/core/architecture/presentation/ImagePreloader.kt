@@ -12,9 +12,9 @@ private const val IMAGE_WAIT_MS = 3_000L
  * Loads images into the app's cache before a screen shows them, so the skeleton gives way to a
  * complete screen instead of posters popping in. Implemented in `:app` with Coil.
  */
-interface ImagePreloader {
+public interface ImagePreloader {
     /** Returns when every image is loaded or failed, or after 3 s (`IMAGE_WAIT_MS`). */
-    suspend fun preload(urls: List<String>)
+    public suspend fun preload(urls: List<String>)
 }
 
 /**
@@ -22,7 +22,7 @@ interface ImagePreloader {
  * [IMAGE_WAIT_MS]. [load] reports a failed image by returning, not by throwing: a broken poster
  * must not block or fail the screen.
  */
-suspend fun preloadImages(urls: List<String>, load: suspend (String) -> Unit) {
+public suspend fun preloadImages(urls: List<String>, load: suspend (String) -> Unit) {
     if (urls.isEmpty()) return
     withTimeoutOrNull(IMAGE_WAIT_MS) {
         coroutineScope { urls.distinct().map { url -> async { load(url) } }.awaitAll() }

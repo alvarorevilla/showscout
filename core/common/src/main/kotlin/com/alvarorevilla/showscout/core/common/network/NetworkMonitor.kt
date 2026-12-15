@@ -9,12 +9,12 @@ import kotlinx.coroutines.flow.withIndex
  * failure. Same shape as Now in Android's `NetworkMonitor`; pure Kotlin so presentation can depend
  * on it without Android networking classes. Android implementation: `:core:network`.
  */
-interface NetworkMonitor {
+public interface NetworkMonitor {
     /**
      * `true` while the device has a validated internet connection: the current state first, then
      * only changes (never the same value twice in a row).
      */
-    val isOnline: Flow<Boolean>
+    public val isOnline: Flow<Boolean>
 }
 
 /**
@@ -50,7 +50,7 @@ interface NetworkMonitor {
  *
  * @param content what the visible content means for the retry, current value first.
  */
-suspend fun NetworkMonitor.retryWhenOnline(
+public suspend fun NetworkMonitor.retryWhenOnline(
     isReturning: Boolean,
     content: Flow<ContentStatus>,
     retry: () -> Unit

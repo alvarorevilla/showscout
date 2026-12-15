@@ -20,7 +20,7 @@ private const val PREVIEW_MESSAGE = "No shows found."
  * the user is hearing (the typed letter) for a message that is not urgent.
  */
 @Composable
-fun ScoutEmpty(message: String, modifier: Modifier = Modifier) {
+public fun ScoutEmpty(message: String, modifier: Modifier = Modifier) {
     StateLayout(icon = ScoutIcons.NoResults, modifier = modifier) {
         ScoutText(
             text = message,

@@ -5,4 +5,4 @@ import kotlinx.serialization.Serializable
 
 /** Start destination. An object: it has no arguments. */
 @Serializable
-data object SearchKey : NavKey
+public data object SearchKey : NavKey

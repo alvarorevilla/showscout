@@ -13,13 +13,13 @@ import kotlinx.coroutines.flow.StateFlow
  * read the pending choice. *Rejected:* a public ViewModel, which made its state, event and result
  * types public too (they are its supertype's arguments).
  */
-class ThemeSettings internal constructor(private val viewModel: SettingsViewModel) {
+public class ThemeSettings internal constructor(private val viewModel: SettingsViewModel) {
 
     /**
      * What the app shows: the stored settings with a pending choice on top, `null` until read.
      * Collecting it starts reading the store.
      */
-    val settings: StateFlow<AppSettings?> get() = viewModel.settings
+    public val settings: StateFlow<AppSettings?> get() = viewModel.settings
 
     /**
      * The theme switch for the search screen's top bar; [darkTheme] is the theme on screen. It
@@ -29,7 +29,7 @@ class ThemeSettings internal constructor(private val viewModel: SettingsViewMode
      * resolution on the `onEvent` argument; a second name for the internal switch.
      */
     @Composable
-    fun ThemeSwitch(darkTheme: Boolean, modifier: Modifier = Modifier) {
+    public fun ThemeSwitch(darkTheme: Boolean, modifier: Modifier = Modifier) {
         com.alvarorevilla.showscout.feature.settings.presentation.ThemeSwitch(
             darkTheme = darkTheme,
             onEvent = viewModel::onEvent,
@@ -37,12 +37,12 @@ class ThemeSettings internal constructor(private val viewModel: SettingsViewMode
         )
     }
 
-    companion object {
+    public companion object {
         /**
          * The settings of [owner] (the activity), created on first use with its Hilt ViewModel
          * factory, so they survive rotation.
          */
-        fun of(owner: ViewModelStoreOwner): Lazy<ThemeSettings> = lazy {
+        public fun of(owner: ViewModelStoreOwner): Lazy<ThemeSettings> = lazy {
             ThemeSettings(ViewModelProvider(owner)[SettingsViewModel::class.java])
         }
     }

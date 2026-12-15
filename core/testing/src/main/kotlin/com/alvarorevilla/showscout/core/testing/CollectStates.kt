@@ -14,7 +14,7 @@ import kotlinx.coroutines.test.runCurrent
  * One helper for every ViewModel test. *Rejected:* a copy per test class, which drifted.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // runCurrent
-fun <T> TestScope.collectStates(states: Flow<T>): List<T> {
+public fun <T> TestScope.collectStates(states: Flow<T>): List<T> {
     val recorded = mutableListOf<T>()
     backgroundScope.launch { states.collect { recorded += it } }
     runCurrent()
@@ -22,5 +22,5 @@ fun <T> TestScope.collectStates(states: Flow<T>): List<T> {
 }
 
 /** Like the other [collectStates], recording only the part of each state that [select] reads. */
-fun <T, R> TestScope.collectStates(states: Flow<T>, select: (T) -> R): List<R> =
+public fun <T, R> TestScope.collectStates(states: Flow<T>, select: (T) -> R): List<R> =
     collectStates(states.map(select))

@@ -14,7 +14,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchRoute
  * [searchActions] go at the top right of the search screen; the app gives them (the theme switch),
  * so this feature knows nothing about settings.
  */
-fun EntryProviderScope<NavKey>.showsEntries(
+public fun EntryProviderScope<NavKey>.showsEntries(
     backStack: NavBackStack<NavKey>,
     searchActions: @Composable RowScope.() -> Unit = {}
 ) {

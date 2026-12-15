@@ -30,7 +30,7 @@ private val Spacing = 4.dp
  * one accessibility label everywhere.
  */
 @Composable
-fun ScoutRating(
+public fun ScoutRating(
     rating: Double,
     modifier: Modifier = Modifier,
     style: TextStyle = ScoutTheme.typography.bodySmall

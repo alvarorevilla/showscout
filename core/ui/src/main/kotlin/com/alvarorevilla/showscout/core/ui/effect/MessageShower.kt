@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
  * each route keeping its own scope, resources and `launch`, three lines copied per screen.
  */
 @Composable
-fun rememberMessageShower(snackbarState: ScoutSnackbarState): (messageRes: Int) -> Unit {
+public fun rememberMessageShower(snackbarState: ScoutSnackbarState): (messageRes: Int) -> Unit {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     return remember(snackbarState, resources, scope) {
