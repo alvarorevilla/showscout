@@ -17,7 +17,7 @@ private val minTouchTarget: Dp = 48.dp
  * stock `assertTouchHeightIsEqualTo` / `assertTouchWidthIsEqualTo`, which check one side and exact
  * equality, not a minimum.
  */
-public fun SemanticsNodeInteraction.assertTouchTargetIsAtLeast(
+fun SemanticsNodeInteraction.assertTouchTargetIsAtLeast(
     density: Density,
     min: Dp = minTouchTarget
 ): SemanticsNodeInteraction {

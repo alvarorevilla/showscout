@@ -24,7 +24,7 @@ private const val PREVIEW_BODY = "Body"
  * [framePadding] and takes the bottom as its own content padding (edge-to-edge lists).
  */
 @Composable
-public fun ScoutScaffold(
+fun ScoutScaffold(
     modifier: Modifier = Modifier,
     topBar: @Composable () -> Unit = {},
     snackbarState: ScoutSnackbarState? = null,
@@ -49,7 +49,7 @@ public fun ScoutScaffold(
  * function of the scaffold's padding, not a `PaddingValues` extension offered on every padding.
  */
 @Composable
-public fun framePadding(scaffoldPadding: PaddingValues): PaddingValues {
+fun framePadding(scaffoldPadding: PaddingValues): PaddingValues {
     val direction = LocalLayoutDirection.current
     return PaddingValues(
         start = scaffoldPadding.calculateStartPadding(direction),

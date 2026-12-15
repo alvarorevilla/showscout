@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.map
  *   the same text keeps the retry; detail passes a constant, since a load there is never replaced
  *   by another one while it runs.
  */
-public suspend fun <C> NetworkMonitor.retryConnectivityErrors(
+suspend fun <C> NetworkMonitor.retryConnectivityErrors(
     isReturning: Boolean,
     visibleContent: Flow<C>,
     errorOf: (C) -> DataError?,

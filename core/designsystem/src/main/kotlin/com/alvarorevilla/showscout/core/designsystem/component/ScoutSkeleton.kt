@@ -38,7 +38,7 @@ private val PreviewHeight = 16.dp
  * external library. The animated value is read in the draw phase, so it never recomposes.
  */
 @Composable
-public fun ScoutSkeleton(modifier: Modifier = Modifier) {
+fun ScoutSkeleton(modifier: Modifier = Modifier) {
     val base = ScoutTheme.colors.surfaceVariant
     val highlight = ScoutTheme.colors.surface
     val progress = rememberInfiniteTransition(SHIMMER_LABEL).animateFloat(

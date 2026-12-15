@@ -17,40 +17,40 @@ private val whitespace = Regex(WHITESPACE_PATTERN)
  * presentation called one by one.
  */
 @JvmInline
-public value class SearchQuery private constructor(public val value: String) {
+value class SearchQuery private constructor(val value: String) {
 
     /** What a typed text is for the search. */
-    public sealed interface Parsed {
+    sealed interface Parsed {
         /** Nothing typed (spaces only): the start screen's content, no search. */
-        public data object Blank : Parsed
+        data object Blank : Parsed
 
         /** Shorter than [MIN_LENGTH]: no request, the screen says why. */
-        public data object TooShort : Parsed
+        data object TooShort : Parsed
 
         /** Long enough to search: [query] is normalized and capped, ready for the repository. */
-        public data class Valid(val query: SearchQuery) : Parsed
+        data class Valid(val query: SearchQuery) : Parsed
     }
 
-    public companion object {
+    companion object {
         /**
          * Shortest query worth a request; shorter ones match almost everything. Public so the
          * search screen shows the same number in its hint. Counted in UTF-16 chars, like
          * [MAX_LENGTH]: one emoji (a surrogate pair) already counts as 2.
          */
-        public const val MIN_LENGTH: Int = 2
+        const val MIN_LENGTH: Int = 2
 
         /**
          * Longest query searched: keeps requests bounded. Applied by [parse] whatever the caller
          * sends; the search field mirrors it while typing (`SearchQueryCap`).
          */
-        public const val MAX_LENGTH: Int = 100
+        const val MAX_LENGTH: Int = 100
 
         /**
          * The one parse of a typed [text]: normalized first (so padding never takes room from
          * letters), cut to [MAX_LENGTH] without ending in a space, then checked against
          * [MIN_LENGTH].
          */
-        public fun parse(text: String): Parsed {
+        fun parse(text: String): Parsed {
             val query = cap(normalize(text)).trimEnd()
             return when {
                 query.isEmpty() -> Parsed.Blank
@@ -64,7 +64,7 @@ public value class SearchQuery private constructor(public val value: String) {
          * included) collapsed to one space. Public: two texts are the same search exactly when
          * their normalized forms are equal, the rule [parse] applies before capping.
          */
-        public fun normalize(text: String): String = text.trim().replace(whitespace, SPACE)
+        fun normalize(text: String): String = text.trim().replace(whitespace, SPACE)
 
         /**
          * [text] cut to [MAX_LENGTH] characters, never splitting a surrogate pair (most emoji) at

@@ -9,7 +9,7 @@ import java.time.LocalDate
  * did not provide the information, and the UI hides them. Dates are typed (`java.time`), so an
  * invalid value never reaches the UI and presentation formats them in English.
  */
-public data class Show(
+data class Show(
     val id: Int,
     val name: String,
     val genres: List<String>,

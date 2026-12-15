@@ -10,7 +10,7 @@ import javax.inject.Inject
  * Loads one show by id. No business rule yet; it exists so the ViewModel depends on the domain
  * operation, not on the repository, and so a rule can be added without touching presentation.
  */
-public class GetShowUseCase @Inject constructor(private val repository: ShowRepository) :
+class GetShowUseCase @Inject constructor(private val repository: ShowRepository) :
     UseCase<Int, ShowOutcome<Show>> {
 
     override suspend fun invoke(params: Int): ShowOutcome<Show> = repository.getById(params)

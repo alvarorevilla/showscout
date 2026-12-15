@@ -9,7 +9,7 @@ import kotlinx.coroutines.test.TestDispatcher
  * `default` (e.g. by `BaseDataSource.safeCall`) runs on the test scheduler and virtual time
  * controls it.
  */
-public class TestAppDispatchers(testDispatcher: TestDispatcher) : AppDispatchers {
+class TestAppDispatchers(testDispatcher: TestDispatcher) : AppDispatchers {
     override val io: CoroutineDispatcher = testDispatcher
     override val default: CoroutineDispatcher = testDispatcher
 }

@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
  * `:feature:shows:presentation` wait across it (decision "Visibility for tests"). *Rejected:* a
  * copy of the value in those tests (it would drift from the one the screens use).
  */
-public const val LOADING_DELAY_MS: Long = 150L
+const val LOADING_DELAY_MS: Long = 150L
 
 /**
  * Runs [block] and calls [onLoading] only if it takes longer than [LOADING_DELAY_MS]; the pending
@@ -44,7 +44,7 @@ internal suspend fun <T> withDelayedLoading(
  * same delayed loading, preload and fold, which drifted (one preloaded before the fold, the other
  * after a guard).
  */
-public suspend fun <T, E, R> ImagePreloader.loadWithSkeleton(
+suspend fun <T, E, R> ImagePreloader.loadWithSkeleton(
     request: suspend () -> Outcome<T, E>,
     imagesOf: (T) -> List<String>,
     onLoading: suspend () -> Unit,

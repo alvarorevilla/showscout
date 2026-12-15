@@ -10,15 +10,15 @@ import androidx.compose.runtime.remember
  * Material's host so features never touch Material types.
  */
 @Stable
-public class ScoutSnackbarState internal constructor(internal val host: SnackbarHostState) {
+class ScoutSnackbarState internal constructor(internal val host: SnackbarHostState) {
     /** Shows [message] and suspends until it is dismissed or replaced. */
-    public suspend fun show(message: String) {
+    suspend fun show(message: String) {
         host.showSnackbar(message)
     }
 }
 
 /** A [ScoutSnackbarState] that survives recomposition. */
 @Composable
-public fun rememberScoutSnackbarState(): ScoutSnackbarState = remember {
+fun rememberScoutSnackbarState(): ScoutSnackbarState = remember {
     ScoutSnackbarState(SnackbarHostState())
 }

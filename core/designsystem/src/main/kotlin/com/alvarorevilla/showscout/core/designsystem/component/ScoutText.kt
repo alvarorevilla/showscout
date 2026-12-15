@@ -19,7 +19,7 @@ private const val PREVIEW_TEXT = "FROM"
  * the user's font size.
  */
 @Composable
-public fun ScoutText(
+fun ScoutText(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,

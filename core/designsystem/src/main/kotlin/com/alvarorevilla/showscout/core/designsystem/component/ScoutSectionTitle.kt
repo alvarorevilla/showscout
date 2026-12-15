@@ -11,7 +11,7 @@ private const val PREVIEW_TITLE = "Highly rated"
 
 /** Title of a section of a screen: `titleMedium`, and a heading so TalkBack can jump to it. */
 @Composable
-public fun ScoutSectionTitle(text: String, modifier: Modifier = Modifier) {
+fun ScoutSectionTitle(text: String, modifier: Modifier = Modifier) {
     ScoutText(
         text = text,
         modifier = modifier.semantics { heading() },

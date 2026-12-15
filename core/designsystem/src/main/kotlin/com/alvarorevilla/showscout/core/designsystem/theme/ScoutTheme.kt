@@ -16,7 +16,7 @@ import androidx.compose.runtime.ReadOnlyComposable
  * @param darkTheme follows the system setting by default.
  */
 @Composable
-public fun ScoutTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun ScoutTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (darkTheme) ScoutDarkColorScheme else ScoutLightColorScheme,
         typography = ScoutTypography,
@@ -29,13 +29,13 @@ public fun ScoutTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Comp
  * `ScoutTheme.colors.primary`). Features never import Material; through this object they still use
  * the same roles, so text and color follow the theme and dark mode.
  */
-public object ScoutTheme {
-    public val typography: Typography
+object ScoutTheme {
+    val typography: Typography
         @Composable
         @ReadOnlyComposable
         get() = MaterialTheme.typography
 
-    public val colors: ColorScheme
+    val colors: ColorScheme
         @Composable
         @ReadOnlyComposable
         get() = MaterialTheme.colorScheme

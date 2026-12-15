@@ -12,7 +12,7 @@ import kotlinx.coroutines.isActive
  * and production code must never learn the shape); recording every exit that did not return (a
  * failure would count as a cancellation).
  */
-public suspend fun <T> recordingCancellation(onCancelled: () -> Unit, block: suspend () -> T): T {
+suspend fun <T> recordingCancellation(onCancelled: () -> Unit, block: suspend () -> T): T {
     var returned = false
     try {
         return block().also { returned = true }

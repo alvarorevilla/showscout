@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
  * The production [AppDispatchers]. With `ObserveEffects` (UI, main thread), the only production
  * code allowed to reference `Dispatchers.*` directly.
  */
-public class DefaultAppDispatchers @Inject constructor() : AppDispatchers {
+class DefaultAppDispatchers @Inject constructor() : AppDispatchers {
     override val io: CoroutineDispatcher = Dispatchers.IO
     override val default: CoroutineDispatcher = Dispatchers.Default
 }

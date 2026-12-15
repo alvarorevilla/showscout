@@ -26,15 +26,15 @@ private val ComponentPadding = 8.dp
  * Shared setup of the screenshot tests: one fixed device, light and dark, and the capture itself.
  * Every screenshot test is a `ParameterizedRobolectricTestRunner` over [THEMES].
  */
-public object ScoutScreenshots {
+object ScoutScreenshots {
     /** Fixed device: deterministic output. */
-    public const val DEVICE_QUALIFIERS: String = "w411dp-h891dp-xxhdpi"
+    const val DEVICE_QUALIFIERS: String = "w411dp-h891dp-xxhdpi"
 
     /** Parameter name shown in the test report. */
-    public const val THEME_PARAMETER: String = "dark={0}"
+    const val THEME_PARAMETER: String = "dark={0}"
 
     /** Light, then dark. */
-    public val THEMES: List<Array<Any>> = listOf(arrayOf(false), arrayOf(true))
+    val THEMES: List<Array<Any>> = listOf(arrayOf(false), arrayOf(true))
 }
 
 /**
@@ -45,7 +45,7 @@ public object ScoutScreenshots {
  * `src/test/screenshots/<name>_<light|dark>.png`. Re-record with `recordRoborazziDebug` only after
  * an intended visual change.
  */
-public fun ComposeContentTestRule.captureScout(
+fun ComposeContentTestRule.captureScout(
     name: String,
     darkTheme: Boolean,
     capture: Capture = Capture.Screen,

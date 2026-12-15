@@ -31,7 +31,7 @@ private val MinTouchSize = 48.dp
 private val LinkHorizontalPadding = 12.dp
 
 /** Paddings of a [ScoutLinkButton]. */
-public object ScoutLinkButtonDefaults {
+object ScoutLinkButtonDefaults {
     /** Room on both sides, as a text button has: for a link standing on its own (centered). */
     internal val ContentPadding: PaddingValues = PaddingValues(horizontal = LinkHorizontalPadding)
 
@@ -39,7 +39,7 @@ public object ScoutLinkButtonDefaults {
      * No room before the text, so it starts where the text above it starts (the detail header).
      * The touch target still reaches 48 dp after the text.
      */
-    public val StartAlignedContentPadding: PaddingValues =
+    val StartAlignedContentPadding: PaddingValues =
         PaddingValues(end = LinkHorizontalPadding)
 }
 
@@ -56,7 +56,7 @@ public object ScoutLinkButtonDefaults {
  * area is only the glyphs.
  */
 @Composable
-public fun ScoutLinkButton(
+fun ScoutLinkButton(
     text: String,
     url: String,
     onLinkError: () -> Unit,

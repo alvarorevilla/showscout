@@ -6,7 +6,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
  * would need no more than `internal`). *Rejected:* finding nodes by their text (a copy change
  * would break the tests).
  */
-public object SearchTestTags {
-    public const val FIELD: String = "search_field"
-    public const val HIGHLY_RATED_HEADING: String = "search_highly_rated_heading"
+object SearchTestTags {
+    const val FIELD: String = "search_field"
+    const val HIGHLY_RATED_HEADING: String = "search_highly_rated_heading"
 }

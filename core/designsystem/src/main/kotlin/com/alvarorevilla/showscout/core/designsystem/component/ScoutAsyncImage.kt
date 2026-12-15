@@ -43,11 +43,7 @@ internal object ScoutAsyncImageTestTags {
  * @param contentDescription `null` for decorative images (a row poster next to the show name).
  */
 @Composable
-public fun ScoutAsyncImage(
-    url: String?,
-    contentDescription: String?,
-    modifier: Modifier = Modifier
-) {
+fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier) {
     val painter = rememberAsyncImagePainter(model = url)
     val state by painter.state.collectAsStateWithLifecycle()
     val inMemory = rememberInMemory(url)

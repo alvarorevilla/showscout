@@ -28,8 +28,5 @@ internal fun appResources(): Resources {
 
 /** `pluralStringResource` with [appResources]: English plural rules and digits on any phone. */
 @Composable
-public fun appPluralStringResource(
-    @PluralsRes id: Int,
-    count: Int,
-    vararg formatArgs: Any
-): String = appResources().getQuantityString(id, count, *formatArgs)
+fun appPluralStringResource(@PluralsRes id: Int, count: Int, vararg formatArgs: Any): String =
+    appResources().getQuantityString(id, count, *formatArgs)

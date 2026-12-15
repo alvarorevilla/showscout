@@ -10,7 +10,7 @@ import com.alvarorevilla.showscout.core.designsystem.R
  * recommends now that the Compose icons library is no longer maintained. Only the
  * icons in use are included; features never reference drawables directly.
  */
-public object ScoutIcons {
+object ScoutIcons {
     internal val Search: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_search)
     internal val Clear: ImageVector
@@ -19,15 +19,15 @@ public object ScoutIcons {
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_arrow_back)
 
     /** Network errors. */
-    public val Offline: ImageVector
+    val Offline: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_wifi_off)
 
     /** Any other error. */
-    public val Error: ImageVector
+    val Error: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_error)
 
     /** A search without results. */
-    public val NoResults: ImageVector
+    val NoResults: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_search_off)
 
     /** Rating (filled variant: it sits next to a number). */
@@ -43,10 +43,10 @@ public object ScoutIcons {
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_broken_image)
 
     /** Light theme shown (the theme switch shows the current theme). */
-    public val LightMode: ImageVector
+    val LightMode: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_light_mode)
 
     /** Dark theme shown. */
-    public val DarkMode: ImageVector
+    val DarkMode: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_dark_mode)
 }

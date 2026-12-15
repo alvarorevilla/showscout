@@ -20,9 +20,8 @@ import org.junit.runner.Description
  * official way to replace `Dispatchers.Main` in tests (the Android testing guide uses them).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-public class MainDispatcherRule(
-    public val testDispatcher: TestDispatcher = StandardTestDispatcher()
-) : TestWatcher() {
+class MainDispatcherRule(val testDispatcher: TestDispatcher = StandardTestDispatcher()) :
+    TestWatcher() {
     override fun starting(description: Description): Unit = Dispatchers.setMain(testDispatcher)
 
     override fun finished(description: Description): Unit = Dispatchers.resetMain()

@@ -15,12 +15,12 @@ private const val DARK_SCRIM_ALPHA = 0.5f
  * Now in Android keeps its scrims in MainActivity because they are the platform defaults; these
  * are brand colors, so they belong here.
  */
-public object ScoutSystemColors {
+object ScoutSystemColors {
     /** Behind Compose: the theme's background, so nothing else ever shows (start, theme switch). */
-    public fun windowBackground(dark: Boolean): Int = (if (dark) Graphite else OffWhite).toArgb()
+    fun windowBackground(dark: Boolean): Int = (if (dark) Graphite else OffWhite).toArgb()
 
     /** Behind the 3-button navigation bar: the background, translucent, over the content. */
-    public fun navigationBarScrim(dark: Boolean): Int {
+    fun navigationBarScrim(dark: Boolean): Int {
         val scrim = if (dark) {
             Graphite.copy(alpha = DARK_SCRIM_ALPHA)
         } else {

@@ -35,7 +35,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
  *   them.
  * @param F one-off effects (navigation, transient messages).
  */
-public abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
+abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
 
     private val _state = MutableStateFlow(initialState)
 
@@ -55,7 +55,7 @@ public abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel(
      * re-subscriptions. [whileObserved] is merged in, so it shares the upstream's lifetime; it
      * never emits.
      */
-    public val state: StateFlow<S> = merge(
+    val state: StateFlow<S> = merge(
         _state.onStart {
             if (!initialized) {
                 initialized = true
@@ -77,7 +77,7 @@ public abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel(
      * Exactly one collector is expected (the screen's route): with several, each effect would reach
      * only one of them.
      */
-    public val effect: Flow<F> = _effect.receiveAsFlow()
+    val effect: Flow<F> = _effect.receiveAsFlow()
 
     /** Latest state, for subclasses deciding side effects. Never expose it to the UI. */
     protected val currentState: S
@@ -86,7 +86,7 @@ public abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel(
     /**
      * Single public entry point for the UI: starts work, sends effects and [dispatch]es results.
      */
-    public abstract fun onEvent(event: E)
+    abstract fun onEvent(event: E)
 
     /**
      * Pure: (state, result) -> new state. No I/O, no coroutines: the same input always gives the

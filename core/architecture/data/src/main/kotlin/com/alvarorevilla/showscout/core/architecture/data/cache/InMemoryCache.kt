@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.withLock
  * Time comes from an injected [timeSource] so production uses a clock that counts deep sleep and
  * tests advance virtual time. Expiry is checked lazily on read; there are no background timers.
  */
-public class InMemoryCache<K : Any, V : Any>(
+class InMemoryCache<K : Any, V : Any>(
     private val ttl: Duration,
     private val timeSource: TimeSource.WithComparableMarks,
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES
@@ -38,7 +38,7 @@ public class InMemoryCache<K : Any, V : Any>(
     /**
      * Returns the value if present and younger than [ttl]; otherwise evicts it and returns `null`.
      */
-    public suspend fun get(key: K): V? = mutex.withLock {
+    suspend fun get(key: K): V? = mutex.withLock {
         val entry = entries[key] ?: return@withLock null
         if (entry.storedAt.elapsedNow() < ttl) {
             entry.value
@@ -49,7 +49,7 @@ public class InMemoryCache<K : Any, V : Any>(
     }
 
     /** Stores [value], replacing any previous entry and restarting its TTL. */
-    public suspend fun put(key: K, value: V): Unit = mutex.withLock {
+    suspend fun put(key: K, value: V): Unit = mutex.withLock {
         entries[key] = Entry(value, timeSource.markNow())
         if (entries.size > maxEntries) entries.remove(entries.keys.first())
     }
