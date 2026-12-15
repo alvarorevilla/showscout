@@ -53,7 +53,7 @@ Screen: ScoutError(message, Retry | Back); errors with isConnectivity (Network) 
 - **A small `DataError`**: the UI only needs to distinguish what it shows differently. `NotFound` exists because it changes the recovery (Back instead of a Retry that would always fail).
 - **Recovery next to the message** (`ErrorUi`): every screen offers the same way out for the same failure.
 - **Automatic retry on reconnection**: the most common mobile failure fixes itself without a tap. The monitor only *triggers* a retry; the request remains the source of truth.
-- **The note only while offline**: the ViewModels keep the monitor's value in the screen state (`isOffline`, updated while observed by their own subscription to `NetworkMonitor.isOnline`, beside `retryConnectivityErrors`), and `ScoutError` shows the note only then. *Rejected:* the note on every network error, which promised a retry that never came after a connection failed while the device reported online.
+- **The note only while offline**: the ViewModels keep the monitor's value in the screen state (`isOffline`, updated while observed by their own subscription to `NetworkMonitor.isOnline`, beside `retryConnectivityErrors`), and `ScoutError` shows the note and the offline icon only then (otherwise the generic error icon). A monitor flow that completes (no `ConnectivityManager`, or the system refused the callback) reads as online: no reconnection can be reported, so no retry is promised. *Rejected:* the note on every network error, which would promise a retry that never comes after a connection fails while the device reports online; the offline icon on every network error, untrue while online; keeping the monitor's last value after its flow ends, which would leave the note on for the whole session.
 - **Debug-only logging**: the user gets a category, the developer gets the exception; release logs never contain queries.
 
 ## Rules
@@ -67,7 +67,7 @@ Screen: ScoutError(message, Retry | Back); errors with isConnectivity (Network) 
 ## Pitfalls
 - A Retry button on `NotFound`: it can never succeed; the recovery is Back.
 - Auto-retrying on every "online" emission: retry only when the visible error is `RetryWhenOnline`.
-- Promising the automatic retry while online: nothing retries until a reconnection, so the note follows `isOffline`.
+- Promising the automatic retry while online, or with no working monitor: nothing retries until a reconnection, so the note and the offline icon follow `isOffline`, and a completed monitor flow reads as online.
 - Catching `Exception` in a use case "just in case" hides bugs and duplicates the mapping.
 - Letting a mapper throw for a single bad list item fails the whole search; list mappers return `null` and use `mapNotNull`.
 - Adding a `DataError` case without updating `toErrorUi()` — the exhaustive `when` will flag it; do not add `else` to silence it.

@@ -45,14 +45,14 @@ happens in one frame.
 | `TooShort` | 1 character | Hint "Type at least 2 characters." |
 | `Loading` | Request (and the posters on screen, at most 3 s) ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in gray `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
-| `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`); a network error adds the automatic-retry note only while the device is offline (`SearchState.isOffline`) |
+| `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`); a network error adds the offline icon and the automatic-retry note only while the device is offline (`SearchState.isOffline`), the generic error icon otherwise |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
 
 ### Detail
 Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
 the header ("2012–2017"; "Since 2022" only while running; the premiere year alone when there is no end date and the
 show is not running, or it ended the year it started) and full dates in English ("Feb 20, 2022") under Details. Starting (nothing, first
-150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists; the automatic-retry note only while offline, `DetailState.isOffline`) · Success.
+150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists; the offline icon and the automatic-retry note only while offline, `DetailState.isOffline`) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.

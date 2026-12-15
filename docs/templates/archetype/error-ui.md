@@ -14,8 +14,8 @@ automatically when online, or go back). It is the only place where errors become
   recovery.
 - **It renders; it does not decide.** Whether an error waits for the network is the domain's rule
   (`DataError.isConnectivity`, [data-error](data-error.md)): the ViewModels retry by it from the `DataError` their
-  state keeps, and `RetryWhenOnline` is how that rule is drawn (offline icon, "will retry" note). *Rejected:* a
-  `retriesWhenOnline` property here that the ViewModels read back out of UI state.
+  state keeps, and `RetryWhenOnline` is how that rule is drawn (offline icon and "will retry" note, while offline).
+  *Rejected:* a `retriesWhenOnline` property here that the ViewModels read back out of UI state.
 - **`@StringRes`, not `String`.** The reducer stays free of `Context` and of resolved text.
 - **Shared in `:core:ui`.** Every feature and `ScoutError` use the same mapping.
 
@@ -61,8 +61,10 @@ fun DataError.toErrorUi(): ErrorUi = when (this) {
     DataError.Unknown -> ErrorUi(R.string.error_unknown, Recovery.Retry)
 }
 ```
-`ScoutError(error: ErrorUi, onRetry, onBack = null)` renders the message (announced as a polite live region) and the
-action that matches `recovery`. `onBack` is optional: a start screen has nowhere to go back, so `GoBack` offers Retry.
+`ScoutError(error: ErrorUi, isOffline: Boolean, onRetry, modifier = Modifier, onBack = null)` renders the message
+(announced as a polite live region) and the action that matches `recovery`. A `RetryWhenOnline` error adds the offline
+icon and the automatic-retry note only while `isOffline`; otherwise it shows the generic error icon. `onBack` is
+optional: a start screen has nowhere to go back, so `GoBack` offers Retry.
 
 ## How to test it
 One unit test per `DataError` case asserting message and recovery, plus one asserting `RetryWhenOnline` exactly for

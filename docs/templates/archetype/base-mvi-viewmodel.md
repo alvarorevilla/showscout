@@ -154,8 +154,8 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
      * Work that only makes sense while someone looks at the screen (the reconnect watcher): starts
      * with the first observer, is cancelled 5 s after the last one leaves and starts again with the
      * next. [isReturning] is `false` on the first observation and `true` on every later one, when
-     * something may have happened while nobody watched. Suspend for as long as it should run; do
-     * not launch from here.
+     * something may have happened while nobody watched. Suspend for as long as it should run, and
+     * launch only inside a `coroutineScope`, so its work is cancelled with it.
      */
     protected open suspend fun whileObserved(isReturning: Boolean) = Unit
 
