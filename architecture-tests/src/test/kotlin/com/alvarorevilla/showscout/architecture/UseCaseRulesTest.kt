@@ -48,6 +48,24 @@ class UseCaseRulesTest {
     }
 
     @Test
+    fun `GIVEN mapCatching and recoverCatching WHEN scanned THEN both are found`() {
+        // When
+        val found = listOf(MAP_CATCHING_CALL, RECOVER_CATCHING_CALL).map(::catches)
+
+        // Then
+        assertTrue(found.all { it })
+    }
+
+    @Test
+    fun `GIVEN the Flow retry and retryWhen operators WHEN scanned THEN both are found`() {
+        // When
+        val found = listOf(FLOW_RETRY, FLOW_RETRY_WHEN).map(::catches)
+
+        // Then
+        assertTrue(found.all { it })
+    }
+
+    @Test
     fun `GIVEN catch only in strings, comments and longer names WHEN scanned THEN nothing`() {
         // When
         val found = catches(NOT_A_CATCH)
@@ -67,8 +85,13 @@ class UseCaseRulesTest {
         const val CATCH_WITHOUT_SPACE = "try { load() } catch(e: IOException) { fail(e) }\n"
         const val FLOW_CATCH = "val shows = results.catch { emit(emptyList()) }\n"
         const val RUN_CATCHING_CALL = "val shows = runCatching { load() }\n"
+        const val MAP_CATCHING_CALL = "val names = shows.mapCatching { it.names() }\n"
+        const val RECOVER_CATCHING_CALL = "val shows = loaded.recoverCatching { cached() }\n"
+        const val FLOW_RETRY = "val shows = results.retry(3)\n"
+        const val FLOW_RETRY_WHEN = "val shows = results.retryWhen { _, _ -> true }\n"
         const val NOT_A_CATCH = "// never catch (e: Exception) in a use case\n" +
             "val rule = \"runCatching or .catch { }\"\n" +
-            "val catchAll = catching(errors)\n"
+            "val catchAll = catching(errors)\n" +
+            "monitor.retryWhenOnline { retryCount++ }\n"
     }
 }
