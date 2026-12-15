@@ -1,5 +1,7 @@
 # Spec — ISSUE-1 Project scaffolding
 
+> Superseded by #62: no dynamic color, the brand palette on every Android version (R7); the splash shows the "ShowScout" wordmark, not the app icon (R6).
+
 | | |
 |---|---|
 | Issue | [#1](https://github.com/alvarorevilla/showscout/issues/1) |

@@ -1,5 +1,7 @@
 # Spec — ISSUE-84 Cancel the search on every keystroke; never show an older result
 
+> Superseded by #130, #131: `followField` reads the field and `SearchLoadPlanner` runs the loads (#130); the start list is "highly rated" and the query "normalized", not "trimmed" (#131).
+
 | | |
 |---|---|
 | Issue | [#84](https://github.com/alvarorevilla/showscout/issues/84) |

@@ -1,5 +1,7 @@
 # Spec — ISSUE-67 Show name in the detail top bar from the first frame
 
+> Superseded by #131: the known name is `knownName`, not `title`: `DetailRoute(showId, knownName, onBack)` and `DetailScreen(knownName, …)`.
+
 | | |
 |---|---|
 | Issue | [#67](https://github.com/alvarorevilla/showscout/issues/67) |

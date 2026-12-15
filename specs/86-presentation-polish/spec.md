@@ -1,5 +1,7 @@
 # Spec — ISSUE-86 Presentation polish (effects, edge-to-edge, a11y, consistency)
 
+> Superseded by #103, #131: English only, so the click label has no Spanish (#103); the event is `RetryClicked`, and the automatic retry calls the ViewModel's own `retry()`, not `onEvent(Retry)` (#131).
+
 | | |
 |---|---|
 | Issue | [#86](https://github.com/alvarorevilla/showscout/issues/86) |

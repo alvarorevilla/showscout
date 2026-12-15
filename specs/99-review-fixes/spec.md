@@ -1,5 +1,7 @@
 # Spec — ISSUE-99 Whole-project review fixes
 
+> Superseded by #129: `SearchQuery.parse` caps every request, not the use case; the field still mirrors the cap while typing (`SearchQueryCap`) (R5).
+
 | | |
 |---|---|
 | Issue | [#99](https://github.com/alvarorevilla/showscout/issues/99) |

@@ -1,5 +1,7 @@
 # Spec — ISSUE-14 Navigation and wiring
 
+> Superseded by #64, #67: the name travels too, `DetailKey(showId, name)` and `navigateToDetail(showId, name)` (#67); `showsEntries` also takes `searchActions` for the theme switch (#64).
+
 | | |
 |---|---|
 | Issue | [#14](https://github.com/alvarorevilla/showscout/issues/14) |

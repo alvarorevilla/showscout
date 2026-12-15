@@ -1,5 +1,7 @@
 # Spec — ISSUE-62 Brand style (palette, splash, icon, typography)
 
+> Superseded by #64: light and dark follow the system until the theme switch is first used, then the stored choice (R2); the splash follows the theme: dark amber on off-white in light, amber on graphite in dark (R6).
+
 | | |
 |---|---|
 | Issue | [#62](https://github.com/alvarorevilla/showscout/issues/62) |

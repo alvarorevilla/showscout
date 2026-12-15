@@ -1,6 +1,6 @@
 # Spec — ISSUE-13 Detail screen
 
-> Superseded by #103, #131, #140: dates, numbers and labels in English on any phone (#103); the effect is `DisplayMessage` (#131); the rating reads "out of 10" (#140).
+> Superseded by #102, #103, #131, #140: a running show reads "Since 2022", any other show without an end date only "2022", never "2022–" (#102); dates, numbers and labels in English on any phone (#103); the effect is `DisplayMessage` (#131); the rating reads "out of 10" (#140).
 
 | | |
 |---|---|

@@ -1,5 +1,7 @@
 # Spec — ISSUE-127 Pre-public fixes
 
+> Superseded by #129, #130: the refactors it left out are done: the `SearchQuery` and `ShowStatus` domain types (#129) and one shared `@Singleton` network monitor (#130).
+
 | | |
 |---|---|
 | Issue | [#127](https://github.com/alvarorevilla/showscout/issues/127) |

@@ -1,6 +1,6 @@
 # Spec — ISSUE-10 Shows cache and repository
 
-> Superseded by #129: the port takes a `SearchQuery`, normalized by its type; the cache key is `query.value.lowercase()`.
+> Superseded by #70, #129: `ShowRepository` is bound unscoped, `@Singleton` only on the stateful caches (#70); the port takes a `SearchQuery`, normalized by its type; the cache key is `query.value.lowercase()` (#129).
 
 | | |
 |---|---|

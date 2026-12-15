@@ -1,5 +1,7 @@
 # Spec — ISSUE-109 Module review
 
+> Superseded by #130, #131: `retryWhenOnline` takes a `ContentStatus` stream, not `shouldRetry` (#130); the screenshots are `search_highly_rated_empty_light/dark` (#131).
+
 | | |
 |---|---|
 | Issue | [#109](https://github.com/alvarorevilla/showscout/issues/109) |

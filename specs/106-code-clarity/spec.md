@@ -1,5 +1,7 @@
 # Spec — ISSUE-106 Code clarity
 
+> Superseded by #130: `followField` decides the "same search" rule, not `onQueryChanged` (R3); the automatic retry is `retryConnectivityErrors`, given `isReturning` by `BaseMviViewModel.whileObserved` (R4).
+
 | | |
 |---|---|
 | Issue | [#106](https://github.com/alvarorevilla/showscout/issues/106) |

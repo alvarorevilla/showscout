@@ -1,6 +1,6 @@
 # Spec — ISSUE-3 Core domain archetype
 
-> Superseded by #57, #125, #129: `getOrNull` removed (#57), `DataError.Timeout` added (#125), `Outcome.onSuccess` added (#129).
+> Superseded by #57, #125, #129: `getOrNull` and `AppDispatchers.main` removed (#57); `DataError.Timeout` added (#125); `Outcome.onSuccess` and `DataError.isConnectivity` added (#129).
 
 | | |
 |---|---|
