@@ -56,9 +56,9 @@ private val PosterWidth = 120.dp
 private val PosterHeight = 176.dp
 private val PosterShape = RoundedCornerShape(8.dp)
 
-private val TitleBarHeight = 24.dp
+private val NameBarHeight = 24.dp
 private val BodyBarHeight = 14.dp
-private val TitleBarWidth = 160.dp
+private val NameBarWidth = 160.dp
 private val SkeletonLineWidth = 96.dp
 private const val SKELETON_SUMMARY_LINES = 3
 private const val HEADER_LINES = 3
@@ -184,8 +184,8 @@ private fun SummarySection(summary: String, modifier: Modifier = Modifier) =
 /**
  * Poster beside name, years, rating · network, genres and the links: the important data fits on
  * the first screen, also in landscape and at 200 % font. The links start where the text above
- * them starts. *Rejected:* the links at the end of the screen, below the details, where they were
- * found only by scrolling.
+ * them starts. *Rejected:* the links at the end of the screen, below the details, where they
+ * would be found only by scrolling.
  */
 @Composable
 private fun Header(
@@ -258,7 +258,7 @@ private fun RatingAndNetwork(show: ShowDetailUiModel, modifier: Modifier = Modif
 private fun DetailSkeleton(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.detail_loading)
     val typography = ScoutTheme.typography
-    val titleLine = lineHeightOf(typography.headlineSmall)
+    val nameLine = lineHeightOf(typography.headlineSmall)
     val sectionLine = lineHeightOf(typography.titleMedium)
     val bodyLine = lineHeightOf(typography.bodyMedium)
     Column(
@@ -271,7 +271,7 @@ private fun DetailSkeleton(modifier: Modifier = Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
             ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
             Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-                SkeletonLine(titleLine, TitleBarHeight, Modifier.width(TitleBarWidth))
+                SkeletonLine(nameLine, NameBarHeight, Modifier.width(NameBarWidth))
                 repeat(HEADER_LINES) { SkeletonLine(bodyLine, BodyBarHeight, ValueLineWidth) }
             }
         }

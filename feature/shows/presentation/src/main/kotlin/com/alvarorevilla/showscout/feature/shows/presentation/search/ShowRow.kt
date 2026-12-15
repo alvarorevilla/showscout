@@ -41,12 +41,12 @@ private val HorizontalPadding = 16.dp
 private val VerticalPadding = 8.dp
 private val PosterToText = 16.dp
 private val LineSpacing = 4.dp
-private val TitleBarHeight = 18.dp
+private val NameBarHeight = 18.dp
 private val LineBarHeight = 14.dp
 private val RatingWidth = 40.dp
-private const val TITLE_MAX_LINES = 2
-private const val TITLE_WIDTH = 0.7f
-private const val SUBTITLE_WIDTH = 0.5f
+private const val NAME_MAX_LINES = 2
+private const val NAME_WIDTH = 0.7f
+private const val SUBNAME_WIDTH = 0.5f
 
 /** Content type of the rows: a row is only recycled into another row, never a heading. */
 private const val ROW_TYPE = "row"
@@ -80,7 +80,7 @@ internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier 
             ScoutText(
                 text = show.name,
                 style = ScoutTheme.typography.titleMedium,
-                maxLines = TITLE_MAX_LINES,
+                maxLines = NAME_MAX_LINES,
                 overflow = TextOverflow.Ellipsis
             )
             val subtitle = subtitleParts(show)
@@ -107,15 +107,15 @@ internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEv
 
 /**
  * Loading version of [ShowRow]: a gray block where each element of the row goes, with the same
- * sizes and paddings; each bar sits in a box as tall as the line it stands for (title, subtitle,
+ * sizes and paddings; each bar sits in a box as tall as the line it stands for (name, subtitle,
  * rating), read from the theme's type scale. Accessibility is set by the list that repeats it (one
  * "Loading results" node).
  */
 @Composable
 internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
     val typography = ScoutTheme.typography
-    val titleWidth = Modifier.fillMaxWidth(TITLE_WIDTH)
-    val subtitleWidth = Modifier.fillMaxWidth(SUBTITLE_WIDTH)
+    val nameWidth = Modifier.fillMaxWidth(NAME_WIDTH)
+    val subnameWidth = Modifier.fillMaxWidth(SUBNAME_WIDTH)
     val ratingWidth = Modifier.width(RatingWidth)
     Row(
         modifier = modifier
@@ -126,8 +126,8 @@ internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
     ) {
         ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-            SkeletonLine(lineHeightOf(typography.titleMedium), TitleBarHeight, titleWidth)
-            SkeletonLine(lineHeightOf(typography.bodyMedium), LineBarHeight, subtitleWidth)
+            SkeletonLine(lineHeightOf(typography.titleMedium), NameBarHeight, nameWidth)
+            SkeletonLine(lineHeightOf(typography.bodyMedium), LineBarHeight, subnameWidth)
             SkeletonLine(lineHeightOf(typography.bodySmall), LineBarHeight, ratingWidth)
         }
     }
