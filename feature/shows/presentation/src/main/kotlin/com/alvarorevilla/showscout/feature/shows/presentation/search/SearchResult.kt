@@ -8,14 +8,14 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
  * pipeline) and read only by its reducer. Internal and apart from [SearchEvent], so the screen
  * cannot send one and no public signature carries the domain [Show] or [DataError]. Each pipeline
  * result belongs to a query (its own, or the blank field for the top-rated list): the reducer drops
- * a result whose query is no longer the field's.
+ * a result whose query is no longer the state's.
  */
 internal sealed interface SearchResult {
     /**
-     * The field's text changed: the ViewModel reads it from its `TextFieldState`. [isNewSearch] is
-     * decided there, once: `false` when the trimmed text is the same search (a trailing space).
+     * The field holds a new search, [query] (normalized): its content replaces the previous one at
+     * once. Dispatched only for a new search, so the same search with other spaces changes nothing.
      */
-    data class QueryChanged(val query: String, val isNewSearch: Boolean) : SearchResult
+    data class QueryChanged(val query: String) : SearchResult
 
     /** The blank query's list: the top-rated shows. Applied only while the field is blank. */
     data class TopRatedLoaded(val shows: List<Show>) : SearchResult

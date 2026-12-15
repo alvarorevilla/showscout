@@ -9,13 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -42,11 +41,11 @@ import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
+import com.alvarorevilla.showscout.core.ui.effect.rememberMessageShower
 import com.alvarorevilla.showscout.core.ui.state.ScoutEmpty
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.presentation.R
-import kotlinx.coroutines.launch
 
 /** TVMaze asks for a link back (data under CC BY-SA). */
 private const val TVMAZE_URL = "https://www.tvmaze.com/"
@@ -75,15 +74,11 @@ internal fun SearchRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberScoutSnackbarState()
-    val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
+    val showMessage = rememberMessageShower(snackbar)
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name)
-
-            is SearchEffect.ShowMessage ->
-                // Its own coroutine: the snackbar waits until dismissed, the next effect must not.
-                scope.launch { snackbar.show(resources.getString(effect.messageRes)) }
+            is SearchEffect.ShowMessage -> showMessage(effect.messageRes)
         }
     }
     SearchScreen(
@@ -91,13 +86,17 @@ internal fun SearchRoute(
         state = state,
         onEvent = viewModel::onEvent,
         snackbarState = snackbar,
-        actions = actions
+        actions = actions,
+        inputTransformation = viewModel.inputTransformation
     )
 }
 
 /**
  * Stateless rendering of [SearchState]: previewable and testable without DI. The field edits
- * [query] directly; every other user action is reported as a [SearchEvent].
+ * [query] directly, through [inputTransformation] (the ViewModel's, which follows each edit; the
+ * length cap alone without one); every other user action is reported as a [SearchEvent]. Only the
+ * field reads [query]: the content is [SearchState.content] as is (the reducer already made it the
+ * field's), so a keystroke recomposes the field, not the screen.
  */
 @Composable
 internal fun SearchScreen(
@@ -106,7 +105,8 @@ internal fun SearchScreen(
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
     snackbarState: ScoutSnackbarState? = null,
-    actions: @Composable RowScope.() -> Unit = {}
+    actions: @Composable RowScope.() -> Unit = {},
+    inputTransformation: InputTransformation = SearchQueryCap
 ) {
     ScoutScaffold(
         modifier = modifier,
@@ -126,11 +126,10 @@ internal fun SearchScreen(
                     .fillMaxWidth()
                     .padding(horizontal = ScreenPadding)
                     .testTag(SearchTestTags.FIELD),
-                inputTransformation = SearchQueryCap
+                inputTransformation = inputTransformation
             )
             SearchBody(
-                // Read in composition, so the content and the field change in the same frame.
-                content = state.contentFor(query.text),
+                content = state.content,
                 onEvent = onEvent,
                 bottomInset = padding.calculateBottomPadding()
             )
@@ -145,8 +144,13 @@ internal fun SearchScreen(
  * The skeleton is decorative and may run under the bar, as the list it stands for does.
  */
 @Composable
-private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) {
-    val clearOfBar = Modifier.padding(bottom = bottomInset)
+private fun SearchBody(
+    content: SearchContent,
+    onEvent: (SearchEvent) -> Unit,
+    bottomInset: Dp,
+    modifier: Modifier = Modifier
+) {
+    val clearOfBar = modifier.padding(bottom = bottomInset)
     when (content) {
         is SearchContent.TopRated -> if (content.shows.isEmpty()) {
             NoRatedShowsContent(
@@ -154,7 +158,14 @@ private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, b
                 modifier = clearOfBar
             )
         } else {
-            TopRatedList(content.shows, onEvent, bottomInset)
+            ShowList(
+                shows = content.shows,
+                onEvent = onEvent,
+                bottomInset = bottomInset,
+                modifier = modifier,
+                header = { TopRatedHeading() },
+                footer = { Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) }) }
+            )
         }
 
         SearchContent.TooShort -> Hint(
@@ -166,7 +177,7 @@ private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, b
             modifier = clearOfBar
         )
 
-        SearchContent.Loading -> LoadingContent()
+        SearchContent.Loading -> LoadingContent(modifier)
 
         is SearchContent.Empty -> ScoutEmpty(
             message = stringResource(R.string.search_empty, content.query),
@@ -180,50 +191,49 @@ private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, b
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
 
-        is SearchContent.Success -> ResultList(content.shows, onEvent, bottomInset)
+        // The results of a search: only the rows.
+        is SearchContent.Success -> ShowList(content.shows, onEvent, bottomInset, modifier)
     }
 }
 
 /**
- * The start screen's list: a heading that says what it is, the rows and, at its end, the TVMaze
- * credit (link required by its license).
+ * The rows of [shows], filling the screen under the field, with an optional [header] above them
+ * and [footer] after them (the top-rated list: its heading, and the TVMaze credit its license
+ * asks for). The bottom inset is the content padding, so the last item scrolls clear of the bar.
+ * *Rejected:* one list composable per content, two copies of the same lazy column.
  */
 @Composable
-private fun TopRatedList(
+private fun ShowList(
     shows: List<ShowUiModel>,
     onEvent: (SearchEvent) -> Unit,
-    bottomInset: Dp
-) = AnnouncedList(shows.size) {
-    LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
-        item(key = HEADING_KEY, contentType = HEADING_TYPE) {
-            ScoutSectionTitle(
-                text = stringResource(R.string.search_top_rated),
-                modifier = Modifier
-                    .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
-                    .testTag(SearchTestTags.TOP_RATED_HEADING)
-            )
-        }
+    bottomInset: Dp,
+    modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null
+) = AnnouncedList(shows.size, modifier) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST),
+        contentPadding = PaddingValues(bottom = bottomInset)
+    ) {
+        header?.let { item(key = HEADING_KEY, contentType = HEADING_TYPE) { it() } }
         showRows(shows, onEvent)
-        item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
-            val creditModifier = Modifier.fillMaxWidth().padding(ScreenPadding)
-            Box(creditModifier, contentAlignment = Alignment.Center) {
-                Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+        footer?.let { content ->
+            item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
+                val footerModifier = Modifier.fillMaxWidth().padding(ScreenPadding)
+                Box(footerModifier, contentAlignment = Alignment.Center) { content() }
             }
         }
     }
 }
 
-/** The results of a search: only the rows. */
+/** What the top-rated list is, above its rows. */
 @Composable
-private fun ResultList(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) =
-    AnnouncedList(shows.size) {
-        LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
-            showRows(shows, onEvent)
-        }
-    }
-
-/** Both lists fill the screen under the field; their content padding is the bottom inset. */
-private val listModifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST)
+private fun TopRatedHeading(modifier: Modifier = Modifier) = ScoutSectionTitle(
+    text = stringResource(R.string.search_top_rated),
+    modifier = modifier
+        .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
+        .testTag(SearchTestTags.TOP_RATED_HEADING)
+)
 
 @Composable
 private fun Credit(onLinkError: () -> Unit, modifier: Modifier = Modifier) = ScoutLinkButton(
@@ -272,10 +282,10 @@ private fun Hint(text: String, modifier: Modifier = Modifier) {
  * as the hint is: it replaces the content as the user types, so it is said without moving focus.
  */
 @Composable
-private fun LoadingContent() {
+private fun LoadingContent(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.search_loading)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .clearAndSetSemantics {
                 contentDescription = description
@@ -292,7 +302,11 @@ private fun LoadingContent() {
  */
 @Composable
 private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) = ScoutTheme {
-    SearchScreen(TextFieldState(text), SearchState(query = text, content = content), onEvent = {})
+    SearchScreen(
+        TextFieldState(text),
+        SearchState(query = SearchQuery.normalize(text), content = content),
+        onEvent = {}
+    )
 }
 
 @PreviewLightDark
