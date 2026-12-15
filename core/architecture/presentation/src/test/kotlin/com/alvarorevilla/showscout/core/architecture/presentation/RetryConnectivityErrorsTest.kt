@@ -14,12 +14,13 @@ import org.junit.Test
 /**
  * Only an error a reconnection can fix is retried, once per reconnection, while observed: one on
  * screen at the reconnection, or the outcome of the load in flight across it. Content that settles
- * otherwise drops the retry, so a later error that happens while online is never repeated.
+ * otherwise, or another load started before that outcome, drops the retry, so a later error that
+ * happens while online is never repeated.
  */
 class RetryConnectivityErrorsTest {
 
     private val monitor = TestNetworkMonitor(online = true)
-    private val visibleContent = MutableStateFlow<Content>(Content.Loading)
+    private val visibleContent = MutableStateFlow<Content>(Content.Loading(FIRST_REQUEST))
     private var retries = 0
 
     private fun TestScope.observe(returning: Boolean = false) {
@@ -28,7 +29,7 @@ class RetryConnectivityErrorsTest {
                 returning = returning,
                 visibleContent = visibleContent,
                 errorOf = { content -> (content as? Content.Failed)?.error },
-                isLoading = { content -> content == Content.Loading },
+                loadInFlight = { content -> (content as? Content.Loading)?.request },
                 retry = { retries++ }
             )
         }
@@ -135,7 +136,7 @@ class RetryConnectivityErrorsTest {
             show(Content.Results)
 
             // When: a later request fails with a connectivity error, still online
-            show(Content.Loading)
+            show(Content.Loading(SECOND_REQUEST))
             show(Content.Failed(DataError.Network))
 
             // Then
@@ -150,16 +151,32 @@ class RetryConnectivityErrorsTest {
             observe(returning = true)
 
             // When
-            show(Content.Loading)
+            show(Content.Loading(SECOND_REQUEST))
             show(Content.Failed(DataError.Network))
 
             // Then
             assertEquals(0, retries)
         }
 
+    @Test
+    fun `GIVEN a request across a reconnection WHEN another request fails online THEN none`() =
+        runTest {
+            // Given: a request in flight across a reconnection
+            observe()
+            reconnect(monitor)
+            runCurrent()
+
+            // When: another request replaces it and fails with a connectivity error, still online
+            show(Content.Loading(SECOND_REQUEST))
+            show(Content.Failed(DataError.Network))
+
+            // Then: the retry belonged to the request in flight at the reconnection only
+            assertEquals(0, retries)
+        }
+
     /** What a screen shows, reduced to what the retry reads. */
     private sealed interface Content {
-        data object Loading : Content
+        data class Loading(val request: String) : Content
 
         data object Results : Content
 
@@ -168,5 +185,7 @@ class RetryConnectivityErrorsTest {
 
     private companion object {
         const val SERVER_ERROR = 503
+        const val FIRST_REQUEST = "first"
+        const val SECOND_REQUEST = "second"
     }
 }

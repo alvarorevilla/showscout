@@ -16,12 +16,12 @@ import org.junit.Test
  * Only a return to online retries; the current state when observation starts does not, except
  * once for a screen the user returns to with a connectivity error on it. A reconnection retries at
  * once if the content waits for the network; if a load is in flight then, only that load's outcome
- * may use the retry, and any other content drops it.
+ * may use the retry, and any other content, another load included, drops it.
  */
 class NetworkMonitorTest {
 
     private val online = MutableStateFlow(true)
-    private val content = MutableStateFlow(WaitingForNetwork)
+    private val content = MutableStateFlow<ContentStatus>(WaitingForNetwork)
     private val monitor = object : NetworkMonitor {
         override val isOnline: Flow<Boolean> = online
     }
@@ -127,7 +127,7 @@ class NetworkMonitorTest {
             observe(returning = true)
 
             // When: a later load fails with a connectivity error, still online
-            show(Loading)
+            show(Loading(FIRST_LOAD))
             show(WaitingForNetwork)
 
             // Then: that error happened while online; a return is no reconnection for it
@@ -138,7 +138,7 @@ class NetworkMonitorTest {
     fun `GIVEN a return online during a load WHEN its error waits online THEN no retry`() =
         runTest {
             // Given
-            content.value = Loading
+            content.value = Loading(FIRST_LOAD)
             observe(returning = true)
 
             // When
@@ -170,7 +170,7 @@ class NetworkMonitorTest {
             reconnect()
 
             // When: minutes later a new load fails with a connectivity error, still online
-            show(Loading)
+            show(Loading(FIRST_LOAD))
             show(WaitingForNetwork)
 
             // Then
@@ -181,7 +181,7 @@ class NetworkMonitorTest {
     fun `GIVEN a load across a reconnection WHEN its error waits online THEN one retry`() =
         runTest {
             // Given: a request in flight across a reconnection
-            content.value = Loading
+            content.value = Loading(FIRST_LOAD)
             observe()
             reconnect()
 
@@ -196,13 +196,13 @@ class NetworkMonitorTest {
     fun `GIVEN a load across a reconnection that succeeds WHEN a later error waits THEN none`() =
         runTest {
             // Given: the load in flight at the reconnection settles with its results
-            content.value = Loading
+            content.value = Loading(FIRST_LOAD)
             observe()
             reconnect()
             show(Settled)
 
             // When: a later load fails with a connectivity error, still online
-            show(Loading)
+            show(Loading(FIRST_LOAD))
             show(WaitingForNetwork)
 
             // Then: the retry belonged to the first load's outcome only
@@ -217,7 +217,7 @@ class NetworkMonitorTest {
             reconnect()
 
             // When: the retry runs and fails the same way, still online
-            show(Loading)
+            show(Loading(FIRST_LOAD))
             show(WaitingForNetwork)
             val retriesWhileOnline = retries
             reconnect()
@@ -231,7 +231,7 @@ class NetworkMonitorTest {
     fun `GIVEN a load across a reconnection then offline WHEN its error waits THEN no retry`() =
         runTest {
             // Given
-            content.value = Loading
+            content.value = Loading(FIRST_LOAD)
             observe()
             reconnect()
             online.value = false
@@ -247,4 +247,26 @@ class NetworkMonitorTest {
             assertEquals(0, retriesWhileOffline)
             assertEquals(1, retries)
         }
+
+    @Test
+    fun `GIVEN a load across a reconnection WHEN another load fails online THEN no retry`() =
+        runTest {
+            // Given: a request in flight across a reconnection
+            content.value = Loading(FIRST_LOAD)
+            observe()
+            reconnect()
+
+            // When: another load replaces it before its outcome, and fails still online
+            show(Loading(SECOND_LOAD))
+            show(WaitingForNetwork)
+
+            // Then: the retry belonged to the load in flight at the reconnection only
+            assertEquals(0, retries)
+        }
+
+    private companion object {
+        /** Two loads told apart by their identity: a retry belongs to one of them only. */
+        const val FIRST_LOAD = "first"
+        const val SECOND_LOAD = "second"
+    }
 }
