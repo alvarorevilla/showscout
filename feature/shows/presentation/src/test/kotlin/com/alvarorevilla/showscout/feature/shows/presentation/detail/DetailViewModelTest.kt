@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
+import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.testing.collectStates
@@ -18,6 +19,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -325,15 +328,43 @@ class DetailViewModelTest {
     @Test
     fun `GIVEN the device online WHEN a network error shows THEN the state says online`() =
         runTest {
-            // Given
+            // Given: offline when the screen appears, online before the load fails
+            networkMonitor.setOnline(false)
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            repository.detailDelayMs = IN_FLIGHT_MS
+            subscribe()
+            runCurrent()
+            val whileOffline = viewModel.state.value.isOffline
+            networkMonitor.setOnline(true)
+
+            // When
+            advanceUntilIdle()
+
+            // Then: the state followed the monitor; no reconnection is coming now, so the screen
+            // must not promise a retry
+            assertTrue(whileOffline)
+            assertIs<DetailContent.Error>(content)
+            assertFalse(viewModel.state.value.isOffline)
+        }
+
+    @Test
+    fun `GIVEN a monitor that stops after offline WHEN a network error shows THEN not offline`() =
+        runTest {
+            // Given: the system refused the connectivity callback; no reconnection can be seen
+            val viewModel = DetailViewModel(
+                SHOW_ID,
+                GetShowUseCase(repository),
+                StoppedOfflineMonitor,
+                imagePreloader
+            )
             repository.detailResult = Outcome.Failure(DataError.Network)
 
             // When
-            subscribe()
+            collectStates(viewModel.state) { it.content }
             advanceUntilIdle()
 
-            // Then: no reconnection is coming, so the screen must not promise a retry
-            assertIs<DetailContent.Error>(content)
+            // Then: no automatic retry is coming, so the screen must not promise one
+            assertIs<DetailContent.Error>(viewModel.state.value.content)
             assertFalse(viewModel.state.value.isOffline)
         }
 
@@ -541,5 +572,10 @@ class DetailViewModelTest {
 
         /** How many main-thread tasks behind the released answer the Retry is tried at. */
         const val INTERLEAVINGS = 12
+
+        /** Offline once, then its flow completes: the monitor without a system callback. */
+        val StoppedOfflineMonitor = object : NetworkMonitor {
+            override val isOnline: Flow<Boolean> = flowOf(false)
+        }
     }
 }

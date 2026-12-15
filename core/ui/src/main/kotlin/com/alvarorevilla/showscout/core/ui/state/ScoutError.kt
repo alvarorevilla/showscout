@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -23,6 +25,12 @@ import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 
 private val NoteSpacing = 8.dp
+
+/** Test tags of the error state's icon, one per icon. */
+internal object ScoutErrorTestTags {
+    const val OFFLINE_ICON = "scout_error_offline_icon"
+    const val ERROR_ICON = "scout_error_icon"
+}
 
 /**
  * Error state. The message (with the auto-retry note) is one polite live region, so TalkBack
@@ -45,12 +53,12 @@ fun ScoutError(
 ) {
     val waitsForNetwork = error.recovery == Recovery.RetryWhenOnline
     val retriesByItself = waitsForNetwork && isOffline
-    val icon = if (waitsForNetwork) {
-        ScoutIcons.Offline
-    } else {
-        ScoutIcons.Error
-    }
-    StateLayout(icon = icon, modifier = modifier) {
+    val icon = if (waitsForNetwork) ErrorIcon.Offline else ErrorIcon.Generic
+    StateLayout(
+        icon = icon.vector,
+        modifier = modifier,
+        iconModifier = Modifier.testTag(icon.testTag)
+    ) {
         // One announced node: the message and, for a network error while offline, the note.
         val announced = Modifier.semantics(mergeDescendants = true) {
             liveRegion = LiveRegionMode.Polite
@@ -86,6 +94,24 @@ fun ScoutError(
             ScoutButton(text = stringResource(R.string.action_retry), onClick = onRetry)
         }
     }
+}
+
+/**
+ * The icon drawn over the error, with its test tag: chosen together, so they never disagree.
+ */
+private enum class ErrorIcon(val testTag: String) {
+    /** The device is offline. */
+    Offline(ScoutErrorTestTags.OFFLINE_ICON),
+
+    /** Any other case. */
+    Generic(ScoutErrorTestTags.ERROR_ICON);
+
+    /** Its image (read from resources, so only in composition). */
+    val vector: ImageVector
+        @Composable get() = when (this) {
+            Offline -> ScoutIcons.Offline
+            Generic -> ScoutIcons.Error
+        }
 }
 
 @PreviewLightDark

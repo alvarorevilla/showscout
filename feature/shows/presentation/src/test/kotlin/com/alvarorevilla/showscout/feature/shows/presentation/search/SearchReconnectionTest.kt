@@ -3,10 +3,13 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -157,18 +160,59 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
 
     @Test
     fun `GIVEN online WHEN a search fails on the network THEN the state says online`() = runTest {
-        // Given
+        // Given: offline when the screen appears, online before the search fails
+        networkMonitor.setOnline(false)
         repository.defaultSearchResult = Outcome.Failure(DataError.Network)
         subscribe()
+        runCurrent()
+        val whileOffline = state.isOffline
+        networkMonitor.setOnline(true)
 
         // When
         type(QUERY)
         advanceUntilIdle()
 
-        // Then: no reconnection is coming, so the screen must not promise a retry
+        // Then: the state followed the monitor; no reconnection is coming now, so the screen
+        // must not promise a retry
+        assertTrue(whileOffline)
         assertEquals(SearchContent.Error(DataError.Network), content)
         assertFalse(state.isOffline)
     }
+
+    @Test
+    fun `GIVEN a network error while offline WHEN back online THEN the state says online`() =
+        runTest {
+            // Given
+            networkMonitor.setOnline(false)
+            repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+            subscribe()
+            type(QUERY)
+            advanceUntilIdle()
+
+            // When
+            networkMonitor.setOnline(true)
+            advanceUntilIdle()
+
+            // Then
+            assertFalse(state.isOffline)
+        }
+
+    @Test
+    fun `GIVEN a monitor that stops after offline WHEN a search fails THEN not offline`() =
+        runTest {
+            // Given: the system refused the connectivity callback; no reconnection can be seen
+            viewModel = createViewModel(SavedStateHandle(), monitor = StoppedOfflineMonitor)
+            repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+            subscribe()
+
+            // When
+            type(QUERY)
+            advanceUntilIdle()
+
+            // Then: no automatic retry is coming, so the screen must not promise one
+            assertEquals(SearchContent.Error(DataError.Network), content)
+            assertFalse(state.isOffline)
+        }
 
     @Test
     fun `GIVEN offline WHEN a new search is typed THEN the state still says offline`() = runTest {
@@ -194,5 +238,12 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
         advanceTimeBy(FAST_MS)
         networkMonitor.setOnline(true)
         runCurrent()
+    }
+
+    private companion object {
+        /** Offline once, then its flow completes: the monitor without a system callback. */
+        val StoppedOfflineMonitor = object : NetworkMonitor {
+            override val isOnline: Flow<Boolean> = flowOf(false)
+        }
     }
 }

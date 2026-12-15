@@ -23,11 +23,14 @@ private val IconSize = 48.dp
 /**
  * Shared layout of the empty and error states: a decorative icon over centered content. It scrolls
  * when it does not fit (landscape with a large font), so the action under the text stays reachable.
+ *
+ * @param iconModifier for the icon alone (the error state tags which icon it drew).
  */
 @Composable
 internal fun StateLayout(
     icon: ImageVector,
     modifier: Modifier = Modifier,
+    iconModifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -41,7 +44,7 @@ internal fun StateLayout(
         ScoutIcon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(IconSize),
+            modifier = iconModifier.size(IconSize),
             tint = ScoutTheme.colors.onSurfaceVariant
         )
         content()

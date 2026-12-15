@@ -390,11 +390,12 @@ class ShowRemoteDataSourceImplTest {
         const val OTHER_NAME = "Smallville"
         val FIRST_COPIES = listOf(SHOW_ID to SHOW_NAME, OTHER_ID to OTHER_NAME)
         const val INDEX_WITH_REPEATED_ID =
-            """[{"id":54723,"name":"FROM"},{"id":4771,"name":"Smallville"},""" +
-                """{"id":54723,"name":"FROM (copy)"}]"""
+            """[{"id":$SHOW_ID,"name":"$SHOW_NAME"},{"id":$OTHER_ID,"name":"$OTHER_NAME"},""" +
+                """{"id":$SHOW_ID,"name":"$SHOW_NAME (copy)"}]"""
         const val SEARCH_WITH_REPEATED_ID =
-            """[{"show":{"id":54723,"name":"FROM"}},{"show":{"id":4771,"name":"Smallville"}},""" +
-                """{"show":{"id":54723,"name":"FROM (copy)"}}]"""
+            """[{"show":{"id":$SHOW_ID,"name":"$SHOW_NAME"}},""" +
+                """{"show":{"id":$OTHER_ID,"name":"$OTHER_NAME"}},""" +
+                """{"show":{"id":$SHOW_ID,"name":"$SHOW_NAME (copy)"}}]"""
         const val INDEX_WITH_INVALID_ITEM = """[{"id":1},{"id":54723,"name":"FROM"}]"""
         const val DROPPED_3_OF_5 = "Invalid TVMaze items dropped: 3 of 5"
         const val DROPPED_1_OF_2 = "Invalid TVMaze items dropped: 1 of 2"

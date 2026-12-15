@@ -11,6 +11,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -90,6 +91,33 @@ class ScoutErrorTest {
         composeRule.onNodeWithText(retryNote).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.error_network)).assertExists()
         composeRule.onNodeWithText(text(R.string.action_retry)).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while offline WHEN rendered THEN the offline icon`() {
+        // When
+        render(DataError.Network, isOffline = true)
+
+        // Then
+        composeRule.onNodeWithTag(ScoutErrorTestTags.OFFLINE_ICON).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while online WHEN rendered THEN the generic error icon`() {
+        // When: an offline icon would say the device is offline, and it is not
+        render(DataError.Network, isOffline = false)
+
+        // Then
+        composeRule.onNodeWithTag(ScoutErrorTestTags.ERROR_ICON).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a server error while offline WHEN rendered THEN the generic error icon`() {
+        // When: only a network error is drawn as offline
+        render(DataError.Server(SERVER_ERROR), isOffline = true)
+
+        // Then
+        composeRule.onNodeWithTag(ScoutErrorTestTags.ERROR_ICON).assertExists()
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
+import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.testing.collectStates
@@ -36,11 +37,14 @@ abstract class SearchViewModelTestBase {
         viewModel = createViewModel(SavedStateHandle())
     }
 
-    internal fun createViewModel(handle: SavedStateHandle) = SearchViewModel(
+    internal fun createViewModel(
+        handle: SavedStateHandle,
+        monitor: NetworkMonitor = networkMonitor
+    ) = SearchViewModel(
         handle,
         SearchShowsUseCase(repository),
         GetHighlyRatedShowsUseCase(repository),
-        networkMonitor,
+        monitor,
         imagePreloader
     )
 
