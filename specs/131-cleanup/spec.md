@@ -44,12 +44,12 @@ Explicit API mode, Compose stability configuration, typed detekt and new Konsist
 | Id | Scenario | Proven by |
 |---|---|---|
 | A1 | **GIVEN** an empty index page **WHEN** the index is loaded twice **THEN** the remote is called twice | `ShowRepositoryImplTest` |
-| A2 | **GIVEN** a search answer with a repeated id **WHEN** it is mapped **THEN** the id appears once | `ShowMapperTest` |
+| A2 | **GIVEN** a search answer or an index page with a repeated id **WHEN** the data source reads it **THEN** the id appears once | `ShowRemoteDataSourceImplTest` |
 | A3 | **GIVEN** a rating below 0 or above 10 **WHEN** it is mapped **THEN** the show has no rating | `ShowMapperTest` |
 | A4 | **GIVEN** a show with no official site and no IMDb id **WHEN** the detail is shown **THEN** no link buttons appear | `DetailScreenTest` |
 | A5 | **GIVEN** an empty search answer **WHEN** the data source searches **THEN** it returns an empty list | `ShowRemoteDataSourceImplTest` |
-| A6 | **GIVEN** a network error **WHEN** it is shown **THEN** the message reads "Can't reach the network. Check your connection." | `ScoutErrorTest`, screenshots |
-| A7 | **GIVEN** the start screen **WHEN** it is shown **THEN** the credit reads "Data from TVMaze" and the section "Highly rated" | `SearchScreenTest`, screenshots |
+| A6 | **GIVEN** a network error **WHEN** it is shown **THEN** nothing on screen says the device is offline ("Can't reach the network. Check your connection.") | `ScoutErrorTest`, screenshots `scout_error_network_*` |
+| A7 | **GIVEN** the start screen **WHEN** it is shown **THEN** the credit reads "Data from TVMaze" | screenshots `search_highly_rated_*` |
 | A8 | **GIVEN** the code **WHEN** the pre-push check runs **THEN** it is green and no unused declaration remains | pre-push check, grep |
 
 ## Decisions
