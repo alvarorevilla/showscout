@@ -69,7 +69,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   (`:core:architecture:presentation`) in `whileObserved(isReturning)` with the visible content as a stream
   (`reducedState`, or `reducedState.map { … }`), its error (`errorOf`) and the identity of the load in flight, or
   `null` (`loadInFlight`: the skeleton's query in search, a constant for the detail's `Starting` and `Loading`). A
-  reconnection (never the initial value) retries at once with `onEvent(Retry)` if the visible error's
+  reconnection (never the initial value) retries at once through `retry` (the Retry button's function) if the visible error's
   `isConnectivity` is true; with a load in flight, only that exact load's outcome may use the retry, so a new text
   or a cleared field before the answer drops it. A return to the screen online retries only an error already on
   screen. Going offline drops the retry, and a retry failing the same way while online waits for the next

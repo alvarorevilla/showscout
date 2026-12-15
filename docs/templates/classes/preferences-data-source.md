@@ -13,7 +13,7 @@ follows the system theme.
   *Rejected:* `SharedPreferences` (synchronous disk reads on the main thread, no `Flow`).
 - **One process-wide DataStore per file, through the `preferencesDataStore` delegate on `Context`.** DataStore forbids
   two active instances on the same file; a Hilt `@Singleton` is per graph, and the E2E tests build a new graph per
-  test, which hung the app at start (#64). *Rejected:* creating it in a `@Provides` function.
+  test, so a second instance would hang the app at start. *Rejected:* creating it in a `@Provides` function.
 - **Never fails the app.** A corrupt file is replaced (`ReplaceFileCorruptionHandler`) and an unreadable one reads as
   "nothing stored" (`catch` on `IOException`), so the splash, which waits for the first value, can never hang. A
   failed write keeps the choice for the session only. Both are logged through `Logger`, not returned

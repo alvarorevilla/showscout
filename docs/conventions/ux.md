@@ -23,7 +23,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutText` / `ScoutTheme.typography` / `ScoutTheme.colors` | `:core:designsystem` | Text and the theme's text styles and color roles, without importing Material |
 | `ScoutLinkButton` | `:core:designsystem` | Drawn like a text button, read as a link (its accessibility text carries the URL as a `LinkAnnotation.Url`); opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb); `ScoutLinkButtonDefaults.StartAlignedContentPadding` lines its text up with the text above |
 | `ScoutIconButton` | `:core:designsystem` | `IconButton` for top-bar actions (the theme switch), 48 dp target |
-| `AppLocale` / `appResources()` / `appPluralStringResource` | `:core:designsystem` | Not a component: the one formatting locale (`Locale.US`) and the app's resources resolved with it, for every string with a number |
+| `AppLocale` / `appPluralStringResource` | `:core:designsystem` | Not a component: the one formatting locale (`Locale.US`) and the plural strings resolved with it (through the private `appResources()`), for every string with a number |
 | `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
 | `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0 out of 10" (search row and detail) |
 | `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
@@ -93,7 +93,7 @@ show is not running, or it ended the year it started) and full dates in English 
 - [ ] Headings marked with `semantics { heading() }` (top bar title, section titles), each once: the detail header repeats
   the name as plain text, so TalkBack's heading list does not have it twice.
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
-- [ ] Messages that replace the content without moving focus are polite live regions too: "No results"
+- [ ] Messages that replace the content without moving focus are polite live regions too: "No shows found for “…”."
   (`ScoutEmpty`) and the search hints ("type at least 2 characters", no rated shows), so TalkBack reads them after
   the typed letter. So are "Loading results" and the lists, which say how many shows they hold ("10 shows",
   `search_results_count`) from a box around the list: the list itself changes on every scroll.
@@ -117,8 +117,8 @@ show is not running, or it ended the year it started) and full dates in English 
   language selector.
 - No hardcoded user-facing text: strings live in resources (`contentDescription` included); placeholders (`%1$s`,
   `%1$d`) for dynamic values, never concatenated fragments; `<plurals>` for counts (runtime minutes).
-- Strings with a number (`<plurals>`: runtime minutes, the too-short hint) go through `appPluralStringResource`
-  (`appResources()`, the resources resolved with `AppLocale`): the plural category and the digits of `%d` come from
+- Strings with a number (`<plurals>`: runtime minutes, the too-short hint, the results count) go through
+  `appPluralStringResource` (the resources resolved with `AppLocale`, by the private `appResources()`): the plural category and the digits of `%d` come from
   the resources' locale, so a phone in Russian would read "51 minute" and one in Arabic non-Latin digits. The
   activity's locale is not overridden, because the air time reads the phone's 12/24 h setting from it.
 - State stores `@StringRes`, not resolved strings: the reducer stays free of `Context`.

@@ -17,7 +17,7 @@ the connection comes back after a `DataError.Network` failure.
   `onLost` the lost network may still be reported as active), so validation comes from `onCapabilitiesChanged` /
   `onLost`.
 - **Only the current default network.** When the default moves (Wi-Fi to mobile data) Android sends no `onLost` for
-  the old one, so a record per network kept it online after the new one was lost; an `onLost` for a former default
+  the old one, so a record per network would keep it online after the new one is lost; an `onLost` for a former default
   is ignored.
 - **`callbackFlow` + `conflate` + `distinctUntilChanged`.** Unregisters the callback when collection stops
   (`awaitClose`); `conflate` first so `trySend` never fails on a full buffer, then repeated values are dropped.
@@ -30,7 +30,7 @@ the connection comes back after a `DataError.Network` failure.
   screen (Android caps callbacks per app); trusting the sharing window alone.
 - **Reconnections, not states, in one subscription.** `retryWhenOnline` collects `isOnline` once with `withIndex`:
   index 0 is the current state, so a request that just failed while online is not repeated, except one retry when
-  the user comes back to a screen already online (a reconnection nobody observed was not seen); every later `true`
+  the user comes back to a screen already online (a reconnection nobody observed is not seen); every later `true`
   is a reconnection. Both screens share it. *Rejected:* `first()` and then a second subscription for the
   reconnections (the second could land while sharing stopped and read a fresh seed as a reconnection).
 - **One retry per reconnection, scoped to what it can fix.** The visible content is a three-state stream
@@ -41,10 +41,10 @@ the connection comes back after a `DataError.Network` failure.
   cleared field, drops the retry too. A return to the screen online retries only
   an error already on screen and keeps nothing for later; going offline drops the retry. A retry that fails the same
   way while online waits for the next reconnection, so it never loops. *Rejected:* reading the visible error only at
-  each reconnection (the late error was never retried, though the screen said it would try again); a `Boolean`
-  "waits for the network" with the retry kept until any error used it (an error minutes later, while online, was
-  repeated); a `Loading` without identity (a new search typed before the answer used the retry, though it started
-  after the reconnection while online); retrying every connectivity error that lands online (a loop while the
+  each reconnection (a late error would never be retried, though the screen says it will try again); a `Boolean`
+  "waits for the network" with the retry kept until any error uses it (an error minutes later, while online, would
+  be repeated); a `Loading` without identity (a new search typed before the answer would use the retry, though it
+  starts after the reconnection while online); retrying every connectivity error that lands online (a loop while the
   connection looks online but is not).
 - **Fake with a `MutableStateFlow`.** Tests switch connectivity on and off synchronously.
 

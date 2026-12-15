@@ -86,7 +86,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | A row's TalkBack action reads "open details"; the air time follows the 12/24 h setting; English day names | `SearchScreenTest` "click action", `DetailFormattingTest` (Robolectric) | presentation |
 | Edge-to-edge split of the scaffold padding (the bottom goes to the scrolling content) | `ScoutScaffoldTest` | design system |
 | Each screen state looks right (HighlyRated, TooShort, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
-| Design system components | `Scout*ScreenshotTest` | core designsystem |
+| Design system components; shared states; the theme switch | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest`, `ThemeSwitchScreenshotTest` | core designsystem, core ui, settings presentation |
 | Whole flow on a real device | `SearchToDetailTest` | app |
 
 ## Screenshot tests

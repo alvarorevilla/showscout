@@ -44,8 +44,8 @@ by the ViewModel (the field's text, the search pipeline), applied with `dispatch
   for cases without payload, `data class` otherwise.
 - Events: user actions only; payloads are ids and strings, no domain types, lambdas, `Context` or Compose types.
 - Results: payloads are ids, strings and domain results; only the ViewModel creates and dispatches them.
-- A ViewModel whose results are `internal` is `internal` too (with its route); settings keeps a public
-  `SettingsResult` because `MainActivity` reads its ViewModel.
+- A ViewModel whose results are `internal` is `internal` too (with its route); settings reaches `MainActivity`
+  through the public `ThemeSettings`, so its ViewModel, events and results stay `internal`.
 
 ## Template
 ```kotlin

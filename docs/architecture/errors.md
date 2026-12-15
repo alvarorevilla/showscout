@@ -66,7 +66,8 @@ Screen: ScoutError(message, Retry | Back); errors with isConnectivity (Network) 
 
 ## Pitfalls
 - A Retry button on `NotFound`: it can never succeed; the recovery is Back.
-- Auto-retrying on every "online" emission: retry only when the visible error is `RetryWhenOnline`.
+- Auto-retrying on every "online" emission: retry only an error whose `DataError.isConnectivity` is true, once per
+  reconnection (the ViewModel decides from the domain error; `RetryWhenOnline` only renders it).
 - Promising the automatic retry while online, or with no working monitor: nothing retries until a reconnection, so the note and the offline icon follow `isOffline`, and a completed monitor flow reads as online.
 - Catching `Exception` in a use case "just in case" hides bugs and duplicates the mapping.
 - Letting a mapper throw for a single bad list item fails the whole search; list mappers return `null` and use `mapNotNull`.

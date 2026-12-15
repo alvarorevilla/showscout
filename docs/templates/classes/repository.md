@@ -18,7 +18,7 @@ Single entry point for show data. It decides where data comes from (cache or net
   failures are never cached, so a retry always reaches the network. The index stores only a non-empty page: an empty
   one would leave the start screen with only a hint for the whole TTL, although the next request may fill it.
 - **Only the case is normalized here:** the port takes a `SearchQuery`, already trimmed and single-spaced by its type
-  (a `String` "already normalized" was only a comment); `lowercase()` makes `"Lost"` and `"LOST"` share one cache
+  (the type guarantees it, not a comment on a `String`); `lowercase()` makes `"Lost"` and `"LOST"` share one cache
   entry. The remote call still sends the normalized (not lowercased) query, matching what the user typed.
 - **No try/catch.** Errors are already values (`Outcome`) produced by the remote data source; the repository only
   composes sources.
