@@ -1,5 +1,7 @@
 # Spec — ISSUE-6 BaseMviViewModel
 
+> Superseded by #100 (UI boundary): `BaseMviViewModel` now has four type parameters, `<S, E, R, F>`.
+
 | | |
 |---|---|
 | Issue | [#6](https://github.com/alvarorevilla/showscout/issues/6) |

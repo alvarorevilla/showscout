@@ -1,5 +1,7 @@
 # Spec — ISSUE-87 Docs drift and a short README
 
+> Superseded by #107 (README shape): the eight screenshots moved to `docs/screenshots.md`; no future-improvements section.
+
 | | |
 |---|---|
 | Issue | [#87](https://github.com/alvarorevilla/showscout/issues/87) |

@@ -7,11 +7,11 @@ core/common/                    core/common/{dispatchers,log,network}
 core/architecture/domain/       core/architecture/domain/{result,error,usecase}
 core/architecture/data/         core/architecture/data/{datasource,repository,cache,di}
 core/architecture/presentation/ core/architecture/presentation
-core/network/                   core/network/{di,monitor}
-core/designsystem/              core/designsystem/{theme,component,icon} (+ testFixtures: designsystem/testing)
+core/network/                   core/network/{di,json,monitor}
+core/designsystem/              core/designsystem/{theme,component,icon,locale} (+ testFixtures: designsystem/testing)
 core/ui/                        core/ui/{state,error,effect}
 core/testing/                   core/testing
-feature/shows/domain/           .../domain/{model,repository,usecase,error}
+feature/shows/domain/           .../domain/{model,repository,usecase}
 feature/shows/data/             .../data/{remote,remote/dto,mapper,cache,repository,di}
 feature/shows/presentation/     .../presentation/{search,detail,common,navigation}
 feature/shows/testing/          .../testing

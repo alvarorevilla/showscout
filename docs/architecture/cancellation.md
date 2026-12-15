@@ -54,7 +54,7 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 ## Rules
 - All search work MUST run inside the `flatMapLatest` inner flow; never `launch` a search elsewhere.
 - Code that catches exceptions MUST rethrow `CancellationException` before any generic `catch`.
-- MUST NOT use `runCatching` in suspend code (it catches `CancellationException`).
+- MUST NOT use `runCatching` in suspend code (it catches `CancellationException`); `CancellationRulesTest` bans it in all production code, since a lambda run in a coroutine is suspend code without the keyword.
 - MUST NOT use `GlobalScope` or a custom scope for screen work; use `viewModelScope`.
 - Dispatchers MUST come from `AppDispatchers` so tests run on a `TestDispatcher`.
 

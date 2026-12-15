@@ -1,5 +1,7 @@
 # Spec — ISSUE-16 Final README and release 1.0.0
 
+> Superseded by #107 (README shape): the screenshot table moved to `docs/screenshots.md`; no future-improvements section.
+
 | | |
 |---|---|
 | Issue | [#16](https://github.com/alvarorevilla/showscout/issues/16) |

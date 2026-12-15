@@ -1,5 +1,7 @@
 # Spec — ISSUE-107 Short README, the statement's points first
 
+> Superseded in part by #112 (README layout): the README is now about 80 lines and has no future-improvements section.
+
 | | |
 |---|---|
 | Issue | [#107](https://github.com/alvarorevilla/showscout/issues/107) |

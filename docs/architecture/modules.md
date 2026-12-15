@@ -3,7 +3,7 @@
 ## Summary
 18 Gradle modules: `:app`, eight `:core:*` modules, four `:feature:shows:*` modules, four `:feature:settings:*`
 modules (feature × layer + core) and `:architecture-tests`.
-Dependencies point inward, `:app` is the composition root, and `core` never depends on a feature.
+Dependencies point inward, `:app` is the composition root, and `core` never depends on a feature (Gradle, and `ModuleRulesTest` on the code: no core file and no other feature references a feature's package).
 
 ## How it works
 | Module | Type | Contents |

@@ -16,7 +16,7 @@ That the architecture described in the docs is the architecture in the code: dep
   (`repoRoot`, `sourceFiles(extensions)`), so they skip the same folders; `StringLiteralRulesTest` reads Konsist's
   files and shares only the text helpers (`blanked`, `lineAt`). The Kotlin token scan is `KotlinTokens.kt`
   (`kotlinToken`, `codeOnly`), so the `!!` and string rules agree on what is code.
-- **`strict = false`.** Konsist fails a strict assertion on an empty list; with `strict = false` a rule passes while no class of that kind exists yet, so rules can be written before the first feature that they guard.
+- **`strict = true` on every Konsist assertion.** Konsist fails a strict assertion on an empty list. A filter that silently matches nothing (a renamed package, a moved suffix) would otherwise let the rule pass by checking nothing. *Rejected:* `strict = false`, which passes on an empty scope.
 
 ## Template
 ```kotlin
@@ -50,12 +50,12 @@ internal fun String.isOwnLayerImport(layer: String): Boolean =
 class LayerRulesTest {
 
     @Test
-    fun `GIVEN domain files WHEN inspecting imports THEN no data, presentation or Android`() {
+    fun `GIVEN domain files WHEN inspecting imports THEN no data, presentation, Android or Compose`() {
         // Given
         val domainFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DOMAIN_LAYER) }
 
         // Then
-        domainFiles.assertFalse(strict = false) { file ->
+        domainFiles.assertFalse(strict = true) { file ->
             file.imports.any { import ->
                 val name = import.name
                 name.isOwnLayerImport(DATA_LAYER) ||
@@ -77,7 +77,7 @@ class PortAndAdapterRulesTest {
         val implementations = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
 
         // Then
-        implementations.assertTrue(strict = false) { impl ->
+        implementations.assertTrue(strict = true) { impl ->
             val portName = impl.name.removeSuffix(IMPL_SUFFIX)
             impl.hasInternalModifier &&
                 impl.parents().any { parent ->
@@ -96,18 +96,18 @@ class InheritanceRulesTest {
     @Test
     fun `GIVEN use cases WHEN inspected THEN they implement UseCase`() {
         productionScope.classes().withNameEndingWith(USE_CASE)
-            .assertTrue(strict = false) { it.hasParentNamed(USE_CASE) }
+            .assertTrue(strict = true) { it.hasParentNamed(USE_CASE) }
     }
 
     @Test
     fun `GIVEN view models WHEN inspected THEN they extend BaseMviViewModel`() {
         productionScope.classes().withNameEndingWith(VIEW_MODEL_SUFFIX)
             .filterNot { it.name == BASE_MVI_VIEW_MODEL }
-            .assertTrue(strict = false) { it.hasParentNamed(BASE_MVI_VIEW_MODEL) }
+            .assertTrue(strict = true) { it.hasParentNamed(BASE_MVI_VIEW_MODEL) }
     }
 }
 ```
-`NamingRulesTest` and `DesignSystemRulesTest` follow the same shape, with their constants in `ProductionScope.kt`. Verify the exact Konsist API names against the resolved version on first sync.
+`NamingRulesTest` and `DesignSystemRulesTest` follow the same shape, with their constants in `ProductionScope.kt`.
 
 ## Checklist of cases
 - No string literal outside a `const val` (`StringLiteralRulesTest`, all Kotlin sources including tests).
@@ -117,7 +117,13 @@ class InheritanceRulesTest {
 - Use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
 - Cache data sources end with `CacheDataSource`, live in a `cache` package and are `@Singleton` (strict: the rule fails
   if no cache exists, so it never passes by checking nothing).
-- Feature modules do not import `androidx.compose.material3` or Coil; they use `Scout*` components.
+- Feature modules do not use `androidx.compose.material3` or Coil, imported or fully qualified (read in code only,
+  with samples for each form); they use `Scout*` components (`DesignSystemRulesTest`).
+- `core` never references a feature package; a feature never references another feature's package, imported or fully
+  qualified (`ModuleRulesTest`, with samples).
+- No `runCatching` in production code: a lambda given to `launch`, `flow { }` or an operator is suspend code without
+  the keyword, so the rule covers every file instead of guessing which are suspend (`CancellationRulesTest`, with
+  samples).
 - `State`, `Event`, `Result` and `Effect` types each live in their own file.
 - Only `DefaultAppDispatchers` and `ObserveEffects` (UI, main thread) use `Dispatchers` in production code: its
   import, an import of a member (`Dispatchers.IO`) or a fully qualified use, read in code only (strings and comments
