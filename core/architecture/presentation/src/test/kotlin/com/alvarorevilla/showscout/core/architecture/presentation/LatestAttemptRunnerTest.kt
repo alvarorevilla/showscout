@@ -1,7 +1,7 @@
 package com.alvarorevilla.showscout.core.architecture.presentation
 
+import com.alvarorevilla.showscout.core.testing.recordingCancellation
 import kotlin.test.assertEquals
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -32,11 +32,8 @@ class LatestAttemptRunnerTest {
     private fun fetch(request: String, firstAnswer: CompletableDeferred<Unit>): Flow<String> =
         flow {
             started += request
-            try {
+            recordingCancellation(onCancelled = { cancelled += request }) {
                 if (request == FIRST) firstAnswer.await()
-            } catch (e: CancellationException) {
-                cancelled += request
-                throw e
             }
             emit(request)
         }

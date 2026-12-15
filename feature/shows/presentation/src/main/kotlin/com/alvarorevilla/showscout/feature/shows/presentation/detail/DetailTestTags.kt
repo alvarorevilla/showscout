@@ -5,5 +5,5 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
  * read them.
  */
 object DetailTestTags {
-    const val NAME = "detail_name"
+    const val NAME: String = "detail_name"
 }

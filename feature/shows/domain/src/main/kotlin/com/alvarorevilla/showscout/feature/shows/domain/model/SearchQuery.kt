@@ -37,13 +37,13 @@ value class SearchQuery private constructor(val value: String) {
          * search screen shows the same number in its hint. Counted in UTF-16 chars, like
          * [MAX_LENGTH]: one emoji (a surrogate pair) already counts as 2.
          */
-        const val MIN_LENGTH = 2
+        const val MIN_LENGTH: Int = 2
 
         /**
          * Longest query searched: keeps requests bounded. Applied by [parse] whatever the caller
          * sends; the search field mirrors it while typing (`SearchQueryCap`).
          */
-        const val MAX_LENGTH = 100
+        const val MAX_LENGTH: Int = 100
 
         /**
          * The one parse of a typed [text]: normalized first (so padding never takes room from

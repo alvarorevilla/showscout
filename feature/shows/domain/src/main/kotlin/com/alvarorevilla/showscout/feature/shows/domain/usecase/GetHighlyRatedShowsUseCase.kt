@@ -17,7 +17,7 @@ import javax.inject.Inject
 class GetHighlyRatedShowsUseCase @Inject constructor(private val repository: ShowRepository) :
     UseCase<Unit, ShowOutcome<List<Show>>> {
 
-    companion object {
+    internal companion object {
         /** Enough to browse; an index page has up to 250 shows. */
         internal const val MAX_SHOWS = 50
     }

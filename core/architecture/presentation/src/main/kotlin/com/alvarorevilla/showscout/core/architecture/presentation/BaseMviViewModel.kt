@@ -95,7 +95,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     protected abstract fun reduce(state: S, result: R): S
 
     /** Called once, when [state] is first collected. Override instead of using `init {}`. */
-    protected open fun onInitialize() = Unit
+    protected open fun onInitialize(): Unit = Unit
 
     /**
      * Work that only makes sense while someone looks at the screen (the reconnect watcher): starts
@@ -104,7 +104,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
      * something may have happened while nobody watched. Suspend for as long as it should run, and
      * launch only inside a `coroutineScope`, so its work is cancelled with it.
      */
-    protected open suspend fun whileObserved(isReturning: Boolean) = Unit
+    protected open suspend fun whileObserved(isReturning: Boolean): Unit = Unit
 
     /**
      * [this] as a `StateFlow` with [state]'s lifetime: started by the first collector, stopped
@@ -117,7 +117,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialValue)
 
     /** Applies [result] through [reduce] atomically. */
-    protected fun dispatch(result: R) = _state.update { reduce(it, result) }
+    protected fun dispatch(result: R): Unit = _state.update { reduce(it, result) }
 
     /** Queues a one-off [effect] (e.g. navigation) for the UI, synchronously and in order. */
     protected fun sendEffect(effect: F) {

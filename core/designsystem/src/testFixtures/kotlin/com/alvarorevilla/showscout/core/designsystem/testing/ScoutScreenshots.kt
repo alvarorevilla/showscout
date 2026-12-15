@@ -28,10 +28,10 @@ private val ComponentPadding = 8.dp
  */
 object ScoutScreenshots {
     /** Fixed device: deterministic output. */
-    const val DEVICE_QUALIFIERS = "w411dp-h891dp-xxhdpi"
+    const val DEVICE_QUALIFIERS: String = "w411dp-h891dp-xxhdpi"
 
     /** Parameter name shown in the test report. */
-    const val THEME_PARAMETER = "dark={0}"
+    const val THEME_PARAMETER: String = "dark={0}"
 
     /** Light, then dark. */
     val THEMES: List<Array<Any>> = listOf(arrayOf(false), arrayOf(true))

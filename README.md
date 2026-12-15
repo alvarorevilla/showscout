@@ -31,7 +31,7 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 ./gradlew installDebug
 
 # Full check, run before every push (there is no CI)
-./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify
+./gradlew spotlessCheck detekt detektMain detektTest testDebugUnitTest -Proborazzi.test.verify=true koverVerify
 
 # End-to-end tests on a connected device
 ./gradlew connectedDebugAndroidTest

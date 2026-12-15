@@ -36,7 +36,7 @@ suspend fun <C> NetworkMonitor.retryConnectivityErrors(
     errorOf: (C) -> DataError?,
     loadInFlight: (C) -> Any?,
     retry: () -> Unit
-) = retryWhenOnline(
+): Unit = retryWhenOnline(
     isReturning = isReturning,
     content = visibleContent.map { content ->
         val load = loadInFlight(content)

@@ -21,7 +21,8 @@ private const val IMDB_TITLE_ID_PATTERN = "^tt\\d+$"
 private val imdbTitleId = Regex(IMDB_TITLE_ID_PATTERN)
 
 /** The title page of a validated IMDb id. */
-private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
+private const val IMDB_TITLE_PREFIX = "https://www.imdb.com/title/"
+private const val IMDB_TITLE_SUFFIX = "/"
 
 /**
  * TVMaze's rating scale. A value outside it is a broken record, not a rating: it becomes "no
@@ -92,7 +93,7 @@ private fun String.toShowStatus(): ShowStatus = when (this) {
 }
 
 /** Only ever called with an id that matched [imdbTitleId], so the URL cannot be bent. */
-private fun imdbTitleUrl(id: String): String = IMDB_TITLE_URL.format(id)
+private fun imdbTitleUrl(id: String): String = IMDB_TITLE_PREFIX + id + IMDB_TITLE_SUFFIX
 
 /** Unknown day names are dropped; an empty time means "not given". */
 private fun ScheduleDto.toDomain() = Schedule(

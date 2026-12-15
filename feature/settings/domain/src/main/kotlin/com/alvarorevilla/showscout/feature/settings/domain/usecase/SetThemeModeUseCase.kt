@@ -12,5 +12,5 @@ import javax.inject.Inject
 class SetThemeModeUseCase @Inject constructor(private val repository: SettingsRepository) :
     UseCase<ThemeMode, Unit> {
 
-    override suspend fun invoke(params: ThemeMode) = repository.setThemeMode(params)
+    override suspend fun invoke(params: ThemeMode): Unit = repository.setThemeMode(params)
 }

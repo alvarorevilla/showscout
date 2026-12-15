@@ -224,7 +224,7 @@ private fun ShowList(
     footer: (@Composable () -> Unit)? = null
 ) = AnnouncedList(shows.size, modifier) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = bottomInset)
     ) {
         header?.let { item(key = HEADING_KEY, contentType = HEADING_TYPE) { it() } }

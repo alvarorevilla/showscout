@@ -80,7 +80,7 @@ Releases: issue "release vx.y.z" → branch `release/x.y.z` from `develop` → P
 
 ## Pre-push check (no CI)
 ```
-./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
+./gradlew spotlessCheck detekt detektMain detektTest testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
 ```
 Run before every push and push only when green. Then check the PR on the connected phone with [device-check](../../.claude/skills/device-check/SKILL.md) (E2E tests included when the PR has them).
 

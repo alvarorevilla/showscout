@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import org.junit.Test
 
 /** Package of `AppLocale` and `appResources`: the only place that chooses a locale. */
-private const val LOCALE_PACKAGE = "$ROOT_PACKAGE.core.designsystem.locale"
+private const val LOCALE_PACKAGE = "$CORE_DESIGN_SYSTEM_PACKAGE.locale"
 
 /**
  * What picks or reads a locale in code: `java.util.Locale` (imported or fully qualified), Compose's

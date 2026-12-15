@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
+import com.alvarorevilla.showscout.core.testing.recordingCancellation
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
@@ -18,7 +19,6 @@ import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -234,11 +234,8 @@ class SearchFuzzTest {
             // With the queued dispatcher the state of a new search can reach the screen after its
             // request starts: such a request belongs to the epoch that state is about to open.
             val requestEpoch = if (query.value == shownQuery) epoch else epoch + 1
-            try {
+            recordingCancellation(onCancelled = { cancelled++ }) {
                 delay(random.nextLong(0, MAX_SEARCH_MS))
-            } catch (e: CancellationException) {
-                cancelled++
-                throw e
             }
             completed++
             if (requestEpoch != epoch) {

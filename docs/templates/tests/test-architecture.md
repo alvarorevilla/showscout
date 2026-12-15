@@ -12,7 +12,11 @@ That the architecture described in the docs is the architecture in the code: dep
 - **Readable failures.** Each test asserts one rule, with a GIVEN/WHEN/THEN name that says which rule was broken.
 - **Production code only.** `productionScope` (`Konsist.scopeFromProduction()`) excludes test sources: the rules describe the shipped architecture.
 - **Names and packages defined once.** `ProductionScope.kt` holds every suffix, base type and package the rules compare against as `internal const val`, plus the `isInLayer` / `isOwnLayerImport` helpers; the tests contain no string literals.
-- **Text rules share one walk.** `DocsLinksTest` and `NotNullAssertionRulesTest` read files through `SourceFiles.kt`
+- **Structural rules are proven on samples.** A rule on imports, parents or visibility runs its own check on sample
+  files in `src/test/resources/samples` (`sampleFile`), parsed by Konsist like the code and never compiled: one
+  sample it must report and one it must not. *Rejected:* writing samples at run time (Konsist lists the project's
+  files once, so a file written later is not found).
+- **Text rules share one walk.** `DocsLinksTest`, `NotNullAssertionRulesTest` and `PublicModifierRulesTest` read files through `SourceFiles.kt`
   (`repoRoot`, `sourceFiles(extensions)`), so they skip the same folders; `StringLiteralRulesTest` reads Konsist's
   files and shares only the text helpers (`blanked`, `lineAt`). The Kotlin token scan is `KotlinTokens.kt`
   (`kotlinToken`, `codeOnly`), so the `!!` and string rules agree on what is code.
@@ -29,6 +33,12 @@ internal const val FEATURE_PACKAGE = "$ROOT_PACKAGE.feature"
 
 /** Package of every core module (`core.common`, `core.architecture.data`…). */
 internal const val CORE_PACKAGE = "$ROOT_PACKAGE.core"
+
+/** Package of `:core:ui` (screen states, error texts): UI, so data never imports it. */
+internal const val CORE_UI_PACKAGE = "$CORE_PACKAGE.ui"
+
+/** Package of `:core:designsystem` (theme, components, `AppLocale`): UI, so data never imports it. */
+internal const val CORE_DESIGN_SYSTEM_PACKAGE = "$CORE_PACKAGE.designsystem"
 
 /**
  * Layer names as they appear as package segments (`feature.shows.domain`,
@@ -51,12 +61,16 @@ internal const val VIEW_MODEL_SUFFIX = "ViewModel"
 internal const val BASE_MVI_VIEW_MODEL = "BaseMviViewModel"
 internal const val REMOTE_DATA_SOURCE_IMPL_SUFFIX = "RemoteDataSourceImpl"
 internal const val BASE_DATA_SOURCE = "BaseDataSource"
+internal const val BASE_REPOSITORY = "BaseRepository"
 internal const val CACHE_DATA_SOURCE_SUFFIX = "CacheDataSource"
 internal const val CACHE_PACKAGE_PATTERN = "..cache.."
 internal const val UI_MODEL_SUFFIX = "UiModel"
 
 /** Package segment of the domain entities (`feature.shows.domain.model`). */
 internal const val MODEL_PACKAGE = "model"
+
+/** Package segment of the domain's repository ports (`feature.shows.domain.repository`). */
+internal const val REPOSITORY_PACKAGE = "repository"
 
 /** Separates a simple name from its package in an import. */
 internal const val PACKAGE_SEPARATOR = '.'
@@ -96,6 +110,10 @@ internal val productionScope: KoScope
 internal fun String?.isInLayer(layer: String): Boolean =
     this?.split(PACKAGE_SEPARATOR)?.contains(layer) == true
 
+/** True when this package is [root] or one of its subpackages (`core.ui`, not `core.uikit`). */
+internal fun String?.isInPackage(root: String): Boolean =
+    this == root || this?.startsWith(root + PACKAGE_SEPARATOR) == true
+
 /** True for imports of our own packages of the given layer. */
 internal fun String.isOwnLayerImport(layer: String): Boolean =
     startsWith(ROOT_PACKAGE) && isInLayer(layer)
@@ -110,7 +128,22 @@ private const val TYPE_ARGUMENTS_START = '<'
 internal fun KoClassDeclaration.hasParentNamed(name: String): Boolean =
     parents().any { parent -> parent.name.substringBefore(TYPE_ARGUMENTS_START).trim() == name }
 
+// :architecture-tests · KonsistSamples.kt
+/** Samples parsed by Konsist, never compiled (they live in test resources). */
+internal const val SAMPLES_DIRECTORY = "architecture-tests/src/test/resources/samples"
+
+/**
+ * The sample file [name] (without its extension), so a rule's own check runs on code Konsist
+ * parsed, as it runs on the production code.
+ */
+internal fun sampleFile(name: String): KoFileDeclaration =
+    Konsist.scopeFromDirectory(SAMPLES_DIRECTORY).files.single { it.name == name }
+
 // :architecture-tests · LayerRulesTest.kt
+/** Samples: presentation importing a domain repository port, and importing a use case. */
+private const val REPOSITORY_IMPORT = "RepositoryImport"
+private const val USE_CASE_IMPORT = "UseCaseImport"
+
 /** Dependency direction `presentation → domain ← data`, checked import by import. */
 class LayerRulesTest {
 
@@ -144,6 +177,33 @@ class LayerRulesTest {
     }
 
     /**
+     * Presentation reaches the domain through use cases only: a repository port called from a
+     * ViewModel would skip the rules the use case applies (the query parse, the highly rated
+     * ranking). Strict: the rule fails if no presentation file is found.
+     */
+    @Test
+    fun `GIVEN presentation files WHEN inspecting imports THEN no domain repository`() {
+        // Given
+        val presentationFiles =
+            productionScope.files.filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
+
+        // Then
+        presentationFiles.assertFalse(strict = true) { it.importsDomainRepository() }
+    }
+
+    @Test
+    fun `GIVEN a domain repository import and a use case import WHEN checked THEN only the first`() {
+        // When
+        val found = listOf(
+            sampleFile(REPOSITORY_IMPORT),
+            sampleFile(USE_CASE_IMPORT)
+        ).map { it.importsDomainRepository() }
+
+        // Then
+        assertEquals(listOf(true, false), found)
+    }
+
+    /**
      * A UI model is what composables receive, so it holds presentation values only. Checked on the
      * types of its properties, not on its file's imports: the mapper next to it reads the domain
      * entity on purpose. Strict: the rule fails if no UI model is found.
@@ -168,6 +228,11 @@ class LayerRulesTest {
                 identifier.findAll(type).any { token -> token.value in domainModels }
             }
         }
+    }
+
+    /** Whether the file imports a repository port of a domain (`….domain.repository.X`). */
+    private fun KoFileDeclaration.importsDomainRepository(): Boolean = imports.any { import ->
+        import.name.isOwnLayerImport(DOMAIN_LAYER) && import.name.isInLayer(REPOSITORY_PACKAGE)
     }
 }
 
@@ -200,8 +265,27 @@ class PortAndAdapterRulesTest {
 private const val OBSERVE_SETTINGS_USE_CASE = "ObserveSettingsUseCase"
 
 /**
- * Every class of a kind extends its archetype base, so all of them behave the same way. One
- * exception: [OBSERVE_SETTINGS_USE_CASE], which returns a `Flow` instead of one result.
+ * The settings repository: [BASE_REPOSITORY] holds one policy, `cacheFirst`, which reads a cache
+ * before a source and returns an `Outcome`. Settings has no cache (DataStore keeps the value in
+ * memory) and returns no `Outcome` (decision "Preference errors"), so the base would change
+ * nothing; it stays the archetype of the cached repositories that return `Outcome`. *Rejected:*
+ * extending the base anyway (a parent that does nothing, only to satisfy this rule).
+ */
+private const val SETTINGS_REPOSITORY_IMPL = "SettingsRepositoryImpl"
+
+/** The exempt class by its full name, so a class with the same name elsewhere is still covered. */
+private const val SETTINGS_REPOSITORY_IMPL_FQN =
+    "com.alvarorevilla.showscout.feature.settings.data.repository.$SETTINGS_REPOSITORY_IMPL"
+
+/** Sample: one repository implementation extends the base, the other only its port. */
+private const val REPOSITORIES = "Repositories"
+private const val WITH_BASE = "WithBaseRepositoryImpl"
+private const val WITHOUT_BASE = "WithoutBaseRepositoryImpl"
+
+/**
+ * Every class of a kind extends its archetype base, so all of them behave the same way. Two
+ * exceptions, both in settings: [OBSERVE_SETTINGS_USE_CASE], which returns a `Flow` instead of one
+ * result, and [SETTINGS_REPOSITORY_IMPL], which has no cache and no `Outcome`.
  */
 class InheritanceRulesTest {
 
@@ -233,6 +317,57 @@ class InheritanceRulesTest {
         // Then
         classes.assertTrue(strict = true) { it.hasParentNamed(BASE_DATA_SOURCE) }
     }
+
+    /**
+     * One base for every repository that returns `Outcome`: a policy added to it (as `cacheFirst`
+     * is) reaches all of them, and a repository is recognizable by its type.
+     */
+    @Test
+    fun `GIVEN repository implementations WHEN inspected THEN they extend BaseRepository`() {
+        // Given
+        val classes = productionScope.classes().repositoryImplementations()
+
+        // Then
+        classes.assertTrue(strict = true) { it.extendsBaseRepository() }
+    }
+
+    @Test
+    fun `GIVEN a lookalike of the settings repository elsewhere WHEN listed THEN it is covered`() {
+        // Given
+        val repositories = sampleFile(REPOSITORIES).classes().repositoryImplementations()
+
+        // When
+        val covered = repositories.map { it.name }
+
+        // Then: only the real settings repository is exempt, not every class with its name
+        assertEquals(listOf(WITH_BASE, WITHOUT_BASE, SETTINGS_REPOSITORY_IMPL), covered)
+    }
+
+    @Test
+    fun `GIVEN a repository with and one without the base WHEN checked THEN only the first`() {
+        // Given
+        val repositories = sampleFile(REPOSITORIES).classes().repositoryImplementations()
+
+        // When
+        val extending = repositories.filter { it.extendsBaseRepository() }.map { it.name }
+
+        // Then
+        assertEquals(listOf(WITH_BASE), extending)
+    }
+
+    /**
+     * The repositories the rule covers, every `*RepositoryImpl` but [SETTINGS_REPOSITORY_IMPL_FQN].
+     * Shared, with [extendsBaseRepository], by the production test and its sample test so both
+     * run the same code. *Rejected:* each test with its own copy (a change to one would leave the
+     * self-test proving a rule that no longer runs).
+     */
+    private fun List<KoClassDeclaration>.repositoryImplementations(): List<KoClassDeclaration> =
+        withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
+            .filterNot { it.fullyQualifiedName == SETTINGS_REPOSITORY_IMPL_FQN }
+
+    /** The rule's one check, shared like [repositoryImplementations]. */
+    private fun KoClassDeclaration.extendsBaseRepository(): Boolean =
+        hasParentNamed(BASE_REPOSITORY)
 }
 ```
 `NamingRulesTest` and `DesignSystemRulesTest` follow the same shape, with their constants in `ProductionScope.kt`.
@@ -240,9 +375,18 @@ class InheritanceRulesTest {
 ## Checklist of cases
 - No string literal outside a `const val` (`StringLiteralRulesTest`, all Kotlin sources including tests).
 - Domain does not import data, presentation or Android UI.
-- Presentation does not import data.
+- Presentation does not import data, nor a domain `repository` package: it goes through use cases.
+- Data does not import presentation, `core.ui` or `core.designsystem` (`core.uikit` is not `core.ui`).
 - `*RepositoryImpl` is `internal` and implements a `*Repository` interface from domain.
-- Use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
+- Use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`;
+  repository implementations extend `BaseRepository`, except `SettingsRepositoryImpl` (no cache, no `Outcome`).
+- Top-level presentation `*Result` types are `internal` or `private` (`VisibilityRulesTest`).
+- Use cases never catch: `try`/`catch` with or without a space, the Flow `.catch` operator, any stdlib `*Catching`
+  (`runCatching`, `mapCatching`, `recoverCatching`) or the Flow `retry` / `retryWhen`, read in code only with samples
+  for each form (`UseCaseRulesTest`).
+- Each rule on imports, parents or visibility has a self-test on a sample file in `src/test/resources/samples`
+  (parsed by Konsist, never compiled): one sample it must report, one it must not. The production test and its
+  sample test call the same check function, so the self-test proves the rule that runs.
 - Cache data sources end with `CacheDataSource`, live in a `cache` package and are `@Singleton` (strict: the rule fails
   if no cache exists, so it never passes by checking nothing).
 - Feature modules do not use `androidx.compose.material3` or Coil, imported or fully qualified (read in code only,
@@ -258,6 +402,7 @@ class InheritanceRulesTest {
   left out), with samples that prove each form is caught (`DispatchersRulesTest`). A wildcard
   `kotlinx.coroutines.*` import cannot hide a use: ktlint's `no-wildcard-imports` already fails the build.
 - No `!!` in any `.kt` or `.kts` file, outside strings and comments (`NotNullAssertionRulesTest`).
+- No `public` modifier in any `.kt` or `.kts` file, outside strings, comments and backticked names (`PublicModifierRulesTest`).
 - Only `:core:designsystem`'s `locale` package (`AppLocale`, `appResources`) uses `java.util.Locale` (imported or
   fully qualified), Compose's `Locale` / `LocaleList` (imported or `.current`), `Locale.getDefault` or the
   configuration's `locales`, with samples for each form (`LocaleRulesTest`).

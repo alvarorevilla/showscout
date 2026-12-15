@@ -33,13 +33,14 @@ private val LinkHorizontalPadding = 12.dp
 /** Paddings of a [ScoutLinkButton]. */
 object ScoutLinkButtonDefaults {
     /** Room on both sides, as a text button has: for a link standing on its own (centered). */
-    val ContentPadding = PaddingValues(horizontal = LinkHorizontalPadding)
+    internal val ContentPadding: PaddingValues = PaddingValues(horizontal = LinkHorizontalPadding)
 
     /**
      * No room before the text, so it starts where the text above it starts (the detail header).
      * The touch target still reaches 48 dp after the text.
      */
-    val StartAlignedContentPadding = PaddingValues(end = LinkHorizontalPadding)
+    val StartAlignedContentPadding: PaddingValues =
+        PaddingValues(end = LinkHorizontalPadding)
 }
 
 /**

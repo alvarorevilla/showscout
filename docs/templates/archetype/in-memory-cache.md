@@ -75,12 +75,12 @@ class InMemoryCache<K : Any, V : Any>(
     }
 
     /** Stores [value], replacing any previous entry and restarting its TTL. */
-    suspend fun put(key: K, value: V) = mutex.withLock {
+    suspend fun put(key: K, value: V): Unit = mutex.withLock {
         entries[key] = Entry(value, timeSource.markNow())
         if (entries.size > maxEntries) entries.remove(entries.keys.first())
     }
 
-    companion object {
+    internal companion object {
         /**
          * Entries per cache: plenty for a session of searches, small enough to never matter in
          * memory.

@@ -9,7 +9,7 @@ import dagger.hilt.components.SingletonComponent
 /** Image bindings of the composition root: Coil stays out of the features. */
 @Module
 @InstallIn(SingletonComponent::class)
-internal abstract class ImageModule {
+internal interface ImageModule {
     @Binds
-    abstract fun bindImagePreloader(impl: CoilImagePreloader): ImagePreloader
+    fun bindImagePreloader(impl: CoilImagePreloader): ImagePreloader
 }

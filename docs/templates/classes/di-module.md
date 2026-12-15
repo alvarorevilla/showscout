@@ -26,7 +26,9 @@ for the types it owns; `:app` is the composition root that aggregates them.
 
 ## Rules
 - One module per Gradle module, named `<Area>Module`, installed in the narrowest component that fits.
-- Abstract class with `@Binds` for implementations; `companion object` (or `object`) with `@Provides` for factories.
+- Interface with `@Binds` for implementations (it holds no state or code, decision "Hilt modules"); its `companion
+  object` (or an `object` module) with `@Provides` for factories.
+- `public` only when another module names it (`BaseUrlModule`, replaced by the tests of `:app`); otherwise `internal`.
 - Mark `@Singleton` only what holds state that must be shared.
 - Anything a test must replace (URLs, clocks, dispatchers) gets its own small binding or module.
 - No conditionals, I/O or configuration logic in providers.
@@ -40,16 +42,16 @@ for the types it owns; `:app` is the composition root that aggregates them.
  */
 @Module
 @InstallIn(SingletonComponent::class)
-internal abstract class ShowDataModule {
+internal interface ShowDataModule {
 
     /**
      * Stateless (its caches are the app-scoped singletons), so not scoped.
      */
     @Binds
-    abstract fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
+    fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
 
     @Binds
-    abstract fun bindRemoteDataSource(impl: ShowRemoteDataSourceImpl): ShowRemoteDataSource
+    fun bindRemoteDataSource(impl: ShowRemoteDataSourceImpl): ShowRemoteDataSource
 
     companion object {
         /**
@@ -70,10 +72,10 @@ internal abstract class ShowDataModule {
  */
 @Module
 @InstallIn(SingletonComponent::class)
-internal abstract class CoreDataModule {
+internal interface CoreDataModule {
 
     @Binds
-    abstract fun bindAppDispatchers(impl: DefaultAppDispatchers): AppDispatchers
+    fun bindAppDispatchers(impl: DefaultAppDispatchers): AppDispatchers
 
     companion object {
         /**

@@ -17,10 +17,10 @@ import kotlin.time.TimeSource
  */
 @Module
 @InstallIn(SingletonComponent::class)
-internal abstract class CoreDataModule {
+internal interface CoreDataModule {
 
     @Binds
-    abstract fun bindAppDispatchers(impl: DefaultAppDispatchers): AppDispatchers
+    fun bindAppDispatchers(impl: DefaultAppDispatchers): AppDispatchers
 
     companion object {
         /**
