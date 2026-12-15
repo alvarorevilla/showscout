@@ -276,8 +276,8 @@ private fun NoRatedShowsContent(onLinkError: () -> Unit, modifier: Modifier = Mo
 
 /**
  * Why there is nothing to list. It replaces the content as the user types, so it is a polite live
- * region (as errors and the empty state are): TalkBack reads it after the typed letter, without moving
- * focus off the field.
+ * region (as errors and the empty state are): TalkBack reads it after the typed letter, without
+ * moving focus off the field.
  */
 @Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) {
