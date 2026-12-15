@@ -380,6 +380,29 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     }
 
     @Test
+    fun `GIVEN a new text WHEN an older failure arrives THEN it is never shown`() = runTest {
+        // Given: "from" fails at the very instant "lost" is typed, as in the test above
+        repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
+        repository.searchResultsByQuery = mapOf(
+            QUERY to Outcome.Failure(DataError.Network),
+            NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
+        )
+        val states = subscribeStates()
+        advanceUntilIdle()
+        type(QUERY)
+        advanceTimeBy(DEBOUNCE_MS + SLOW_MS)
+
+        // When
+        launch { type(NEWER_QUERY) }
+        advanceUntilIdle()
+
+        // Then: "from" failed (it was not cancelled), yet no error reached the screen
+        assertTrue(QUERY !in repository.cancelledQueries)
+        assertTrue(states.none { it.content is SearchContent.Error })
+        assertEquals(listOf(NEWER_SHOW_NAME), state.shows())
+    }
+
+    @Test
     fun `GIVEN a text typed before its apply WHEN an older answer arrives THEN never shown`() =
         runTest {
             // Given: "from" answers at the instant "lost" is typed; each state is checked as it is
