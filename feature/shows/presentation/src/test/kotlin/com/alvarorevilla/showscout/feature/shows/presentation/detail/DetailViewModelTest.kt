@@ -391,6 +391,28 @@ class DetailViewModelTest {
         }
 
     @Test
+    fun `GIVEN a reconnection before the skeleton WHEN the error lands while Loading THEN one retry`() =
+        runTest {
+            // Given: the connection drops and returns while the detail is still Starting
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            repository.detailDelayMs = IN_FLIGHT_MS
+            subscribe()
+            advanceTimeBy(STARTING_STEP_MS)
+            networkMonitor.setOnline(false)
+            runCurrent()
+            advanceTimeBy(STARTING_STEP_MS)
+            networkMonitor.setOnline(true)
+            runCurrent()
+
+            // When: the same load turns into the skeleton, then its network error lands
+            advanceUntilIdle()
+
+            // Then: Starting and Loading are one load, so its error is retried once
+            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+            assertEquals(DetailContent.Error(DataError.Network), content)
+        }
+
+    @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
         runTest {
             // Given
@@ -461,6 +483,9 @@ class DetailViewModelTest {
 
         /** A request still running when the connection drops (at 100 ms) and returns (at 200 ms). */
         const val IN_FLIGHT_MS = 500L
+
+        /** Drop at 40 ms and return at 80 ms: both before the 150 ms skeleton, while Starting. */
+        const val STARTING_STEP_MS = 40L
 
         /** The poster of the first load is ready at 100 ms: its answer is released then. */
         const val FIRST_ANSWER_MS = 100L
