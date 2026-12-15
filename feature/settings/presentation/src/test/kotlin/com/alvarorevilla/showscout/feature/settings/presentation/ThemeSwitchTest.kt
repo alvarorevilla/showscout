@@ -1,6 +1,10 @@
 package com.alvarorevilla.showscout.feature.settings.presentation
 
 import android.content.Context
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -15,7 +19,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The switch says the current theme and what the tap does, and sends its event. */
+/**
+ * The switch says the current theme and what the tap does, is read as a switch with its state, and
+ * sends its event.
+ */
 @RunWith(AndroidJUnit4::class)
 class ThemeSwitchTest {
 
@@ -53,6 +60,28 @@ class ThemeSwitchTest {
     }
 
     @Test
+    fun `GIVEN dark shown WHEN read by TalkBack THEN a switch, dark theme on`() {
+        // When
+        render(darkTheme = true)
+
+        // Then
+        switch(darkTheme = true)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, DARK_ON))
+    }
+
+    @Test
+    fun `GIVEN light shown WHEN read by TalkBack THEN a switch, dark theme off`() {
+        // When
+        render(darkTheme = false)
+
+        // Then
+        switch(darkTheme = false)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, DARK_OFF))
+    }
+
+    @Test
     fun `GIVEN light shown WHEN the theme is tapped THEN the dark mode chosen`() {
         // Given
         render(darkTheme = false)
@@ -74,5 +103,10 @@ class ThemeSwitchTest {
 
         // Then
         assertEquals(listOf<SettingsEvent>(SettingsEvent.SetThemeMode(ThemeMode.Light)), events)
+    }
+
+    private companion object {
+        const val DARK_ON = "Dark theme on"
+        const val DARK_OFF = "Dark theme off"
     }
 }
