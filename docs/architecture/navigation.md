@@ -69,6 +69,3 @@ Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.Navigate
 - An effect still queued when its entry is disposed would be delivered when the entry returns; the collector
   delivers immediately while composed, so in practice the window is a frame.
 - Effects are fire-once: collect them with `ObserveEffects` (`repeatOnLifecycle(STARTED)`), not in a bare `LaunchedEffect` that may miss them.
-
-## Related
-Templates: [navigation-entries](../templates/classes/navigation-entries.md) · [viewmodel](../templates/classes/viewmodel.md) · [effect](../templates/classes/effect.md) · [screen](../templates/classes/screen.md) · tests: [test-e2e](../templates/tests/test-e2e.md)

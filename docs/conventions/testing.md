@@ -94,12 +94,11 @@ Roborazzi (the tool Now in Android uses) renders composables on the JVM with Rob
 - **Where:** `:core:designsystem` (each `Scout*` component), `:core:ui` (`ScoutEmpty`, `ScoutError`), `:feature:shows:presentation` (each `SearchScreen` / `DetailScreen` state) and `:feature:settings:presentation` (the theme switch). Stateless `XScreen` composables make this trivial: pass a state, capture.
 - **References** live in `src/test/screenshots/` and are committed; re-record only for intended visual changes and review the image diff in the PR.
 - **Determinism:** fixed device config and SDK, never the network: the posters are real TVMaze images read from the test resources and put in Coil's memory cache before each capture (`ScoutPosters`); always recorded on the same machine type.
-Template: [test-screenshot](../templates/tests/test-screenshot.md).
 
 ## Verification on a physical device
 Automated tests prove the logic; the device proves the app. Both are required.
 
-**Every PR** is checked on the connected phone with the `device-check` skill (install, launch, light/dark, font 200 %, landscape, logcat, plus what the PR touches), keeping the screen on with a wake key event every 5 minutes and restoring every device setting it changes. Every PR that touches app, data or presentation code
+**Every PR** is checked on the connected phone (install, launch, light/dark, font 200 %, landscape, logcat, plus what the PR touches), keeping the screen on with a wake key event every 5 minutes and restoring every device setting it changes. Every PR that touches app, data or presentation code
 also runs the instrumented tests, since any of them can break the flow:
 `./gradlew connectedDebugAndroidTest` (E2E search → detail, error + Retry, cancellation, with MockWebServer).
 
@@ -145,7 +144,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
   Konsist and never compiled (one that must be reported, one that must not).
 - Docs: every relative link in the README and the docs points to a file that exists; the README links the screenshots page, and that page links the screenshot-test references, so it shows the verified UI.
 
-They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
+They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them.
 
 ## Rules
 - ViewModels are created in `@Before`, after `MainDispatcherRule` replaced `Dispatchers.Main`; never in a property initializer.
@@ -181,4 +180,4 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - Verify the MockWebServer API against the OkHttp version in the catalog.
 
 ## Related
-Templates: [fake](../templates/tests/fake.md) · [test-use-case](../templates/tests/test-use-case.md) · [test-cache](../templates/tests/test-cache.md) · [test-repository](../templates/tests/test-repository.md) · [test-viewmodel](../templates/tests/test-viewmodel.md) · [test-e2e](../templates/tests/test-e2e.md) · [testing module](../templates/modules/testing-module.md) · [git-workflow](git-workflow.md)
+[git-workflow](git-workflow.md)

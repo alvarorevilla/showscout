@@ -55,7 +55,7 @@ Settings: `ThemeMode` (`System`, `Light`, `Dark`, with the theme rule `isDark(sy
 Domain **propagates** errors: repositories return `Outcome<T, DataError>` and use cases return it unchanged (the highly rated ranking maps a `Success`). No `try/catch`, no exceptions for control flow. → [errors](../architecture/errors.md)
 
 ## Enforced by architecture tests
-Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:
+Konsist ([architecture-tests](../../architecture-tests)) fails the build when:
 - a domain file imports anything from data, presentation, `android.*` or Compose;
 - a use case does not implement `UseCase`.
 Other rules on this page are checked in review.
@@ -66,4 +66,4 @@ Other rules on this page are checked in review.
 - `GetHighlyRatedShowsUseCaseTest`, `GetShowUseCaseTest`; `ThemeModeTest`, `AppSettingsTest`, `SettingsUseCasesTest` with `FakeSettingsRepository`.
 
 ## Related
-Templates: [entity](../templates/classes/entity.md) · [use case](../templates/classes/use-case.md) · [repository](../templates/classes/repository.md) · [use-case base](../templates/archetype/use-case.md) · [outcome](../templates/archetype/outcome.md) · tests: [test-use-case](../templates/tests/test-use-case.md) · [fake](../templates/tests/fake.md) · architecture: [errors](../architecture/errors.md) · [modules](../architecture/modules.md)
+architecture: [errors](../architecture/errors.md) · [modules](../architecture/modules.md)

@@ -137,4 +137,4 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - Tests that use `runBlocking` or real delays are slow and flaky; use `runTest`, `advanceTimeBy` and `advanceUntilIdle`.
 
 ## Related
-Tests that prove it: [test-viewmodel](../templates/tests/test-viewmodel.md) (fast typing, cancellation at the keystroke, retry) · templates: [viewmodel](../templates/classes/viewmodel.md) · [base-data-source](../templates/archetype/base-data-source.md) · [errors](errors.md)
+Tests that prove it: [SearchViewModelTest](../../feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchViewModelTest.kt) and [SearchCancellationTest](../../feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchCancellationTest.kt) (fast typing, cancellation at the keystroke, retry) · [errors](errors.md)

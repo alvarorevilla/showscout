@@ -184,4 +184,4 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - A hardcoded string in a preview leaks into production when the preview code is reused.
 
 ## Related
-[presentation layer](../layers/presentation.md) · [errors](../architecture/errors.md) · templates: [screen](../templates/classes/screen.md) · [state](../templates/classes/state.md) · [ui model](../templates/classes/ui-model.md)
+[presentation layer](../layers/presentation.md) · [errors](../architecture/errors.md)

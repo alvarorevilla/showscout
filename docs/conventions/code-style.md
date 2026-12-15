@@ -116,4 +116,4 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
   run in `detektMain` and `detektTest`.
 
 ## Related
-[testing](testing.md) · [ux](ux.md) · [git-workflow](git-workflow.md) · [decisions](../architecture/decisions.md) · [templates](../templates/README.md)
+[testing](testing.md) · [ux](ux.md) · [git-workflow](git-workflow.md) · [decisions](../architecture/decisions.md)

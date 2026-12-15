@@ -60,6 +60,3 @@ SearchViewModel, DetailViewModel, SettingsViewModel ─ extends ─► BaseMviVi
 - Calling `sendEffect` for something that must survive recreation: effects are fire-once; persistent things belong in state.
 - `safeCall` already switches to `dispatchers.io`; wrapping again in `withContext` is redundant.
 - In tests, nothing happens until `state` is collected (lazy start): use `backgroundScope.launch { viewModel.state.collect {} }`.
-
-## Related
-Templates: [outcome](../templates/archetype/outcome.md) · [data-error](../templates/archetype/data-error.md) · [use-case](../templates/archetype/use-case.md) · [app-dispatchers](../templates/archetype/app-dispatchers.md) · [base-data-source](../templates/archetype/base-data-source.md) · [base-repository](../templates/archetype/base-repository.md) · [in-memory-cache](../templates/archetype/in-memory-cache.md) · [base-mvi-viewmodel](../templates/archetype/base-mvi-viewmodel.md)

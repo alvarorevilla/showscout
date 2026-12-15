@@ -59,4 +59,4 @@ Tapping a row sends `ShowClicked(id, name)`, which becomes `SearchEffect.Navigat
 - Expecting the detail screen to hit the search cache: the detail cache is keyed by id and filled only by `getById`.
 
 ## Related
-[cancellation](cancellation.md) · [cache](cache.md) · [errors](errors.md) · templates: [viewmodel](../templates/classes/viewmodel.md) · [repository](../templates/classes/repository.md) · [mapper](../templates/classes/mapper.md) · [ui model](../templates/classes/ui-model.md)
+[cancellation](cancellation.md) · [cache](cache.md) · [errors](errors.md)

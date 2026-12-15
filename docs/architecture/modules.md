@@ -42,7 +42,7 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 :core:network ───────────────► :core:common
 *:testing ───────────────────► consumed only from test source sets
 ```
-Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see [settings and conventions](../templates/modules/settings-and-conventions.md).
+Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see [build-logic](../../build-logic/convention/src/main/kotlin).
 
 ## Why
 - **Feature × layer split.** Each layer is its own module, so presentation cannot import a DTO and domain cannot import Retrofit: the compiler enforces the architecture. *Rejected:* one module per feature with layer packages (boundaries by convention only).
@@ -63,7 +63,7 @@ Among project modules (libraries such as DataStore or Navigation 3 are added whe
 - Feature `presentation` MUST depend only on its feature's `domain`, `:core:architecture:{domain, presentation}`, `:core:ui`, `:core:designsystem`, `:core:common`.
 - `*:testing` modules MUST be added only with `testImplementation` / `androidTestImplementation`.
 - A feature MUST NOT depend on another feature; `core` MUST NOT depend on a feature.
-- A new module MUST be created from a [module template](../templates/modules/dependency-rules.md) and registered in `settings.gradle.kts`.
+- A new module MUST apply its convention plugin and be registered in `settings.gradle.kts`.
 - Implementation classes MUST be `internal` unless another module needs the type.
 
 ## Pitfalls
@@ -71,6 +71,3 @@ Among project modules (libraries such as DataStore or Navigation 3 are added whe
 - Adding `api(...)` instead of `implementation(...)` leaks transitive types across layers; use `api` only for a module whose types appear in the public API (`Outcome` in a domain port, `CoroutineDispatcher` in `AppDispatchers`, Material in the design system), and in testing modules.
 - Forgetting `:feature:shows:data` in `:app` compiles fine but fails at runtime with a missing `ShowRepository` binding.
 - Putting a fake in `:core:testing`: feature-specific fakes belong in `:feature:shows:testing`.
-
-## Related
-[dependency rules](../templates/modules/dependency-rules.md) · [directory layout](../templates/modules/directory-layout.md) · [jvm library](../templates/modules/jvm-library.md) · [android library](../templates/modules/android-library.md) · [android library + compose](../templates/modules/android-library-compose.md) · [android feature](../templates/modules/android-feature.md) · [testing module](../templates/modules/testing-module.md) · [android application](../templates/modules/android-application.md)

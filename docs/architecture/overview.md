@@ -39,7 +39,6 @@ DataStore; `ThemeSettings`, the theme switch), wired by `:app` into the search t
 
 ## Rules
 - MUST keep dependencies pointing inward: presentation → domain ← data. See [modules](modules.md).
-- MUST build every new class or module from its template in [templates](../templates/README.md).
 - MUST return `Outcome<T, DataError>` from repositories and use cases (settings is the documented exception: decision "Preference errors"); MUST rethrow `CancellationException`.
 - MUST NOT let DTOs leave `:feature:shows:data` or domain entities reach composables (use `ShowUiModel`, `ShowDetailUiModel`).
 - MUST NOT add a feature-to-feature dependency; `core` MUST NOT depend on a feature.
