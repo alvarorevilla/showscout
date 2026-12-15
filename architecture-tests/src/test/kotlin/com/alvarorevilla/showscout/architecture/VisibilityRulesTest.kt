@@ -5,7 +5,7 @@ import com.lemonappdev.konsist.api.verify.assertTrue
 import kotlin.test.assertEquals
 import org.junit.Test
 
-/** Sample: one internal result and one left public, in a sample feature's presentation. */
+/** Sample: an internal, a private and a public result, in a sample feature's presentation. */
 private const val RESULTS = "Results"
 private const val PUBLIC_RESULT = "PublicResult"
 
@@ -29,7 +29,7 @@ class VisibilityRulesTest {
     }
 
     @Test
-    fun `GIVEN an internal and a public result WHEN checked THEN only the public one fails`() {
+    fun `GIVEN internal, private and public results WHEN checked THEN only the public one fails`() {
         // Given
         val results = sampleFile(RESULTS).classesAndInterfacesAndObjects()
             .presentationResults()
