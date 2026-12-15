@@ -96,7 +96,7 @@ private const val ROW_TYPE = "row"
  * "double-tap to open details"; the poster is decorative because the name says it all.
  */
 @Composable
-internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()

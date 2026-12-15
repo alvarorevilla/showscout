@@ -36,7 +36,7 @@ import org.junit.Test
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
-class SearchToDetailTest {
+internal class SearchToDetailTest {
 
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
