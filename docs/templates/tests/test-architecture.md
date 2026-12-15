@@ -16,7 +16,7 @@ That the architecture described in the docs is the architecture in the code: dep
   files in `src/test/resources/samples` (`sampleFile`), parsed by Konsist like the code and never compiled: one
   sample it must report and one it must not. *Rejected:* writing samples at run time (Konsist lists the project's
   files once, so a file written later is not found).
-- **Text rules share one walk.** `DocsLinksTest`, `NotNullAssertionRulesTest` and `PublicModifierRulesTest` read files through `SourceFiles.kt`
+- **Text rules share one walk.** `DocsLinksTest`, `ForbiddenCallsRulesTest`, `NotNullAssertionRulesTest` and `PublicModifierRulesTest` read files through `SourceFiles.kt`
   (`repoRoot`, `sourceFiles(extensions)`), so they skip the same folders; `StringLiteralRulesTest` reads Konsist's
   files and shares only the text helpers (`blanked`, `lineAt`). The Kotlin token scan is `KotlinTokens.kt`
   (`kotlinToken`, `codeOnly`), so the `!!` and string rules agree on what is code.
@@ -146,6 +146,15 @@ internal fun sampleFile(name: String): KoFileDeclaration =
 private const val REPOSITORY_IMPORT = "RepositoryImport"
 private const val USE_CASE_IMPORT = "UseCaseImport"
 
+/**
+ * Samples: data importing presentation, `:core:ui`, `:core:designsystem`, and a package only named
+ * like `core.ui`.
+ */
+private const val PRESENTATION_IMPORT = "PresentationImport"
+private const val CORE_UI_IMPORT = "CoreUiImport"
+private const val DESIGN_SYSTEM_IMPORT = "DesignSystemImport"
+private const val CORE_UI_LOOKALIKE_IMPORT = "CoreUiLookalikeImport"
+
 /** Dependency direction `presentation → domain ← data`, checked import by import. */
 class LayerRulesTest {
 
@@ -206,6 +215,35 @@ class LayerRulesTest {
     }
 
     /**
+     * Data hands domain values to the domain only: what the screen shows (UI models, error texts
+     * of `:core:ui`, the theme and `AppLocale` of `:core:designsystem`) is presentation's choice.
+     * Gradle already keeps those modules off the data modules' classpath; this rule keeps the
+     * intent if someone adds the dependency.
+     */
+    @Test
+    fun `GIVEN data files WHEN inspecting imports THEN no presentation, ui or design system`() {
+        // Given
+        val dataFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DATA_LAYER) }
+
+        // Then
+        dataFiles.assertFalse(strict = true) { it.importsUi() }
+    }
+
+    @Test
+    fun `GIVEN UI and lookalike imports WHEN checked THEN all but the lookalike`() {
+        // When
+        val found = listOf(
+            sampleFile(PRESENTATION_IMPORT),
+            sampleFile(CORE_UI_IMPORT),
+            sampleFile(DESIGN_SYSTEM_IMPORT),
+            sampleFile(CORE_UI_LOOKALIKE_IMPORT)
+        ).map { it.importsUi() }
+
+        // Then
+        assertEquals(listOf(true, true, true, false), found)
+    }
+
+    /**
      * A UI model is what composables receive, so it holds presentation values only. Checked on the
      * types of its properties, not on its file's imports: the mapper next to it reads the domain
      * entity on purpose. Strict: the rule fails if no UI model is found.
@@ -235,6 +273,15 @@ class LayerRulesTest {
     /** Whether the file imports a repository port of a domain (`….domain.repository.X`). */
     private fun KoFileDeclaration.importsDomainRepository(): Boolean = imports.any { import ->
         import.name.isOwnLayerImport(DOMAIN_LAYER) && import.name.isInLayer(REPOSITORY_PACKAGE)
+    }
+
+    /**
+     * Whether the file imports presentation code of any module, `:core:ui` or `:core:designsystem`.
+     */
+    private fun KoFileDeclaration.importsUi(): Boolean = imports.any { import ->
+        import.name.isOwnLayerImport(PRESENTATION_LAYER) ||
+            import.name.isInPackage(CORE_UI_PACKAGE) ||
+            import.name.isInPackage(CORE_DESIGN_SYSTEM_PACKAGE)
     }
 }
 
@@ -371,6 +418,285 @@ class InheritanceRulesTest {
     private fun KoClassDeclaration.extendsBaseRepository(): Boolean =
         hasParentNamed(BASE_REPOSITORY)
 }
+
+// :architecture-tests · SourceFiles.kt
+/** Set by `architecture-tests/build.gradle.kts`: the repository root, for rules that walk files. */
+private const val ROOT_DIR_PROPERTY = "showscout.rootDir"
+
+/** Kotlin sources and Gradle scripts, as `File.extension` gives them. */
+internal const val KOTLIN_EXTENSION = "kt"
+internal const val SCRIPT_EXTENSION = "kts"
+internal const val MARKDOWN_EXTENSION = "md"
+
+/** Generated or tool folders: not our code. */
+private const val BUILD_DIR = "build"
+private const val GRADLE_DIR = ".gradle"
+private const val KOTLIN_DIR = ".kotlin"
+private const val GIT_DIR = ".git"
+private const val IDEA_DIR = ".idea"
+
+/** Claude Code creates agent worktrees here: other branches' code. */
+private const val CLAUDE_DIR = ".claude"
+private val skippedDirectories =
+    setOf(BUILD_DIR, GRADLE_DIR, KOTLIN_DIR, GIT_DIR, IDEA_DIR, CLAUDE_DIR)
+
+private const val NEW_LINE = '\n'
+private const val BLANK = ' '
+
+/** The repository root. */
+internal val repoRoot: File
+    get() = File(checkNotNull(System.getProperty(ROOT_DIR_PROPERTY)))
+
+/**
+ * Every file of the repository with one of [extensions], skipping build output, tool state and
+ * agent worktrees. One walk for every rule that reads files, so they all skip the same folders.
+ */
+internal fun sourceFiles(vararg extensions: String): List<File> = repoRoot.walkTopDown()
+    .onEnter { it.name !in skippedDirectories }
+    .filter { it.isFile && it.extension in extensions }
+    .toList()
+
+/** [this] with every character blanked except line breaks, so offsets and line numbers stay. */
+internal fun String.blanked(): String =
+    map { char -> if (char == NEW_LINE) NEW_LINE else BLANK }.joinToString(String())
+
+/** The 1-based line of [offset] in [this]. */
+internal fun String.lineAt(offset: Int): Int = substring(0, offset).count { it == NEW_LINE } + 1
+
+// :architecture-tests · KotlinTokens.kt
+/**
+ * Tokens scanned in a single pass, in this order: raw strings, strings, char literals, block
+ * comments and line comments. Scanning them together means a comment marker written inside a
+ * string (as in a URL) belongs to the string, and a quote char literal never opens a string.
+ */
+private const val TOKEN_PATTERN = "\"\"\"[\\s\\S]*?\"\"\"" +
+    "|\"(?:[^\"\\\\\\n]|\\\\.)*\"" +
+    "|'(?:[^'\\\\\\n]|\\\\.)*'" +
+    "|/\\*[\\s\\S]*?\\*/" +
+    "|//[^\\n]*"
+
+/**
+ * Shared by every rule that reads Kotlin text, directly (string literals, `!!`) or through
+ * [codeOnly] (dispatchers, design system, locale, module, cancellation and use-case rules), so all
+ * agree on what is code.
+ */
+internal val kotlinToken = Regex(TOKEN_PATTERN)
+
+/**
+ * [this] with every string, char literal and comment blanked out, keeping offsets and line breaks
+ * so line numbers stay right. What remains is code only.
+ */
+internal fun String.codeOnly(): String = kotlinToken.replace(this) { token ->
+    token.value.blanked()
+}
+
+// :architecture-tests · ForbiddenCallsRulesTest.kt
+private const val GLOBAL_SCOPE_PATTERN = "\\bGlobalScope\\b"
+private const val RUN_BLOCKING_PATTERN = "\\brunBlocking\\b"
+
+/** Not `collectAsStateWithLifecycle`: the word boundary stops at `State`. */
+private const val COLLECT_AS_STATE_PATTERN = "\\bcollectAsState\\b"
+private const val VIOLATIONS_MESSAGE =
+    "GlobalScope, runBlocking and collectAsState are forbidden (see code-style.md):\n"
+private const val VIOLATION_SEPARATOR = "\n"
+private const val LOCATION_SEPARATOR = ":"
+
+/**
+ * The tests where real Coil threads do the work (testing.md): virtual time cannot wait for them.
+ */
+private const val IMAGE_LOADER_TEST =
+    "app/src/test/kotlin/com/alvarorevilla/showscout/ImageLoaderTest.kt"
+private const val COIL_IMAGE_PRELOADER_TEST =
+    "app/src/test/kotlin/com/alvarorevilla/showscout/image/CoilImagePreloaderTest.kt"
+private const val SCOUT_ASYNC_IMAGE_TEST = "core/designsystem/src/test/kotlin/com/alvarorevilla/" +
+    "showscout/core/designsystem/component/ScoutAsyncImageTest.kt"
+
+private val globalScopeCall = Regex(GLOBAL_SCOPE_PATTERN)
+private val runBlockingCall = Regex(RUN_BLOCKING_PATTERN)
+private val collectAsStateCall = Regex(COLLECT_AS_STATE_PATTERN)
+private val runBlockingTests =
+    setOf(IMAGE_LOADER_TEST, COIL_IMAGE_PRELOADER_TEST, SCOUT_ASYNC_IMAGE_TEST)
+
+/**
+ * The forbidden calls of code-style.md fail the build: `GlobalScope` (never cancelled),
+ * `runBlocking` (freezes the thread it runs on; allowed only in the tests listed above, by path)
+ * and `collectAsState` (keeps collecting in the background). Every `.kt` and `.kts` file
+ * is scanned, ignoring strings, chars and comments. *Rejected:* detekt, whose coroutine rules cover
+ * `GlobalScope` only, so the other two would need a second mechanism.
+ */
+class ForbiddenCallsRulesTest {
+
+    @Test
+    fun `GIVEN every Kotlin file and build script WHEN scanned THEN no forbidden call`() {
+        // Given
+        val files = sourceFiles(KOTLIN_EXTENSION, SCRIPT_EXTENSION)
+        assertTrue(files.isNotEmpty())
+
+        // When
+        val violations = files.flatMap { file ->
+            val path = file.relativeTo(repoRoot).invariantSeparatorsPath
+            forbiddenCallLines(file.readText(), runBlockingAllowed = path in runBlockingTests)
+                .map { "$path$LOCATION_SEPARATOR$it" }
+        }
+
+        // Then
+        assertTrue(
+            violations.isEmpty(),
+            VIOLATIONS_MESSAGE + violations.joinToString(VIOLATION_SEPARATOR)
+        )
+    }
+
+    @Test
+    fun `GIVEN the allowlisted tests WHEN read THEN each exists and still blocks`() {
+        // When: an entry that no longer blocks shows up, so the list never allows more than needed
+        val stale = runBlockingTests.filterNot { path ->
+            runBlockingCall.containsMatchIn(repoRoot.resolve(path).readText().codeOnly())
+        }
+
+        // Then: the message names each entry that no longer blocks
+        assertEquals(emptyList(), stale)
+    }
+
+    @Test
+    fun `GIVEN each forbidden call in code WHEN scanned THEN its line is reported`() {
+        // When
+        val lines = forbiddenCallLines(CODE_WITH_CALLS, runBlockingAllowed = false)
+
+        // Then
+        assertEquals(FORBIDDEN_LINES, lines)
+    }
+
+    @Test
+    fun `GIVEN an allowlisted test WHEN scanned THEN only the blocking call is allowed`() {
+        // When
+        val lines = forbiddenCallLines(CODE_WITH_CALLS, runBlockingAllowed = true)
+
+        // Then
+        assertEquals(FORBIDDEN_LINES - RUN_BLOCKING_LINE, lines)
+    }
+
+    @Test
+    fun `GIVEN strings, comments and the lifecycle call WHEN scanned THEN nothing`() {
+        // When
+        val lines = forbiddenCallLines(CODE_WITHOUT_CALLS, runBlockingAllowed = false)
+
+        // Then
+        assertEquals(emptyList(), lines)
+    }
+
+    /**
+     * 1-based lines with a forbidden call in code; `runBlocking` skipped if [runBlockingAllowed].
+     */
+    private fun forbiddenCallLines(text: String, runBlockingAllowed: Boolean): List<Int> {
+        val code = text.codeOnly()
+        val rules = if (runBlockingAllowed) {
+            listOf(globalScopeCall, collectAsStateCall)
+        } else {
+            listOf(globalScopeCall, runBlockingCall, collectAsStateCall)
+        }
+        return rules.flatMap { rule -> rule.findAll(code).map { text.lineAt(it.range.first) } }
+            .distinct()
+            .sorted()
+    }
+
+    private companion object {
+        const val RUN_BLOCKING_LINE = 3
+        val FORBIDDEN_LINES = listOf(1, 2, RUN_BLOCKING_LINE, 4)
+        const val CODE_WITH_CALLS = "import kotlinx.coroutines.GlobalScope\n" +
+            "fun start() = GlobalScope.launch { }\n" +
+            "fun wait() = runBlocking { }\n" +
+            "val shown by flow.collectAsState()\n"
+        const val CODE_WITHOUT_CALLS = "val text = \"GlobalScope runBlocking collectAsState\"\n" +
+            "// never runBlocking on main\n" +
+            "/* GlobalScope is never cancelled */\n" +
+            "val shown by flow.collectAsStateWithLifecycle()\n"
+    }
+}
+
+// :architecture-tests · PublicModifierRulesTest.kt
+private const val PUBLIC_PATTERN = "\\bpublic\\b"
+
+/** A backticked name (test names): text, never a modifier. */
+private const val BACKTICKED_NAME_PATTERN = "`[^`\\n]*`"
+private const val VIOLATIONS_MESSAGE =
+    "`public` is Kotlin's default and is never written (leave it out, or narrow to internal):\n"
+private const val VIOLATION_SEPARATOR = "\n"
+private const val LOCATION_SEPARATOR = ":"
+private const val BLANK = " "
+
+private val publicModifier = Regex(PUBLIC_PATTERN)
+private val backtickedName = Regex(BACKTICKED_NAME_PATTERN)
+
+/**
+ * `public` is never written, anywhere: it is Kotlin's default, so it only repeats what the code
+ * already says; a declaration is public by leaving the modifier out, or narrowed to `internal` or
+ * `private`. Every `.kt` and `.kts` file is scanned, ignoring strings, chars, comments and
+ * backticked names. *Rejected:* detekt `RedundantVisibilityModifier`, which reports nothing in the
+ * detekt version the project runs (checked with a written `public` in main, test-fixture and
+ * instrumented sources); Kotlin explicit API mode, which requires `public` instead.
+ */
+class PublicModifierRulesTest {
+
+    @Test
+    fun `GIVEN every Kotlin file and build script WHEN scanned THEN no public modifier`() {
+        // Given
+        val files = sourceFiles(KOTLIN_EXTENSION, SCRIPT_EXTENSION)
+        assertTrue(files.isNotEmpty())
+
+        // When
+        val violations = files.flatMap { file ->
+            publicModifierLines(file.readText()).map {
+                "${file.relativeTo(repoRoot)}$LOCATION_SEPARATOR$it"
+            }
+        }
+
+        // Then
+        assertTrue(
+            violations.isEmpty(),
+            VIOLATIONS_MESSAGE + violations.joinToString(VIOLATION_SEPARATOR)
+        )
+    }
+
+    @Test
+    fun `GIVEN code with a public modifier WHEN scanned THEN its line is reported`() {
+        // When
+        val lines = publicModifierLines(CODE_WITH_PUBLIC)
+
+        // Then
+        assertEquals(listOf(PUBLIC_LINE), lines)
+    }
+
+    @Test
+    fun `GIVEN the word only in strings, comments, backticked names WHEN scanned THEN nothing`() {
+        // When
+        val lines = publicModifierLines(CODE_WITHOUT_PUBLIC)
+
+        // Then
+        assertEquals(emptyList(), lines)
+    }
+
+    /**
+     * 1-based lines with `public` in code: outside strings, chars, comments and backticked names.
+     */
+    private fun publicModifierLines(text: String): List<Int> {
+        val code = text.codeOnly().replace(backtickedName) { BLANK.repeat(it.value.length) }
+        return publicModifier.findAll(code)
+            .map { text.lineAt(it.range.first) }
+            .distinct()
+            .sorted()
+            .toList()
+    }
+
+    private companion object {
+        const val PUBLIC_LINE = 2
+        const val CODE_WITH_PUBLIC = "val visible = 1\npublic fun shown(): Int = visible\n"
+        const val CODE_WITHOUT_PUBLIC = "val text = \"public\"\n" +
+            "// a public comment\n" +
+            "/* a public block */\n" +
+            "fun `GIVEN a public result WHEN checked THEN fine`() = Unit\n" +
+            "val published = 1\n"
+    }
+}
 ```
 `NamingRulesTest` and `DesignSystemRulesTest` follow the same shape, with their constants in `ProductionScope.kt`.
 
@@ -379,6 +705,7 @@ class InheritanceRulesTest {
 - Domain does not import data, presentation or Android UI.
 - Presentation does not import data, nor a domain `repository` package: it goes through use cases.
 - Data does not import presentation, `core.ui` or `core.designsystem` (`core.uikit` is not `core.ui`).
+- UI models hold no domain model type (`LayerRulesTest`).
 - `*RepositoryImpl` is `internal` and implements a `*Repository` interface from domain.
 - Use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`;
   repository implementations extend `BaseRepository`, except `SettingsRepositoryImpl` (no cache, no `Outcome`).
@@ -404,6 +731,9 @@ class InheritanceRulesTest {
   left out), with samples that prove each form is caught (`DispatchersRulesTest`). A wildcard
   `kotlinx.coroutines.*` import cannot hide a use: ktlint's `no-wildcard-imports` already fails the build.
 - No `!!` in any `.kt` or `.kts` file, outside strings and comments (`NotNullAssertionRulesTest`).
+- No `GlobalScope`, `collectAsState` or `runBlocking` in any `.kt` or `.kts` file, outside strings, chars and
+  comments; `runBlocking` only in the tests listed by path, each checked to exist and still block
+  (`ForbiddenCallsRulesTest`).
 - No `public` modifier in any `.kt` or `.kts` file, outside strings, comments and backticked names (`PublicModifierRulesTest`).
 - Only `:core:designsystem`'s `locale` package (`AppLocale`, `appResources`) uses `java.util.Locale` (imported or
   fully qualified), Compose's `Locale` / `LocaleList` (imported or `.current`), `Locale.getDefault` or the

@@ -7,9 +7,10 @@ The cache-first policy of [`BaseRepository.cacheFirst`](../archetype/base-reposi
 - A **cache hit within the TTL avoids the network**.
 - An **expired entry refetches and the new value replaces** the old one.
 - **Failures are not cached**: the next call goes to the network again.
-- The search key is the received query **lowercased**, so `"FROM"` and `"from"` share one entry, while the remote receives the query exactly as the use case sent it (normalizing is the use case's job).
-- **Detail and the start-screen index have their own caches** (keyed by id; the index is a single entry), with the same rules, independent from the search cache.
+- The search key is the received `SearchQuery` **lowercased**, so `"FROM"` and `"from"` share one entry, while the remote receives the query as `SearchQuery` normalized it, casing kept.
+- **Detail and the start-screen index have their own caches** (keyed by id; the index is a single entry), with the same rules, independent from the search cache; an empty index page is not stored.
 - A **cancelled request stores nothing** and the `CancellationException` reaches the caller.
+- **Two equal searches at once** both reach the network (no request sharing) and leave one entry.
 
 ## Why it is written this way
 - **Fake remote, real caches**: the remote is the only boundary (network), so it is faked with a call counter; `ShowSearchCacheDataSource(timeSource)`, `ShowDetailCacheDataSource(timeSource)` and `ShowIndexCacheDataSource(timeSource)` are the production classes, so the test covers the real wiring of key, read, write and TTL.
@@ -20,7 +21,12 @@ The cache-first policy of [`BaseRepository.cacheFirst`](../archetype/base-reposi
 
 ## Template
 ```kotlin
+/**
+ * The cache-first policy wired with the real cache data sources. Only the remote is faked (it is
+ * the network boundary); time is a [TestTimeSource], so the TTL costs no real wait.
+ */
 class ShowRepositoryImplTest {
+
     private val timeSource = TestTimeSource()
     private val remote = FakeShowRemoteDataSource()
     private val repository = ShowRepositoryImpl(
@@ -31,105 +37,299 @@ class ShowRepositoryImplTest {
     )
 
     @Test
-    fun `GIVEN cached query within ttl WHEN search THEN remote not called`() = runTest {
-        // Given
-        remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
-        repository.search(QUERY)
-        timeSource += 4.minutes
-        // When
-        val result = repository.search(QUERY)
-        // Then
-        assertEquals(Outcome.Success(listOf(aShow())), result)
-        assertEquals(1, remote.searchedQueries.size)
-    }
+    fun `GIVEN a cached query just before the TTL WHEN searching THEN cached value, no network`() =
+        runTest {
+            // Given
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+            repository.search(aSearchQuery(QUERY))
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+            timeSource += TTL - MARGIN
+
+            // When
+            val result = repository.search(aSearchQuery(QUERY))
+
+            // Then
+            assertEquals(Outcome.Success(listOf(aShow(name = OLD_NAME))), result)
+            assertEquals(listOf(QUERY), remote.searchedQueries)
+        }
 
     @Test
-    fun `GIVEN expired cache WHEN search THEN fetches again and stores new value`() = runTest {
-        // Given
-        remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
-        repository.search(QUERY)
-        timeSource += 6.minutes
-        remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
-        // When
-        val refreshed = repository.search(QUERY)
-        val cached = repository.search(QUERY)
-        // Then
-        assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), refreshed)
-        assertEquals(refreshed, cached)
-        assertEquals(2, remote.searchedQueries.size)
-    }
+    fun `GIVEN a cached query exactly at the TTL WHEN searching THEN fetched again and replaced`() =
+        runTest {
+            // Given
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+            repository.search(aSearchQuery(QUERY))
+            timeSource += TTL
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+
+            // When
+            val refreshed = repository.search(aSearchQuery(QUERY))
+            val cached = repository.search(aSearchQuery(QUERY))
+
+            // Then
+            assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), refreshed)
+            assertEquals(refreshed, cached)
+            assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
+        }
 
     @Test
-    fun `GIVEN network failure WHEN search THEN failure is not cached`() = runTest {
+    fun `GIVEN a failed search WHEN searching again THEN the remote is called again`() = runTest {
         // Given
         remote.defaultSearchResult = Outcome.Failure(DataError.Network)
-        val first = repository.search(QUERY)
+        repository.search(aSearchQuery(QUERY))
         remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
+
         // When
-        val second = repository.search(QUERY)
+        val result = repository.search(aSearchQuery(QUERY))
+
         // Then
-        assertEquals(Outcome.Failure(DataError.Network), first)
-        assertEquals(Outcome.Success(listOf(aShow())), second)
-        assertEquals(2, remote.searchedQueries.size)
+        assertEquals(Outcome.Success(listOf(aShow())), result)
+        assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
     }
 
     @Test
-    fun `GIVEN queries differing in case and spaces WHEN search THEN they share one cache entry`() = runTest {
-        // Given
-        remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
-        // When
-        repository.search(PADDED_MIXED_CASE_QUERY)
-        repository.search(QUERY)
+    fun `GIVEN FROM cached WHEN searching from THEN cache hit, the request kept as received`() =
+        runTest {
+            // Given: the query arrives normalized by `SearchQuery`; only the casing differs
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
+            repository.search(aSearchQuery(QUERY))
+
+            // When
+            val result = repository.search(aSearchQuery(OTHER_CASING_QUERY))
+
+            // Then
+            assertEquals(Outcome.Success(listOf(aShow())), result)
+            assertEquals(listOf(QUERY), remote.searchedQueries)
+        }
+
+    @Test
+    fun `GIVEN a padded text WHEN searched THEN the remote gets it normalized, cased`() = runTest {
+        // When: the query type normalized it; the repository only lowercases the cache key
+        repository.search(aSearchQuery(UNTRIMMED_QUERY))
+
         // Then
-        assertEquals(1, remote.searchedQueries.size)
-        assertEquals(listOf(TRIMMED_MIXED_CASE_QUERY), remote.searchedQueries)
+        assertEquals(listOf(QUERY), remote.searchedQueries)
     }
 
     @Test
-    fun `GIVEN cached detail within ttl WHEN getById THEN remote not called`() = runTest {
+    fun `GIVEN two different queries WHEN searching both twice THEN each keeps its own result`() =
+        runTest {
+            // Given
+            remote.searchResultsByQuery = mapOf(
+                QUERY to Outcome.Success(listOf(aShow(id = FIRST_ID))),
+                OTHER_QUERY to Outcome.Success(listOf(aShow(id = SECOND_ID)))
+            )
+
+            // When
+            repository.search(aSearchQuery(QUERY))
+            repository.search(aSearchQuery(OTHER_QUERY))
+            val first = repository.search(aSearchQuery(QUERY))
+            val second = repository.search(aSearchQuery(OTHER_QUERY))
+
+            // Then
+            assertEquals(Outcome.Success(listOf(aShow(id = FIRST_ID))), first)
+            assertEquals(Outcome.Success(listOf(aShow(id = SECOND_ID))), second)
+            assertEquals(listOf(QUERY, OTHER_QUERY), remote.searchedQueries)
+        }
+
+    @Test
+    fun `GIVEN a cached detail WHEN getting it again THEN no network`() = runTest {
         // Given
-        remote.detailResult = Outcome.Success(aShow(id = 54723))
-        repository.getById(54723)
+        remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
+        repository.getById(FIRST_ID)
+        timeSource += TTL - MARGIN
+
         // When
-        val result = repository.getById(54723)
+        val result = repository.getById(FIRST_ID)
+
         // Then
-        assertEquals(Outcome.Success(aShow(id = 54723)), result)
-        assertEquals(1, remote.requestedIds.size)
+        assertEquals(Outcome.Success(aShow(id = FIRST_ID)), result)
+        assertEquals(listOf(FIRST_ID), remote.requestedIds)
     }
 
     @Test
-    fun `GIVEN detail failure WHEN getById again THEN remote is called again`() = runTest {
+    fun `GIVEN an expired detail WHEN getting it THEN fetched again`() = runTest {
         // Given
-        remote.detailResult = Outcome.Failure(DataError.Server(503))
-        repository.getById(54723)
+        remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
+        repository.getById(FIRST_ID)
+        timeSource += TTL
+
         // When
-        repository.getById(54723)
+        repository.getById(FIRST_ID)
+
         // Then
-        assertEquals(2, remote.requestedIds.size)
+        assertEquals(listOf(FIRST_ID, FIRST_ID), remote.requestedIds)
     }
 
     @Test
-    fun `GIVEN search ongoing WHEN cancelled THEN nothing is cached and no failure is returned`() = runTest {
+    fun `GIVEN a failed detail WHEN getting it again THEN the remote is called again`() = runTest {
         // Given
-        remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
-        remote.searchDelayMs = 1_000
-        val job = launch { repository.search(QUERY) }
-        advanceTimeBy(500)
+        remote.detailResult = Outcome.Failure(DataError.NotFound)
+        repository.getById(FIRST_ID)
+
         // When
-        job.cancelAndJoin()
-        remote.searchDelayMs = 0
-        repository.search(QUERY)
+        repository.getById(FIRST_ID)
+
         // Then
-        assertTrue(job.isCancelled)
-        assertEquals(2, remote.searchedQueries.size)
+        assertEquals(listOf(FIRST_ID, FIRST_ID), remote.requestedIds)
     }
+
+    @Test
+    fun `GIVEN a search with a show WHEN getting that show THEN the detail cache is separate`() =
+        runTest {
+            // Given
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+            remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
+            repository.search(aSearchQuery(QUERY))
+
+            // When
+            repository.getById(FIRST_ID)
+
+            // Then
+            assertEquals(listOf(FIRST_ID), remote.requestedIds)
+        }
+
+    @Test
+    fun `GIVEN a cached index just before the TTL WHEN loading it THEN cached value, no network`() =
+        runTest {
+            // Given
+            remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+            repository.getIndex()
+            remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+            timeSource += TTL - MARGIN
+
+            // When
+            val result = repository.getIndex()
+
+            // Then
+            assertEquals(Outcome.Success(listOf(aShow(name = OLD_NAME))), result)
+            assertEquals(1, remote.indexRequestCount)
+        }
+
+    @Test
+    fun `GIVEN a cached index at the TTL WHEN loading it THEN fetched again`() = runTest {
+        // Given
+        remote.indexResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+        repository.getIndex()
+        remote.indexResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+        timeSource += TTL
+
+        // When
+        val result = repository.getIndex()
+
+        // Then
+        assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), result)
+        assertEquals(2, remote.indexRequestCount)
+    }
+
+    @Test
+    fun `GIVEN an empty index page WHEN loading it again THEN the remote is called again`() =
+        runTest {
+            // Given
+            remote.indexResult = Outcome.Success(emptyList())
+            repository.getIndex()
+
+            // When
+            repository.getIndex()
+
+            // Then
+            assertEquals(2, remote.indexRequestCount)
+        }
+
+    @Test
+    fun `GIVEN a failed index WHEN loading it again THEN the remote is called again`() = runTest {
+        // Given
+        remote.indexResult = Outcome.Failure(DataError.Network)
+        repository.getIndex()
+
+        // When
+        repository.getIndex()
+
+        // Then
+        assertEquals(2, remote.indexRequestCount)
+    }
+
+    @Test
+    fun `GIVEN a slow search WHEN it is cancelled THEN the cancellation reaches the caller`() =
+        runTest {
+            // Given
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
+            remote.searchDelayMs = SLOW_MS
+            var cancellationReachedCaller = false
+            val job = launch {
+                recordingCancellation(onCancelled = { cancellationReachedCaller = true }) {
+                    repository.search(aSearchQuery(QUERY))
+                }
+            }
+            advanceTimeBy(HALF_WAY_MS)
+
+            // When
+            job.cancel()
+            runCurrent()
+
+            // Then: not swallowed into a Failure. Guards the repository: wrapping the fetch in a
+            // try/catch (or runCatching) that turns exceptions into a Failure makes this fail.
+            assertTrue(cancellationReachedCaller)
+        }
+
+    @Test
+    fun `GIVEN a cancelled search WHEN searching again THEN the remote is called again`() =
+        runTest {
+            // Given
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
+            remote.searchDelayMs = SLOW_MS
+            val job = launch { repository.search(aSearchQuery(QUERY)) }
+            advanceTimeBy(HALF_WAY_MS)
+            job.cancel()
+            runCurrent()
+            remote.searchDelayMs = 0
+
+            // When
+            repository.search(aSearchQuery(QUERY))
+
+            // Then: nothing was cached by the cancelled request
+            assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
+        }
+
+    @Test
+    fun `GIVEN two equal searches at once WHEN run THEN two requests, two successes, one entry`() =
+        runTest {
+            // Given: no request sharing; the cache Mutex guards the map, not the fetch, so two
+            // misses at the same moment both go to the network (TVMaze answers both the same)
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
+            remote.searchDelayMs = SLOW_MS
+
+            // When
+            val first = async { repository.search(aSearchQuery(QUERY)) }
+            val second = async { repository.search(aSearchQuery(QUERY)) }
+            val results = listOf(first.await(), second.await())
+
+            // Then: a third search is served by the one entry both stored
+            assertEquals(listOf(Outcome.Success(listOf(aShow()))), results.distinct())
+            assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
+            assertEquals(Outcome.Success(listOf(aShow())), repository.search(aSearchQuery(QUERY)))
+            assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
+        }
 
     private companion object {
-        const val QUERY = "from"
-        const val PADDED_MIXED_CASE_QUERY = "  FROM "
-        const val TRIMMED_MIXED_CASE_QUERY = "FROM"
+        /**
+         * The 5 minutes, pinned here rather than read from `cacheTtl`: changing the cache's
+         * lifetime must fail these tests.
+         */
+        val TTL = 5.minutes
+
+        /** How far before the TTL a read still hits the cache. */
+        val MARGIN = 1.seconds
+        const val QUERY = "FROM"
+        const val OTHER_CASING_QUERY = "from"
+        const val UNTRIMMED_QUERY = " FROM"
+        const val OTHER_QUERY = "Lost"
         const val OLD_NAME = "Old"
         const val NEW_NAME = "New"
+        const val FIRST_ID = 1
+        const val SECOND_ID = 2
+        const val SLOW_MS = 2_000L
+        const val HALF_WAY_MS = SLOW_MS / 2
     }
 }
 ```
@@ -138,8 +338,10 @@ class ShowRepositoryImplTest {
 - Search hit within TTL → cached value, remote not called.
 - Search after TTL → remote called again, new value returned and stored.
 - Search failure → returned as is, not cached; next call refetches.
-- Normalized key: different case/spaces share one entry; remote gets the normalized query.
-- Detail hit within TTL → remote not called.
+- Cache key: a different casing shares one entry; the remote gets the query as `SearchQuery` normalized it.
+- Detail hit within TTL → remote not called; detail after TTL → fetched again.
 - Detail failure → not cached.
+- Index hit within TTL → remote not called; at the TTL → fetched again; an empty page or a failure → not cached.
 - Search and detail caches are independent (a search never fills the detail cache).
 - Cancelled request → job cancelled (no `Failure`), nothing stored.
+- Two equal searches at once → two requests, two successes, one entry.
