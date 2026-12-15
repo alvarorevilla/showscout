@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.domain.repository
 
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 
 /**
@@ -9,11 +10,8 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
  * Functions are main-safe and never throw for expected failures: they return a [ShowOutcome].
  */
 interface ShowRepository {
-    /**
-     * Shows matching [query] (already normalized by the use case: trimmed, single spaces, long
-     * enough).
-     */
-    suspend fun search(query: String): ShowOutcome<List<Show>>
+    /** Shows matching [query]; its type guarantees it is normalized and long enough. */
+    suspend fun search(query: SearchQuery): ShowOutcome<List<Show>>
 
     /** The first page of the TVMaze index (shows ordered by id), for the start screen. */
     suspend fun getIndex(): ShowOutcome<List<Show>>

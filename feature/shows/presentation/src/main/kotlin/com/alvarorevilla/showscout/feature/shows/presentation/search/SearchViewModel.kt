@@ -16,6 +16,7 @@ import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoa
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
@@ -87,7 +88,7 @@ internal class SearchViewModel @Inject constructor(
      * (blank on first launch, or restored after process death) runs at once, without the debounce.
      */
     private val requestedLoad = MutableStateFlow(
-        Load(SearchShowsUseCase.normalize(currentState.query), waitsDebounce = false)
+        Load(SearchQuery.normalize(currentState.query), waitsDebounce = false)
     )
 
     /**
@@ -177,12 +178,12 @@ internal class SearchViewModel @Inject constructor(
      */
     private fun onQueryChanged(text: String) {
         savedStateHandle[KEY_QUERY] = text
-        val trimmed = SearchShowsUseCase.normalize(text)
+        val trimmed = SearchQuery.normalize(text)
         val isNewSearch = trimmed != requestedLoad.value.query
         // A new search replaces the previous content at once (reducer).
         dispatch(SearchResult.QueryChanged(text, isNewSearch))
         if (isNewSearch) {
-            val typed = trimmed.length >= SearchShowsUseCase.MIN_QUERY_LENGTH
+            val typed = SearchQuery.parse(trimmed) is SearchQuery.Parsed.Valid
             requestedLoad.value = nextLoad(trimmed, waitsDebounce = typed)
         }
     }
@@ -203,7 +204,7 @@ internal class SearchViewModel @Inject constructor(
      * replaces the last.
      */
     private fun nextLoad(text: String, waitsDebounce: Boolean) = Load(
-        SearchShowsUseCase.normalize(text),
+        SearchQuery.normalize(text),
         waitsDebounce,
         generation = requestedLoad.value.generation + 1
     )
@@ -212,7 +213,7 @@ internal class SearchViewModel @Inject constructor(
     override fun reduce(state: SearchState, result: SearchResult): SearchState = when (result) {
         // Strict: a new search never shows the previous one's content, not even while it waits.
         is SearchResult.QueryChanged -> if (result.isNewSearch) {
-            val trimmed = SearchShowsUseCase.normalize(result.query)
+            val trimmed = SearchQuery.normalize(result.query)
             state.copy(query = result.query, content = waitingContent(trimmed))
         } else {
             state.copy(query = result.query)
@@ -245,21 +246,22 @@ internal class SearchViewModel @Inject constructor(
      * One load as a cold flow, so `flatMapLatest` can cancel it: the top-rated shows for a blank
      * query, nothing for one character (the reducer already shows why), a search otherwise.
      */
-    private fun resultsFor(query: String): Flow<SearchResult> = when {
-        query.isEmpty() -> withSkeletonAndPosters(
-            query,
-            request = { getTopRatedShows(Unit) },
-            loaded = SearchResult::TopRatedLoaded
-        )
+    private fun resultsFor(query: String): Flow<SearchResult> =
+        when (val parsed = SearchQuery.parse(query)) {
+            SearchQuery.Parsed.Blank -> withSkeletonAndPosters(
+                query,
+                request = { getTopRatedShows(Unit) },
+                loaded = SearchResult::TopRatedLoaded
+            )
 
-        query.length < SearchShowsUseCase.MIN_QUERY_LENGTH -> emptyFlow()
+            SearchQuery.Parsed.TooShort -> emptyFlow()
 
-        else -> withSkeletonAndPosters(
-            query,
-            request = { searchShows(query) },
-            loaded = { shows -> SearchResult.Loaded(query, shows) }
-        )
-    }
+            is SearchQuery.Parsed.Valid -> withSkeletonAndPosters(
+                query,
+                request = { searchShows(parsed.query) },
+                loaded = { shows -> SearchResult.Loaded(query, shows) }
+            )
+        }
 
     /**
      * Runs [request] and, if it succeeds, preloads the posters of the rows on screen, so the
@@ -294,7 +296,7 @@ internal class SearchViewModel @Inject constructor(
  * valid query always needs a request: Loading at once.
  */
 private fun initialState(query: String) =
-    SearchState(query = query, content = waitingContent(SearchShowsUseCase.normalize(query)))
+    SearchState(query = query, content = waitingContent(SearchQuery.normalize(query)))
 
 /**
  * What the screen shows under a field holding [fieldText]. The field changes at once; this state
@@ -302,19 +304,19 @@ private fun initialState(query: String) =
  * the screen shows what a new search shows instead: never a result of a previous search.
  */
 internal fun SearchState.contentFor(fieldText: CharSequence): SearchContent {
-    val fieldQuery = SearchShowsUseCase.normalize(fieldText.toString())
-    val stateQuery = SearchShowsUseCase.normalize(query)
+    val fieldQuery = SearchQuery.normalize(fieldText.toString())
+    val stateQuery = SearchQuery.normalize(query)
     return if (fieldQuery == stateQuery) content else waitingContent(fieldQuery)
 }
 
 /** The content while [trimmed]'s answer is pending: why nothing is searched, or the skeleton. */
-private fun waitingContent(trimmed: String): SearchContent = when {
-    trimmed.isNotEmpty() && trimmed.length < SearchShowsUseCase.MIN_QUERY_LENGTH ->
+private fun waitingContent(trimmed: String): SearchContent =
+    if (SearchQuery.parse(trimmed) == SearchQuery.Parsed.TooShort) {
         SearchContent.TooShort
-
-    else -> SearchContent.Loading
-}
+    } else {
+        SearchContent.Loading
+    }
 
 /** Applies [change] only if the result belongs to the field's [query]; an older one is dropped. */
 private inline fun SearchState.ifCurrent(query: String, change: SearchState.() -> SearchState) =
-    if (query == SearchShowsUseCase.normalize(this.query)) change() else this
+    if (query == SearchQuery.normalize(this.query)) change() else this
