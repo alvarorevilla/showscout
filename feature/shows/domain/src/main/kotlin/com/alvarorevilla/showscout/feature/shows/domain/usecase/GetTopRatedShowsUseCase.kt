@@ -1,6 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.domain.usecase
 
-import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.architecture.domain.result.map
 import com.alvarorevilla.showscout.core.architecture.domain.usecase.UseCase
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
@@ -23,10 +23,7 @@ class GetTopRatedShowsUseCase @Inject constructor(private val repository: ShowRe
     }
 
     override suspend fun invoke(params: Unit): ShowOutcome<List<Show>> =
-        when (val index = repository.getIndex()) {
-            is Outcome.Success -> Outcome.Success(index.value.topRated())
-            is Outcome.Failure -> index
-        }
+        repository.getIndex().map { index -> index.topRated() }
 
     // sortedByDescending is stable: equal ratings keep the index order.
     private fun List<Show>.topRated(): List<Show> = filter { it.rating != null }

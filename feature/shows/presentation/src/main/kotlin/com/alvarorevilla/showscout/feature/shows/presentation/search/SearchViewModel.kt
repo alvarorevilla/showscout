@@ -7,8 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.domain.result.fold
+import com.alvarorevilla.showscout.core.architecture.domain.result.onSuccess
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
 import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
@@ -275,12 +275,8 @@ internal class SearchViewModel @Inject constructor(
         loaded: (List<Show>) -> SearchResult
     ): Flow<SearchResult> = channelFlow {
         val result = withDelayedLoading(onLoading = { send(SearchResult.Loading(query)) }) {
-            request().also { outcome ->
-                if (outcome is Outcome.Success) {
-                    imagePreloader.preload(
-                        outcome.value.take(VISIBLE_ROWS).mapNotNull(Show::posterSmallUrl)
-                    )
-                }
+            request().onSuccess { shows ->
+                imagePreloader.preload(shows.take(VISIBLE_ROWS).mapNotNull(Show::posterSmallUrl))
             }
         }
         send(result.fold(onSuccess = loaded, onFailure = { SearchResult.Failed(query, it) }))

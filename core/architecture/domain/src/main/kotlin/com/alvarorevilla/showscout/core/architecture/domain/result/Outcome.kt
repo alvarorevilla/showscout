@@ -24,3 +24,23 @@ inline fun <T, E, R> Outcome<T, E>.fold(onSuccess: (T) -> R, onFailure: (E) -> R
     is Outcome.Success -> onSuccess(value)
     is Outcome.Failure -> onFailure(error)
 }
+
+/**
+ * Transforms the value of a success and passes a failure through untouched, so a rule on the value
+ * (a ranking, a filter) is written without restating the failure branch. Inline, like [fold].
+ */
+inline fun <T, E, R> Outcome<T, E>.map(transform: (T) -> R): Outcome<R, E> = when (this) {
+    is Outcome.Success -> Outcome.Success(transform(value))
+    is Outcome.Failure -> this
+}
+
+/**
+ * Runs [action] on the value of a success (store it, preload its images) and returns the same
+ * outcome, so the caller keeps handling both branches afterwards. *Rejected:* an `is Success`
+ * check at each call site, which repeats the branch and the cast. Inline, so [action] may suspend
+ * when the caller does.
+ */
+inline fun <T, E> Outcome<T, E>.onSuccess(action: (T) -> Unit): Outcome<T, E> {
+    if (this is Outcome.Success) action(value)
+    return this
+}

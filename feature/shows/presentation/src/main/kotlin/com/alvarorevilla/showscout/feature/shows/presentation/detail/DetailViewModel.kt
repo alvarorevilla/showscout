@@ -1,8 +1,8 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import androidx.lifecycle.viewModelScope
-import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.domain.result.fold
+import com.alvarorevilla.showscout.core.architecture.domain.result.onSuccess
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
 import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
@@ -97,11 +97,9 @@ internal class DetailViewModel @AssistedInject constructor(
             // Internal results go straight to the reducer, as in search; `onEvent` is the UI's
             // door.
             val result = withDelayedLoading(onLoading = { dispatch(DetailResult.Loading) }) {
-                getShow(showId).also { outcome ->
-                    // The skeleton stays until the poster is ready too (the preloader caps the wait).
-                    if (outcome is Outcome.Success) {
-                        outcome.value.posterLargeUrl?.let { imagePreloader.preload(listOf(it)) }
-                    }
+                // The skeleton stays until the poster is ready too (the preloader caps the wait).
+                getShow(showId).onSuccess { show ->
+                    show.posterLargeUrl?.let { poster -> imagePreloader.preload(listOf(poster)) }
                 }
             }
             // Second guard: a cancelled load (a newer Retry) already stops at its last suspension; this
