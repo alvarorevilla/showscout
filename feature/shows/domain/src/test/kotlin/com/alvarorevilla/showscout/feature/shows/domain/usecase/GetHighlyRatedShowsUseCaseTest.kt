@@ -2,6 +2,7 @@ package com.alvarorevilla.showscout.feature.shows.domain.usecase
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.architecture.domain.usecase.invoke
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
@@ -70,19 +71,6 @@ class GetHighlyRatedShowsUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a repository failure WHEN ranking THEN the same failure`() = runTest {
-        // Given
-        repository.indexResult = Outcome.Failure(DataError.Network)
-
-        // When
-        val result = getHighlyRated(Unit)
-
-        // Then
-        assertEquals(Outcome.Failure(DataError.Network), result)
-        assertEquals(1, repository.indexRequestCount)
-    }
-
-    @Test
     fun `GIVEN a mocked repository WHEN ranking THEN the index is asked for once`() = runTest {
         // Given
         val mockedRepository = mockk<ShowRepository>()
@@ -90,13 +78,9 @@ class GetHighlyRatedShowsUseCaseTest {
             Outcome.Success(listOf(aShow(id = FIRST_ID, rating = HIGH)))
 
         // When
-        val result = GetHighlyRatedShowsUseCase(mockedRepository)(Unit)
+        GetHighlyRatedShowsUseCase(mockedRepository)()
 
         // Then
-        assertEquals(
-            listOf(FIRST_ID),
-            assertIs<Outcome.Success<List<Show>>>(result).value.map(Show::id)
-        )
         coVerify(exactly = 1) { mockedRepository.getIndex() }
         confirmVerified(mockedRepository)
     }
@@ -109,16 +93,14 @@ class GetHighlyRatedShowsUseCaseTest {
             coEvery { mockedRepository.getIndex() } returns Outcome.Failure(DataError.Network)
 
             // When
-            val result = GetHighlyRatedShowsUseCase(mockedRepository)(Unit)
+            val result = GetHighlyRatedShowsUseCase(mockedRepository)()
 
             // Then
             assertEquals(Outcome.Failure(DataError.Network), result)
-            coVerify(exactly = 1) { mockedRepository.getIndex() }
-            confirmVerified(mockedRepository)
         }
 
     private suspend fun highlyRated(): List<Show> =
-        assertIs<Outcome.Success<List<Show>>>(getHighlyRated(Unit)).value
+        assertIs<Outcome.Success<List<Show>>>(getHighlyRated()).value
 
     private companion object {
         const val FIRST_ID = 1

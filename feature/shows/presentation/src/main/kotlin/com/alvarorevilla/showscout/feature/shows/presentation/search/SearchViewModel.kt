@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.alvarorevilla.showscout.core.architecture.domain.usecase.invoke
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
 import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
 import com.alvarorevilla.showscout.core.architecture.presentation.loadWithSkeleton
@@ -204,7 +205,7 @@ internal class SearchViewModel @Inject constructor(
         when (val parsed = SearchQuery.parse(query)) {
             SearchQuery.Parsed.Blank -> load(
                 query,
-                request = { getHighlyRatedShows(Unit) },
+                request = { getHighlyRatedShows() },
                 loaded = SearchResult::HighlyRatedLoaded
             )
 
