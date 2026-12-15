@@ -23,6 +23,7 @@ private const val SETTINGS_REPOSITORY_IMPL = "SettingsRepositoryImpl"
 /** Sample: one repository implementation extends the base, the other only its port. */
 private const val REPOSITORIES = "Repositories"
 private const val WITH_BASE = "WithBaseRepositoryImpl"
+private const val WITHOUT_BASE = "WithoutBaseRepositoryImpl"
 
 /**
  * Every class of a kind extends its archetype base, so all of them behave the same way. Two
@@ -71,6 +72,18 @@ class InheritanceRulesTest {
 
         // Then
         classes.assertTrue(strict = true) { it.extendsBaseRepository() }
+    }
+
+    @Test
+    fun `GIVEN a lookalike of the settings repository elsewhere WHEN listed THEN it is covered`() {
+        // Given
+        val repositories = sampleFile(REPOSITORIES).classes().repositoryImplementations()
+
+        // When
+        val covered = repositories.map { it.name }
+
+        // Then: only the real settings repository is exempt, not every class with its name
+        assertEquals(listOf(WITH_BASE, WITHOUT_BASE, SETTINGS_REPOSITORY_IMPL), covered)
     }
 
     @Test
