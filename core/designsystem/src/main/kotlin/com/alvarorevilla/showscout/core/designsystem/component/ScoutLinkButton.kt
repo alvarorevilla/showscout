@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,10 +70,16 @@ fun ScoutLinkButton(
             onLinkError()
         }
     }
-    // The link TalkBack offers opens through the same path, so a missing app is reported too.
+    // The link TalkBack offers opens through the same path, so a missing app is reported too; it
+    // reads the latest `open`, so a new onLinkError is used without rebuilding the text.
+    val currentOpen by rememberUpdatedState(open)
     val spoken = remember(text, url) {
         buildAnnotatedString {
-            withLink(LinkAnnotation.Url(url, linkInteractionListener = { open() })) { append(text) }
+            withLink(
+                LinkAnnotation.Url(url, linkInteractionListener = {
+                    currentOpen()
+                })
+            ) { append(text) }
         }
     }
     Box(
