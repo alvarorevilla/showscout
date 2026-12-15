@@ -190,9 +190,10 @@ private fun ResultList(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit,
         }
     }
 
+// AnnouncedList.kt (own file, internal: both lists of the screen use it)
 /** "10 shows" as a polite live region, on a box around the list (the list changes on every scroll). */
 @Composable
-private fun AnnouncedList(count: Int, content: @Composable () -> Unit) {
+internal fun AnnouncedList(count: Int, content: @Composable () -> Unit) {
     val description = appPluralStringResource(R.plurals.search_results_count, count, count)
     Box(
         modifier = Modifier
