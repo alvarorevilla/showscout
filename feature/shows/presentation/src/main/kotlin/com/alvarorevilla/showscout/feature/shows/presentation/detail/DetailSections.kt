@@ -25,6 +25,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.common.LARGE_FONT_SCALE
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
 
@@ -35,9 +36,6 @@ private val LabelWidth = 112.dp
 
 /** Between two links: with the end padding of the first, the gap a pair of text buttons has. */
 private val LinkSpacing = 12.dp
-
-/** From this font scale the label column no longer fits its words. */
-private const val LARGE_FONT_SCALE = 1.5f
 
 /**
  * Label/value rows; a missing value hides its row, never "null" or an empty label. A value is one

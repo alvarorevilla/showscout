@@ -25,6 +25,12 @@ internal const val PART_SEPARATOR = " · "
 /** The same mark on its own, between two separate texts ("★ 7.8 · MGM+"). */
 internal const val PART_MARK = "·"
 
+/**
+ * From this font scale a fixed layout no longer fits its words: the detail's label column moves
+ * above its value and a row's subtitle wraps instead of being cut.
+ */
+internal const val LARGE_FONT_SCALE = 1.5f
+
 /** Between the items of a list: "Drama, Comedy". */
 internal const val LIST_SEPARATOR = ", "
 
