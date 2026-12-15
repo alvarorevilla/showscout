@@ -27,7 +27,6 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
-import com.alvarorevilla.showscout.feature.shows.presentation.common.statusText
 
 // The sections below the header (summary, details) and the header's links. The header and its
 // skeleton live in DetailScreen.kt because they share sizes.
@@ -140,3 +139,13 @@ internal fun DetailText(text: String, modifier: Modifier = Modifier, secondary: 
         style = ScoutTheme.typography.bodyMedium,
         color = if (secondary) ScoutTheme.colors.onSurfaceVariant else Color.Unspecified
     )
+
+/**
+ * "To be determined" for `ToBeDetermined`; a status the app does not know as received, never
+ * hidden. Lives with its only caller, so `common` does not depend on the detail's model.
+ */
+@Composable
+private fun statusText(status: ShowDetailUiModel.StatusText): String = when (status) {
+    is ShowDetailUiModel.StatusText.Resource -> stringResource(status.id)
+    is ShowDetailUiModel.StatusText.Received -> status.text
+}

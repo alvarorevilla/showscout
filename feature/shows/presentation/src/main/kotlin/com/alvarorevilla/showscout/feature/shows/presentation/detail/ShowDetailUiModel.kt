@@ -11,10 +11,9 @@ import java.time.LocalTime
 /**
  * Everything the detail shows. The URLs come ready from the domain. Years, dates, days, time,
  * numbers and genres stay raw, and the status is a string resource or TVMaze's text, so the UI
- * formats them (`AppLocale`, the phone's
- * 12/24 h setting, string resources). `null` means "hide this element". Only
- * presentation values: the domain entity stays in the mapper, so a change in the domain model never
- * reaches a composable unseen.
+ * formats them (`AppLocale`, the phone's 12/24 h setting, string resources). `null` means "hide
+ * this element". Only presentation values: the domain entity stays in the mapper, so a change in
+ * the domain model never reaches a composable unseen.
  */
 internal data class ShowDetailUiModel(
     val name: String,

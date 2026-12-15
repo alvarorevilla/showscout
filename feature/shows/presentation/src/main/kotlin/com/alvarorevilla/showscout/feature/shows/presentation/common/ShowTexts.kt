@@ -7,14 +7,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import com.alvarorevilla.showscout.feature.shows.presentation.R
-import com.alvarorevilla.showscout.feature.shows.presentation.detail.ShowDetailUiModel
 
 /*
  * TVMaze sends genres and languages in English, and the app is English, so they are shown as
  * received. The only genre exception is "Science-Fiction", whose spelling reads oddly next to the
  * app's sentence-case text; a full table of every genre was rejected, since all the others would
- * map to themselves. Statuses are typed in the domain, so each known one has a string ("To be
- * determined") and an unknown one is shown as received, never hidden.
+ * map to themselves.
  */
 
 private const val GENRE_SCIENCE_FICTION = "Science-Fiction"
@@ -44,10 +42,3 @@ internal fun genresText(genres: List<String>): String? = genres
     .map { genre -> genreNames[genre]?.let { stringResource(it) } ?: genre }
     .takeIf { it.isNotEmpty() }
     ?.joinToString(LIST_SEPARATOR)
-
-/** "To be determined" for `ToBeDetermined`; a status the app does not know as received. */
-@Composable
-internal fun statusText(status: ShowDetailUiModel.StatusText): String = when (status) {
-    is ShowDetailUiModel.StatusText.Resource -> stringResource(status.id)
-    is ShowDetailUiModel.StatusText.Received -> status.text
-}

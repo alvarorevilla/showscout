@@ -38,7 +38,10 @@ internal sealed interface SearchContent {
      * retry rule.
      */
     data class Error(val cause: DataError) : SearchContent {
-        /** Message and recovery (Retry, retry when online) to draw. */
-        val errorUi: ErrorUi get() = cause.toErrorUi()
+        /**
+         * Message and recovery (Retry, retry when online) to draw. Mapped once, not on every read;
+         * derived, so not part of equality.
+         */
+        val errorUi: ErrorUi = cause.toErrorUi()
     }
 }

@@ -27,6 +27,7 @@ value class SearchQuery private constructor(val value: String) {
         /** Shorter than [MIN_LENGTH]: no request, the screen says why. */
         data object TooShort : Parsed
 
+        /** Long enough to search: [query] is normalized and capped, ready for the repository. */
         data class Valid(val query: SearchQuery) : Parsed
     }
 

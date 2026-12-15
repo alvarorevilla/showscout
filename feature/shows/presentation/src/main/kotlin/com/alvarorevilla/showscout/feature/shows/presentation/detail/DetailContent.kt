@@ -20,10 +20,11 @@ internal sealed interface DetailContent {
     /**
      * The load failed with [cause], kept so the ViewModel decides the automatic retry from the
      * domain error; [errorUi] is what the screen draws. `NotFound` maps to `Recovery.GoBack`: the
-     * screen offers Back instead of Retry.
+     * screen offers Back instead of Retry. *Rejected:* keeping only the [ErrorUi], which made the
+     * render model the source of the retry rule.
      */
     data class Error(val cause: DataError) : DetailContent {
-        /** Message and recovery to draw. */
-        val errorUi: ErrorUi get() = cause.toErrorUi()
+        /** Message and recovery to draw. Mapped once, not on every read; derived, so not part of equality. */
+        val errorUi: ErrorUi = cause.toErrorUi()
     }
 }

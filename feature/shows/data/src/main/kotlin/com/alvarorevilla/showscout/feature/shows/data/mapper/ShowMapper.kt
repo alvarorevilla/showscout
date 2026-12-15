@@ -69,8 +69,8 @@ private fun isWebAddress(url: String): Boolean =
     webSchemes.any { scheme -> url.startsWith(scheme, ignoreCase = true) }
 
 /**
- * TVMaze's exact spelling, as the screen compared it before: another case of a known word is
- * [ShowStatus.Other], shown as received.
+ * TVMaze's exact spelling; another case of a known word is [ShowStatus.Other], shown as
+ * received.
  */
 private fun String.toShowStatus(): ShowStatus = when (this) {
     STATUS_RUNNING -> ShowStatus.Running
