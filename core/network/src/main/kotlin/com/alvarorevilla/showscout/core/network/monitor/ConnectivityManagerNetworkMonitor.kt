@@ -61,15 +61,20 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
  * - State comes from the callback arguments ([DefaultNetworkCallback]).
  * - The callback is registered while the flow is collected and unregistered when it stops. If
  *   Android refuses it (too many callbacks, a denied permission on some OEM builds), the failure is
- *   logged and the flow ends after the seeded value, as with no `ConnectivityManager`: automatic
- *   retry is a convenience, so it never crashes the app; Retry still works, and the screens read
- *   the end as online, so no error promises a retry that cannot come.
+ *   logged and the flow ends with `true`, as with no `ConnectivityManager`: a network nobody can
+ *   follow is reported online (unknown), so no screen shows the offline icon or promises an
+ *   automatic retry that cannot come; Retry still works, and the app never crashes. The monitor
+ *   shares this flow, so its last value is replayed for good: the end must be a value, not the
+ *   completion, which a shared flow never shows. After a refusal the seed can be `false`; the
+ *   following `true` then reads as one reconnection, at most one harmless retry. *Rejected:*
+ *   ending after the seed (a shared flow replays that `false` forever, so every network error
+ *   would promise a retry); each screen reading the completion (a shared flow never completes).
  */
 internal fun validatedDefaultNetwork(context: Context, logger: Logger): Flow<Boolean> =
     callbackFlow {
         val manager = context.getSystemService<ConnectivityManager>()
         if (manager == null) {
-            send(false)
+            send(true)
             close()
             return@callbackFlow
         }
@@ -78,6 +83,7 @@ internal fun validatedDefaultNetwork(context: Context, logger: Logger): Flow<Boo
         // overtaken by the older seed.
         send(callback.validated)
         if (!manager.registerOrWarn(callback, logger)) {
+            send(true)
             close()
             return@callbackFlow
         }
