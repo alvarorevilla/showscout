@@ -13,8 +13,8 @@ request), and a valid text is **trimmed**, single-spaced and **capped** at 100 c
 its first 100), never ending in a space after the cut and never splitting an emoji.
 
 ## Why it is written this way
-- **Fake first**: `FakeShowRepository` gives a configurable `Outcome` and records `searchedQueries`, so most cases assert on returned values and recorded state, not on interactions. These tests survive refactors that do not change behaviour.
-- **MockK tests** verify the interaction itself (`coVerify` that `search(aSearchQuery("from"))` is called exactly once with that query). Every use-case test has them (`GetShowUseCaseTest`, `GetTopRatedShowsUseCaseTest` too: delegation once with the right argument, the repository's failure returned unchanged), so the domain is proven against a mocked repository, not only a fake. This is the convention: MockK only where the interaction *is* the requirement ([testing conventions](../../conventions/testing.md)).
+- **Fake first**: `FakeShowRepository` gives a configurable `Outcome` and records `searchedQueries`, so most cases assert on returned values and recorded state, not on interactions. These tests survive refactors that do not change behavior.
+- **MockK tests** verify the interaction itself (`coVerify` that `search(aSearchQuery("from"))` is called exactly once with that query). Every use-case test has them (`GetShowUseCaseTest`, `GetHighlyRatedShowsUseCaseTest` too: delegation once with the right argument, the repository's failure returned unchanged), so the domain is proven against a mocked repository, not only a fake. This is the convention: MockK only where the interaction *is* the requirement ([testing conventions](../../conventions/testing.md)).
 - **`runTest`** because `invoke` is `suspend`; no dispatcher rule is needed, the use case does not launch coroutines.
 - **Failures are asserted by equality** on `Outcome.Failure(DataError.X)`, so a use case that swallowed or re-mapped an error would fail the test.
 - **Cancellation**: the repository mock throws `CancellationException`; `assertFailsWith` proves the use case contains no `try/catch` or `runCatching` that would convert it.
@@ -30,7 +30,7 @@ class SearchShowsUseCaseTest {
     fun `GIVEN the repository returns shows WHEN searching THEN they are returned`() = runTest {
         // Given
         val shows = listOf(aShow())
-        repository.searchResult = Outcome.Success(shows)
+        repository.defaultSearchResult = Outcome.Success(shows)
 
         // When
         val result = searchShows(aSearchQuery(QUERY))
@@ -42,7 +42,7 @@ class SearchShowsUseCaseTest {
     @Test
     fun `GIVEN a repository failure WHEN searching THEN the same failure is returned`() = runTest {
         // Given
-        repository.searchResult = Outcome.Failure(DataError.Network)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
 
         // When
         val result = searchShows(aSearchQuery(QUERY))

@@ -17,7 +17,7 @@ thread safety and clock handling are written and tested once (see [cache](../../
   after its TTL. At most `maxEntries` (50 by default) are kept: when full, the least recently used goes first (access-ordered `LinkedHashMap`). Test it with a small explicit size: the entry read last survives, the least recently used goes.
 - **Injected `TimeSource.WithComparableMarks`.** Production uses `ElapsedRealtimeTimeSource` (counts deep sleep), which is immune to
   wall-clock changes (unlike `System.currentTimeMillis()`). Tests inject `TestTimeSource` and advance time
-  explicitly, so TTL behaviour is verified instantly with no real waits.
+  explicitly, so TTL behavior is verified instantly with no real waits.
 - **`ttl` as a constructor parameter.** The 5-minute value is a product decision made by the cache data source,
   not by the engine.
 - **In memory only.** Results must survive screen recreation, not process death; cache data sources are

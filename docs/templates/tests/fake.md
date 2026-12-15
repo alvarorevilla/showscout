@@ -3,14 +3,14 @@
 Location: `:feature:shows:testing` (`FakeShowRepository`, `Show` fixtures), `:feature:shows:data/src/test` (`FakeShowRemoteDataSource`), `:core:testing` (`MainDispatcherRule`) · tools: JUnit4, coroutines-test
 
 ## What it proves
-A fake proves nothing by itself; it is the controllable collaborator that lets the other tests prove behaviour:
+A fake proves nothing by itself; it is the controllable collaborator that lets the other tests prove behavior:
 - **Configurable outcome** per call (`Outcome.Success` / `Outcome.Failure`) so every branch of a use case, repository or ViewModel can be reached.
 - **Recorded calls** (`searchedQueries`, `requestedIds`, `cancelledQueries`) so a test can assert "the network was not hit" or "the same query ran twice" by observing state, not by mocking.
 - **Virtual delays** (`delay` on the test scheduler) so a slow response can be simulated without real waiting, which is what the cancellation tests need.
 
 ## Why it is written this way
-- **Fakes over mocks** for stateful collaborators ([testing conventions](../../conventions/testing.md)): a fake implements the real interface, so a signature change breaks it at compile time, and tests read as behaviour ("the remote was called once") instead of stubbing scripts. MockK is kept for the use-case tests that verify an interaction ([test-use-case](test-use-case.md)).
-- **Results keyed by query** (`searchResults`) with a default (`searchResult`): a cancellation test needs the old and the new query to answer differently, otherwise "a stale result overwrote the new one" would be invisible.
+- **Fakes over mocks** for stateful collaborators ([testing conventions](../../conventions/testing.md)): a fake implements the real interface, so a signature change breaks it at compile time, and tests read as behavior ("the remote was called once") instead of stubbing scripts. MockK is kept for the use-case tests that verify an interaction ([test-use-case](test-use-case.md)).
+- **Results keyed by query** (`searchResultsByQuery`) with a default (`defaultSearchResult`): a cancellation test needs the old and the new query to answer differently, otherwise "a stale result overwrote the new one" would be invisible.
 - **`delay()` instead of `Thread.sleep`**: under `runTest` the delay is virtual, so a 2-second response costs nothing and is cancellable, exactly like a Retrofit suspend call.
 - **Where each fake lives**: `FakeShowRepository` is shared by domain and presentation tests, so it sits in `:feature:shows:testing`; `FakeShowRemoteDataSource` is only used by the repository test, so it stays in the data module `src/test`. The testing modules are consumed only with `testImplementation` / `androidTestImplementation` ([testing module](../modules/testing-module.md)).
 - **Fixtures with defaults** (`aShow(id = 1, name = "FROM")`): each test overrides only the field it cares about, which keeps the intent visible.
@@ -24,11 +24,11 @@ A fake proves nothing by itself; it is the controllable collaborator that lets t
  * results. Delays use `delay`, so they run on virtual time and can be cancelled. No business logic.
  */
 class FakeShowRepository : ShowRepository {
-    /** Result for any query without an entry in [searchResults]. Neutral by default. */
-    var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+    /** Result for any query without an entry in [searchResultsByQuery]. Neutral by default. */
+    var defaultSearchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
     /** Per-query results, for tests with several queries (cancellation). */
-    var searchResults: Map<String, ShowOutcome<List<Show>>> = emptyMap()
+    var searchResultsByQuery: Map<String, ShowOutcome<List<Show>>> = emptyMap()
 
     /** A failure by default, so a test that forgets to set it notices. */
     var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
@@ -40,18 +40,18 @@ class FakeShowRepository : ShowRepository {
     var indexDelayMs: Long = NO_DELAY
 
     /** How many times [getIndex] was called. */
-    var indexRequests = 0
+    var indexRequestCount = 0
         private set
 
     /** How many [getIndex] calls were cancelled before answering (asserted, not inferred). */
-    var cancelledIndexRequests = 0
+    var cancelledIndexRequestCount = 0
         private set
 
     /** Virtual delay of every detail request, in milliseconds (Loading and cancellation tests). */
     var detailDelayMs: Long = NO_DELAY
 
     /** Virtual delay per query, in milliseconds. */
-    var searchDelayMs: Map<String, Long> = emptyMap()
+    var searchDelayMsByQuery: Map<String, Long> = emptyMap()
 
     /** Texts of the queries received by [search], in order. */
     val searchedQueries = mutableListOf<String>()
@@ -69,12 +69,12 @@ class FakeShowRepository : ShowRepository {
         val text = query.value
         searchedQueries += text
         try {
-            delay(searchDelayMs[text] ?: NO_DELAY)
+            delay(searchDelayMsByQuery[text] ?: NO_DELAY)
         } catch (cancelled: CancellationException) {
             cancelledQueries += text
             throw cancelled
         }
-        return searchResults[text] ?: searchResult
+        return searchResultsByQuery[text] ?: defaultSearchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
@@ -89,11 +89,11 @@ class FakeShowRepository : ShowRepository {
     }
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> {
-        indexRequests++
+        indexRequestCount++
         try {
             delay(indexDelayMs)
         } catch (cancelled: CancellationException) {
-            cancelledIndexRequests++
+            cancelledIndexRequestCount++
             throw cancelled
         }
         return indexResult
@@ -114,9 +114,9 @@ private const val DEFAULT_RATING = 7.8
 private const val DEFAULT_NETWORK = "MGM+"
 private const val DEFAULT_SUMMARY =
     "FROM unravels the mystery of a nightmarish town that traps all those who enter."
-private val DEFAULT_PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
+private val defaultPremiered: LocalDate = LocalDate.of(2022, 2, 20)
 private const val NOT_A_VALID_QUERY = "Not a valid search query: "
-private val DEFAULT_SCHEDULE = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null)
+private val defaultSchedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null)
 
 /**
  * A valid [Show] with the real data of FROM (TVMaze 54723); override only what the test is about.
@@ -126,10 +126,10 @@ fun aShow(
     id: Int = DEFAULT_ID,
     name: String = DEFAULT_NAME,
     genres: List<String> = listOf(DEFAULT_GENRE),
-    premiered: LocalDate? = DEFAULT_PREMIERED,
+    premiered: LocalDate? = defaultPremiered,
     ended: LocalDate? = null,
     rating: Double? = DEFAULT_RATING,
-    schedule: Schedule? = DEFAULT_SCHEDULE,
+    schedule: Schedule? = defaultSchedule,
     posterSmallUrl: String? = null,
     posterLargeUrl: String? = null
 ): Show = Show(
@@ -166,8 +166,8 @@ fun aSearchQuery(text: String): SearchQuery {
  * Lives in this module's tests because only the repository test uses it.
  */
 internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
-    var searchResults: Map<String, ShowOutcome<List<Show>>> = emptyMap()
-    var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+    var searchResultsByQuery: Map<String, ShowOutcome<List<Show>>> = emptyMap()
+    var defaultSearchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
     var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
     var indexResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
@@ -178,22 +178,22 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
     val requestedIds = mutableListOf<Int>()
 
     /** How many times [getIndex] was called. */
-    var indexRequests = 0
+    var indexRequestCount = 0
         private set
 
-    override suspend fun search(query: String): ShowOutcome<List<Show>> {
+    override suspend fun searchShows(query: String): ShowOutcome<List<Show>> {
         searchedQueries += query
         delay(searchDelayMs)
-        return searchResults[query] ?: searchResult
+        return searchResultsByQuery[query] ?: defaultSearchResult
     }
 
-    override suspend fun getById(id: Int): ShowOutcome<Show> {
+    override suspend fun getShowById(id: Int): ShowOutcome<Show> {
         requestedIds += id
         return detailResult
     }
 
-    override suspend fun getIndex(): ShowOutcome<List<Show>> {
-        indexRequests++
+    override suspend fun getShowIndex(): ShowOutcome<List<Show>> {
+        indexRequestCount++
         return indexResult
     }
 

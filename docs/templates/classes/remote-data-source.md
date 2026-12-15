@@ -35,11 +35,11 @@ It calls the endpoint, maps DTOs to `Show`, and converts every failure into a va
  * Returns domain models: DTOs never leave this source.
  */
 internal interface ShowRemoteDataSource {
-    suspend fun search(query: String): ShowOutcome<List<Show>>
+    suspend fun searchShows(query: String): ShowOutcome<List<Show>>
 
-    suspend fun getById(id: Int): ShowOutcome<Show>
+    suspend fun getShowById(id: Int): ShowOutcome<Show>
 
-    suspend fun getIndex(): ShowOutcome<List<Show>>
+    suspend fun getShowIndex(): ShowOutcome<List<Show>>
 }
 
 // ShowRemoteDataSourceImpl.kt
@@ -61,18 +61,18 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
     ShowRemoteDataSource {
 
     /** Invalid items are dropped and logged; the rest of the list is still shown. */
-    override suspend fun search(query: String): ShowOutcome<List<Show>> = safeCall {
+    override suspend fun searchShows(query: String): ShowOutcome<List<Show>> = safeCall {
         api.searchShows(query).toValidShows { it.show?.toDomain() }
     }
 
-    /** Invalid items are dropped and logged, as in [search]. */
-    override suspend fun getIndex(): ShowOutcome<List<Show>> = safeCall {
+    /** Invalid items are dropped and logged, as in [searchShows]. */
+    override suspend fun getShowIndex(): ShowOutcome<List<Show>> = safeCall {
         api.getShowIndex().toValidShows { it.toDomain() }
     }
 
     /** A single invalid show has nothing to fall back to: it becomes `DataError.Unknown`. */
-    override suspend fun getById(id: Int): ShowOutcome<Show> = safeCall {
-        requireNotNull(api.getShow(id).toDomain()) { INVALID_SHOW }
+    override suspend fun getShowById(id: Int): ShowOutcome<Show> = safeCall {
+        requireNotNull(api.getShowById(id).toDomain()) { INVALID_SHOW }
     }
 
     /**

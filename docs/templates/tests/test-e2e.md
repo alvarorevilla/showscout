@@ -136,8 +136,8 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(FROM).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
-        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(FROM)
+        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
+        composeRule.onNodeWithTag(DetailTestTags.NAME).assertTextEquals(FROM)
         assertEquals(
             listOf(FROM_TARGET, DETAIL_TARGET),
             synchronized(requests) {
@@ -150,7 +150,7 @@ class SearchToDetailTest {
 
         // Then: the results are still there, without a new request. The detail is gone first: its
         // title is "FROM" too, so it must not be the node found.
-        composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
+        composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
         composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
         assertEquals(2, serverRule.server.requestCount)
     }

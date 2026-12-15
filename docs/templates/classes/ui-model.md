@@ -42,7 +42,7 @@ the screen's package. The composables format those values in English (`AppLocale
 ## Template
 ```kotlin
 /**
- * One row of the search or top-rated list, with raw values the row formats. Nullable fields mean
+ * One row of the search or highly rated list, with raw values the row formats. Nullable fields mean
  * "do not show this element", never a placeholder value.
  */
 internal data class ShowUiModel(

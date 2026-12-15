@@ -50,7 +50,7 @@ internal fun String.isOwnLayerImport(layer: String): Boolean =
 class LayerRulesTest {
 
     @Test
-    fun `GIVEN domain files WHEN inspecting imports THEN no data, presentation, Android or Compose`() {
+    fun `GIVEN domain files WHEN imports inspected THEN no data, presentation, Android, Compose`() {
         // Given
         val domainFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DOMAIN_LAYER) }
 

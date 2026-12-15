@@ -11,7 +11,7 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
   emission is a consistent snapshot and `StateFlow` can skip equal values. The ViewModel builds the first state
   from the (possibly restored) query with `initialState(query)`; the defaults (`SearchState()`: blank query, Loading)
   are what first launch looks like, and serve tests and previews.
-- **Mutually exclusive content as a sealed type.** `SearchContent` is exactly one of TopRated / TooShort / Loading /
+- **Mutually exclusive content as a sealed type.** `SearchContent` is exactly one of HighlyRated / TooShort / Loading /
   Empty / Success / Error. *Rejected:* flags such as `isLoading`, `error`, `shows` side by side — they allow impossible
   combinations (loading and error at once) and every composable would need to reconcile them. An exhaustive `when`
   over `SearchContent` forces each UX state to be handled ([ux](../../conventions/ux.md)).
@@ -42,14 +42,14 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 
 ## Template
 ```kotlin
-/** The blank field: the start screen, which shows the top-rated list. */
+/** The blank field: the start screen, which shows the highly rated list. */
 internal const val EMPTY_QUERY = ""
 
 /**
  * Render model of the search screen, produced only by `SearchViewModel.reduce`. The field's text is
  * not in it: the field's `TextFieldState` owns the text, so typing never waits for a state.
  *
- * @property query the normalized query [content] belongs to (blank for the top-rated list); the
+ * @property query the normalized query [content] belongs to (blank for the highly rated list); the
  *   reducer drops every result of another query.
  */
 internal data class SearchState(
@@ -84,10 +84,10 @@ internal fun waitingContent(query: String): SearchContent =
  */
 internal sealed interface SearchContent {
     /**
-     * Blank query: the top-rated shows, so the app shows what it does from the start. Empty only if
+     * Blank query: the highly rated shows, so the app shows what it does from the start. Empty only if
      * no show has a rating: then the hint and the TVMaze credit.
      */
-    data class TopRated(val shows: List<ShowUiModel>) : SearchContent
+    data class HighlyRated(val shows: List<ShowUiModel>) : SearchContent
 
     /** One character: tells the user why nothing is searched yet. */
     data object TooShort : SearchContent
@@ -99,7 +99,7 @@ internal sealed interface SearchContent {
      */
     data object Loading : SearchContent
 
-    /** The search for [query] (the trimmed text in the field) succeeded with no results. */
+    /** The search for [query] (the normalized text in the field) succeeded with no results. */
     data class Empty(val query: String) : SearchContent
 
     data class Success(val shows: List<ShowUiModel>) : SearchContent

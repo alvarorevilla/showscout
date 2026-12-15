@@ -41,7 +41,7 @@ internal sealed interface SearchEffect {
     data class NavigateToDetail(val showId: Int, val name: String) : SearchEffect
 
     /** Transient message (snackbar), shown once. */
-    data class ShowMessage(@StringRes val messageRes: Int) : SearchEffect
+    data class DisplayMessage(@StringRes val messageRes: Int) : SearchEffect
 }
 
 // DetailEffect.kt
@@ -51,13 +51,13 @@ internal sealed interface DetailEffect {
     data object NavigateBack : DetailEffect
 
     /** Transient message (snackbar), e.g. no app can open an external link. */
-    data class ShowMessage(@StringRes val messageRes: Int) : DetailEffect
+    data class DisplayMessage(@StringRes val messageRes: Int) : DetailEffect
 }
 ```
 
 ## How to test it
 Collect `viewModel.effect` with Turbine, send `SearchEvent.ShowClicked(id, name)` and assert
-`NavigateToDetail(id, name)` is emitted once; send `LinkFailed` and assert one `ShowMessage`. See [test-viewmodel](../tests/test-viewmodel.md).
+`NavigateToDetail(id, name)` is emitted once; send `LinkFailed` and assert one `DisplayMessage`. See [test-viewmodel](../tests/test-viewmodel.md).
 
 ## Common mistakes it prevents
 - Navigating twice after a rotation because the destination was kept in state.

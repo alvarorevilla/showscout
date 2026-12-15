@@ -38,7 +38,7 @@ Screen: ScoutError(message, Retry | Back); errors with isConnectivity (Network) 
 
 | `DataError` | Message | Recovery |
 |---|---|---|
-| `Network` | "You're offline. Check your connection." | Retry button **and automatic retry when the device is back online** (`NetworkMonitor`) |
+| `Network` | "Can't reach the network. Check your connection." | Retry button, the note "We'll try again automatically when the connection comes back." **and automatic retry on the next reconnection** (`NetworkMonitor`). The same text is true when the device is offline and when a connection failed while it looks online |
 | `Timeout` | "TVMaze isn't responding right now. Try again in a moment." (the server message: the phone is online, so no wait for a reconnection) | Retry |
 | `RateLimited` | "Too many requests in a short time. Wait a moment and try again." | Retry |
 | `Server(code)` | "TVMaze isn't responding right now. Try again in a moment." | Retry |

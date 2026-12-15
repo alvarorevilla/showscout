@@ -21,19 +21,20 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 |---|---|
 | `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchLoadPlanner` (which load runs, and its cancellation), `SearchQueryCap`, `SearchRoute` / `SearchScreen` (one `ShowList` for both lists), `AnnouncedList`, `ShowRow`, `ShowUiModel` + `Show.toUiModel()` |
 | `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` (with its `Years`) + `Show.toDetailUiModel()`, `DetailFormatting` (`yearsText`, dates, schedule), `detailRows` (which detail rows a show has, without composition) |
-| `common` | `linkFailedEffect`: the message for a link no app can open, shared by both ViewModels; `SkeletonLine` / `lineHeightDp`: a skeleton bar in a box as tall as one line of a text style (row and detail skeletons); `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
+| `common` | `linkFailedEffect`: the message for a link no app can open, shared by both ViewModels; `SkeletonLine` / `lineHeightOf`: a skeleton bar in a box as tall as one line of a text style (row and detail skeletons); `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
-The settings feature has one package: `SettingsState`, `SettingsEvent`, `SettingsResult`, `SettingsEffect`, `SettingsViewModel` and
-`SettingsActions` (the theme switch, placed in the search top bar by `:app`).
+The settings feature has one package. Its one public type is `ThemeSettings` (the settings the app shows and the theme
+switch, placed in the search top bar by `:app`); `SettingsState`, `SettingsEvent`, `SettingsResult`, `SettingsViewModel`
+and `SettingsActions` are `internal`, and the ViewModel has no effects (`Nothing`).
 
 ## MVI contract
 | Piece | Role |
 |---|---|
-| `XState` | Immutable `data class`; `SearchContent` = `TopRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(cause: DataError)`, which draws its `errorUi` |
+| `XState` | Immutable `data class`; `SearchContent` = `HighlyRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(cause: DataError)`, which draws its `errorUi` |
 | `XEvent` | Public sealed type of user events only, what the screen sends (search: `Submitted`, `Retry`, `ShowClicked`, `LinkFailed`; detail: `Retry`, `BackClicked`, `LinkFailed`) |
-| `XResult` | `internal` sealed type of what changes the state, dispatched only by the ViewModel (search: `QueryChanged`, a new search in the field's `TextFieldState`; `TopRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the top-rated list; detail: `Loading`, `Loaded`, `Failed`). The UI cannot send one, and no public signature carries domain types (decision "Internal results") |
-| `XEffect` | One-off actions through a `Channel`: navigation (`NavigateToDetail(showId, name)`, `NavigateBack`) and snackbar messages (`ShowMessage(messageRes)`) |
+| `XResult` | `internal` sealed type of what changes the state, dispatched only by the ViewModel (search: `QueryChanged`, a new search in the field's `TextFieldState`; `HighlyRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the highly rated list; detail: `Loading`, `Loaded`, `Failed`). The UI cannot send one, and no public signature carries domain types (decision "Internal results") |
+| `XEffect` | One-off actions through a `Channel`: navigation (`NavigateToDetail(showId, name)`, `NavigateBack`) and snackbar messages (`DisplayMessage(messageRes)`) |
 | `onEvent` | Only UI entry point; routes user events to work, effects and results |
 | `reduce` | Pure `(state, result) -> state`, exhaustive `when` |
 
@@ -50,7 +51,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 - Features MUST build UI only with `Scout*` components (`:core:designsystem`, `:core:ui`); importing `androidx.compose.material3` from a feature is forbidden and fails the architecture tests.
 - Composables MUST receive UI models (`ShowUiModel`, `ShowDetailUiModel`), never `Show` or DTOs; all text from string resources.
 - Interactive elements under test MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
-- Scrolling content draws edge to edge: the screen pads by `padding.withoutBottom()` and the bottom inset is the list's `contentPadding` (or bottom padding inside a `verticalScroll`); the other states pad by it, outside their own scroll.
+- Scrolling content draws edge to edge: the screen pads by `framePadding(padding)` and the bottom inset is the list's `contentPadding` (or bottom padding inside a `verticalScroll`); the other states pad by it, outside their own scroll.
 - Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher, `retryConnectivityErrors`) goes in `whileObserved(isReturning)`; a load goes through `loadWithSkeleton`.
 - Every UI composable takes `modifier: Modifier = Modifier`.
 - The search text has one owner, the field's `TextFieldState`: never copy it into the state or a flow; derive from it through `followField`.

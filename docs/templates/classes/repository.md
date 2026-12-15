@@ -18,7 +18,7 @@ Single entry point for show data. It decides where data comes from (cache or net
   failures are never cached, so a retry always reaches the network.
 - **Only the case is normalized here:** the port takes a `SearchQuery`, already trimmed and single-spaced by its type
   (a `String` "already normalized" was only a comment); `lowercase()` makes `"Lost"` and `"LOST"` share one cache
-  entry. The remote call still sends the trimmed (not lowercased) query, matching what the user typed.
+  entry. The remote call still sends the normalized (not lowercased) query, matching what the user typed.
 - **No try/catch.** Errors are already values (`Outcome`) produced by the remote data source; the repository only
   composes sources.
 - **Collaborators are injected interfaces or typed caches,** so the implementation is tested with fakes and a
@@ -72,21 +72,21 @@ internal class ShowRepositoryImpl @Inject constructor(
         key = query.value.lowercase(),
         read = searchCache::get,
         write = searchCache::save,
-        fetch = { remote.search(query.value) }
+        fetch = { remote.searchShows(query.value) }
     )
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(
         key = Unit,
         read = { indexCache.get() },
         write = { _, shows -> indexCache.save(shows) },
-        fetch = { remote.getIndex() }
+        fetch = { remote.getShowIndex() }
     )
 
     override suspend fun getById(id: Int): ShowOutcome<Show> = cacheFirst(
         key = id,
         read = detailCache::get,
         write = detailCache::save,
-        fetch = { remote.getById(id) }
+        fetch = { remote.getShowById(id) }
     )
 }
 ```

@@ -11,7 +11,7 @@ ShowRepositoryImpl (extends BaseRepository)
   ├─ getIndex()    ─ cacheFirst(key = Unit)              ─► ShowIndexCacheDataSource  ─┤
   └─ getById(id)   ─ cacheFirst(key = id)                ─► ShowDetailCacheDataSource ─┤
                                                                                        ▼
-                                  InMemoryCache<K, V>(ttl = CACHE_TTL, timeSource), at most 50 entries
+                                  InMemoryCache<K, V>(ttl = cacheTtl, timeSource), at most 50 entries
                                   Mutex · Entry(value, storedAt: ComparableTimeMark)
 ```
 - `ShowSearchCacheDataSource`: query normalized by its type, `SearchQuery` (trimmed, single spaces), lowercased → `List<Show>`.
@@ -37,7 +37,7 @@ ShowRepositoryImpl (extends BaseRepository)
 - Cache data sources MUST be `@Singleton` (Konsist) and receive `TimeSource.WithComparableMarks` by injection.
 - The query MUST be normalized once, by `SearchQuery.parse` (the port takes a `SearchQuery`, so nothing else can reach it); the repository only lowercases the key and sends the query as received.
 - Repositories MUST go through `cacheFirst`; MUST NOT write a `Failure` to a cache.
-- TTL MUST be a named constant (`CACHE_TTL = 5.minutes`).
+- TTL MUST be a named constant (`cacheTtl = 5.minutes`).
 
 ## Pitfalls
 - Forgetting `@Singleton`: each injection gets a fresh, empty cache and every call hits the network.

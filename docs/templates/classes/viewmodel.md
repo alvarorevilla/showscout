@@ -35,15 +35,15 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
     arrives as the user types is dropped, never shown under the new text.
   - The screen withholds content of another text (`SearchState.contentFor`) in the frame before the state follows.
   - *Rejected:* `launch` per query or `flatMapConcat` / `flatMapMerge` — they either race or wait for obsolete requests.
-- **Results are their own internal type** (`SearchResult`: `QueryChanged`, `TopRatedLoaded`, `Loading`, `Loaded`,
-  `Failed`, each belonging to a query, the blank field for the top-rated list; `DetailResult`: `Loading`, `Loaded`,
+- **Results are their own internal type** (`SearchResult`: `QueryChanged`, `HighlyRatedLoaded`, `Loading`, `Loaded`,
+  `Failed`, each belonging to a query, the blank field for the highly rated list; `DetailResult`: `Loading`, `Loaded`,
   `Failed`) that only the ViewModel `dispatch`es, so even asynchronous outcomes are applied by the reducer. `onEvent`
   takes a `SearchEvent` / `DetailEvent`, so the screen cannot send a result, and the ViewModel and its results are
   `internal`, so no public signature carries domain types (decision "Internal results"). *Rejected:* one event type
   with results the UI must not send by convention.
 - **Started in `onInitialize()`, not `init {}`.** The base calls it once, lazily, when `state` is first collected;
   tests control exactly when work starts and no coroutine runs for an unobserved ViewModel.
-- **A blank query loads the top-rated shows** (`GetTopRatedShowsUseCase`) through the same `flatMapLatest`, so typing
+- **A blank query loads the highly rated shows** (`GetHighlyRatedShowsUseCase`) through the same `flatMapLatest`, so typing
   cancels it and clearing the field cancels the search. One character shows `TooShort` at once, decided by the reducer
   ("type at least 2 characters"; nothing is searched), asking the domain's `SearchQuery.parse`: a text that is not
   `Valid` cannot reach the use case.
@@ -59,7 +59,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   so the state cannot grow without bound; `parse` caps every request.
 - **Automatic retry decided from the domain error.** `SearchContent.Error` keeps the `DataError` (`cause`) and draws
   its `errorUi`; the ViewModel retries when back online if `cause.isConnectivity`. *Rejected:* reading the rule back
-  from the `ErrorUi` in state, which made a render model the source of behaviour.
+  from the `ErrorUi` in state, which made a render model the source of behavior.
 - **Query persisted in `SavedStateHandle`**, written by `followField`. After process death the text comes back and the
   planner searches it again at once. The in-memory cache does not survive process death, so that search goes to the
   network.
@@ -92,7 +92,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 
 ## Rules
 - `@HiltViewModel internal class`, extend `BaseMviViewModel<XState, XEvent, XResult, XEffect>(initialState)`; search derives it from the
-  restored query (`initialState(savedQuery)`), so a restored query never shows the top-rated list.
+  restored query (`initialState(savedQuery)`), so a restored query never shows the highly rated list.
 - Public API is `state`, `effect` and `onEvent` (plus the search field's `query: TextFieldState`); inputs that drive loads are private `LatestAttemptRunner`s (the planner's loads, the detail's attempts).
 - Start long-lived work in `onInitialize()`; launch it in `viewModelScope`. Work that must run only while the
   screen is observed (the reconnect watcher) goes in `whileObserved(isReturning)`, suspending, not launched.
@@ -114,7 +114,7 @@ internal const val KEY_QUERY = "query"
 internal const val VISIBLE_ROWS = 8
 
 /**
- * Search screen, also the start screen: a blank query shows the top-rated shows.
+ * Search screen, also the start screen: a blank query shows the highly rated shows.
  *
  * One owner of the text: the field's [query]. Everything else is derived from its committed text
  * by one command, [followField], which updates, in order, the saved copy (process death), the
@@ -140,7 +140,7 @@ internal const val VISIBLE_ROWS = 8
 internal class SearchViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val searchShows: SearchShowsUseCase,
-    private val getTopRatedShows: GetTopRatedShowsUseCase,
+    private val getHighlyRatedShows: GetHighlyRatedShowsUseCase,
     private val networkMonitor: NetworkMonitor,
     private val imagePreloader: ImagePreloader
 ) : BaseMviViewModel<SearchState, SearchEvent, SearchResult, SearchEffect>(
@@ -177,13 +177,13 @@ internal class SearchViewModel @Inject constructor(
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
-            returning = isReturning,
+            isReturning = isReturning,
             visibleContent = reducedState,
             errorOf = { state -> (state.content as? SearchContent.Error)?.cause },
             loadInFlight = { state ->
                 state.query.takeIf { state.content == SearchContent.Loading }
             },
-            retry = { onEvent(SearchEvent.Retry) }
+            retry = { onEvent(SearchEvent.RetryClicked) }
         )
 
     /** Routes user events: side effects here, state changes through [reduce]. */
@@ -197,7 +197,7 @@ internal class SearchViewModel @Inject constructor(
             }
 
             // The field's text again, now, cancelling whatever is in flight.
-            SearchEvent.Retry -> {
+            SearchEvent.RetryClicked -> {
                 followField(fieldText)
                 planner.retry()
             }
@@ -206,7 +206,7 @@ internal class SearchViewModel @Inject constructor(
                 SearchEffect.NavigateToDetail(event.showId, event.name)
             )
 
-            SearchEvent.LinkFailed -> sendEffect(linkFailedEffect(SearchEffect::ShowMessage))
+            SearchEvent.LinkFailed -> sendEffect(linkFailedEffect(SearchEffect::DisplayMessage))
         }
     }
 
@@ -247,8 +247,8 @@ internal class SearchViewModel @Inject constructor(
         is SearchResult.QueryChanged ->
             SearchState(query = result.query, content = waitingContent(result.query))
 
-        is SearchResult.TopRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
-            copy(content = SearchContent.TopRated(result.shows.map(Show::toUiModel)))
+        is SearchResult.HighlyRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
+            copy(content = SearchContent.HighlyRated(result.shows.map(Show::toUiModel)))
         }
 
         is SearchResult.Loading -> state.ifCurrent(result.query) {
@@ -271,7 +271,7 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * One load as a cold flow, so the planner's `flatMapLatest` can cancel it: the top-rated shows
+     * One load as a cold flow, so the planner's `flatMapLatest` can cancel it: the highly rated shows
      * for a blank query, nothing for one character (the reducer already shows why), a search
      * otherwise.
      */
@@ -279,8 +279,8 @@ internal class SearchViewModel @Inject constructor(
         when (val parsed = SearchQuery.parse(query)) {
             SearchQuery.Parsed.Blank -> load(
                 query,
-                request = { getTopRatedShows(Unit) },
-                loaded = SearchResult::TopRatedLoaded
+                request = { getHighlyRatedShows() },
+                loaded = SearchResult::HighlyRatedLoaded
             )
 
             SearchQuery.Parsed.TooShort -> emptyFlow()
@@ -320,7 +320,7 @@ internal class SearchViewModel @Inject constructor(
 }
 
 /**
- * First state, consistent with the (possibly restored) text: never the top-rated list over a
+ * First state, consistent with the (possibly restored) text: never the highly rated list over a
  * typed query. On first launch or after process death the in-memory cache is empty, so a blank or
  * valid query always needs a request: Loading at once.
  */
@@ -441,7 +441,7 @@ internal class DetailViewModel @AssistedInject constructor(
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
-            returning = isReturning,
+            isReturning = isReturning,
             visibleContent = reducedState.map { state -> state.content },
             errorOf = { content -> (content as? DetailContent.Error)?.cause },
             loadInFlight = { content ->
@@ -449,16 +449,16 @@ internal class DetailViewModel @AssistedInject constructor(
                     content == DetailContent.Starting || content == DetailContent.Loading
                 }
             },
-            retry = { onEvent(DetailEvent.Retry) }
+            retry = { onEvent(DetailEvent.RetryClicked) }
         )
 
     override fun onEvent(event: DetailEvent) = when (event) {
-        DetailEvent.Retry -> attempts.replace(showId)
+        DetailEvent.RetryClicked -> attempts.replace(showId)
 
         // Also the recovery of NotFound: going back is the only thing that can help.
         DetailEvent.BackClicked -> sendEffect(DetailEffect.NavigateBack)
 
-        DetailEvent.LinkFailed -> sendEffect(linkFailedEffect(DetailEffect::ShowMessage))
+        DetailEvent.LinkFailed -> sendEffect(linkFailedEffect(DetailEffect::DisplayMessage))
     }
 
     override fun reduce(state: DetailState, result: DetailResult): DetailState = when (result) {

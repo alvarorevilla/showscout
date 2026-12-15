@@ -40,7 +40,11 @@ enum class Recovery {
  * recovery travel together so no screen offers a Retry that can never succeed. `@StringRes`, not
  * `String`: reducers stay free of `Context` and of resolved text.
  */
-data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery)
+@ConsistentCopyVisibility
+data class ErrorUi internal constructor(
+    @StringRes val messageRes: Int,
+    val recovery: Recovery
+)
 
 /**
  * The single `DataError` → UI mapping. Exhaustive on purpose: a new error does not compile until

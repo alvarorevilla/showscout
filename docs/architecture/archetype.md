@@ -22,7 +22,7 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 
 Who uses what:
 ```
-SearchShowsUseCase, GetTopRatedShowsUseCase, GetShowUseCase,
+SearchShowsUseCase, GetHighlyRatedShowsUseCase, GetShowUseCase,
 SetThemeModeUseCase ──────────────────────────────── implements ─► UseCase<P, R>
 ObserveSettingsUseCase ───────────────────────────── plain operator fun invoke(): Flow (decision "Settings observation")
 ShowRemoteDataSourceImpl ────────────────────────── extends ───► BaseDataSource
@@ -40,8 +40,8 @@ SearchViewModel, DetailViewModel, SettingsViewModel ─ extends ─► BaseMviVi
 - `whileObserved(isReturning)` — suspending work that runs only while the screen is observed (the reconnect watcher).
 
 ## Why
-- **One base per kind** removes boilerplate and makes every feature read the same. Rejected: per-feature helpers, which drift.
-- **Split by layer** keeps domain pure Kotlin (no Retrofit, no `ViewModel`). Rejected: one shared base module visible to every layer.
+- **One base per kind** removes boilerplate and makes every feature read the same. *Rejected:* per-feature helpers, which drift.
+- **Split by layer** keeps domain pure Kotlin (no Retrofit, no `ViewModel`). *Rejected:* one shared base module visible to every layer.
 - **Lazy `onInitialize()` instead of `init {}`**: work starts when the UI observes, not at construction, so tests control when it runs and recreation does not reload.
 - **Mappers as extension functions**: they are stateless, so a `Mapper<A, B>` interface plus DI adds ceremony with no benefit.
 - **`AppDispatchers` injected** so tests pass a `TestDispatcher`; hardcoded `Dispatchers.IO` makes virtual time impossible.

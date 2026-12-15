@@ -106,7 +106,7 @@ sealed interface ContentStatus {
  *   the retry belongs to that exact load's outcome: the first content after it that is not that
  *   load uses it if it waits for the network, else drops it, so another load started before the
  *   outcome (a new search typed, a cleared field) drops it too.
- * - A return to the screen ([returning]) while online is caught up once, but only for content that
+ * - A return to the screen ([isReturning]) while online is caught up once, but only for content that
  *   already waits for the network: a reconnection nobody observed may have been missed. It never
  *   keeps a retry for later content.
  * - Going offline drops any retry: the coming reconnection brings a new one.
@@ -132,7 +132,7 @@ sealed interface ContentStatus {
  * @param content what the visible content means for the retry, current value first.
  */
 suspend fun NetworkMonitor.retryWhenOnline(
-    returning: Boolean,
+    isReturning: Boolean,
     content: Flow<ContentStatus>,
     retry: () -> Unit
 ) {
@@ -146,7 +146,7 @@ suspend fun NetworkMonitor.retryWhenOnline(
                 seenIndex = index
                 // A new connection value: any retry kept for a load ends here (offline drops it).
                 retryForLoad = null
-                if (online && (index > 0 || returning)) {
+                if (online && (index > 0 || isReturning)) {
                     if (status == ContentStatus.WaitingForNetwork) retry()
                     // Only a reconnection keeps a retry for the load in flight, never a return.
                     if (index > 0) retryForLoad = status as? ContentStatus.Loading
@@ -297,17 +297,18 @@ class TestNetworkMonitor(online: Boolean = true) : NetworkMonitor {
     fun setOnline(online: Boolean) {
         state.value = online
     }
-}
 
-/**
- * The device goes offline and comes back: one reconnection for [monitor]. The offline value is
- * delivered first ([runCurrent]), so collectors see a return to online, not a repeated value.
- */
-@OptIn(ExperimentalCoroutinesApi::class) // runCurrent
-fun TestScope.reconnect(monitor: TestNetworkMonitor) {
-    monitor.setOnline(false)
-    runCurrent()
-    monitor.setOnline(true)
+    /**
+     * The device goes offline and comes back: one reconnection. The offline value is delivered
+     * first ([runCurrent] on [scope]), so collectors see a return to online, not a repeated value.
+     * A member, not a `TestScope` extension: only a test monitor can reconnect.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class) // runCurrent
+    fun reconnect(scope: TestScope) {
+        setOnline(false)
+        scope.runCurrent()
+        setOnline(true)
+    }
 }
 ```
 Bound with `@Binds` in `NetworkMonitorModule` (`:core:network`); the `@ApplicationScope` `CoroutineScope` comes from

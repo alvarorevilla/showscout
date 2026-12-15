@@ -4,7 +4,7 @@
 
 ## Purpose
 Holds one business operation and its rules. `SearchShowsUseCase` searches a `SearchQuery` (the value type that
-decides when a text is worth searching, [entity](entity.md)); `GetTopRatedShowsUseCase` ranks the index;
+decides when a text is worth searching, [entity](entity.md)); `GetHighlyRatedShowsUseCase` ranks the index;
 `GetShowUseCase` loads one show by id. ViewModels depend on use cases, never on repositories.
 
 ## Why it is designed this way
@@ -12,7 +12,7 @@ decides when a text is worth searching, [entity](entity.md)); `GetTopRatedShowsU
   [archetype](../archetype/use-case.md)). Every use case has the same shape and is called like a function
   (`searchShows(query)`); `Unit` is used as `P` when there are no parameters.
 - **Business rules live in the domain, not in the UI or the repository.** An operation's rule lives in its use case
-  (the ranking of `GetTopRatedShowsUseCase`, written with `Outcome.map`); a rule on an input lives in the input's
+  (the ranking of `GetHighlyRatedShowsUseCase`, written with `Outcome.map`); a rule on an input lives in the input's
   type: a text shorter than 2 characters cannot become a `SearchQuery`, so the use case cannot send it and the screen
   asks the same type (`SearchQuery.parse`) to show `TooShort`. *Rejected:* a `String` parameter with the rule here and
   a copy in the screen.
@@ -48,7 +48,7 @@ class SearchShowsUseCase @Inject constructor(private val repository: ShowReposit
 }
 ```
 `GetShowUseCase` follows the same shape: `UseCase<Int, ShowOutcome<Show>>` delegating to `repository.getById(params)`;
-`GetTopRatedShowsUseCase` (`UseCase<Unit, …>`) ranks the index page in the domain.
+`GetHighlyRatedShowsUseCase` (`UseCase<Unit, …>`) ranks the index page in the domain.
 
 ## How to test it
 Instantiate with `FakeShowRepository`, call `invoke` inside `runTest` with `aSearchQuery(text)` and assert the

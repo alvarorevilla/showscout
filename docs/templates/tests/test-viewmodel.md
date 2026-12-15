@@ -6,7 +6,7 @@ Location: `:feature:shows:presentation/src/test` · tools: JUnit4, coroutines-te
 The search pipeline (a `StateFlow` of loads → `flatMapLatest`, debounce inside a typed load) and the reducer ([viewmodel](../classes/viewmodel.md), [cancellation](../../architecture/cancellation.md)):
 - **Debounce**: fast typing triggers one search, for the last query only, and not before 350 ms.
 - **Strict while typing**: a new text replaces the content at once (`Loading` or `TooShort`); a Retry shows `Loading` only after 150 ms.
-- **Blank → the top-rated list, too short → TooShort**, **empty result → Empty**, **failure → Error** with the message of the `DataError`.
+- **Blank → the highly rated list, too short → TooShort**, **empty result → Empty**, **failure → Error** with the message of the `DataError`.
 - **Cancellation** (`SearchCancellationTest`): a keystroke or a Retry cancels the request in flight (asserted on `FakeShowRepository.cancelledQueries`); keyboard Search and a reconnection run the field's text; the reducer drops a result that is not the field's.
 - **Retry re-runs the field's text**, now.
 - **Click → `SearchEffect.NavigateToDetail`**, delivered once as an effect, not as state.
@@ -32,7 +32,7 @@ class SearchViewModelTest {
     @Before
     fun setUp() {
         viewModel = SearchViewModel(
-            SavedStateHandle(), SearchShowsUseCase(repository), GetTopRatedShowsUseCase(repository),
+            SavedStateHandle(), SearchShowsUseCase(repository), GetHighlyRatedShowsUseCase(repository),
             networkMonitor, FakeImagePreloader()
         )
     }
@@ -73,8 +73,8 @@ class SearchViewModelTest {
     @Test
     fun `GIVEN slow response WHEN query typed THEN Loading then Success`() = runTest {
         // Given
-        repository.searchDelayMs = mapOf(QUERY to 1_000L)
-        repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+        repository.searchDelayMsByQuery = mapOf(QUERY to 1_000L)
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
         subscribe()
         // When
         type(QUERY); advanceTimeBy(351); runCurrent()
@@ -85,22 +85,22 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `GIVEN results shown WHEN query becomes blank THEN the top-rated list`() = runTest {
+    fun `GIVEN results shown WHEN query becomes blank THEN the highly rated list`() = runTest {
         // Given
-        repository.searchResult = Outcome.Success(listOf(aShow()))
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
         repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
         subscribe()
         type(QUERY); advanceUntilIdle()
         // When
         type(BLANK_QUERY); advanceUntilIdle()
         // Then
-        assertEquals(listOf(SECOND_ID), assertIs<SearchContent.TopRated>(content).shows.map { it.id })
+        assertEquals(listOf(SECOND_ID), assertIs<SearchContent.HighlyRated>(content).shows.map { it.id })
     }
 
     @Test
     fun `GIVEN no results WHEN search THEN Empty`() = runTest {
         // Given
-        repository.searchResult = Outcome.Success(emptyList())
+        repository.defaultSearchResult = Outcome.Success(emptyList())
         subscribe()
         // When
         type(NO_RESULTS_QUERY); advanceUntilIdle()
@@ -111,7 +111,7 @@ class SearchViewModelTest {
     @Test
     fun `GIVEN network failure WHEN search THEN Error with its message`() = runTest {
         // Given
-        repository.searchResult = Outcome.Failure(DataError.Network)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
         subscribe()
         // When
         type(QUERY); advanceUntilIdle()
@@ -122,8 +122,8 @@ class SearchViewModelTest {
     @Test
     fun `GIVEN slow previous search WHEN new query THEN only latest results shown`() = runTest {
         // Given
-        repository.searchDelayMs = mapOf(QUERY to 2_000L)
-        repository.searchResults = mapOf(
+        repository.searchDelayMsByQuery = mapOf(QUERY to 2_000L)
+        repository.searchResultsByQuery = mapOf(
             QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
             NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME))),
         )
@@ -139,12 +139,12 @@ class SearchViewModelTest {
     @Test
     fun `GIVEN failure WHEN retry THEN searches the same query again`() = runTest {
         // Given
-        repository.searchResult = Outcome.Failure(DataError.Network)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
         subscribe()
         type(QUERY); advanceUntilIdle()
-        repository.searchResult = Outcome.Success(listOf(aShow()))
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
         // When
-        viewModel.onEvent(SearchEvent.Retry); advanceUntilIdle()
+        viewModel.onEvent(SearchEvent.RetryClicked); advanceUntilIdle()
         // Then
         assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
         assertTrue(content is SearchContent.Success)
@@ -153,12 +153,12 @@ class SearchViewModelTest {
     @Test
     fun `GIVEN network error WHEN device is back online THEN retries automatically`() = runTest {
         // Given
-        repository.searchResult = Outcome.Failure(DataError.Network)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
         subscribe()
         type(QUERY); advanceUntilIdle()
-        repository.searchResult = Outcome.Success(listOf(aShow()))
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
         // When
-        reconnect(networkMonitor); advanceUntilIdle() // offline then online, seen as two values
+        networkMonitor.reconnect(this); advanceUntilIdle() // offline then online, seen as two values
         // Then
         assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
         assertTrue(content is SearchContent.Success)
@@ -191,7 +191,7 @@ class SearchViewModelTest {
 - Debounce: nothing searched before 350 ms; only the last query is searched.
 - Same query after trim (`"from"` → `"from "`) does not search again.
 - Loading is shown while the request is ongoing, then Success with mapped UI models.
-- Blank query → the top-rated list, at once on first launch; one character → TooShort, no request.
+- Blank query → the highly rated list, at once on first launch; one character → TooShort, no request.
 - Empty result → Empty.
 - Failure → `Error` holding the `DataError` (its `errorUi` gives message + recovery); back online, only an error
   whose `isConnectivity` is true is retried.

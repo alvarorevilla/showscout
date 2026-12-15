@@ -21,7 +21,7 @@ thread and classified.
 - **`withContext(dispatchers.io)` inside the base.** Callers never choose a dispatcher, and the injected
   [AppDispatchers](app-dispatchers.md) lets tests run it on a `TestDispatcher`. Retrofit suspend calls are
   main-safe already, but mapping and any blocking code in `block` also stay off the main thread.
-- **Abstract class with a `protected` helper.** Subclasses inherit behaviour, not just a contract, and `safeCall`
+- **Abstract class with a `protected` helper.** Subclasses inherit behavior, not just a contract, and `safeCall`
   is not part of their public API.
 - **Logs the original exception (debug only).** The `DataError` tells the user what to do; the exception, sent to
   the injected [Logger](logger.md), tells the developer what failed. Cancellation is never logged.
@@ -73,7 +73,7 @@ private fun Throwable.toDataError(): DataError = when (this) {
     is HttpException -> when (code()) {
         HTTP_NOT_FOUND -> DataError.NotFound
         HTTP_TOO_MANY_REQUESTS -> DataError.RateLimited
-        in HTTP_SERVER_ERRORS -> DataError.Server(code())
+        in httpServerErrors -> DataError.Server(code())
         else -> DataError.Unknown
     }
     // Before IOException, which it extends: OkHttp's socket and call timeouts throw it.
@@ -88,7 +88,7 @@ private const val HTTP_NOT_FOUND = 404
 private const val HTTP_TOO_MANY_REQUESTS = 429
 private const val HTTP_SERVER_ERROR_MIN = 500
 private const val HTTP_SERVER_ERROR_MAX = 599
-private val HTTP_SERVER_ERRORS = HTTP_SERVER_ERROR_MIN..HTTP_SERVER_ERROR_MAX
+private val httpServerErrors = HTTP_SERVER_ERROR_MIN..HTTP_SERVER_ERROR_MAX
 ```
 Implementations: [remote data source](../classes/remote-data-source.md).
 

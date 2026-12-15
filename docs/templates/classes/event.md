@@ -16,7 +16,7 @@ by the ViewModel (the field's text, the search pipeline), applied with `dispatch
   fake `Loaded`, and the public type exposed domain types.
 - **One reducer, over results.** Every state change is one `SearchResult`, testable through `reduce`; a user event
   that changes the state does so through a result (the field's text becomes `QueryChanged`). Pipeline results
-  (`Loading`, `Loaded`, `TopRatedLoaded`, `Failed`) are emitted by the search flow; each carries its query, so the
+  (`Loading`, `Loaded`, `HighlyRatedLoaded`, `Failed`) are emitted by the search flow; each carries its query, so the
   reducer drops a result that is no longer the state's.
   *Rejected:* mutating state directly from the coroutine that receives the result — it splits state logic across
   callbacks and makes the reducer incomplete.
@@ -25,14 +25,16 @@ by the ViewModel (the field's text, the search pipeline), applied with `dispatch
 - **Events carry data, not behavior:** `ShowClicked(showId, name)`; the field's text is not an event from the UI (the
   field edits a `TextFieldState`), the ViewModel turns it into the result `QueryChanged`. The ViewModel decides what
   events mean (replace the load, send an effect).
-- **`Retry` is an object, not a re-sent query.** The ViewModel follows the field, then the planner starts a new
+- **Events are past-tense facts** (`ShowClicked`, `RetryClicked`, `BackClicked`, `LinkFailed`): what the user did, not
+  what the ViewModel should do. The automatic retry is not an event: the ViewModel calls its own `retry()`.
+- **`RetryClicked` is an object, not a re-sent query.** The ViewModel follows the field, then the planner starts a new
   immediate load of its text, with the next `attempt`, so a repeat is a new value
   ([cancellation](../../architecture/cancellation.md)).
 - **`Failed` carries `DataError`, not a message:** the state keeps it and the screen draws its `errorUi`, keeping the
   result independent of resources.
 - **`Submitted` is separate from `QueryChanged`.** The keyboard's Search action means "I finished typing": it skips the
   debounce and searches at once.
-- **A blank query is not "cleared": it loads the top-rated shows** (`TopRatedLoaded`); one character shows
+- **A blank query is not "cleared": it loads the highly rated shows** (`HighlyRatedLoaded`); one character shows
   `TooShort` at once, decided by the reducer when the text changes (nothing searched).
 - **Separate from State and Effect, one type per file:** each answers a different question (what the user did / what
   changed / what is shown / what to do once).
@@ -58,7 +60,7 @@ sealed interface SearchEvent {
     data object Submitted : SearchEvent
 
     /** Re-runs the current query even if it has not changed. */
-    data object Retry : SearchEvent
+    data object RetryClicked : SearchEvent
 
     /** Translated into a navigation effect; state does not change. */
     data class ShowClicked(val showId: Int, val name: String) : SearchEvent
@@ -73,7 +75,7 @@ sealed interface SearchEvent {
  * What changes the search state, dispatched only by `SearchViewModel` (the field's text, the search
  * pipeline) and read only by its reducer. Internal and apart from [SearchEvent], so the screen
  * cannot send one and no public signature carries the domain [Show] or [DataError]. Each pipeline
- * result belongs to a query (its own, or the blank field for the top-rated list): the reducer drops
+ * result belongs to a query (its own, or the blank field for the highly rated list): the reducer drops
  * a result whose query is no longer the state's.
  */
 internal sealed interface SearchResult {
@@ -83,8 +85,8 @@ internal sealed interface SearchResult {
      */
     data class QueryChanged(val query: String) : SearchResult
 
-    /** The blank query's list: the top-rated shows. Applied only while the field is blank. */
-    data class TopRatedLoaded(val shows: List<Show>) : SearchResult
+    /** The blank query's list: the highly rated shows. Applied only while the field is blank. */
+    data class HighlyRatedLoaded(val shows: List<Show>) : SearchResult
 
     /** [query]'s answer takes longer than the loading delay: show the skeleton. */
     data class Loading(val query: String) : SearchResult

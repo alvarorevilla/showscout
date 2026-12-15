@@ -48,7 +48,7 @@ data object SearchKey : NavKey
  * death.
  */
 @Serializable
-data class DetailKey(val showId: Int, val name: String) : NavKey
+internal data class DetailKey(val showId: Int, val name: String) : NavKey
 
 // ShowsNavigation.kt
 /**
@@ -65,7 +65,7 @@ fun EntryProviderScope<NavKey>.showsEntries(
         SearchRoute(onShowClick = backStack::navigateToDetail, actions = searchActions)
     }
     entry<DetailKey> { key ->
-        DetailRoute(showId = key.showId, title = key.name, onBack = { backStack.navigateBack() })
+        DetailRoute(showId = key.showId, knownName = key.name, onBack = { backStack.navigateBack() })
     }
 }
 

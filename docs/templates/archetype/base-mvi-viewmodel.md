@@ -59,7 +59,9 @@ state, how they change it and which effects they send.
   work it starts come back with `dispatch` and the results type (e.g. `Loading`, `Loaded`, `Failed`); `onEvent`, the
   UI's entry point, cannot take them.
 - Work that must not run unobserved goes in `whileObserved(isReturning)` (suspend for as long as it runs; do not
-  launch); pass `isReturning` on by name (`returning = isReturning`).
+  launch); pass `isReturning` on by name (`isReturning = isReturning`).
+- A ViewModel without one-off effects passes `Nothing` as `F` (`SettingsViewModel`): no empty `XEffect` type, and
+  `sendEffect` cannot be called.
 - Navigation and other one-shot actions go through `sendEffect`, never through state.
 - Collect `state` with `collectAsStateWithLifecycle` and `effect` with `ObserveEffects` (`repeatOnLifecycle(STARTED)` on `Dispatchers.Main.immediate`, `:core:ui`, so an effect taken from the channel is never lost on STOP) in the route; a plain `LaunchedEffect` can collect while the app is in the background. Pass the ViewModel's `effect` itself (one non-replaying flow). The handler is `(F) -> Unit`: effects are handled one after another, so a suspending one (a snackbar) would hold back the next; the route shows the snackbar in its own `rememberCoroutineScope`.
 - In tests, create the ViewModel in `@Before`, after `MainDispatcherRule` has replaced `Dispatchers.Main`; created in a property initializer, `viewModelScope` is built before the test dispatcher is in place and the test runs on the wrong (or a real background) dispatcher, so it becomes flaky.

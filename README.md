@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="docs/images/showscout-demo.gif" height="520"
-       alt="Cold start, top-rated list, searching &quot;dark&quot;, opening the show Dark and going back">
+       alt="Cold start, highly rated list, searching &quot;dark&quot;, opening the show Dark and going back">
   <img src="feature/shows/presentation/src/test/screenshots/search_success_light.png" height="520" alt="Results, light">
   <img src="feature/shows/presentation/src/test/screenshots/detail_full_dark.png" height="520" alt="Detail, dark">
 </p>
@@ -73,9 +73,9 @@ Each requirement and the test that proves it: [requirements](docs/requirements.m
 ## Beyond the statement
 - English only: TVMaze has no Spanish, so a Spanish interface read half translated. If the API served Spanish, the
   app would ship both languages with a language selector.
-- Top-rated shows on the start screen, a light and dark switch that is remembered, and accessibility (TalkBack,
+- Highly rated shows on the start screen, a light and dark switch that is remembered, and accessibility (TalkBack,
   48 dp targets, 200 % text). All of them in [extras](docs/screenshots.md#beyond-the-statement).
 
 ## License
-MIT, see [LICENSE](LICENSE). Show data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the
+MIT, see [LICENSE](LICENSE). Data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the
 SIL Open Font License 1.1 ([core/designsystem/fonts/Manrope-OFL.txt](core/designsystem/fonts/Manrope-OFL.txt)).

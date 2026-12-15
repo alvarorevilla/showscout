@@ -21,7 +21,7 @@ Why: data isolates infrastructure. DTOs never leave this module, so a change in 
 | `remote` | `TvMazeApi` (internal), `ShowRemoteDataSource` (+ internal impl extends `BaseDataSource`) |
 | `remote.dto` | `@Serializable` DTOs (all fields nullable, default `null`): `ShowDto`, `SearchResultDto`, … |
 | `mapper` | `ShowDto.toDomain(): Show?`; HTML stripped from the summary |
-| `cache` | `ShowSearchCacheDataSource`, `ShowDetailCacheDataSource`, `ShowIndexCacheDataSource` (`@Singleton`, over `InMemoryCache`), `CACHE_TTL` |
+| `cache` | `ShowSearchCacheDataSource`, `ShowDetailCacheDataSource`, `ShowIndexCacheDataSource` (`@Singleton`, over `InMemoryCache`), `cacheTtl` |
 | `repository` | `ShowRepositoryImpl` (internal, extends `BaseRepository`, uses `cacheFirst`) |
 | `di` | `ShowDataModule` (Hilt bindings, `TvMazeApi` from Retrofit) |
 

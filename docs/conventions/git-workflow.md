@@ -27,10 +27,10 @@ Format: `type(scope): summary` — imperative, lower case, no trailing period, �
 
 | Type | Use for |
 |---|---|
-| `feat` | New behaviour |
+| `feat` | New behavior |
 | `fix` | Bug fix |
 | `test` | Tests only (TDD: comes before the matching `feat`/`fix`) |
-| `refactor` | Behaviour-preserving change |
+| `refactor` | Behavior-preserving change |
 | `docs` | Documentation only |
 | `build` | Gradle, convention plugins, version catalog |
 | `chore` | Maintenance with no code impact |
@@ -59,7 +59,7 @@ build: add kover convention plugin
 | `v0.3.0` | Core archetype: domain, testing, data, MVI, network | #3–#7 |
 | `v0.4.0` | Shows domain and data: search, cache, repository | #8–#10 |
 | `v0.5.0` | UI: design system, search, detail, navigation, E2E | #11–#15 |
-| `v0.6.0` | Top-rated shows on the start screen, brand, theme switch, skeletons, polish | #57–#74 |
+| `v0.6.0` | Highly rated shows on the start screen, brand, theme switch, skeletons, polish | #57–#74 |
 | `v1.0.0` | Delivery: cancellation at the keystroke, cache clock and size, docs, final README and release | #16, #56, #79–#123 |
 
 - **Before releasing:** the device checklist in [testing](testing.md#verification-on-a-physical-device) is run on a real phone and its result written in the release PR.
