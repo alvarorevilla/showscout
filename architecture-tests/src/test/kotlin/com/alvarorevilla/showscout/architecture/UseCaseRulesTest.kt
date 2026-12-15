@@ -6,9 +6,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 
-/** Constructs that catch errors: forbidden in use cases. */
-private const val RUN_CATCHING = "runCatching"
-private const val CATCH_BLOCK = "catch ("
+/**
+ * Every way to catch in code: `catch` is a soft keyword, so the word alone is a `try`/`catch` block
+ * (with or without a space before its parenthesis) or the Flow `.catch` operator; `runCatching`
+ * plain or with a receiver. Word boundaries leave longer names (`catching`, `catchAll`) out.
+ */
+private const val CATCH_PATTERN = """\bcatch\b|\brunCatching\b"""
+private val catchUse = Regex(CATCH_PATTERN)
 
 /**
  * Use cases never catch: errors are already `Outcome` values, and catching would also swallow the
@@ -52,9 +56,11 @@ class UseCaseRulesTest {
         assertFalse(found)
     }
 
-    /** Whether [text] catches errors. */
-    private fun catches(text: String): Boolean =
-        text.contains(RUN_CATCHING) || text.contains(CATCH_BLOCK)
+    /**
+     * Whether the code of [text] (strings and comments left out) catches errors. *Rejected:* a
+     * substring scan of `"catch ("` (it misses `catch(e)` and `.catch { }`, and matches comments).
+     */
+    private fun catches(text: String): Boolean = catchUse.containsMatchIn(text.codeOnly())
 
     private companion object {
         const val CATCH_WITH_SPACE = "try { load() } catch (e: IOException) { fail(e) }\n"
