@@ -60,12 +60,12 @@ class ForbiddenCallsRulesTest {
     @Test
     fun `GIVEN the allowlisted tests WHEN read THEN each exists and still blocks`() {
         // When: an entry that no longer blocks shows up, so the list never allows more than needed
-        val used = runBlockingTests.map { path ->
+        val stale = runBlockingTests.filterNot { path ->
             runBlockingCall.containsMatchIn(repoRoot.resolve(path).readText().codeOnly())
         }
 
-        // Then
-        assertTrue(used.all { it })
+        // Then: the message names each entry that no longer blocks
+        assertEquals(emptyList(), stale)
     }
 
     @Test

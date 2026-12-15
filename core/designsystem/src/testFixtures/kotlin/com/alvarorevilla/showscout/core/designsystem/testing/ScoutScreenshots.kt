@@ -59,18 +59,18 @@ fun ComposeContentTestRule.captureScout(
     mainClock.autoAdvance = false
     // Before the first image is composed, so posters draw on the first frame.
     ScoutPosters.seed(ApplicationProvider.getApplicationContext(), posters)
-    setContent {
-        ScoutTheme(darkTheme = darkTheme) {
-            when (capture) {
-                Capture.Component -> Surface(Modifier.testTag(CAPTURED)) {
-                    Column(Modifier.padding(ComponentPadding)) { content() }
-                }
+    try {
+        setContent {
+            ScoutTheme(darkTheme = darkTheme) {
+                when (capture) {
+                    Capture.Component -> Surface(Modifier.testTag(CAPTURED)) {
+                        Column(Modifier.padding(ComponentPadding)) { content() }
+                    }
 
-                Capture.Screen -> Surface { content() }
+                    Capture.Screen -> Surface { content() }
+                }
             }
         }
-    }
-    try {
         mainClock.advanceTimeBy(SHIMMER_HALF_SWEEP_MS)
         val node = if (capture == Capture.Component) onNodeWithTag(CAPTURED) else onRoot()
         node.captureRoboImage("$DIR$name${if (darkTheme) DARK else LIGHT}$PNG")

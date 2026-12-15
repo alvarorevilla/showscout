@@ -19,7 +19,7 @@ private const val NOT_FOUND_CODE = 404
  * sent as the activity launches and before the test body runs, is always answered ([startScreen])
  * and recorded. Every other request goes to [answer], which each test sets before it acts.
  * *Rejected:* each test installing its own dispatcher in its body: the start screen's request could
- * arrive first and wait in the default queue, so it was missed or recorded late.
+ * arrive first and wait in the default queue, so it could be missed or recorded late.
  */
 class MockWebServerRule(private val startScreen: () -> MockResponse) : ExternalResource() {
     val server = MockWebServer()
