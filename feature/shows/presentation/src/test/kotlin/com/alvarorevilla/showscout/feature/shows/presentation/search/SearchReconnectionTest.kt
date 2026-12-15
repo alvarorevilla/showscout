@@ -188,6 +188,7 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
             subscribe()
             type(QUERY)
             advanceUntilIdle()
+            assertTrue(state.isOffline)
 
             // When
             networkMonitor.setOnline(true)

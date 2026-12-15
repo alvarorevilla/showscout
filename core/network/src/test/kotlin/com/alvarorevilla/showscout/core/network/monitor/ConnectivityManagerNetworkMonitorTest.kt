@@ -215,7 +215,7 @@ class ConnectivityManagerNetworkMonitorTest {
     }
 
     @Test
-    fun `GIVEN no ConnectivityManager WHEN collecting THEN offline and the flow completes`() =
+    fun `GIVEN no ConnectivityManager WHEN collecting THEN online, unknown, and the flow completes`() =
         runTest {
             // Given
             val contextWithoutConnectivity = object : ContextWrapper(context) {
@@ -225,14 +225,14 @@ class ConnectivityManagerNetworkMonitorTest {
 
             // When: the source the monitor shares
             validatedDefaultNetwork(contextWithoutConnectivity, logger).test {
-                // Then
-                assertFalse(awaitItem())
+                // Then: nothing can report a reconnection, so no screen may claim offline
+                assertTrue(awaitItem())
                 awaitComplete()
             }
         }
 
     @Test
-    fun `GIVEN a failing registration WHEN collecting THEN the seeded value and a warning`() =
+    fun `GIVEN a failing registration WHEN collecting THEN the seed, then online, and a warning`() =
         runTest {
             // Given: some devices refuse the callback (too many registered, a denied permission)
             val failure = SecurityException(REGISTRATION_DENIED)
@@ -253,8 +253,9 @@ class ConnectivityManagerNetworkMonitorTest {
 
             // When: the source the monitor shares
             validatedDefaultNetwork(refusingContext, logger).test {
-                // Then
+                // Then: the seed, then online, since no change can be followed from here
                 assertFalse(awaitItem())
+                assertTrue(awaitItem())
                 awaitComplete()
             }
             assertEquals(listOf(failure), logger.warnings.map { it.throwable })
@@ -295,35 +296,39 @@ class ConnectivityManagerNetworkMonitorTest {
     }
 
     @Test
-    fun `GIVEN a refused callback WHEN collecting the monitor THEN offline, no crash`() = runTest {
-        // Given
-        val refusingManager = mockk<ConnectivityManager>(relaxed = true) {
-            every { activeNetwork } returns null
-            every {
-                registerDefaultNetworkCallback(any<ConnectivityManager.NetworkCallback>())
-            } throws SecurityException(REGISTRATION_DENIED)
-        }
-        val refusingContext = object : ContextWrapper(context) {
-            override fun getSystemService(name: String): Any? =
-                if (name == Context.CONNECTIVITY_SERVICE) {
-                    refusingManager
-                } else {
-                    super.getSystemService(name)
-                }
-        }
-        val refusing = ConnectivityManagerNetworkMonitor(
-            refusingContext,
-            logger,
-            backgroundScope + UnconfinedTestDispatcher(testScheduler)
-        )
+    fun `GIVEN a refused callback WHEN collecting the monitor THEN it ends online, no crash`() =
+        runTest {
+            // Given
+            val refusingManager = mockk<ConnectivityManager>(relaxed = true) {
+                every { activeNetwork } returns null
+                every {
+                    registerDefaultNetworkCallback(any<ConnectivityManager.NetworkCallback>())
+                } throws SecurityException(REGISTRATION_DENIED)
+            }
+            val refusingContext = object : ContextWrapper(context) {
+                override fun getSystemService(name: String): Any? =
+                    if (name == Context.CONNECTIVITY_SERVICE) {
+                        refusingManager
+                    } else {
+                        super.getSystemService(name)
+                    }
+            }
+            val refusing = ConnectivityManagerNetworkMonitor(
+                refusingContext,
+                logger,
+                backgroundScope + UnconfinedTestDispatcher(testScheduler)
+            )
 
-        // When
-        refusing.isOnline.test {
-            // Then: the shared flow keeps the seeded value; the monitor never throws
-            assertFalse(awaitItem())
-            cancelAndIgnoreRemainingEvents()
+            // When
+            refusing.isOnline.test {
+                // Then: the shared flow replays online for good, so no screen promises a retry; it
+                // never throws
+                assertFalse(awaitItem())
+                assertTrue(awaitItem())
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
         }
-    }
 
     @Test
     fun `GIVEN a screen leaving WHEN another subscribes as sharing stops THEN no repeated value`() =
