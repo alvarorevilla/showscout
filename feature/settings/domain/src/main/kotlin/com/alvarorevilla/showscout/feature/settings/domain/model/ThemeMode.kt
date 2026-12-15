@@ -11,7 +11,7 @@ enum class ThemeMode {
     Dark;
 
     /** The theme to show: the chosen one, else the system's. The single place this rule lives. */
-    fun isDark(systemDark: Boolean): Boolean = when (this) {
+    internal fun isDark(systemDark: Boolean): Boolean = when (this) {
         System -> systemDark
         Light -> false
         Dark -> true

@@ -6,7 +6,7 @@ import androidx.test.runner.AndroidJUnitRunner
 import dagger.hilt.android.testing.HiltTestApplication
 
 /** Runs the instrumented tests with `HiltTestApplication`, so `@TestInstallIn` modules apply. */
-class HiltTestRunner : AndroidJUnitRunner() {
+internal class HiltTestRunner : AndroidJUnitRunner() {
     override fun newApplication(
         classLoader: ClassLoader?,
         className: String?,
