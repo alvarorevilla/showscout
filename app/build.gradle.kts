@@ -72,6 +72,8 @@ dependencies {
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(projects.core.network) // BaseUrlModule, replaced by TestBaseUrlModule
     androidTestImplementation(projects.core.ui) // Retry label
+    // The theme switch's label.
+    androidTestImplementation(testFixtures(projects.feature.settings.presentation))
     // The test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose
     // convention plugin.
 }

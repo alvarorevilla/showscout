@@ -39,8 +39,7 @@ class PreloadImagesTest {
         preloadImages(listOf(FIRST)) { delay(TEN_SECONDS_MS) }
 
         // Then
-        assertEquals(IMAGE_WAIT_MS, currentTime)
-        assertEquals(EXPECTED_CAP_MS, IMAGE_WAIT_MS)
+        assertEquals(EXPECTED_CAP_MS, currentTime)
     }
 
     @Test
@@ -50,6 +49,14 @@ class PreloadImagesTest {
 
         // Then
         assertEquals(0L, currentTime)
+    }
+
+    @Test
+    fun `GIVEN no URLs WHEN preloading THEN nothing is loaded`() = runTest {
+        // When
+        preloadImages(emptyList()) { url -> loaded += url }
+
+        // Then
         assertEquals(emptyList(), loaded)
     }
 

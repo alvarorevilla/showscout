@@ -45,8 +45,13 @@ class ScoutErrorTest {
         }
     }
 
+    /** A screen with no Back to offer: the error falls back to Retry. */
+    private fun renderWithoutBack(error: DataError) = composeRule.setContent {
+        ScoutTheme { ScoutError(error = error.toErrorUi(), onRetry = { retries++ }) }
+    }
+
     @Test
-    fun `GIVEN a network error WHEN tapping Retry THEN retry, told it retries when online`() {
+    fun `GIVEN a network error WHEN tapping Retry THEN it retries`() {
         // Given
         render(DataError.Network)
 
@@ -55,7 +60,23 @@ class ScoutErrorTest {
 
         // Then
         assertEquals(1, retries)
+    }
+
+    @Test
+    fun `GIVEN a network error WHEN rendered THEN the note says it retries by itself`() {
+        // When
+        render(DataError.Network)
+
+        // Then
         composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error WHEN rendered THEN no Back`() {
+        // When
+        render(DataError.Network)
+
+        // Then
         composeRule.onNodeWithText(text(R.string.action_back)).assertDoesNotExist()
     }
 
@@ -95,7 +116,7 @@ class ScoutErrorTest {
     }
 
     @Test
-    fun `GIVEN not found WHEN tapping Back THEN back, and there is no Retry`() {
+    fun `GIVEN not found WHEN tapping Back THEN back`() {
         // Given
         render(DataError.NotFound)
 
@@ -104,31 +125,53 @@ class ScoutErrorTest {
 
         // Then
         assertEquals(1, backs)
+    }
+
+    @Test
+    fun `GIVEN not found WHEN rendered THEN no Retry`() {
+        // When
+        render(DataError.NotFound)
+
+        // Then
         composeRule.onNodeWithText(text(R.string.action_retry)).assertDoesNotExist()
     }
 
     @Test
-    fun `GIVEN not found on a screen with nowhere to go back WHEN rendered THEN Retry instead`() {
+    fun `GIVEN not found with nowhere to go back WHEN tapping Retry THEN it retries`() {
+        // Given
+        renderWithoutBack(DataError.NotFound)
+
         // When
-        composeRule.setContent {
-            ScoutTheme {
-                ScoutError(error = DataError.NotFound.toErrorUi(), onRetry = { retries++ })
-            }
-        }
         composeRule.onNodeWithText(text(R.string.action_retry)).performClick()
 
         // Then
         assertEquals(1, retries)
+    }
+
+    @Test
+    fun `GIVEN not found with nowhere to go back WHEN rendered THEN no Back`() {
+        // When
+        renderWithoutBack(DataError.NotFound)
+
+        // Then
         composeRule.onNodeWithText(text(R.string.action_back)).assertDoesNotExist()
     }
 
     @Test
-    fun `GIVEN a server error WHEN rendered THEN Retry without the online note`() {
+    fun `GIVEN a server error WHEN rendered THEN Retry`() {
         // When
         render(DataError.Server(SERVER_ERROR))
 
         // Then
         composeRule.onNodeWithText(text(R.string.action_retry)).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a server error WHEN rendered THEN no note about retrying by itself`() {
+        // When
+        render(DataError.Server(SERVER_ERROR))
+
+        // Then
         composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertDoesNotExist()
     }
 

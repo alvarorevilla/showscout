@@ -3,7 +3,6 @@ package com.alvarorevilla.showscout.feature.shows.domain.usecase
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
-import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -13,69 +12,53 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** The detail use case delegates and propagates the Outcome (fake and MockK mock). */
+/**
+ * The detail use case delegates and propagates the Outcome, with mocked repositories: the use case
+ * has no rule of its own, so the call itself is what is checked.
+ */
 class GetShowUseCaseTest {
 
-    private val repository = FakeShowRepository()
+    private val repository = mockk<ShowRepository>()
     private val getShow = GetShowUseCase(repository)
 
     @Test
-    fun `GIVEN a show WHEN getting it by id THEN that id is asked for and the show returned`() =
+    fun `GIVEN a mocked repository with the show WHEN getting it THEN the show is returned`() =
         runTest {
             // Given
             val show = aShow(id = SHOW_ID)
-            repository.detailResult = Outcome.Success(show)
+            coEvery { repository.getById(SHOW_ID) } returns Outcome.Success(show)
 
             // When
             val result = getShow(SHOW_ID)
 
             // Then
-            assertEquals(listOf(SHOW_ID), repository.requestedIds)
             assertEquals(Outcome.Success(show), result)
         }
 
     @Test
-    fun `GIVEN a removed show WHEN getting it THEN NotFound is returned unchanged`() = runTest {
+    fun `GIVEN a mocked repository WHEN getting a show THEN it is asked once for that id`() =
+        runTest {
+            // Given
+            coEvery { repository.getById(SHOW_ID) } returns Outcome.Success(aShow(id = SHOW_ID))
+
+            // When
+            getShow(SHOW_ID)
+
+            // Then
+            coVerify(exactly = 1) { repository.getById(SHOW_ID) }
+            confirmVerified(repository)
+        }
+
+    @Test
+    fun `GIVEN a mocked repository failure WHEN getting a show THEN the same failure`() = runTest {
         // Given
-        repository.detailResult = Outcome.Failure(DataError.NotFound)
+        coEvery { repository.getById(SHOW_ID) } returns Outcome.Failure(DataError.NotFound)
 
         // When
         val result = getShow(SHOW_ID)
 
         // Then
         assertEquals(Outcome.Failure(DataError.NotFound), result)
-    }
-
-    @Test
-    fun `GIVEN a mocked repository WHEN getting a show THEN it is asked once for that id`() =
-        runTest {
-            // Given
-            val show = aShow(id = SHOW_ID)
-            val mockedRepository = mockk<ShowRepository>()
-            coEvery { mockedRepository.getById(SHOW_ID) } returns Outcome.Success(show)
-
-            // When
-            val result = GetShowUseCase(mockedRepository)(SHOW_ID)
-
-            // Then
-            assertEquals(Outcome.Success(show), result)
-            coVerify(exactly = 1) { mockedRepository.getById(SHOW_ID) }
-            confirmVerified(mockedRepository)
-        }
-
-    @Test
-    fun `GIVEN a mocked repository failure WHEN getting a show THEN the same failure`() = runTest {
-        // Given
-        val mockedRepository = mockk<ShowRepository>()
-        coEvery { mockedRepository.getById(SHOW_ID) } returns Outcome.Failure(DataError.Network)
-
-        // When
-        val result = GetShowUseCase(mockedRepository)(SHOW_ID)
-
-        // Then
-        assertEquals(Outcome.Failure(DataError.Network), result)
-        coVerify(exactly = 1) { mockedRepository.getById(SHOW_ID) }
-        confirmVerified(mockedRepository)
     }
 
     private companion object {

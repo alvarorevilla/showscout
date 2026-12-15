@@ -6,6 +6,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
+import com.alvarorevilla.showscout.core.testing.collectStates
 import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
@@ -55,12 +56,8 @@ class DetailViewModelTest {
     private val content get() = viewModel.state.value.content
 
     /** Starts the screen (it loads on first observation) and records every content. */
-    private fun TestScope.subscribe(): List<DetailContent> {
-        val contents = mutableListOf<DetailContent>()
-        backgroundScope.launch { viewModel.state.collect { contents += it.content } }
-        runCurrent()
-        return contents
-    }
+    private fun TestScope.subscribe(): List<DetailContent> =
+        collectStates(viewModel.state) { it.content }
 
     @Test
     fun `GIVEN an id WHEN the screen is observed THEN that show is loaded and shown`() = runTest {

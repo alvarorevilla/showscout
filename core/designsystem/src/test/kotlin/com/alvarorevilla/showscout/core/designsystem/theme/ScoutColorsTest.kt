@@ -60,7 +60,7 @@ class ScoutColorsTest {
     }
 
     @Test
-    fun `GIVEN both schemes WHEN measuring contrast THEN text 4.5 to 1 and UI parts 3 to 1`() {
+    fun `GIVEN both schemes WHEN measuring contrast THEN text 4½ to 1 and UI parts 3 to 1`() {
         // When: the pairs below the minimum, per theme
         val failures = schemes.flatMap { (theme, pair) ->
             val scheme = pair.first

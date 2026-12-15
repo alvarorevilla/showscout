@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
+import com.alvarorevilla.showscout.feature.settings.presentation.testing.themeSwitchLabel
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -30,22 +31,34 @@ class SettingsActionsTest {
         }
     }
 
-    private fun themeLabel(current: Int, other: Int) = context.getString(
-        R.string.settings_theme_switch,
-        context.getString(current),
-        context.getString(other)
-    )
+    private fun switch(darkTheme: Boolean) =
+        composeRule.onNodeWithContentDescription(themeSwitchLabel(context, darkTheme))
 
     @Test
-    fun `GIVEN light shown WHEN the theme is tapped THEN its label, a 48 dp target and the dark mode chosen`() {
+    fun `GIVEN light shown WHEN rendered THEN labeled light, switching to dark`() {
+        // When
+        render(darkTheme = false)
+
+        // Then
+        switch(darkTheme = false).assertExists()
+    }
+
+    @Test
+    fun `GIVEN light shown WHEN rendered THEN a 48 dp touch target`() {
+        // When
+        render(darkTheme = false)
+
+        // Then
+        switch(darkTheme = false).assertTouchTargetIsAtLeast(composeRule.density)
+    }
+
+    @Test
+    fun `GIVEN light shown WHEN the theme is tapped THEN the dark mode chosen`() {
         // Given
         render(darkTheme = false)
 
         // When
-        composeRule.onNodeWithContentDescription(
-            themeLabel(R.string.settings_theme_light, R.string.settings_theme_dark)
-        )
-            .assertTouchTargetIsAtLeast(composeRule.density).performClick()
+        switch(darkTheme = false).performClick()
 
         // Then
         assertEquals(listOf<SettingsEvent>(SettingsEvent.SetThemeMode(ThemeMode.Dark)), events)
@@ -57,10 +70,7 @@ class SettingsActionsTest {
         render(darkTheme = true)
 
         // When
-        composeRule.onNodeWithContentDescription(
-            themeLabel(R.string.settings_theme_dark, R.string.settings_theme_light)
-        )
-            .performClick()
+        switch(darkTheme = true).performClick()
 
         // Then
         assertEquals(listOf<SettingsEvent>(SettingsEvent.SetThemeMode(ThemeMode.Light)), events)
