@@ -21,7 +21,6 @@ class RetryConnectivityErrorsTest {
     private val monitor = TestNetworkMonitor(online = true)
     private val visibleContent = MutableStateFlow<Content>(Content.Loading(FIRST_REQUEST))
     private var retries = 0
-    private val connectivity = mutableListOf<Boolean>()
 
     private fun TestScope.observe(isReturning: Boolean = false) {
         backgroundScope.launch {
@@ -30,7 +29,6 @@ class RetryConnectivityErrorsTest {
                 visibleContent = visibleContent,
                 errorOf = { content -> (content as? Content.Failed)?.error },
                 loadInFlight = { content -> (content as? Content.Loading)?.request },
-                onConnectivityChanged = { isOnline -> connectivity += isOnline },
                 retry = { retries++ }
             )
         }
@@ -55,20 +53,6 @@ class RetryConnectivityErrorsTest {
         // Then
         assertEquals(1, retries)
     }
-
-    @Test
-    fun `GIVEN observed WHEN the connection drops and returns THEN each value is reported`() =
-        runTest {
-            // Given
-            observe()
-
-            // When
-            monitor.reconnect(this)
-            runCurrent()
-
-            // Then: the current value first, then every change, for the screen's note
-            assertEquals(listOf(true, false, true), connectivity)
-        }
 
     @Test
     fun `GIVEN a server error WHEN back online THEN no retry`() = runTest {

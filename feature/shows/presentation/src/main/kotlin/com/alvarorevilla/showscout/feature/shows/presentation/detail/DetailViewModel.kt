@@ -13,12 +13,14 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 /**
  * Detail screen. [showId] comes from navigation at runtime, so it is assisted: typed, non-null and
@@ -59,7 +61,8 @@ internal class DetailViewModel @AssistedInject constructor(
      * load here starts while another one runs. The state follows the connectivity, so the error
      * promises a retry only while offline.
      */
-    override suspend fun whileObserved(isReturning: Boolean) =
+    override suspend fun whileObserved(isReturning: Boolean) = coroutineScope {
+        launch { followConnectivity() }
         networkMonitor.retryConnectivityErrors(
             isReturning = isReturning,
             visibleContent = reducedState.map { state -> state.content },
@@ -69,11 +72,20 @@ internal class DetailViewModel @AssistedInject constructor(
                     content == DetailContent.Starting || content == DetailContent.Loading
                 }
             },
-            onConnectivityChanged = { isOnline ->
-                dispatch(DetailResult.ConnectivityChanged(isOnline))
-            },
             retry = { attempts.replace(showId) }
         )
+    }
+
+    /**
+     * The monitor's value in the state while observed, so a network error says it retries by
+     * itself only while offline: the retry runs on a reconnection, and none is coming while online.
+     * Its own subscription, apart from the retry's: a repeated value only repeats a state, it never
+     * retries. *Rejected:* one more parameter of `retryConnectivityErrors`, which mixed the note
+     * into the retry rule shared by every screen.
+     */
+    private suspend fun followConnectivity() = networkMonitor.isOnline.collect { isOnline ->
+        dispatch(DetailResult.ConnectivityChanged(isOnline))
+    }
 
     /**
      * Every reduced state, for a test that must see each reduction in the call (the Retry race at

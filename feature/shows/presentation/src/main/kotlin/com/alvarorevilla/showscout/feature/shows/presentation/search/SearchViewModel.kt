@@ -18,11 +18,13 @@ import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCa
 import com.alvarorevilla.showscout.feature.shows.presentation.common.linkFailedEffect
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 /** Where the field's text is saved in the `SavedStateHandle`, to survive process death. */
 internal const val KEY_QUERY = "query"
@@ -95,7 +97,8 @@ internal class SearchViewModel @Inject constructor(
      * outcome may use a reconnection's retry, so a new text or a cleared field ends it. The state
      * follows the connectivity, so the error promises a retry only while offline.
      */
-    override suspend fun whileObserved(isReturning: Boolean) =
+    override suspend fun whileObserved(isReturning: Boolean) = coroutineScope {
+        launch { followConnectivity() }
         networkMonitor.retryConnectivityErrors(
             isReturning = isReturning,
             visibleContent = reducedState,
@@ -103,11 +106,21 @@ internal class SearchViewModel @Inject constructor(
             loadInFlight = { state ->
                 state.query.takeIf { state.content == SearchContent.Loading }
             },
-            onConnectivityChanged = { isOnline ->
-                onResult(SearchResult.ConnectivityChanged(isOnline))
-            },
             retry = ::retry
         )
+    }
+
+    /**
+     * The monitor's value in the state while observed, so a network error says it retries by
+     * itself only while offline: the retry runs on a reconnection, and none is coming while online.
+     * Its own subscription, apart from the retry's: a repeated value only repeats a state, it never
+     * retries. Through [onResult], so the state never goes out with another text's content.
+     * *Rejected:* one more parameter of `retryConnectivityErrors`, which mixed the note into the
+     * retry rule shared by every screen.
+     */
+    private suspend fun followConnectivity() = networkMonitor.isOnline.collect { isOnline ->
+        onResult(SearchResult.ConnectivityChanged(isOnline))
+    }
 
     /** Routes user events: side effects here, state changes through [reduce]. */
     override fun onEvent(event: SearchEvent) {
