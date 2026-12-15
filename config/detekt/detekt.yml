@@ -49,11 +49,6 @@ exceptions:
       - '**/core/network/monitor/ConnectivityManagerNetworkMonitor.kt'
 
 style:
-  RedundantVisibilityModifier:
-    # Kotlin's default visibility is public, so `public` is never written: a declaration is public by leaving the
-    # modifier out, or narrowed with internal / private (owner decision). Rejected: explicit API mode, which
-    # requires `public` on every public declaration of a library module.
-    active: true
   AbstractClassCanBeConcreteClass:
     # BaseRepository and BaseDataSource hold only protected helpers for their subclasses: abstract says they are
     # extended, never used alone (a bare BaseRepository() is a repository of nothing). Test bases likewise.
