@@ -1,6 +1,9 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -30,6 +33,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 /** Where the field's text is saved in the `SavedStateHandle`, to survive process death. */
@@ -94,9 +98,19 @@ internal class SearchViewModel @Inject constructor(
      */
     private var started: Load? = null
 
+    /**
+     * How many times keyboard Search or Retry read the field ahead of `snapshotFlow`. Read by it
+     * together with the text, so a sync always makes it emit again. Without it, a field that goes
+     * "from" → "lost" (synced by Search) → "from" within one snapshot apply would look unchanged to
+     * `snapshotFlow`, which drops repeats: "lost" would stay requested under "from". Rejected:
+     * dropping the repeat check, which would restart a search on every apply.
+     */
+    private var fieldSyncs by mutableIntStateOf(0)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
-        snapshotFlow { query.text.toString() }
+        snapshotFlow { query.text.toString() to fieldSyncs }
+            .map { (text, _) -> text }
             .onEach(::onQueryChanged)
             .launchIn(viewModelScope)
 
@@ -179,9 +193,13 @@ internal class SearchViewModel @Inject constructor(
     /**
      * Reads the field and handles its text as a change, before `snapshotFlow` sees it: keyboard
      * Search and Retry act on what the field shows, and a text typed just before is still a new
-     * search that replaces the content.
+     * search that replaces the content. Counted in [fieldSyncs], so `snapshotFlow` reports the
+     * field's text after it even if that text looks unchanged to it.
      */
-    private fun syncFieldText(): String = query.text.toString().also(::onQueryChanged)
+    private fun syncFieldText(): String {
+        fieldSyncs++
+        return query.text.toString().also(::onQueryChanged)
+    }
 
     /**
      * The next [Load] for [text], normalized; always a new value (its generation), so a repeat still
