@@ -26,8 +26,9 @@ import kotlinx.coroutines.flow.map
  *   comes back online is retried once (a reconnection while nobody observed may have been missed).
  * @param errorOf the error [visibleContent] shows, or `null`.
  * @param loadInFlight the identity of the load in flight in [visibleContent], or `null` if none
- *   loads: equal only for the same load (search: its query; detail: a constant, since a load there
- *   is never replaced by another one while it runs).
+ *   loads. It needs a stable `equals` (a string, `Unit`): search passes its query, so a reload of
+ *   the same text keeps the retry; detail passes a constant, since a load there is never replaced
+ *   by another one while it runs.
  */
 suspend fun <C> NetworkMonitor.retryConnectivityErrors(
     returning: Boolean,

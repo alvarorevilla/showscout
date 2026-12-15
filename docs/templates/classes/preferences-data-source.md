@@ -18,7 +18,7 @@ follows the system theme.
   "nothing stored" (`catch` on `IOException`), so the splash, which waits for the first value, can never hang. A
   failed write keeps the choice for the session only. Both are logged through `Logger`, not returned
   (decision "Preference errors"). *Rejected:* letting `IOException` reach the ViewModel.
-- **Keeps the format earlier versions wrote.** The three `ThemeMode`s map one to one onto the boolean key: absent is
+- **Keeps the format already on users' devices.** The three `ThemeMode`s map one to one onto the boolean key: absent is
   `System`, `true` `Dark`, `false` `Light`; writing `System` removes the key. An update keeps the user's choice with
   no migration, and a downgrade still reads it. *Rejected:* a new string key with a migration (a second key to keep in
   sync and a one-off code path, for no new state). Deciding what `System` shows is the domain's job
@@ -39,10 +39,10 @@ private const val READ_FAILED = "Theme preference unreadable; following the syst
 private const val WRITE_FAILED = "Theme preference not stored; kept for this session"
 
 /**
- * The stored theme mode in Preferences DataStore, under the boolean key earlier versions wrote:
- * absent is [ThemeMode.System], `true` [ThemeMode.Dark], `false` [ThemeMode.Light]. The three
- * modes map one to one onto it, so an update keeps the user's choice with no migration and a
- * downgrade still reads what this version wrote. *Rejected:* a new string key with a migration,
+ * The stored theme mode in Preferences DataStore, under its boolean key, the format already on
+ * users' devices: absent is [ThemeMode.System], `true` [ThemeMode.Dark], `false`
+ * [ThemeMode.Light]. The three modes map one to one onto it, so an update keeps the user's choice
+ * with no migration and a downgrade still reads what this version wrote. *Rejected:* a new string key with a migration,
  * which adds a second key to keep in sync and a one-off code path for no new state.
  */
 internal class DataStoreThemeSource @Inject constructor(

@@ -14,9 +14,10 @@ sealed interface ContentStatus {
     /**
      * A load is in flight: its outcome is still to come.
      *
-     * @property load which load: two values are the same load only if equal, so a reconnection's
-     *   retry follows the load in flight then and ends when another one starts (a new search typed
-     *   before the answer). *Rejected:* a load without identity, whose retry was used by whichever
+     * @property load which load, compared with `equals` (so it needs a stable one): a
+     *   reconnection's retry follows the load in flight then and ends when another one starts (a
+     *   new search typed before the answer). Search uses the query, so a reload of the same text
+     *   keeps it. *Rejected:* a load without identity, whose retry was used by whichever
      *   load ended next, also one started after the reconnection while online.
      */
     data class Loading(val load: Any) : ContentStatus
