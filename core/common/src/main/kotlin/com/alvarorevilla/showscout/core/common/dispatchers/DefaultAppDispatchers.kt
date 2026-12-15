@@ -10,4 +10,5 @@ import kotlinx.coroutines.Dispatchers
  */
 class DefaultAppDispatchers @Inject constructor() : AppDispatchers {
     override val io: CoroutineDispatcher = Dispatchers.IO
+    override val default: CoroutineDispatcher = Dispatchers.Default
 }

@@ -9,4 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 interface AppDispatchers {
     /** Blocking I/O (network, disk). Used by `BaseDataSource.safeCall`. */
     val io: CoroutineDispatcher
+
+    /** CPU work and app-wide coroutines (the shared network monitor's upstream). */
+    val default: CoroutineDispatcher
 }
