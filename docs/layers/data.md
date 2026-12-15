@@ -27,7 +27,7 @@ Why: data isolates infrastructure. DTOs never leave this module, so a change in 
 
 Settings data: `DataStoreThemeSource` (Preferences DataStore; a `ThemeMode` stored under the boolean key earlier
 versions wrote, decision "Theme mode"; read and write failures logged, decision "Preference errors"),
-`SettingsRepositoryImpl`, `SettingsDataModule`.
+`SettingsRepositoryImpl` (extends `BaseRepository`, decision "Settings repository base"), `SettingsDataModule`.
 
 Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET shows?page=0` (index page, start screen) · `GET shows/{id}`. Base URL comes from `@BaseUrl` in `:core:network`.
 

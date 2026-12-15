@@ -31,6 +31,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 - **Navigation 3:** feature-owned entries (`showsEntries`), the id and the known name travel (the data is loaded by id), assisted injection for `DetailViewModel`. → [navigation](docs/architecture/navigation.md)
 - **Design system:** every component is prefixed `Scout` (`ScoutTheme`, `ScoutText`, `ScoutIcon`, `ScoutButton`, `ScoutLinkButton`, `ScoutIconButton`, `ScoutSectionTitle`, `ScoutTopAppBar`, `ScoutScaffold`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutRating`, `ScoutIcons`; states `ScoutEmpty`/`ScoutError`; loading skeletons are per screen, built from `ScoutSkeleton`). Features never import `material3` directly; **a component used in two places moves to the design system**. → [ux](docs/conventions/ux.md)
 - **English only, left to right:** dates, times and numbers are formatted with `AppLocale` and strings with a number come from `appPluralStringResource` (`:core:designsystem` `locale` package, the only one allowed to pick a locale: `LocaleRulesTest`); the air time follows the phone's 12/24 h setting. → [ux](docs/conventions/ux.md#i18n)
+- **Strict build:** explicit API mode on library modules (`public` only when another module uses it; `internal` or `private` otherwise), progressive mode and warnings as errors everywhere; detekt with type resolution (`detektMain`, `detektTest`); Compose stability from `compose-stability.conf` (`List`, `java.time`, `DataError`). Konsist also checks that presentation reaches the domain only through use cases, data never imports UI, repositories extend `BaseRepository` and results are internal. → [code style](docs/conventions/code-style.md)
 - Every decision with its reason and rejected alternative: [decisions](docs/architecture/decisions.md).
 
 ## Key values
@@ -54,9 +55,10 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 ## Commands
 ```
 ./gradlew spotlessApply                   # format
-./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
+./gradlew spotlessCheck detekt detektMain detektTest testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
                                           # pre-push check (must be green)
 ./gradlew recordRoborazziDebug            # re-record screenshots after an intended visual change
+./gradlew compileDebugKotlin -PcomposeReports  # Compose stability reports (build/compose-reports)
 ./gradlew connectedDebugAndroidTest       # E2E on the connected phone
 ./gradlew installDebug                    # run the app
 ```

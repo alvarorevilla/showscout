@@ -34,12 +34,12 @@ constructor instead of referencing `Dispatchers.IO` directly, so tests can run t
  * Dispatchers used by the app, injected so tests can replace them with a `TestDispatcher`.
  * Production implementation: [DefaultAppDispatchers], bound with Hilt in `:core:architecture:data`.
  */
-interface AppDispatchers {
+public interface AppDispatchers {
     /** Blocking I/O (network, disk). Used by `BaseDataSource.safeCall`. */
-    val io: CoroutineDispatcher
+    public val io: CoroutineDispatcher
 
     /** CPU work and app-wide coroutines (the shared network monitor's upstream). */
-    val default: CoroutineDispatcher
+    public val default: CoroutineDispatcher
 }
 
 // :core:common · DefaultAppDispatchers.kt
@@ -47,7 +47,7 @@ interface AppDispatchers {
  * The production [AppDispatchers]. With `ObserveEffects` (UI, main thread), the only production
  * code allowed to reference `Dispatchers.*` directly.
  */
-class DefaultAppDispatchers @Inject constructor() : AppDispatchers {
+public class DefaultAppDispatchers @Inject constructor() : AppDispatchers {
     override val io: CoroutineDispatcher = Dispatchers.IO
     override val default: CoroutineDispatcher = Dispatchers.Default
 }
@@ -58,7 +58,7 @@ class DefaultAppDispatchers @Inject constructor() : AppDispatchers {
  * `default` (e.g. by `BaseDataSource.safeCall`) runs on the test scheduler and virtual time
  * controls it.
  */
-class TestAppDispatchers(testDispatcher: TestDispatcher) : AppDispatchers {
+public class TestAppDispatchers(testDispatcher: TestDispatcher) : AppDispatchers {
     override val io: CoroutineDispatcher = testDispatcher
     override val default: CoroutineDispatcher = testDispatcher
 }

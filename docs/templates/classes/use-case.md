@@ -40,7 +40,7 @@ decides when a text is worth searching, [entity](entity.md)); `GetHighlyRatedSho
  * which kept the rule here and a copy of it in the screen. Failures from the repository are
  * propagated untouched; this class never catches.
  */
-class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) :
+public class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) :
     UseCase<SearchQuery, ShowOutcome<List<Show>>> {
 
     override suspend fun invoke(params: SearchQuery): ShowOutcome<List<Show>> =

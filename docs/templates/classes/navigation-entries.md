@@ -37,7 +37,7 @@ entries in a `NavDisplay` with a back stack. Navigation 3 1.2.2 API names are ve
 // :feature:shows:presentation · SearchKey.kt
 /** Start destination. An object: it has no arguments. */
 @Serializable
-data object SearchKey : NavKey
+public data object SearchKey : NavKey
 
 // :feature:shows:presentation · DetailKey.kt
 /**
@@ -55,7 +55,7 @@ internal data class DetailKey(val showId: Int, val name: String) : NavKey
  * [searchActions] go at the top right of the search screen; the app gives them (the theme switch),
  * so this feature knows nothing about settings.
  */
-fun EntryProviderScope<NavKey>.showsEntries(
+public fun EntryProviderScope<NavKey>.showsEntries(
     backStack: NavBackStack<NavKey>,
     searchActions: @Composable RowScope.() -> Unit = {}
 ) {

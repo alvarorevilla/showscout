@@ -40,15 +40,15 @@ Single entry point for show data. It decides where data comes from (cache or net
  * (`ShowRepositoryImpl`). Callers never know whether the cache or the network answered.
  * Functions are main-safe and never throw for expected failures: they return a [ShowOutcome].
  */
-interface ShowRepository {
+public interface ShowRepository {
     /** Shows matching [query]; its type guarantees it is normalized and long enough. */
-    suspend fun search(query: SearchQuery): ShowOutcome<List<Show>>
+    public suspend fun search(query: SearchQuery): ShowOutcome<List<Show>>
 
     /** The first page of the TVMaze index (shows ordered by id), for the start screen. */
-    suspend fun getIndex(): ShowOutcome<List<Show>>
+    public suspend fun getIndex(): ShowOutcome<List<Show>>
 
     /** The show with [id], or `DataError.NotFound` when it no longer exists. */
-    suspend fun getById(id: Int): ShowOutcome<Show>
+    public suspend fun getById(id: Int): ShowOutcome<Show>
 }
 
 // :feature:shows:data · ShowRepositoryImpl.kt

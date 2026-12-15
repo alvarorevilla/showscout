@@ -100,14 +100,14 @@ private const val SETTINGS_FILE = "settings"
  */
 @Module
 @InstallIn(SingletonComponent::class)
-internal abstract class SettingsDataModule {
+internal interface SettingsDataModule {
 
     /**
      * Stateless (the DataStore below is process-wide by itself), so not scoped: a singleton would
      * keep an object alive for nothing.
      */
     @Binds
-    abstract fun bindRepository(impl: SettingsRepositoryImpl): SettingsRepository
+    fun bindRepository(impl: SettingsRepositoryImpl): SettingsRepository
 
     companion object {
         @Provides

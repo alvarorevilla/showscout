@@ -23,7 +23,7 @@ automatically when online, or go back). It is the only place where errors become
 ```kotlin
 // :core:ui · Recovery.kt
 /** How the user gets out of an error state. */
-enum class Recovery {
+public enum class Recovery {
     /** Show a Retry button. */
     Retry,
 
@@ -45,14 +45,17 @@ enum class Recovery {
  * (internal constructor and copy), so no screen pairs a message with another recovery.
  */
 @ConsistentCopyVisibility
-data class ErrorUi internal constructor(@StringRes val messageRes: Int, val recovery: Recovery)
+public data class ErrorUi internal constructor(
+    @StringRes val messageRes: Int,
+    val recovery: Recovery
+)
 
 /**
  * The single `DataError` → UI mapping. Exhaustive on purpose: a new error does not compile until
  * mapped. `RetryWhenOnline` renders [DataError.isConnectivity], the rule the ViewModels retry by;
  * it is not decided here.
  */
-fun DataError.toErrorUi(): ErrorUi = when (this) {
+public fun DataError.toErrorUi(): ErrorUi = when (this) {
     DataError.Network -> ErrorUi(R.string.error_network, Recovery.RetryWhenOnline)
     DataError.RateLimited -> ErrorUi(R.string.error_rate_limited, Recovery.Retry)
     DataError.Timeout -> ErrorUi(R.string.error_server, Recovery.Retry)

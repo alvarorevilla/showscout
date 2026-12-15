@@ -41,7 +41,7 @@ Convention plugins (`build-logic`, prefix `showscout.*`):
 Spotless, detekt and Kover are not plugins of their own: every convention plugin above applies them to its module
 (`QualityConfiguration.kt`), so a module gets the quality tooling with its type, never as a separate `plugins {}` line.
 
-They derive each module's `namespace` from its path (`:core:ui` → `com.alvarorevilla.showscout.core.ui`), so build scripts never declare it. They set `compileSdk 37` (minor API level 2, required by current Compose), `targetSdk 37`, `minSdk 26`, JVM 17 bytecode and Kotlin warnings as errors. Gradle itself runs on JDK 21 (`gradle/gradle-daemon-jvm.properties`, downloaded through the Foojay resolver if missing). Versions: `gradle/libs.versions.toml` (latest stable).
+They derive each module's `namespace` from its path (`:core:ui` → `com.alvarorevilla.showscout.core.ui`), so build scripts never declare it. They set `compileSdk 37` (minor API level 2, required by current Compose), `targetSdk 37`, `minSdk 26`, JVM 17 bytecode and Kotlin warnings as errors and progressive mode; `jvm.library` and `android.library` add explicit API mode (strict); the Compose plugins read `compose-stability.conf` and write stability reports with `-PcomposeReports`; detekt runs with type resolution (`detektMain`, `detektTest`). Gradle itself runs on JDK 21 (`gradle/gradle-daemon-jvm.properties`, downloaded through the Foojay resolver if missing). Versions: `gradle/libs.versions.toml` (latest stable).
 
 ## Why
 - **Convention plugins avoid duplicated build config.** SDK levels, JVM target, Compose setup, Hilt, lint and
@@ -59,4 +59,4 @@ They derive each module's `namespace` from its path (`:core:ui` → `com.alvaror
   module template that matches its type.
 - Never set SDK levels, JVM target or plugin versions in a module's build file; change the convention plugin or
   the catalog instead.
-- Quality gate before every push: `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport`.
+- Quality gate before every push: `./gradlew spotlessCheck detekt detektMain detektTest testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport`.

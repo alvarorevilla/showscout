@@ -49,7 +49,7 @@ it and of how the UI displays it. Repositories, use cases and caches all speak i
  * @param days empty when the source gives no days.
  * @param time `null` when the source gives no time.
  */
-data class Schedule(val days: List<DayOfWeek>, val time: LocalTime?)
+public data class Schedule(val days: List<DayOfWeek>, val time: LocalTime?)
 
 // :feature:shows:domain · Show.kt
 /**
@@ -59,7 +59,7 @@ data class Schedule(val days: List<DayOfWeek>, val time: LocalTime?)
  * did not provide the information, and the UI hides them. Dates are typed (`java.time`), so an
  * invalid value never reaches the UI and presentation formats them in English.
  */
-data class Show(
+public data class Show(
     val id: Int,
     val name: String,
     val genres: List<String>,

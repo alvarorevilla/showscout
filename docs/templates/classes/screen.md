@@ -376,10 +376,10 @@ One `object` per screen, next to it, public because the E2E tests in `:app` read
  * Stable identifiers for UI and E2E tests, independent of the copy. Public: the E2E tests in `:app`
  * read them.
  */
-object SearchTestTags {
-    const val FIELD = "search_field"
-    const val LIST = "search_list"
-    const val HIGHLY_RATED_HEADING = "search_highly_rated_heading"
+public object SearchTestTags {
+    public const val FIELD: String = "search_field"
+    internal const val LIST = "search_list"
+    public const val HIGHLY_RATED_HEADING: String = "search_highly_rated_heading"
 }
 
 // :feature:shows:presentation · DetailTestTags.kt
@@ -387,8 +387,8 @@ object SearchTestTags {
  * Stable identifiers for UI and E2E tests, independent of the copy. Public: the E2E tests in `:app`
  * read them.
  */
-object DetailTestTags {
-    const val NAME = "detail_name"
+public object DetailTestTags {
+    public const val NAME: String = "detail_name"
 }
 ```
 

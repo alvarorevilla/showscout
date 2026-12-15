@@ -40,7 +40,7 @@ thread safety and clock handling are written and tested once (see [cache](../../
  * Time comes from an injected [timeSource] so production uses a clock that counts deep sleep and
  * tests advance virtual time. Expiry is checked lazily on read; there are no background timers.
  */
-class InMemoryCache<K : Any, V : Any>(
+public class InMemoryCache<K : Any, V : Any>(
     private val ttl: Duration,
     private val timeSource: TimeSource.WithComparableMarks,
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES
@@ -64,7 +64,7 @@ class InMemoryCache<K : Any, V : Any>(
     /**
      * Returns the value if present and younger than [ttl]; otherwise evicts it and returns `null`.
      */
-    suspend fun get(key: K): V? = mutex.withLock {
+    public suspend fun get(key: K): V? = mutex.withLock {
         val entry = entries[key] ?: return@withLock null
         if (entry.storedAt.elapsedNow() < ttl) {
             entry.value
@@ -75,12 +75,12 @@ class InMemoryCache<K : Any, V : Any>(
     }
 
     /** Stores [value], replacing any previous entry and restarting its TTL. */
-    suspend fun put(key: K, value: V) = mutex.withLock {
+    public suspend fun put(key: K, value: V): Unit = mutex.withLock {
         entries[key] = Entry(value, timeSource.markNow())
         if (entries.size > maxEntries) entries.remove(entries.keys.first())
     }
 
-    companion object {
+    internal companion object {
         /**
          * Entries per cache: plenty for a session of searches, small enough to never matter in
          * memory.

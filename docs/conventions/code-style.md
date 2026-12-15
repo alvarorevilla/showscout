@@ -1,13 +1,15 @@
 # Conventions — code style & static analysis
 
 ## Summary
-Official Kotlin style, enforced by Spotless + ktlint (formatting) and detekt with Compose rules (static analysis).
+Official Kotlin style, enforced by Spotless + ktlint (formatting), detekt with type resolution (static analysis) and
+the Kotlin compiler (explicit API mode, progressive mode, warnings as errors).
 Style is not debated in review: if the tools pass and the rules below hold, the style is correct.
 
 ## Commands
 ```
-./gradlew spotlessApply                 # format in place (ktlint android_studio style + Compose rules)
-./gradlew spotlessCheck detekt          # verify style + static analysis (part of the pre-push check)
+./gradlew spotlessApply                               # format (ktlint android_studio style + Compose rules)
+./gradlew spotlessCheck detekt detektMain detektTest  # style + static analysis with types (in the pre-push check)
+./gradlew compileDebugKotlin -PcomposeReports         # Compose stability reports, in each build/compose-reports
 ```
 
 ## Formatting
@@ -55,6 +57,9 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
   coroutines API's spelling (`isCancelled`, `CancellationException`).
 
 ## Visibility
+- **Explicit API mode** (strict) on every library module and its test fixtures, set in build-logic: every declaration
+  says its visibility, and public functions and properties say their type. `public` only when another module uses it;
+  otherwise `internal` or `private`. Not on `:app` (nothing depends on it) nor `:architecture-tests` (test sources only).
 - Implementations, mappers, DTO-facing APIs and stateless screens are `internal` unless another module needs them.
 - Prefer `val` and immutable collections in public APIs; `MutableStateFlow` / `Channel` stay `private`. Test doubles too:
   they record into a private `MutableList` and expose a `List` copy (`RecordingLogger.warnings`,
@@ -70,7 +75,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 - **Extensions only on receivers they belong to:** a helper for one caller is a plain function (`framePadding(padding)`,
   `lineHeightOf(style)`, `mediumDateText(date)`), not an extension offered on every `PaddingValues`, `TextStyle` or
   `LocalDate`; the test reconnection is a member of `TestNetworkMonitor`.
-- **Interfaces only at boundaries**: the repositories (domain ↔ data), the remote data source (to allow a fake) and the ports to platform services (`AppDispatchers`, `NetworkMonitor`, `Logger`, `ImagePreloader`). Use cases, mappers, caches and ViewModels are concrete classes.
+- **Interfaces only at boundaries**: the repositories (domain ↔ data), the remote data source (to allow a fake) and the ports to platform services (`AppDispatchers`, `NetworkMonitor`, `Logger`, `ImagePreloader`). Use cases, mappers, caches and ViewModels are concrete classes. Hilt modules are interfaces too, for another reason: they only declare `@Binds` functions, with providers in a companion object.
 - **Port and adapter naming**: `ShowRepository` (interface, domain) / `ShowRepositoryImpl` (`internal`, data), bound with one `@Binds` line in the data DI module next to the implementation.
 
 ## Forbidden
@@ -89,7 +94,10 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 | Hardcoded user-facing text | Scattered, untestable copy; no plurals or placeholders | String resources |
 
 ## Compose
-- Compose stability: rely on strong skipping; add `@Immutable` only when the compiler reports an unstable type.
+- Compose stability: rely on strong skipping and on `compose-stability.conf` (root; `List`, `LocalDate`, `LocalTime`,
+  `DataError`: types from modules the Compose compiler does not compile, never mutated here). Add `@Immutable` only when
+  the compiler reports an unstable type that reaches a composable (`-PcomposeReports`); a new foreign type that is
+  immutable goes in the file instead.
 - Every composable that emits UI takes `modifier: Modifier = Modifier` as the first optional parameter.
 - Previews: one per state, light and dark where colors matter.
 
@@ -101,6 +109,8 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 ## Pitfalls
 - Suppressing a detekt rule with `@Suppress` instead of fixing it requires a comment with the reason.
 - Running only `spotlessApply` and forgetting `detekt`: run the full pre-push check from [git-workflow](git-workflow.md).
+- Running `detekt` alone: it reads sources without types, so the coroutine, return-value and nullability rules only
+  run in `detektMain` and `detektTest`.
 
 ## Related
 [testing](testing.md) · [ux](ux.md) · [git-workflow](git-workflow.md) · [decisions](../architecture/decisions.md) · [templates](../templates/README.md)

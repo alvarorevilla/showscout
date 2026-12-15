@@ -127,17 +127,21 @@ Kover aggregates the logic modules (`:core:{common, network, ui}`, `:core:archit
 
 ## Architecture tests
 The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:
-- Layers: domain imports nothing from data, presentation or Android UI; presentation never imports data.
+- Layers: domain imports nothing from data, presentation or Android UI; presentation never imports data, nor a domain
+  `repository` package (it goes through use cases); data never imports presentation or `core.ui`.
 - Modules: `core` never references a feature package; a feature never references another feature's (`ModuleRulesTest`).
 - Ports and adapters: every `*RepositoryImpl` is `internal` and implements an interface declared in a domain package.
-- Inheritance: use cases implement `UseCase` (except `ObserveSettingsUseCase`, which returns a `Flow`); ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
+- Inheritance: use cases implement `UseCase` (except `ObserveSettingsUseCase`, which returns a `Flow`); ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`; repository implementations extend `BaseRepository`.
 - Naming and packages: cache data sources live in a `cache` package and are `@Singleton`; each MVI `State`, `Event`, `Result` and `Effect` lives in its own file.
+- Visibility: every top-level presentation `*Result` is `internal` (`VisibilityRulesTest`); explicit API mode makes every other visibility a written choice.
 - Design system: features never use `androidx.compose.material3` or Coil, imported or fully qualified; they use `Scout*` components.
-- Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`, by import, member import or qualified name; use cases never catch; no `runCatching` in production code (`CancellationRulesTest`); no `!!` anywhere.
+- Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`, by import, member import or qualified name; use cases never catch (`try`/`catch` with or without a space, the Flow `.catch` operator, `runCatching`, read in code only); no `runCatching` in production code (`CancellationRulesTest`); no `!!` anywhere.
 - Strings: no string literal outside a `const val`, in production, tests and build-logic.
 - Locale: only `:core:designsystem`'s `locale` package chooses or reads a locale (`AppLocale`, `appResources`): `java.util.Locale` imported or qualified, Compose's `Locale.current`, `Locale.getDefault`, a configuration's `locales`.
 - Every Konsist assertion is `strict = true`, so a rule fails instead of passing on an empty scope.
-- Each text-scanning rule has self-tests on samples (a use is found in each form, never in strings or comments).
+- Each text-scanning rule has self-tests on samples (a use is found in each form, never in strings or comments); each
+  rule on imports, parents or visibility is self-tested on sample files in `src/test/resources/samples`, parsed by
+  Konsist and never compiled (one that must be reported, one that must not).
 - Docs: every relative link in the README and the docs points to a file that exists; the README links the screenshots page, and that page links the screenshot-test references, so it shows the verified UI.
 
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).

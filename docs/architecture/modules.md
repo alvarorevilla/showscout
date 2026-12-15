@@ -34,7 +34,7 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 :feature:shows:data ─────────► domain, :core:architecture:data, :core:network, :core:common
 :feature:shows:domain ───────► :core:architecture:domain
 :feature:settings:presentation ► domain, :core:architecture:presentation, :core:designsystem
-:feature:settings:data ──────► domain, :core:common (DataStore)
+:feature:settings:data ──────► domain, :core:architecture:data (BaseRepository), :core:common (DataStore)
 :feature:settings:domain ────► :core:architecture:domain
 :core:architecture:data ─────► :core:architecture:domain, :core:common
 :core:architecture:presentation ► lifecycle-viewmodel, :core:architecture:domain (Outcome, DataError), :core:common (NetworkMonitor)
