@@ -111,10 +111,11 @@ roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "robora
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 
 # Gradle plugin APIs used by build-logic to configure extensions (compileOnly: the build provides them at runtime).
-# Plugins that are only applied by id (Compose compiler, KSP, Hilt) need no compile dependency;
-# quality plugins are configured through their extensions, so their APIs are needed.
+# Plugins that are only applied by id (KSP, Hilt) need no compile dependency; quality plugins and the
+# Compose compiler (stability configuration, reports) are configured through their extensions, so their APIs are needed.
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+compose-compiler-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
 detekt-gradlePlugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
 kover-gradlePlugin = { group = "org.jetbrains.kotlinx", name = "kover-gradle-plugin", version.ref = "kover" }
 roborazzi-gradlePlugin = { group = "io.github.takahirom.roborazzi", name = "roborazzi-gradle-plugin", version.ref = "roborazzi" }
