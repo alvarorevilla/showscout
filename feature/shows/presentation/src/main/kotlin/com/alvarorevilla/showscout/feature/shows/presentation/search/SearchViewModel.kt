@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 /** Where the field's text is saved in the `SavedStateHandle`, to survive process death. */
@@ -91,15 +90,17 @@ internal class SearchViewModel @Inject constructor(
     /**
      * Automatic recovery: back online after a connectivity error → the same Retry as the button,
      * so it runs the field's text. Only while the screen is observed: nobody gets a request they
-     * cannot see. The skeleton is the load in flight: its outcome alone may use a reconnection's
-     * retry.
+     * cannot see. The skeleton is the load in flight, named by its query: only that query's
+     * outcome may use a reconnection's retry, so a new text or a cleared field ends it.
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
-            visibleContent = reducedState.map { state -> state.content },
-            errorOf = { content -> (content as? SearchContent.Error)?.cause },
-            isLoading = { content -> content == SearchContent.Loading },
+            visibleContent = reducedState,
+            errorOf = { state -> (state.content as? SearchContent.Error)?.cause },
+            loadInFlight = { state ->
+                state.query.takeIf { state.content == SearchContent.Loading }
+            },
             retry = { onEvent(SearchEvent.Retry) }
         )
 

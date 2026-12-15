@@ -7,13 +7,20 @@ package com.alvarorevilla.showscout.core.common.network
  * network", which could not see a load in flight, so the retry was kept until any later error used
  * it, also one that happened minutes later while online.
  */
-enum class ContentStatus {
+sealed interface ContentStatus {
     /** A connectivity error is on screen: a reconnection can fix it. */
-    WaitingForNetwork,
+    data object WaitingForNetwork : ContentStatus
 
-    /** A load is in flight: its outcome is still to come. */
-    Loading,
+    /**
+     * A load is in flight: its outcome is still to come.
+     *
+     * @property load which load: two values are the same load only if equal, so a reconnection's
+     *   retry follows the load in flight then and ends when another one starts (a new search typed
+     *   before the answer). *Rejected:* a load without identity, whose retry was used by whichever
+     *   load ended next, also one started after the reconnection while online.
+     */
+    data class Loading(val load: Any) : ContentStatus
 
     /** Anything else: results, another error, a hint. Nothing a reconnection can fix. */
-    Settled
+    data object Settled : ContentStatus
 }

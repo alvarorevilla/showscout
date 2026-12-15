@@ -27,11 +27,13 @@ import kotlinx.coroutines.job
  *   the requested one, so an answer already buffered in `flatMapLatest` when the user tapped Retry
  *   never reaches the screen. Dropping by request could not tell two attempts of one request apart.
  *
- * Plain state, no lock: [replace] and [results] are `@MainThread` (`viewModelScope`, no `flowOn`),
- * so `running` is only touched there; lint flags a call from a worker thread. *Rejected:* a flow
- * of attempt numbers with `flatMapLatest` only (an answer delivered a few main-thread tasks after
- * the tap still landed after the Retry); a copy of these two protections in each screen; a lock or
- * an atomic for `running` (it would hide a call off the main thread instead of flagging it).
+ * Plain state, no lock: `running` is only touched on the main thread. Lint flags a call of [replace]
+ * or the building of [results] off the main thread; `@MainThread` cannot check where the flow is
+ * collected, so the collector must stay on Main (`viewModelScope`), which a downstream `flowOn`
+ * would break. *Rejected:* a flow of attempt numbers with `flatMapLatest` only (an answer
+ * delivered a few main-thread tasks after the tap still landed after the Retry); a copy of these
+ * two protections in each screen; a lock or an atomic for `running` (it would hide a call off the
+ * main thread instead of flagging it).
  *
  * @param first the request the first attempt runs, as soon as [results] is collected.
  */
@@ -55,7 +57,8 @@ class LatestAttemptRunner<T>(first: T) {
     /**
      * The answers of the requested attempts, each from [run] for its request. One collector only
      * (the ViewModel's): the runner records the running attempt here, so a second collector would
-     * run every attempt twice.
+     * run every attempt twice. Collect it on the main thread: `@MainThread` checks only where it
+     * is built.
      */
     @MainThread
     @OptIn(ExperimentalCoroutinesApi::class)

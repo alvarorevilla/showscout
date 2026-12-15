@@ -56,15 +56,18 @@ internal class DetailViewModel @AssistedInject constructor(
      * Automatic recovery: back online after a connectivity error → reload once, through the same
      * Retry as the button (as search does). Only while the screen is observed: nobody gets a
      * request they cannot see. `Starting` and `Loading` are the load in flight: its outcome alone
-     * may use a reconnection's retry.
+     * may use a reconnection's retry. One constant names it: a Retry only shows on an error, so no
+     * load here starts while another one runs.
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
             visibleContent = reducedState.map { state -> state.content },
             errorOf = { content -> (content as? DetailContent.Error)?.cause },
-            isLoading = { content ->
-                content == DetailContent.Starting || content == DetailContent.Loading
+            loadInFlight = { content ->
+                Unit.takeIf {
+                    content == DetailContent.Starting || content == DetailContent.Loading
+                }
             },
             retry = { onEvent(DetailEvent.Retry) }
         )

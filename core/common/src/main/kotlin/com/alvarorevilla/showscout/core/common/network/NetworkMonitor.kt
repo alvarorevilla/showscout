@@ -22,8 +22,9 @@ interface NetworkMonitor {
  * reconnection can fix.
  * - A reconnection (a change to online after the first value) retries at once if the [content]
  *   is [ContentStatus.WaitingForNetwork]. If a load is in flight then ([ContentStatus.Loading]),
- *   the retry belongs to that load's outcome only: the first content after it that is not loading
- *   uses it if it waits for the network, else drops it.
+ *   the retry belongs to that exact load's outcome: the first content after it that is not that
+ *   load uses it if it waits for the network, else drops it, so another load started before the
+ *   outcome (a new search typed, a cleared field) drops it too.
  * - A return to the screen ([returning]) while online is caught up once, but only for content that
  *   already waits for the network: a reconnection nobody observed may have been missed. It never
  *   keeps a retry for later content.
@@ -33,7 +34,10 @@ interface NetworkMonitor {
  * error that happened while online must not be repeated just because the screen appeared or a
  * reconnection happened earlier. At most one retry per reconnection: a retry that fails the same
  * way while online waits for the next reconnection, so a network error under a connection that
- * looks online never loops.
+ * looks online never loops. A Retry tapped just before a reconnection, while its error still shows
+ * (the skeleton waits 150 ms), can start a second request: `LatestAttemptRunner.replace()` cancels
+ * the first in the same call, so only one answer is delivered, and no retry is kept for later
+ * since the content was an error, not a load, at the reconnection.
  *
  * One subscription: index 0 is the current state, every later index a change, also when two
  * values reach `combine` at once and only the last is seen. *Rejected:* reading the current state
@@ -52,21 +56,23 @@ suspend fun NetworkMonitor.retryWhenOnline(
     retry: () -> Unit
 ) {
     var seenIndex = NOT_SEEN
-    var retryForLoad = false
+    // The load in flight at the last reconnection, whose outcome may use its retry; null if none.
+    var retryForLoad: ContentStatus.Loading? = null
     combine(isOnline.withIndex(), content) { connection, status -> connection to status }
         .collect { (connection, status) ->
             val (index, online) = connection
             if (index != seenIndex) {
                 seenIndex = index
                 // A new connection value: any retry kept for a load ends here (offline drops it).
-                retryForLoad = false
+                retryForLoad = null
                 if (online && (index > 0 || returning)) {
                     if (status == ContentStatus.WaitingForNetwork) retry()
                     // Only a reconnection keeps a retry for the load in flight, never a return.
-                    retryForLoad = index > 0 && status == ContentStatus.Loading
+                    if (index > 0) retryForLoad = status as? ContentStatus.Loading
                 }
-            } else if (retryForLoad && status != ContentStatus.Loading) {
-                retryForLoad = false
+            } else if (retryForLoad != null && status != retryForLoad) {
+                // Its outcome, or another load: either way the kept retry ends here.
+                retryForLoad = null
                 if (status == ContentStatus.WaitingForNetwork) retry()
             }
         }

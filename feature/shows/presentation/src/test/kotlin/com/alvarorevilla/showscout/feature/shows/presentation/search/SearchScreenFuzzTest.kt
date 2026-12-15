@@ -193,7 +193,11 @@ class SearchScreenFuzzTest(private val seed: Int) {
             .map { listOf(it, query).joinToString(SEPARATOR) }
     }
 
-    /** Whether [query]'s search answers a network error: the only error this test injects. */
+    /**
+     * Whether [query]'s search answers a network error: the only error this test injects. Limit:
+     * the error text does not name its query, so another text's error drawn under [query] passes
+     * when both searches fail. Only an error under a text whose search succeeds is caught.
+     */
     private fun failsWithNetwork(query: String) =
         repository.searchResults[query] == Outcome.Failure(DataError.Network)
 

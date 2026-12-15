@@ -12,31 +12,36 @@ import kotlinx.coroutines.flow.map
  * reconnection can fix ([DataError.isConnectivity], the domain's rule) is retried once per
  * reconnection, through the same path as the Retry button: at the reconnection if it is on screen
  * then, or when it is the outcome of the load in flight across the reconnection. Any other outcome
- * of that load drops the retry, so an error that happens later while online is never repeated.
+ * of that load, or another load started before it, drops the retry, so an error that happens later
+ * while online is never repeated.
  *
  * [visibleContent] is what the screen shows, as a stream with the current value first, so an
  * error already replaced by new content is never retried and one that lands later is seen;
- * [errorOf] and [isLoading] read it. *Rejected:* each ViewModel wiring `retryWhenOnline` with its
- * own copy of the rule; the visible error alone, which could not tell a load in flight (whose
- * outcome may use the retry) from settled content (which drops it).
+ * [errorOf] and [loadInFlight] read it. *Rejected:* each ViewModel wiring `retryWhenOnline` with
+ * its own copy of the rule; the visible error alone, which could not tell a load in flight (whose
+ * outcome may use the retry) from settled content (which drops it); a separate `isLoading` and load
+ * key, one more parameter for what one nullable identity already says.
  *
  * @param returning `whileObserved`'s `isReturning`: a connectivity error on screen when the user
  *   comes back online is retried once (a reconnection while nobody observed may have been missed).
  * @param errorOf the error [visibleContent] shows, or `null`.
- * @param isLoading whether [visibleContent] is a load in flight.
+ * @param loadInFlight the identity of the load in flight in [visibleContent], or `null` if none
+ *   loads: equal only for the same load (search: its query; detail: a constant, since a load there
+ *   is never replaced by another one while it runs).
  */
 suspend fun <C> NetworkMonitor.retryConnectivityErrors(
     returning: Boolean,
     visibleContent: Flow<C>,
     errorOf: (C) -> DataError?,
-    isLoading: (C) -> Boolean,
+    loadInFlight: (C) -> Any?,
     retry: () -> Unit
 ) = retryWhenOnline(
     returning = returning,
     content = visibleContent.map { content ->
+        val load = loadInFlight(content)
         when {
             errorOf(content)?.isConnectivity == true -> ContentStatus.WaitingForNetwork
-            isLoading(content) -> ContentStatus.Loading
+            load != null -> ContentStatus.Loading(load)
             else -> ContentStatus.Settled
         }
     },
