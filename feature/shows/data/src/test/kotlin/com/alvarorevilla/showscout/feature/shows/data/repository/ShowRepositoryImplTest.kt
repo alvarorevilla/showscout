@@ -2,6 +2,7 @@ package com.alvarorevilla.showscout.feature.shows.data.repository
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.testing.recordingCancellation
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowDetailCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowIndexCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowSearchCacheDataSource
@@ -13,7 +14,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -257,11 +257,8 @@ class ShowRepositoryImplTest {
             remote.searchDelayMs = SLOW_MS
             var cancellationReachedCaller = false
             val job = launch {
-                try {
+                recordingCancellation(onCancelled = { cancellationReachedCaller = true }) {
                     repository.search(aSearchQuery(QUERY))
-                } catch (e: CancellationException) {
-                    cancellationReachedCaller = true
-                    throw e
                 }
             }
             advanceTimeBy(HALF_WAY_MS)

@@ -1,8 +1,8 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
+import com.alvarorevilla.showscout.core.testing.recordingCancellation
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -27,12 +27,7 @@ class SearchLoadPlannerTest {
 
     private fun fetch(query: String): Flow<String> = flow {
         started += query
-        try {
-            delay(fetchMs)
-        } catch (e: CancellationException) {
-            cancelled += query
-            throw e
-        }
+        recordingCancellation(onCancelled = { cancelled += query }) { delay(fetchMs) }
         emit(query)
     }
 
