@@ -42,6 +42,7 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 
 ## Template
 ```kotlin
+// :feature:shows:presentation · SearchState.kt
 /** The blank field: the start screen, which shows the highly rated list. */
 internal const val EMPTY_QUERY = ""
 
@@ -51,10 +52,13 @@ internal const val EMPTY_QUERY = ""
  *
  * @property query the normalized query [content] belongs to (blank for the highly rated list); the
  *   reducer drops every result of another query.
+ * @property isOffline whether the device is offline, as the network monitor last said while the
+ *   screen was observed; only then does a network error promise to retry by itself.
  */
 internal data class SearchState(
     val query: String = EMPTY_QUERY,
-    val content: SearchContent = SearchContent.Loading
+    val content: SearchContent = SearchContent.Loading,
+    val isOffline: Boolean = false
 )
 
 /**
@@ -78,14 +82,15 @@ internal fun waitingContent(query: String): SearchContent =
         SearchContent.Loading
     }
 
+// :feature:shows:presentation · SearchContent.kt
 /**
  * The single visible body of the search screen. Exactly one case at a time, so contradictory
  * states (loading and error at once) cannot be represented.
  */
 internal sealed interface SearchContent {
     /**
-     * Blank query: the highly rated shows, so the app shows what it does from the start. Empty only if
-     * no show has a rating: then the hint and the TVMaze credit.
+     * Blank query: the highly rated shows, so the app shows what it does from the start. Empty only
+     * if no show has a rating: then the hint and the TVMaze credit.
      */
     data class HighlyRated(val shows: List<ShowUiModel>) : SearchContent
 
@@ -95,7 +100,8 @@ internal sealed interface SearchContent {
     /**
      * The skeleton: from the moment the text changes, or from the start with a restored query,
      * until the answer (strict: the previous content never stays under a new text). On a Retry the
-     * error stays for 150 ms first, so a fast answer never flashes it.
+     * error stays for the loading delay (`LOADING_DELAY_MS`) first, so a fast answer never flashes
+     * it.
      */
     data object Loading : SearchContent
 
@@ -111,8 +117,11 @@ internal sealed interface SearchContent {
      * retry rule.
      */
     data class Error(val cause: DataError) : SearchContent {
-        /** Message and recovery (Retry, retry when online) to draw. */
-        val errorUi: ErrorUi get() = cause.toErrorUi()
+        /**
+         * Message and recovery (Retry, retry when online) to draw. Mapped once, not on every read;
+         * derived, so not part of equality.
+         */
+        val errorUi: ErrorUi = cause.toErrorUi()
     }
 }
 ```

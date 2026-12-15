@@ -19,7 +19,8 @@ the interface is the only description of the remote contract.
 - **Relative paths, no base URL here.** The base URL is a separate `@BaseUrl` binding in `:core:network`
   ([di-module](di-module.md)), so E2E tests point the same interface at a MockWebServer.
 - **Only the endpoints the app uses:** `search/shows` (up to 10 results, no paging), `shows?page=0` (the first page of
-  the index, for the start screen; the page is part of the path, since no other is read) and `shows/{id}`.
+  the index, for the start screen; the page is a `@Query("page")` with `0` as its default, so Retrofit encodes it like
+  any other parameter) and `shows/{id}`.
 - **Created by Hilt from the shared `Retrofit`** in `ShowDataModule`, reusing the single OkHttp client and `Json`.
 
 ## Rules

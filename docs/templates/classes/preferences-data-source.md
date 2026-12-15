@@ -34,7 +34,7 @@ follows the system theme.
 ## Template
 ```kotlin
 private const val DARK_THEME_KEY = "dark_theme"
-private const val TAG = "Settings"
+private const val TAG = "DataStoreThemeSource"
 private const val READ_FAILED = "Theme preference unreadable; following the system"
 private const val WRITE_FAILED = "Theme preference not stored; kept for this session"
 
@@ -42,8 +42,9 @@ private const val WRITE_FAILED = "Theme preference not stored; kept for this ses
  * The stored theme mode in Preferences DataStore, under its boolean key, the format already on
  * users' devices: absent is [ThemeMode.System], `true` [ThemeMode.Dark], `false`
  * [ThemeMode.Light]. The three modes map one to one onto it, so an update keeps the user's choice
- * with no migration and a downgrade still reads what this version wrote. *Rejected:* a new string key with a migration,
- * which adds a second key to keep in sync and a one-off code path for no new state.
+ * with no migration and a downgrade still reads what this version wrote. *Rejected:* a new string
+ * key with a migration, which adds a second key to keep in sync and a one-off code path for no new
+ * state.
  */
 internal class DataStoreThemeSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,
@@ -54,7 +55,7 @@ internal class DataStoreThemeSource @Inject constructor(
 
     /**
      * An unreadable file means "nothing stored": the app follows the system instead of failing.
-     * Logged, not returned: the user cannot fix it (decision "Preference errors").
+     * Logged, not returned: the user cannot fix it.
      */
     val themeMode: Flow<ThemeMode> = dataStore.data
         .catch { error ->
@@ -91,6 +92,30 @@ private fun Boolean?.toThemeMode(): ThemeMode = when (this) {
 ```
 
 ```kotlin
+private const val SETTINGS_FILE = "settings"
+
+/**
+ * Bindings of the settings data layer. Implementations stay `internal`; `:app` only includes this
+ * module.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class SettingsDataModule {
+
+    /**
+     * Stateless (the DataStore below is process-wide by itself), so not scoped: a singleton would
+     * keep an object alive for nothing.
+     */
+    @Binds
+    abstract fun bindRepository(impl: SettingsRepositoryImpl): SettingsRepository
+
+    companion object {
+        @Provides
+        fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+            context.settingsPreferences
+    }
+}
+
 /**
  * Turns a corrupt file into empty preferences (the app follows the system again) instead of failing
  * every read.

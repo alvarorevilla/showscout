@@ -31,7 +31,7 @@ by `BaseMviViewModel`.
 
 ## Template
 ```kotlin
-// SearchEffect.kt
+// :feature:shows:presentation · SearchEffect.kt
 /** One-off actions of the search screen, delivered once; never part of the state. */
 internal sealed interface SearchEffect {
     /**
@@ -44,7 +44,7 @@ internal sealed interface SearchEffect {
     data class DisplayMessage(@StringRes val messageRes: Int) : SearchEffect
 }
 
-// DetailEffect.kt
+// :feature:shows:presentation · DetailEffect.kt
 /** One-off actions of the detail screen, delivered once; never part of the state. */
 internal sealed interface DetailEffect {
     /** Back from the top bar, or the recovery of a `NotFound` error. */

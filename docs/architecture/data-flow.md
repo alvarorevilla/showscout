@@ -50,7 +50,7 @@ Tapping a row sends `ShowClicked(id, name)`, which becomes `SearchEffect.Navigat
 - The UI MUST only call `onEvent` (and the search field edits the ViewModel's `TextFieldState`); it MUST NOT call use cases or read the repository.
 - Every async result MUST re-enter the ViewModel as a result (the internal `XResult` type, which the UI cannot send) and go through `reduce`.
 - DTOs MUST be mapped to domain inside data; domain MUST be mapped to `ShowUiModel` inside presentation.
-- The repository MUST store only `Success` values.
+- The repository MUST store only `Success` values, and for the index only a non-empty `Success`.
 
 ## Pitfalls
 - Updating `state` inside `resultsFor` directly bypasses the reducer and breaks the single source of truth.

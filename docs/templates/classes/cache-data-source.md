@@ -33,14 +33,16 @@ network. There is one cache data source per responsibility: `ShowSearchCacheData
 
 ## Template
 ```kotlin
-// CacheTtl.kt
+// :feature:shows:data · CacheTtl.kt
 /**
- * How long search results and show details stay valid. The statement asks for 2–5 minutes; the
- * maximum keeps the most cache hits. One value for the three caches (search, detail, index).
+ * How long search results, show details and the index page stay valid: one value for the three
+ * caches. Five minutes keeps the most cache hits while a show's data rarely changes in that time.
+ * *Rejected:* a shorter TTL (more requests for the same data); a TTL per cache (three values to
+ * keep apart with no difference in how fast the data changes).
  */
 internal val cacheTtl = 5.minutes
 
-// ShowSearchCacheDataSource.kt
+// :feature:shows:data · ShowSearchCacheDataSource.kt
 /**
  * Search results by normalized query, kept for [cacheTtl]. App-scoped (`@Singleton`) so results
  * survive screen recreation. Thread safety and expiry belong to [InMemoryCache]; this class only

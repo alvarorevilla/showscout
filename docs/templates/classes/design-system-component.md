@@ -35,13 +35,14 @@ fun ScoutButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     Button(
         onClick = onClick,
         modifier = modifier,
-        // The bright amber with dark text in both themes; light `primary` is a darker amber for text.
+        // The bright amber with dark text in both themes; light `primary` is a darker amber for
+        // text.
         colors = ButtonDefaults.buttonColors(
             containerColor = ScoutTheme.colors.primaryContainer,
             contentColor = ScoutTheme.colors.onPrimaryContainer
         )
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
+        ScoutText(text = text, style = ScoutTheme.typography.labelLarge)
     }
 }
 

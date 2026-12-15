@@ -68,22 +68,34 @@ state, how they change it and which effects they send.
 
 ## Template
 ```kotlin
+/** Keeps the upstream alive this long after the UI stops observing (survives a rotation). */
+private const val STOP_TIMEOUT_MS = 5_000L
+
 /**
- * Base for MVI ViewModels: exposes [state] and [effect], applies results through a pure reducer,
- * and starts screen work lazily on first observation. 5 s after the last observer leaves,
- * `WhileSubscribed` stops the upstream ([whileObserved]) but keeps the state. The UI sends only user
- * events ([E]); results ([R]) are dispatched by the ViewModel alone, so the screen cannot inject one.
+ * Base for MVI ViewModels: one [state] changed only by the pure [reduce], one entry point for the
+ * UI ([onEvent]) and one-off [effect]s. Screen work starts on first observation ([onInitialize]);
+ * work that must stop when nobody looks runs in [whileObserved]. 5 s after the last observer
+ * leaves, `WhileSubscribed` stops the upstream (that observed work) but keeps the state; work
+ * launched in `viewModelScope` from [onInitialize] or [onEvent] is not stopped.
  *
- * @param S immutable screen state. @param E user events. @param R results, read only by [reduce].
- * @param F one-off effects.
+ * User events ([E]) and results ([R]) are two types, so the screen cannot inject a result and a
+ * ViewModel can keep its results `internal`. *Rejected:* one event type for both, with results the
+ * UI must not send by convention.
+ *
+ * @param S immutable screen state.
+ * @param E user events: the only input the UI can send.
+ * @param R results: what the ViewModel's work and the user's events change; only [reduce] reads
+ *   them.
+ * @param F one-off effects (navigation, transient messages).
  */
 abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
 
     private val _state = MutableStateFlow(initialState)
 
     /**
-     * The reduced state as a stream, for work in [whileObserved] that reacts to it. Not [state]:
-     * collecting it from [whileObserved] would count as an observer and keep the screen started.
+     * The reduced state as a stream, for work in [whileObserved] that reacts to it (the automatic
+     * retry watches the visible error). Not [state]: collecting it from [whileObserved] would count
+     * as an observer and keep the screen started for good.
      */
     protected val reducedState: StateFlow<S> = _state.asStateFlow()
     private var initialized = false
@@ -92,53 +104,79 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     private var observedBefore = false
 
     /**
-     * Starts the screen once when first observed (lazy, idempotent). Survives short re-subscriptions.
-     * [whileObserved] is merged in, so it shares the upstream's lifetime; it never emits.
+     * Starts the screen once when first observed (lazy, idempotent). Survives short
+     * re-subscriptions. [whileObserved] is merged in, so it shares the upstream's lifetime; it
+     * never emits.
      */
     val state: StateFlow<S> = merge(
-        _state.onStart { if (!initialized) { initialized = true; onInitialize() } },
+        _state.onStart {
+            if (!initialized) {
+                initialized = true
+                onInitialize()
+            }
+        },
         flow<Nothing> {
             val isReturning = observedBefore
             observedBefore = true
             whileObserved(isReturning)
         }
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState)
+    ).stateWhileObserved(initialState)
 
     /** Unlimited so sending never suspends or drops; effects are few and the route drains them. */
     private val _effect = Channel<F>(Channel.UNLIMITED)
 
-    /** One-off effects, each delivered once, in order. Exactly one collector expected: the route. */
+    /**
+     * One-off effects, each delivered once, in order; kept while the UI is not collecting.
+     * Exactly one collector is expected (the screen's route): with several, each effect would reach
+     * only one of them.
+     */
     val effect: Flow<F> = _effect.receiveAsFlow()
 
     /** Latest state, for subclasses deciding side effects. Never expose it to the UI. */
-    protected val currentState: S get() = _state.value
+    protected val currentState: S
+        get() = _state.value
 
-    /** Single public entry point for the UI: starts work, sends effects and [dispatch]es results. */
+    /**
+     * Single public entry point for the UI: starts work, sends effects and [dispatch]es results.
+     */
     abstract fun onEvent(event: E)
 
-    /** Pure: (state, result) -> new state. No I/O, no coroutines: the same input always gives the same state. */
+    /**
+     * Pure: (state, result) -> new state. No I/O, no coroutines: the same input always gives the
+     * same state.
+     */
     protected abstract fun reduce(state: S, result: R): S
 
     /** Called once, when [state] is first collected. Override instead of using `init {}`. */
     protected open fun onInitialize() = Unit
 
     /**
-     * Work only while observed: starts with the first observer, cancelled 5 s after the last one leaves.
-     * [isReturning] is `false` on the first observation and `true` on every later one.
+     * Work that only makes sense while someone looks at the screen (the reconnect watcher): starts
+     * with the first observer, is cancelled 5 s after the last one leaves and starts again with the
+     * next. [isReturning] is `false` on the first observation and `true` on every later one, when
+     * something may have happened while nobody watched. Suspend for as long as it should run; do
+     * not launch from here.
      */
     protected open suspend fun whileObserved(isReturning: Boolean) = Unit
+
+    /**
+     * [this] as a `StateFlow` with [state]'s lifetime: started by the first collector, stopped
+     * 5 s after the last one leaves, so it survives a rotation without restarting. For a value a
+     * subclass derives from [state] for a caller that reads only that value (the theme the app
+     * shows). *Rejected:* each subclass with its own copy of the timeout, which could drift from
+     * [state]'s.
+     */
+    protected fun <T> Flow<T>.stateWhileObserved(initialValue: T): StateFlow<T> =
+        stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialValue)
 
     /** Applies [result] through [reduce] atomically. */
     protected fun dispatch(result: R) = _state.update { reduce(it, result) }
 
-    /** Queues a one-off [effect] (e.g. navigation) for the UI. */
+    /** Queues a one-off [effect] (e.g. navigation) for the UI, synchronously and in order. */
     protected fun sendEffect(effect: F) {
         _effect.trySend(effect)
     }
 }
-
-/** Keeps the upstream alive this long after the UI stops observing (survives a rotation). */
-private const val STOP_TIMEOUT_MS = 5_000L
 ```
 Implementations: [viewmodel](../classes/viewmodel.md).
 
@@ -157,10 +195,10 @@ The runner every retryable load goes through (`:core:architecture:presentation`;
  *   the requested one, so an answer already buffered in `flatMapLatest` when the user tapped Retry
  *   never reaches the screen. Dropping by request could not tell two attempts of one request apart.
  *
- * Plain state, no lock: `running` is only touched on the main thread. Lint flags a call of [replace]
- * or the building of [results] off the main thread; `@MainThread` cannot check where the flow is
- * collected, so the collector must stay on Main (`viewModelScope`), which a downstream `flowOn`
- * would break. *Rejected:* a flow of attempt numbers with `flatMapLatest` only (an answer
+ * Plain state, no lock: `running` is only touched on the main thread. Lint flags a call of
+ * [replace] or the building of [results] off the main thread; `@MainThread` cannot check where the
+ * flow is collected, so the collector must stay on Main (`viewModelScope`), which a downstream
+ * `flowOn` would break. *Rejected:* a flow of attempt numbers with `flatMapLatest` only (an answer
  * delivered a few main-thread tasks after the tap still landed after the Retry); a copy of these
  * two protections in each screen; a lock or an atomic for `running` (it would hide a call off the
  * main thread instead of flagging it).
@@ -191,7 +229,7 @@ class LatestAttemptRunner<T>(first: T) {
      * is built.
      */
     @MainThread
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
     fun <R> results(run: (request: T) -> Flow<R>): Flow<R> = attempts
         .flatMapLatest { attempt ->
             flow {

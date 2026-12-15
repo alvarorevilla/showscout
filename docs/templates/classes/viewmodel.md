@@ -173,9 +173,11 @@ internal class SearchViewModel @Inject constructor(
      * Automatic recovery: back online after a connectivity error → the same Retry as the button,
      * so it runs the field's text. Only while the screen is observed: nobody gets a request they
      * cannot see. The skeleton is the load in flight, named by its query: only that query's
-     * outcome may use a reconnection's retry, so a new text or a cleared field ends it.
+     * outcome may use a reconnection's retry, so a new text or a cleared field ends it. The state
+     * follows the connectivity, so the error promises a retry only while offline.
      */
-    override suspend fun whileObserved(isReturning: Boolean) =
+    override suspend fun whileObserved(isReturning: Boolean) = coroutineScope {
+        launch { followConnectivity() }
         networkMonitor.retryConnectivityErrors(
             isReturning = isReturning,
             visibleContent = reducedState,
@@ -183,8 +185,21 @@ internal class SearchViewModel @Inject constructor(
             loadInFlight = { state ->
                 state.query.takeIf { state.content == SearchContent.Loading }
             },
-            retry = { onEvent(SearchEvent.RetryClicked) }
+            retry = ::retry
         )
+    }
+
+    /**
+     * The monitor's value in the state while observed, so a network error says it retries by
+     * itself only while offline: the retry runs on a reconnection, and none is coming while online.
+     * Its own subscription, apart from the retry's: a repeated value only repeats a state, it never
+     * retries. Through [onResult], so the state never goes out with another text's content.
+     * *Rejected:* one more parameter of `retryConnectivityErrors`, which mixed the note into the
+     * retry rule shared by every screen.
+     */
+    private suspend fun followConnectivity() = networkMonitor.isOnline.collect { isOnline ->
+        onResult(SearchResult.ConnectivityChanged(isOnline))
+    }
 
     /** Routes user events: side effects here, state changes through [reduce]. */
     override fun onEvent(event: SearchEvent) {
@@ -197,10 +212,7 @@ internal class SearchViewModel @Inject constructor(
             }
 
             // The field's text again, now, cancelling whatever is in flight.
-            SearchEvent.RetryClicked -> {
-                followField(fieldText)
-                planner.retry()
-            }
+            SearchEvent.RetryClicked -> retry()
 
             is SearchEvent.ShowClicked -> sendEffect(
                 SearchEffect.NavigateToDetail(event.showId, event.name)
@@ -233,19 +245,30 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * A load's [result]: the field is followed first, so a text written while the answer was on
-     * its way is already the state's query and [reduce] drops the older answer. Never inside an
-     * edit: the field's committed text is what it reads.
+     * A [result] from outside the field, a load's answer or the connectivity: the field is
+     * followed first, so a text written while the answer was on its way is already the state's
+     * query and [reduce] drops the older answer, and no state goes out with another text's content.
+     * Never inside an edit: the field's committed text is what it reads.
      */
     private fun onResult(result: SearchResult) {
         followField(fieldText)
         dispatch(result)
     }
 
+    /**
+     * The field's text again, now, cancelling whatever is in flight: the Retry button and the
+     * automatic retry when the connection comes back. *Rejected:* sending `RetryClicked` from the
+     * automatic retry, an event that says the user tapped.
+     */
+    private fun retry() {
+        followField(fieldText)
+        planner.retry()
+    }
+
     /** Pure transition function. Results of a query that is not the state's are dropped. */
     override fun reduce(state: SearchState, result: SearchResult): SearchState = when (result) {
         is SearchResult.QueryChanged ->
-            SearchState(query = result.query, content = waitingContent(result.query))
+            state.copy(query = result.query, content = waitingContent(result.query))
 
         is SearchResult.HighlyRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
             copy(content = SearchContent.HighlyRated(result.shows.map(Show::toUiModel)))
@@ -268,11 +291,14 @@ internal class SearchViewModel @Inject constructor(
         is SearchResult.Failed -> state.ifCurrent(result.query) {
             copy(content = SearchContent.Error(result.error))
         }
+
+        // Not tied to a query: the connectivity outlives every search.
+        is SearchResult.ConnectivityChanged -> state.copy(isOffline = !result.isOnline)
     }
 
     /**
-     * One load as a cold flow, so the planner's `flatMapLatest` can cancel it: the highly rated shows
-     * for a blank query, nothing for one character (the reducer already shows why), a search
+     * One load as a cold flow, so the planner's `flatMapLatest` can cancel it: the highly rated
+     * shows for a blank query, nothing for one character (the reducer already shows why), a search
      * otherwise.
      */
     private fun resultsFor(query: String): Flow<SearchResult> =
@@ -421,8 +447,8 @@ internal class DetailViewModel @AssistedInject constructor(
      * Load attempts of [showId]: the first on [onInitialize], one more per Retry. The runner the
      * search planner uses: a Retry cancels the running load in the call (its request included) and
      * an answer of a replaced attempt is dropped even if already on its way, so only the last
-     * attempt can reach the screen. *Rejected:* a flow of attempt numbers with `flatMapLatest` only,
-     * whose replaced answer still landed after a Retry tapped while it was being delivered.
+     * attempt can reach the screen. *Rejected:* a flow of attempt numbers with `flatMapLatest`
+     * only, whose replaced answer still landed after a Retry tapped while it was being delivered.
      */
     private val attempts = LatestAttemptRunner(showId)
 
@@ -437,9 +463,11 @@ internal class DetailViewModel @AssistedInject constructor(
      * Retry as the button (as search does). Only while the screen is observed: nobody gets a
      * request they cannot see. `Starting` and `Loading` are the load in flight: its outcome alone
      * may use a reconnection's retry. One constant names it: a Retry only shows on an error, so no
-     * load here starts while another one runs.
+     * load here starts while another one runs. The state follows the connectivity, so the error
+     * promises a retry only while offline.
      */
-    override suspend fun whileObserved(isReturning: Boolean) =
+    override suspend fun whileObserved(isReturning: Boolean) = coroutineScope {
+        launch { followConnectivity() }
         networkMonitor.retryConnectivityErrors(
             isReturning = isReturning,
             visibleContent = reducedState.map { state -> state.content },
@@ -449,8 +477,28 @@ internal class DetailViewModel @AssistedInject constructor(
                     content == DetailContent.Starting || content == DetailContent.Loading
                 }
             },
-            retry = { onEvent(DetailEvent.RetryClicked) }
+            retry = { attempts.replace(showId) }
         )
+    }
+
+    /**
+     * The monitor's value in the state while observed, so a network error says it retries by
+     * itself only while offline: the retry runs on a reconnection, and none is coming while online.
+     * Its own subscription, apart from the retry's: a repeated value only repeats a state, it never
+     * retries. *Rejected:* one more parameter of `retryConnectivityErrors`, which mixed the note
+     * into the retry rule shared by every screen.
+     */
+    private suspend fun followConnectivity() = networkMonitor.isOnline.collect { isOnline ->
+        dispatch(DetailResult.ConnectivityChanged(isOnline))
+    }
+
+    /**
+     * Every reduced state, for a test that must see each reduction in the call (the Retry race at
+     * every interleaving): [state] passes through `stateIn` on the main thread, a task later, so a
+     * test reading it could miss a state that was replaced before that task ran. *Rejected:*
+     * reflection on the base class's private state; widening `reducedState` for every screen.
+     */
+    internal val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.RetryClicked -> attempts.replace(showId)
@@ -471,6 +519,8 @@ internal class DetailViewModel @AssistedInject constructor(
         is DetailResult.Failed -> state.copy(
             content = DetailContent.Error(result.error)
         )
+
+        is DetailResult.ConnectivityChanged -> state.copy(isOffline = !result.isOnline)
     }
 
     /**

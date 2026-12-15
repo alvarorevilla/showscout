@@ -45,14 +45,14 @@ happens in one frame.
 | `TooShort` | 1 character | Hint "Type at least 2 characters." |
 | `Loading` | Request (and the posters on screen, at most 3 s) ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in gray `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
-| `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`) |
+| `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`); a network error adds the automatic-retry note only while the device is offline (`SearchState.isOffline`) |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
 
 ### Detail
 Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
 the header ("2012–2017"; "Since 2022" only while running; the premiere year alone when there is no end date and the
 show is not running, or it ended the year it started) and full dates in English ("Feb 20, 2022") under Details. Starting (nothing, first
-150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists) · Success.
+150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists; the automatic-retry note only while offline, `DetailState.isOffline`) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.
@@ -74,7 +74,8 @@ show is not running, or it ended the year it started) and full dates in English 
 | Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the highly rated list over a typed query |
 | Loading | Answer in < 150 ms (cache) | No skeleton; result shown directly |
 | Loading | New query while loading | Previous request cancelled; its result never shown |
-| Error | No connection | Message + Retry; **retries automatically when back online** |
+| Error | No connection (the monitor reports offline) | "Can’t reach the network. Check your connection.", the note "We’ll try again automatically when the connection comes back." and Retry; **retries automatically when back online** |
+| Error | A connection failed while the device reports online | The same message and Retry, no note: no reconnection is coming, so nothing would retry by itself |
 | Error | Rate limited (429), server (5xx), unknown | Message + Retry |
 | Error | Show not found (404) | Message + **Back** (no Retry that cannot succeed); on the start screen, with nowhere to go back, Retry |
 | Error | A new search fails after previous results | Error replaces the old results (they belonged to another query) |
@@ -171,7 +172,9 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   (gesture and 3-button navigation, keyboard open).
 - **Automatic retry only while the screen is observed** (#86): a reconnection while the app is in the background
   (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it
-  retries once at once (`retryConnectivityErrors`, over `NetworkMonitor.retryWhenOnline`), so "We'll try again automatically when the connection comes back." holds.
+  retries once at once (`retryConnectivityErrors`, over `NetworkMonitor.retryWhenOnline`). The note "We’ll try again
+  automatically when the connection comes back." shows only while the device is offline, when a reconnection is the
+  next thing that can happen, so it always holds.
   A return keeps no retry for later: an error that happens after it while online waits for a reconnection or a tap.
 
 ## Pitfalls

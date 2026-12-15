@@ -47,7 +47,9 @@ sealed interface DataError {
      */
     val isConnectivity: Boolean get() = this == Network
 
-    /** No connectivity or the connection failed (any other `IOException`). Retry when back online. */
+    /**
+     * No connectivity or the connection failed (any other `IOException`). Retry when back online.
+     */
     data object Network : DataError
 
     /**
@@ -59,13 +61,13 @@ sealed interface DataError {
     /** HTTP 429: the remote API is throttling requests. Retrying later is expected to succeed. */
     data object RateLimited : DataError
 
-    /** HTTP 5xx. [code] is kept for diagnostics and tests; the UI shows one generic server message. */
+    /** HTTP 5xx. [code] is kept for diagnostics and tests; the UI shows one server message. */
     data class Server(val code: Int) : DataError
 
     /** HTTP 404: the resource does not exist (e.g. a removed show). Retrying cannot succeed. */
     data object NotFound : DataError
 
-    /** Anything not classified above (other HTTP codes, parsing errors). Fallback, never thrown away silently. */
+    /** Anything not classified above (other HTTP codes, parsing errors). Never dropped silently. */
     data object Unknown : DataError
 }
 ```

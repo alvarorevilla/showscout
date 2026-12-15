@@ -24,7 +24,7 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:feature:settings:domain` | kotlin-jvm | `AppSettings` (with the theme rule `isDark`), `SettingsRepository`, theme use cases |
 | `:feature:settings:testing` | kotlin-jvm | `FakeSettingsRepository` |
 | `:feature:settings:data` | android-library + hilt | Stored theme (DataStore), repository, DI |
-| `:feature:settings:presentation` | android feature | `ThemeSettings` (public entry point), `SettingsViewModel` and `SettingsActions` (the theme switch) |
+| `:feature:settings:presentation` | android feature | `ThemeSettings` (public entry point), `SettingsViewModel` and `ThemeSwitch` (the theme switch) |
 | `:architecture-tests` | kotlin-jvm | Konsist tests that verify layer, naming, inheritance and visibility rules across all modules |
 
 ### Dependency graph

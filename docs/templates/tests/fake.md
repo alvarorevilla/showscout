@@ -27,7 +27,7 @@ class FakeShowRepository : ShowRepository {
     /** Result for any query without an entry in [searchResultsByQuery]. Neutral by default. */
     var defaultSearchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
-    /** Per-query results, for tests with several queries (cancellation). */
+    /** Per-query results (keyed by the query's text), for tests with several queries. */
     var searchResultsByQuery: Map<String, ShowOutcome<List<Show>>> = emptyMap()
 
     /** A failure by default, so a test that forgets to set it notices. */
@@ -54,35 +54,43 @@ class FakeShowRepository : ShowRepository {
     var searchDelayMsByQuery: Map<String, Long> = emptyMap()
 
     /** Texts of the queries received by [search], in order. */
-    val searchedQueries = mutableListOf<String>()
+    val searchedQueries: List<String>
+        get() = recordedSearchedQueries.toList()
+    private val recordedSearchedQueries = mutableListOf<String>()
 
     /** Queries whose [search] was cancelled before answering, in order (asserted, not inferred). */
-    val cancelledQueries = mutableListOf<String>()
+    val cancelledQueries: List<String>
+        get() = recordedCancelledQueries.toList()
+    private val recordedCancelledQueries = mutableListOf<String>()
 
     /** Ids received by [getById], in order. */
-    val requestedIds = mutableListOf<Int>()
+    val requestedIds: List<Int>
+        get() = recordedRequestedIds.toList()
+    private val recordedRequestedIds = mutableListOf<Int>()
 
     /** Ids whose [getById] was cancelled before answering, in order (asserted, not inferred). */
-    val cancelledIds = mutableListOf<Int>()
+    val cancelledIds: List<Int>
+        get() = recordedCancelledIds.toList()
+    private val recordedCancelledIds = mutableListOf<Int>()
 
     override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> {
         val text = query.value
-        searchedQueries += text
+        recordedSearchedQueries += text
         try {
             delay(searchDelayMsByQuery[text] ?: NO_DELAY)
         } catch (cancelled: CancellationException) {
-            cancelledQueries += text
+            recordedCancelledQueries += text
             throw cancelled
         }
         return searchResultsByQuery[text] ?: defaultSearchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
-        requestedIds += id
+        recordedRequestedIds += id
         try {
             delay(detailDelayMs)
         } catch (cancelled: CancellationException) {
-            cancelledIds += id
+            recordedCancelledIds += id
             throw cancelled
         }
         return detailResult
@@ -119,8 +127,8 @@ private const val NOT_A_VALID_QUERY = "Not a valid search query: "
 private val defaultSchedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null)
 
 /**
- * A valid [Show] with the real data of FROM (TVMaze 54723); override only what the test is about.
- * Like the real show it is still running (no end date) and TVMaze gives no air time.
+ * A valid [Show] based on the real data of FROM (TVMaze 54723); override only what the test is
+ * about. Like the real show it is still running (no end date) and TVMaze gives no air time.
  */
 fun aShow(
     id: Int = DEFAULT_ID,
@@ -131,24 +139,31 @@ fun aShow(
     rating: Double? = DEFAULT_RATING,
     schedule: Schedule? = defaultSchedule,
     posterSmallUrl: String? = null,
-    posterLargeUrl: String? = null
+    posterLargeUrl: String? = null,
+    status: ShowStatus? = ShowStatus.Running,
+    language: String? = DEFAULT_LANGUAGE,
+    runtimeMinutes: Int? = DEFAULT_RUNTIME_MINUTES,
+    network: String? = DEFAULT_NETWORK,
+    officialSite: String? = null,
+    imdbUrl: String? = null,
+    summary: String = DEFAULT_SUMMARY
 ): Show = Show(
     id = id,
     name = name,
     genres = genres,
     premiered = premiered,
     ended = ended,
-    status = ShowStatus.Running,
-    language = DEFAULT_LANGUAGE,
-    runtimeMinutes = DEFAULT_RUNTIME_MINUTES,
+    status = status,
+    language = language,
+    runtimeMinutes = runtimeMinutes,
     rating = rating,
-    network = DEFAULT_NETWORK,
+    network = network,
     schedule = schedule,
-    officialSite = null,
-    imdbUrl = null,
+    officialSite = officialSite,
+    imdbUrl = imdbUrl,
     posterSmallUrl = posterSmallUrl,
     posterLargeUrl = posterLargeUrl,
-    summary = DEFAULT_SUMMARY
+    summary = summary
 )
 
 /**
@@ -160,7 +175,7 @@ fun aSearchQuery(text: String): SearchQuery {
     return checkNotNull((parsed as? SearchQuery.Parsed.Valid)?.query) { NOT_A_VALID_QUERY + text }
 }
 
-// :feature:shows:data/src/test · FakeShowRemoteDataSource.kt
+// :feature:shows:data · FakeShowRemoteDataSource.kt
 /**
  * Controllable remote for repository tests: configurable results, recorded calls, virtual delay.
  * Lives in this module's tests because only the repository test uses it.
@@ -174,21 +189,25 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
     /** Virtual delay of every search; lets a test cancel a request in flight. */
     var searchDelayMs: Long = NO_DELAY
 
-    val searchedQueries = mutableListOf<String>()
-    val requestedIds = mutableListOf<Int>()
+    val searchedQueries: List<String>
+        get() = recordedSearchedQueries.toList()
+    private val recordedSearchedQueries = mutableListOf<String>()
+    val requestedIds: List<Int>
+        get() = recordedRequestedIds.toList()
+    private val recordedRequestedIds = mutableListOf<Int>()
 
-    /** How many times [getIndex] was called. */
+    /** How many times [getShowIndex] was called. */
     var indexRequestCount = 0
         private set
 
     override suspend fun searchShows(query: String): ShowOutcome<List<Show>> {
-        searchedQueries += query
+        recordedSearchedQueries += query
         delay(searchDelayMs)
         return searchResultsByQuery[query] ?: defaultSearchResult
     }
 
     override suspend fun getShowById(id: Int): ShowOutcome<Show> {
-        requestedIds += id
+        recordedRequestedIds += id
         return detailResult
     }
 

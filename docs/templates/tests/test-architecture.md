@@ -20,32 +20,97 @@ That the architecture described in the docs is the architecture in the code: dep
 
 ## Template
 ```kotlin
-// ProductionScope.kt — every name and package the rules compare against, defined once.
+// :architecture-tests · ProductionScope.kt
+/** Root package of the app; rules only look at our own code, never at libraries. */
 internal const val ROOT_PACKAGE = "com.alvarorevilla.showscout"
+
+/** Package of every feature module. */
+internal const val FEATURE_PACKAGE = "$ROOT_PACKAGE.feature"
+
+/** Package of every core module (`core.common`, `core.architecture.data`…). */
+internal const val CORE_PACKAGE = "$ROOT_PACKAGE.core"
+
+/**
+ * Layer names as they appear as package segments (`feature.shows.domain`,
+ * `core.architecture.data`).
+ */
 internal const val DOMAIN_LAYER = "domain"
 internal const val DATA_LAYER = "data"
 internal const val PRESENTATION_LAYER = "presentation"
+
+/** Android framework and Compose UI packages, forbidden in domain. */
 internal const val ANDROID_PACKAGE = "android."
 internal const val COMPOSE_PACKAGE = "androidx.compose"
+
+/** Name suffixes and base types of the archetype. */
 internal const val REPOSITORY_SUFFIX = "Repository"
 internal const val IMPL_SUFFIX = "Impl"
 internal const val REPOSITORY_IMPL_SUFFIX = "$REPOSITORY_SUFFIX$IMPL_SUFFIX"
 internal const val USE_CASE = "UseCase"
 internal const val VIEW_MODEL_SUFFIX = "ViewModel"
 internal const val BASE_MVI_VIEW_MODEL = "BaseMviViewModel"
+internal const val REMOTE_DATA_SOURCE_IMPL_SUFFIX = "RemoteDataSourceImpl"
+internal const val BASE_DATA_SOURCE = "BaseDataSource"
+internal const val CACHE_DATA_SOURCE_SUFFIX = "CacheDataSource"
+internal const val CACHE_PACKAGE_PATTERN = "..cache.."
+internal const val UI_MODEL_SUFFIX = "UiModel"
 
-/** Production sources of every module; test sources are excluded on purpose. */
+/** Package segment of the domain entities (`feature.shows.domain.model`). */
+internal const val MODEL_PACKAGE = "model"
+
+/** Separates a simple name from its package in an import. */
+internal const val PACKAGE_SEPARATOR = '.'
+
+/** A Kotlin identifier, to read the type names out of `List<Show>` or `Schedule?`. */
+private const val IDENTIFIER_PATTERN = "\\w+"
+internal val identifier = Regex(IDENTIFIER_PATTERN)
+
+/** Coroutine dispatchers: only these two production files (and test support) may reference them. */
+internal const val DEFAULT_APP_DISPATCHERS = "DefaultAppDispatchers"
+internal const val OBSERVE_EFFECTS = "ObserveEffects"
+
+/**
+ * Packages of the test-support modules (`:core:testing`, `:feature:<name>:testing`): test code that
+ * lives in `src/main`. Matched exactly, so a `testing` package elsewhere is still production code.
+ */
+private const val TEST_SUPPORT_SUFFIX_PATTERN = "\\.(core|feature\\.[a-z]+)\\.testing(\\..+)?"
+internal val testSupportPackage = Regex(Regex.escape(ROOT_PACKAGE) + TEST_SUPPORT_SUFFIX_PATTERN)
+
+/** MVI types that must each live in their own file (results included). */
+internal const val STATE_SUFFIX = "State"
+internal const val EVENT_SUFFIX = "Event"
+internal const val EFFECT_SUFFIX = "Effect"
+internal const val CONTENT_SUFFIX = "Content"
+internal const val RESULT_SUFFIX = "Result"
+internal val mviTypeSuffixes =
+    listOf(STATE_SUFFIX, EVENT_SUFFIX, RESULT_SUFFIX, EFFECT_SUFFIX, CONTENT_SUFFIX)
+
+/**
+ * Production sources of every module. Test sources are excluded on purpose:
+ * the rules describe the shipped architecture.
+ */
 internal val productionScope: KoScope
     get() = Konsist.scopeFromProduction()
 
 /** True when the package belongs to the given layer, e.g. `….feature.shows.domain.usecase`. */
-internal fun String?.isInLayer(layer: String): Boolean = this?.split('.')?.contains(layer) == true
+internal fun String?.isInLayer(layer: String): Boolean =
+    this?.split(PACKAGE_SEPARATOR)?.contains(layer) == true
 
 /** True for imports of our own packages of the given layer. */
 internal fun String.isOwnLayerImport(layer: String): Boolean =
     startsWith(ROOT_PACKAGE) && isInLayer(layer)
 
-// LayerRulesTest.kt
+/** Start of the type arguments in a parent's name, e.g. `UseCase<String, Int>`. */
+private const val TYPE_ARGUMENTS_START = '<'
+
+/**
+ * True when the class extends or implements [name], ignoring type arguments: Konsist reports
+ * `UseCase<String, ShowOutcome<List<Show>>>` as the parent's name, not `UseCase`.
+ */
+internal fun KoClassDeclaration.hasParentNamed(name: String): Boolean =
+    parents().any { parent -> parent.name.substringBefore(TYPE_ARGUMENTS_START).trim() == name }
+
+// :architecture-tests · LayerRulesTest.kt
 /** Dependency direction `presentation → domain ← data`, checked import by import. */
 class LayerRulesTest {
 
@@ -65,9 +130,48 @@ class LayerRulesTest {
             }
         }
     }
+
+    @Test
+    fun `GIVEN presentation files WHEN inspecting imports THEN nothing from data`() {
+        // Given
+        val presentationFiles =
+            productionScope.files.filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
+
+        // Then
+        presentationFiles.assertFalse(strict = true) { file ->
+            file.imports.any { it.name.isOwnLayerImport(DATA_LAYER) }
+        }
+    }
+
+    /**
+     * A UI model is what composables receive, so it holds presentation values only. Checked on the
+     * types of its properties, not on its file's imports: the mapper next to it reads the domain
+     * entity on purpose. Strict: the rule fails if no UI model is found.
+     */
+    @Test
+    fun `GIVEN UI models WHEN inspecting their properties THEN no domain model type`() {
+        // Given
+        val uiModels = productionScope.classes()
+            .withNameEndingWith(UI_MODEL_SUFFIX)
+            .filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
+
+        // Then
+        uiModels.assertFalse(strict = true) { uiModel ->
+            val domainModels = uiModel.containingFile.imports
+                .map { it.name }
+                .filter { it.isOwnLayerImport(DOMAIN_LAYER) && it.isInLayer(MODEL_PACKAGE) }
+                .map { it.substringAfterLast(PACKAGE_SEPARATOR) }
+            val propertyTypes =
+                uiModel.primaryConstructor?.parameters.orEmpty().map { it.type.text } +
+                    uiModel.properties().mapNotNull { it.type?.text }
+            propertyTypes.any { type ->
+                identifier.findAll(type).any { token -> token.value in domainModels }
+            }
+        }
+    }
 }
 
-// PortAndAdapterRulesTest.kt
+// :architecture-tests · PortAndAdapterRulesTest.kt
 /** Domain defines the port (`XRepository`); data implements it with an `internal` adapter. */
 class PortAndAdapterRulesTest {
 
@@ -89,21 +193,45 @@ class PortAndAdapterRulesTest {
     }
 }
 
-// InheritanceRulesTest.kt
-/** Every class of a kind extends its archetype base, so all of them behave the same way. */
+// :architecture-tests · InheritanceRulesTest.kt
+/**
+ * Observes the settings: returns a `Flow`, so it is a plain function, not a `suspend` `UseCase`.
+ */
+private const val OBSERVE_SETTINGS_USE_CASE = "ObserveSettingsUseCase"
+
+/**
+ * Every class of a kind extends its archetype base, so all of them behave the same way. One
+ * exception: [OBSERVE_SETTINGS_USE_CASE], which returns a `Flow` instead of one result.
+ */
 class InheritanceRulesTest {
 
     @Test
     fun `GIVEN use cases WHEN inspected THEN they implement UseCase`() {
-        productionScope.classes().withNameEndingWith(USE_CASE)
-            .assertTrue(strict = true) { it.hasParentNamed(USE_CASE) }
+        // Given
+        val classes = productionScope.classes().withNameEndingWith(USE_CASE)
+            .filterNot { it.name == OBSERVE_SETTINGS_USE_CASE }
+
+        // Then
+        classes.assertTrue(strict = true) { it.hasParentNamed(USE_CASE) }
     }
 
     @Test
     fun `GIVEN view models WHEN inspected THEN they extend BaseMviViewModel`() {
-        productionScope.classes().withNameEndingWith(VIEW_MODEL_SUFFIX)
+        // Given
+        val classes = productionScope.classes().withNameEndingWith(VIEW_MODEL_SUFFIX)
             .filterNot { it.name == BASE_MVI_VIEW_MODEL }
-            .assertTrue(strict = true) { it.hasParentNamed(BASE_MVI_VIEW_MODEL) }
+
+        // Then
+        classes.assertTrue(strict = true) { it.hasParentNamed(BASE_MVI_VIEW_MODEL) }
+    }
+
+    @Test
+    fun `GIVEN remote data source implementations WHEN inspected THEN they extend the base`() {
+        // Given
+        val classes = productionScope.classes().withNameEndingWith(REMOTE_DATA_SOURCE_IMPL_SUFFIX)
+
+        // Then
+        classes.assertTrue(strict = true) { it.hasParentNamed(BASE_DATA_SOURCE) }
     }
 }
 ```

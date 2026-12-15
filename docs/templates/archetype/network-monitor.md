@@ -59,7 +59,7 @@ the connection comes back after a `DataError.Network` failure.
 
 ## Template
 ```kotlin
-// :core:common
+// :core:common · NetworkMonitor.kt
 /**
  * Device connectivity as a stream. ViewModels use it to retry automatically after a network
  * failure. Same shape as Now in Android's `NetworkMonitor`; pure Kotlin so presentation can depend
@@ -74,31 +74,6 @@ interface NetworkMonitor {
 }
 
 /**
- * What a screen's visible content means for the automatic retry ([retryWhenOnline]). Three states,
- * because a reconnection must tell an error to retry now from a load whose outcome is still to
- * come: only that outcome may use the reconnection's retry. *Rejected:* a `Boolean` "waits for the
- * network", which could not see a load in flight, so the retry was kept until any later error used
- * it, also one that happened minutes later while online.
- */
-sealed interface ContentStatus {
-    /** A connectivity error is on screen: a reconnection can fix it. */
-    data object WaitingForNetwork : ContentStatus
-
-    /**
-     * A load is in flight: its outcome is still to come.
-     *
-     * @property load which load: two values are the same load only if equal, so a reconnection's
-     *   retry follows the load in flight then and ends when another one starts (a new search typed
-     *   before the answer). *Rejected:* a load without identity, whose retry was used by whichever
-     *   load ended next, also one started after the reconnection while online.
-     */
-    data class Loading(val load: Any) : ContentStatus
-
-    /** Anything else: results, another error, a hint. Nothing a reconnection can fix. */
-    data object Settled : ContentStatus
-}
-
-/**
  * Automatic retry while a screen is observed: one [retry] per reconnection at most, for content a
  * reconnection can fix.
  * - A reconnection (a change to online after the first value) retries at once if the [content]
@@ -106,9 +81,9 @@ sealed interface ContentStatus {
  *   the retry belongs to that exact load's outcome: the first content after it that is not that
  *   load uses it if it waits for the network, else drops it, so another load started before the
  *   outcome (a new search typed, a cleared field) drops it too.
- * - A return to the screen ([isReturning]) while online is caught up once, but only for content that
- *   already waits for the network: a reconnection nobody observed may have been missed. It never
- *   keeps a retry for later content.
+ * - A return to the screen ([isReturning]) while online is caught up once, but only for content
+ *   that already waits for the network: a reconnection nobody observed may have been missed. It
+ *   never keeps a retry for later content.
  * - Going offline drops any retry: the coming reconnection brings a new one.
  *
  * Not on the first observation: the first value is the current state, not a reconnection, and an
@@ -162,8 +137,35 @@ suspend fun NetworkMonitor.retryWhenOnline(
 /** No value of `isOnline` seen yet. */
 private const val NOT_SEEN = -1
 
-// :core:network
-private const val TAG = "NetworkMonitor"
+// :core:common · ContentStatus.kt
+/**
+ * What a screen's visible content means for the automatic retry ([retryWhenOnline]). Three states,
+ * because a reconnection must tell an error to retry now from a load whose outcome is still to
+ * come: only that outcome may use the reconnection's retry. *Rejected:* a `Boolean` "waits for the
+ * network", which could not see a load in flight, so the retry was kept until any later error used
+ * it, also one that happened minutes later while online.
+ */
+sealed interface ContentStatus {
+    /** A connectivity error is on screen: a reconnection can fix it. */
+    data object WaitingForNetwork : ContentStatus
+
+    /**
+     * A load is in flight: its outcome is still to come.
+     *
+     * @property load which load, compared with `equals` (so it needs a stable one): a
+     *   reconnection's retry follows the load in flight then and ends when another one starts (a
+     *   new search typed before the answer). Search uses the query, so a reload of the same text
+     *   keeps it. *Rejected:* a load without identity, whose retry was used by whichever
+     *   load ended next, also one started after the reconnection while online.
+     */
+    data class Loading(val load: Any) : ContentStatus
+
+    /** Anything else: results, another error, a hint. Nothing a reconnection can fix. */
+    data object Settled : ContentStatus
+}
+
+// :core:network · ConnectivityManagerNetworkMonitor.kt
+private const val TAG = "ConnectivityManagerNetworkMonitor"
 private const val REGISTRATION_FAILED = "Default-network callback refused; automatic retry is off"
 
 /**
@@ -175,8 +177,8 @@ private const val REGISTRATION_FAILED = "Default-network callback refused; autom
  *
  * `WhileSubscribed` with no stop timeout and no replay expiry: the callback is registered while
  * someone collects and unregistered as soon as nobody does. That does not rule out a repeat: a
- * collector arriving while sharing is stopping (the stop runs on the scope's dispatcher, later) gets
- * the replayed value, and then the seed of the restarted upstream; `shareIn` does not compare
+ * collector arriving while sharing is stopping (the stop runs on the scope's dispatcher, later)
+ * gets the replayed value, and then the seed of the restarted upstream; `shareIn` does not compare
  * values across restarts. `distinctUntilChanged` after sharing, per collector, drops that repeat,
  * which [NetworkMonitor.isOnline] promises never to send (a repeated `true` read as a reconnection
  * retries twice). *Rejected:* relying on the sharing window alone, which does not exclude that
@@ -203,7 +205,7 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
  * - Only a *validated* connection counts as online (a captive portal does not).
  * - State comes from the callback arguments ([DefaultNetworkCallback]).
  * - The callback is registered while the flow is collected and unregistered when it stops. If
- *   Android refuses it (too many callbacks, a denied permission on some builds), the failure is
+ *   Android refuses it (too many callbacks, a denied permission on some OEM builds), the failure is
  *   logged and the flow ends after the seeded value, as with no `ConnectivityManager`: automatic
  *   retry is a convenience, so it never crashes the app; Retry still works.
  */
@@ -283,7 +285,7 @@ private class DefaultNetworkCallback(
 private fun NetworkCapabilities?.isValidated(): Boolean =
     this?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
 
-// :core:testing
+// :core:testing · TestNetworkMonitor.kt
 /**
  * Connectivity controlled by the test. Backed by a `StateFlow`, so it starts with [online],
  * emits only changes and never repeats a value, like the real monitor.

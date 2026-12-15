@@ -17,7 +17,8 @@ It calls the endpoint, maps DTOs to `Show`, and converts every failure into a va
 - **Mapping happens here, not in the repository.** DTOs stop at this class; the repository and the caches work with
   `Show` only.
 - **`toValidShows` on lists, `requireNotNull` on detail.** In a list, an invalid item is dropped and the rest is
-  shown; how many were dropped is logged, so a schema change that empties every list shows in the log. For a single show there is nothing to fall back to, so an invalid record becomes an exception inside
+  shown; how many were dropped is logged, so a schema change that empties every list shows in the log. Each id is kept once, the first copy in the answer's order (`distinctBy`): the lists key their
+  rows by id, and a key used twice crashes a lazy list. For a single show there is nothing to fall back to, so an invalid record becomes an exception inside
   `safeCall` and therefore `DataError.Unknown` — never a crash.
 - **Dispatchers are injected** (`AppDispatchers`), so tests run on a `TestDispatcher`.
 
@@ -29,7 +30,7 @@ It calls the endpoint, maps DTOs to `Show`, and converts every failure into a va
 
 ## Template
 ```kotlin
-// ShowRemoteDataSource.kt
+// :feature:shows:data · ShowRemoteDataSource.kt
 /**
  * Remote source of shows. An interface so the repository is tested with a fake, without HTTP.
  * Returns domain models: DTOs never leave this source.
@@ -42,9 +43,9 @@ internal interface ShowRemoteDataSource {
     suspend fun getShowIndex(): ShowOutcome<List<Show>>
 }
 
-// ShowRemoteDataSourceImpl.kt
+// :feature:shows:data · ShowRemoteDataSourceImpl.kt
 private const val INVALID_SHOW = "The API returned a show without id or name"
-private const val TAG = "ShowRemoteDataSource"
+private const val TAG = "ShowRemoteDataSourceImpl"
 private const val ITEMS_DROPPED = "Invalid TVMaze items dropped: "
 private const val OF = " of "
 
@@ -76,21 +77,24 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
     }
 
     /**
-     * Maps every item and keeps the valid ones. The dropped count is logged, so a change in the
-     * TVMaze schema that empties every list shows up in the log instead of only as "no results".
+     * Maps every item and keeps the valid ones, each id once: the lists key their rows by id, and
+     * a key used twice crashes a lazy list. The count of invalid items is logged, so a change in
+     * the TVMaze schema that empties every list shows up in the log instead of only as "no
+     * results".
+     * *Rejected:* dropping repeats in presentation, which every list would have to remember.
      */
     private fun <T> List<T>.toValidShows(toShow: (T) -> Show?): List<Show> {
         val shows = mapNotNull(toShow)
         val dropped = size - shows.size
         if (dropped > 0) logger.warn(TAG, "$ITEMS_DROPPED$dropped$OF$size")
-        return shows
+        return shows.distinctBy(Show::id)
     }
 }
 ```
 
 ## How to test it
 With MockWebServer: 404 → `NotFound`; a malformed JSON body → `Unknown`; a server that never answers → `Timeout`
-(a client with a short read timeout); invalid items dropped with one warning; a query with special characters (`"law & order"`, emoji) arrives URL-encoded.
+(a client with a short read timeout); invalid items dropped with one warning; an id repeated with other fields kept once, the first copy, in order; a query with special characters (`"law & order"`, emoji) arrives URL-encoded.
 The repository is tested against `FakeShowRemoteDataSource` ([test-repository](../tests/test-repository.md)).
 The real impl is covered end to end with MockWebServer ([test-e2e](../tests/test-e2e.md)), including error codes.
 
