@@ -1,5 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
+
 /** The blank field: the start screen, which shows the top-rated list. */
 internal const val EMPTY_QUERY = ""
 
@@ -8,9 +10,30 @@ internal const val EMPTY_QUERY = ""
  * not in it: the field's `TextFieldState` owns the text, so typing never waits for a state.
  *
  * @property query the normalized query [content] belongs to (blank for the top-rated list); the
- *   reducer drops every result of another query, so the screen draws [content] as is.
+ *   reducer drops every result of another query.
  */
 internal data class SearchState(
     val query: String = EMPTY_QUERY,
     val content: SearchContent = SearchContent.Loading
 )
+
+/**
+ * What the screen draws under a field showing [fieldText]: [SearchState.content] when it belongs
+ * to that text, else what a new search of it shows while waiting ([waitingContent]). The state
+ * follows the field at the snapshot apply, after the field already shows a write; this closes
+ * that frame for every kind of write (typing, paste, the clear button, undo, a programmatic text),
+ * so the screen never draws another text's content. The reducer still owns the content: this only
+ * withholds it, it never makes one of its own beyond the waiting one.
+ */
+internal fun SearchState.contentFor(fieldText: CharSequence): SearchContent {
+    val fieldQuery = SearchQuery.normalize(fieldText.toString())
+    return if (fieldQuery == query) content else waitingContent(fieldQuery)
+}
+
+/** The content while [query]'s answer is pending: why nothing is searched, or the skeleton. */
+internal fun waitingContent(query: String): SearchContent =
+    if (SearchQuery.parse(query) == SearchQuery.Parsed.TooShort) {
+        SearchContent.TooShort
+    } else {
+        SearchContent.Loading
+    }

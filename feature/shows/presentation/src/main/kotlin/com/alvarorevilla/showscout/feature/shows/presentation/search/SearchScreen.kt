@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -86,17 +87,24 @@ internal fun SearchRoute(
         state = state,
         onEvent = viewModel::onEvent,
         snackbarState = snackbar,
-        actions = actions,
-        inputTransformation = viewModel.inputTransformation
+        actions = actions
     )
 }
 
 /**
  * Stateless rendering of [SearchState]: previewable and testable without DI. The field edits
- * [query] directly, through [inputTransformation] (the ViewModel's, which follows each edit; the
- * length cap alone without one); every other user action is reported as a [SearchEvent]. Only the
- * field reads [query]: the content is [SearchState.content] as is (the reducer already made it the
- * field's), so a keystroke recomposes the field, not the screen.
+ * [query] directly, capped by [SearchQueryCap]; every other user action is reported as a
+ * [SearchEvent].
+ *
+ * The content is [SearchState.contentFor] the field's text: the reducer's content when it belongs
+ * to that text, else the waiting one. The ViewModel follows a write at the snapshot apply, which
+ * can come a frame after the field draws it, and the clear button, undo and programmatic writes
+ * never pass through an edit hook; this check is the one guarantee that no frame draws another
+ * text's content, whatever wrote the field. A `derivedStateOf`, so a keystroke recomposes the
+ * content only when the check's answer changes, not on every character. *Rejected:* following
+ * each edit from the field's `InputTransformation` (runs before the edit commits and misses those
+ * writes); routing the clear button through the ViewModel (undo and programmatic writes would still
+ * need this check, and the field would get a second write path).
  */
 @Composable
 internal fun SearchScreen(
@@ -105,9 +113,9 @@ internal fun SearchScreen(
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
     snackbarState: ScoutSnackbarState? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-    inputTransformation: InputTransformation = SearchQueryCap
+    actions: @Composable RowScope.() -> Unit = {}
 ) {
+    val content by remember(query, state) { derivedStateOf { state.contentFor(query.text) } }
     ScoutScaffold(
         modifier = modifier,
         topBar = {
@@ -126,10 +134,10 @@ internal fun SearchScreen(
                     .fillMaxWidth()
                     .padding(horizontal = ScreenPadding)
                     .testTag(SearchTestTags.FIELD),
-                inputTransformation = inputTransformation
+                inputTransformation = SearchQueryCap
             )
             SearchBody(
-                content = state.content,
+                content = content,
                 onEvent = onEvent,
                 bottomInset = padding.calculateBottomPadding()
             )

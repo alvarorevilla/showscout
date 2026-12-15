@@ -1,7 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -38,8 +37,8 @@ class SearchLoadPlannerTest {
     }
 
     /** A planner whose results are collected for the rest of the test. */
-    private fun TestScope.plannerFor(initialText: String = EMPTY_QUERY): SearchLoadPlanner {
-        val planner = SearchLoadPlanner(initialText)
+    private fun TestScope.plannerFor(initialQuery: String = EMPTY_QUERY): SearchLoadPlanner {
+        val planner = SearchLoadPlanner(initialQuery)
         backgroundScope.launch { planner.results(::fetch).collect { answered += it } }
         runCurrent()
         return planner
@@ -107,7 +106,7 @@ class SearchLoadPlannerTest {
         // When
         planner.type(ONE_CHARACTER)
         runCurrent()
-        planner.type(BLANK_TEXT)
+        planner.type(EMPTY_QUERY)
         runCurrent()
 
         // Then: both started at once, as typed
@@ -130,23 +129,6 @@ class SearchLoadPlannerTest {
             settle()
             assertEquals(listOf(NEWER_QUERY), answered)
         }
-
-    @Test
-    fun `GIVEN the same search with other spaces WHEN typed THEN nothing restarts`() = runTest {
-        // Given
-        val planner = plannerFor(TWO_WORDS)
-        settle()
-
-        // When
-        val isNew = planner.isNewSearch(TWO_WORDS_SPACED + SPACE)
-        planner.type(TWO_WORDS_SPACED + SPACE)
-        settle()
-
-        // Then
-        assertFalse(isNew)
-        assertEquals(listOf(TWO_WORDS), started)
-        assertEquals(TWO_WORDS, planner.query)
-    }
 
     @Test
     fun `GIVEN a typed text WHEN submitted during its debounce THEN it loads at once, once`() =
@@ -231,18 +213,6 @@ class SearchLoadPlannerTest {
     }
 
     @Test
-    fun `GIVEN a text WHEN asked for its query THEN normalized`() = runTest {
-        // Given
-        val planner = plannerFor()
-
-        // When
-        planner.type(TWO_WORDS_SPACED)
-
-        // Then
-        assertEquals(TWO_WORDS, planner.query)
-    }
-
-    @Test
     fun `GIVEN an answer due at the instant of Retry WHEN Retry THEN cancelled, never completed`() =
         runTest {
             // Given: the load's answer is due now, its resumption still queued
@@ -284,14 +254,10 @@ class SearchLoadPlannerTest {
 
     private companion object {
         const val EMPTY_QUERY = ""
-        const val BLANK_TEXT = "  "
         const val ONE_CHARACTER = "f"
         const val PARTIAL_QUERY = "fr"
         const val QUERY = "from"
         const val NEWER_QUERY = "lost"
-        const val TWO_WORDS = "the office"
-        const val TWO_WORDS_SPACED = " the  office"
-        const val SPACE = " "
         const val FIRST_ANSWER = "#1"
         const val SECOND_ANSWER = "#2"
         const val FETCH_MS = 10L

@@ -1,9 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.then
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -37,20 +34,25 @@ internal const val VISIBLE_ROWS = 8
 /**
  * Search screen, also the start screen: a blank query shows the top-rated shows.
  *
- * One owner of the text: the field's [query]. Everything else is derived from it by one command,
- * [followField], which takes the field's text and updates, in order, the saved copy (process
- * death), the [SearchLoadPlanner] (what is loaded) and, for a new search, the state (through
- * [reduce]). It runs on every user edit ([inputTransformation], same frame), on every other write
- * to the field (`snapshotFlow`), and before keyboard Search, Retry and every result, so each of
- * them acts on the text the user sees, never on an older copy.
+ * One owner of the text: the field's [query]. Everything else is derived from its committed text
+ * by one command, [followField], which updates, in order, the saved copy (process death), the
+ * state (through [reduce], for a new search) and the [SearchLoadPlanner] (what is loaded). It runs
+ * after every write to the field, whatever made it (typing, paste, the clear button, undo, a
+ * programmatic text), through one `snapshotFlow`, and before keyboard Search, Retry and every
+ * result, so each of them acts on the text the user sees, never on an older copy. Nothing runs
+ * inside an edit: the field's input transformation only caps the length.
  *
- * The planner runs the loads (debounce for typed text only, `flatMapLatest` cancellation down to
- * the HTTP call); each result carries its query and [reduce] drops any that is not the state's, so
- * an older answer never reaches the screen. The screen sends only [SearchEvent]s. Internal, like
- * its results: only this module's route creates it.
+ * The state follows the field at the snapshot apply, which can be a frame after the field shows a
+ * write; the screen closes that frame itself (`SearchState.contentFor`), so it never draws another
+ * text's content. The planner runs the loads (debounce for typed text only, `flatMapLatest`
+ * cancellation down to the HTTP call, an answer delivered only while its load is the requested
+ * one); [reduce] also drops a result of another query. The screen sends only [SearchEvent]s.
+ * Internal, like its results: only this module's route creates it.
  *
- * *Rejected:* the text copied into the state, the saved handle, the requested load and the started
- * load, kept in step by a snapshot counter and re-checked by the screen in composition.
+ * *Rejected:* following each user edit from the field's `InputTransformation`, an API meant to
+ * change or reject input: it runs before the edit commits (a load answering inside it read the old
+ * text), also on cursor moves, and never for the clear button, undo or a programmatic write; and
+ * the text copied into the state, the saved handle and the loads, kept in step by a counter.
  */
 @HiltViewModel
 internal class SearchViewModel @Inject constructor(
@@ -69,25 +71,13 @@ internal class SearchViewModel @Inject constructor(
      */
     val query = TextFieldState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
 
-    /**
-     * The field's input transformation: the domain's length cap ([SearchQueryCap]), then this
-     * ViewModel following the text the edit commits. Every user edit (typing, paste, the keyboard's
-     * suggestions) goes through it, so the state follows the field in the same frame: the screen
-     * draws `state.content` as is and the previous text's rows never show under a new one.
-     * *Rejected:* following the field only through `snapshotFlow`, which sees an edit after the
-     * snapshot apply, a frame after the field shows it; and the screen re-deriving the content from
-     * the field in composition, which recomposed it on every keystroke.
-     */
-    val inputTransformation: InputTransformation = SearchQueryCap.then(FieldFollower())
-
-    private val planner = SearchLoadPlanner(initialText = fieldText)
+    private val planner = SearchLoadPlanner(initialQuery = currentState.query)
 
     /** The field's text now. */
     private val fieldText: String get() = query.text.toString()
 
     override fun onInitialize() {
-        // Every write to the field, also the ones that skip the input transformation (a restored
-        // or programmatic text): the planner never misses the field's last text.
+        // Every write to the field, once committed and applied: the one path that sees them all.
         snapshotFlow { FieldWrite(fieldText) }
             .onEach { write -> followField(write.text) }
             .launchIn(viewModelScope)
@@ -134,22 +124,31 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * The field shows [text] (always its current text): saves it, and if it is a new search, asks
-     * the planner for its load and replaces the content at once (strict: the previous content never
-     * stays under a new text). A trailing or a second inner space keeps the same search, so nothing
-     * restarts and the content stays. Idempotent: calling it twice with the same text does nothing
-     * the second time.
+     * The field committed [text] (always its current text): saves it, and if it is a new search
+     * (its normalized query is not the state's), replaces the content at once (strict: the previous
+     * content never stays under a new text), then asks the planner for its load. A trailing or a
+     * second inner space keeps the same search, so nothing restarts and the content stays.
+     * Idempotent: calling it twice with the same text does nothing the second time.
+     *
+     * The state moves first: on `Dispatchers.Main.immediate` a load whose answer needs no
+     * suspension (cached list, posters in memory) runs inside [SearchLoadPlanner.type] and its
+     * result comes back here through [onResult]; it then finds the state already on its query and
+     * is applied. *Rejected:* asking the planner first (that answer was dropped and the skeleton
+     * stayed for good); deferring every answer with `yield()` (no deferral on an unconfined
+     * dispatcher, and a frame later on the phone).
      */
     private fun followField(text: String) {
         savedStateHandle[KEY_QUERY] = text
-        if (!planner.isNewSearch(text)) return
-        planner.type(text)
-        dispatch(SearchResult.QueryChanged(planner.query))
+        val query = SearchQuery.normalize(text)
+        if (query == currentState.query) return
+        dispatch(SearchResult.QueryChanged(query))
+        planner.type(query)
     }
 
     /**
-     * A load's [result]: the field is followed first, so a text typed while the answer was on its
-     * way is already the state's query and [reduce] drops the older answer.
+     * A load's [result]: the field is followed first, so a text written while the answer was on
+     * its way is already the state's query and [reduce] drops the older answer. Never inside an
+     * edit: the field's committed text is what it reads.
      */
     private fun onResult(result: SearchResult) {
         followField(fieldText)
@@ -222,18 +221,13 @@ internal class SearchViewModel @Inject constructor(
         send(result)
     }
 
-    /** Reports each user edit, with the text it commits, before the field shows it. */
-    private inner class FieldFollower : InputTransformation {
-        override fun TextFieldBuffer.transformInput() = followField(toString())
-    }
-
     /**
      * One write to the field, as `snapshotFlow` reports it. A plain class, so two are never equal:
-     * `snapshotFlow` drops a value equal to the last one it emitted, and after keyboard Search or
-     * Retry followed the field ahead of it, the field can return to that last text ("from" →
-     * "lost", Search, → "from" in one frame) while the load is "lost": that write must still reach
-     * [followField]. *Rejected:* a counter bumped by Search and Retry, read with the text, which
-     * made Search and Retry part of what `snapshotFlow` watched.
+     * `snapshotFlow` drops a value equal to the last one it emitted, but keyboard Search, Retry and
+     * every result follow the field ahead of it, before the apply. The field can then return to the
+     * last emitted text ("from" → "lost", Search, → "from" in one frame) while the state and the
+     * load are "lost": that write must still reach [followField]. *Rejected:* a counter bumped by
+     * Search and Retry, read with the text, which made them part of what `snapshotFlow` watched.
      */
     private class FieldWrite(val text: String)
 }
@@ -247,14 +241,6 @@ private fun initialState(text: String): SearchState {
     val query = SearchQuery.normalize(text)
     return SearchState(query = query, content = waitingContent(query))
 }
-
-/** The content while [query]'s answer is pending: why nothing is searched, or the skeleton. */
-private fun waitingContent(query: String): SearchContent =
-    if (SearchQuery.parse(query) == SearchQuery.Parsed.TooShort) {
-        SearchContent.TooShort
-    } else {
-        SearchContent.Loading
-    }
 
 /** Applies [change] only if the result belongs to the state's [query]; another one is dropped. */
 private inline fun SearchState.ifCurrent(query: String, change: SearchState.() -> SearchState) =
