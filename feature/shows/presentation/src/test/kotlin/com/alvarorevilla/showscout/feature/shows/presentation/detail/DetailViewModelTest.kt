@@ -6,7 +6,6 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
@@ -319,7 +318,7 @@ class DetailViewModelTest {
         repository.detailResult = Outcome.Success(aShow())
 
         // When
-        reconnect(networkMonitor)
+        networkMonitor.reconnect(this)
         advanceUntilIdle()
 
         // Then
@@ -339,7 +338,7 @@ class DetailViewModelTest {
             repository.detailResult = Outcome.Success(aShow())
 
             // When
-            reconnect(networkMonitor)
+            networkMonitor.reconnect(this)
             advanceUntilIdle()
 
             // Then
@@ -355,7 +354,7 @@ class DetailViewModelTest {
             advanceUntilIdle()
             screen.cancel()
             advanceTimeBy(UPSTREAM_STOPPED_MS)
-            reconnect(networkMonitor)
+            networkMonitor.reconnect(this)
             runCurrent()
             repository.detailResult = Outcome.Success(aShow())
 
@@ -434,7 +433,7 @@ class DetailViewModelTest {
         advanceUntilIdle()
 
         // When
-        reconnect(networkMonitor)
+        networkMonitor.reconnect(this)
         advanceUntilIdle()
 
         // Then

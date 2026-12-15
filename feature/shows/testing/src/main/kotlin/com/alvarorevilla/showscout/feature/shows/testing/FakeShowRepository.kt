@@ -44,35 +44,43 @@ class FakeShowRepository : ShowRepository {
     var searchDelayMs: Map<String, Long> = emptyMap()
 
     /** Texts of the queries received by [search], in order. */
-    val searchedQueries = mutableListOf<String>()
+    val searchedQueries: List<String>
+        get() = recordedSearchedQueries.toList()
+    private val recordedSearchedQueries = mutableListOf<String>()
 
     /** Queries whose [search] was cancelled before answering, in order (asserted, not inferred). */
-    val cancelledQueries = mutableListOf<String>()
+    val cancelledQueries: List<String>
+        get() = recordedCancelledQueries.toList()
+    private val recordedCancelledQueries = mutableListOf<String>()
 
     /** Ids received by [getById], in order. */
-    val requestedIds = mutableListOf<Int>()
+    val requestedIds: List<Int>
+        get() = recordedRequestedIds.toList()
+    private val recordedRequestedIds = mutableListOf<Int>()
 
     /** Ids whose [getById] was cancelled before answering, in order (asserted, not inferred). */
-    val cancelledIds = mutableListOf<Int>()
+    val cancelledIds: List<Int>
+        get() = recordedCancelledIds.toList()
+    private val recordedCancelledIds = mutableListOf<Int>()
 
     override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> {
         val text = query.value
-        searchedQueries += text
+        recordedSearchedQueries += text
         try {
             delay(searchDelayMs[text] ?: NO_DELAY)
         } catch (cancelled: CancellationException) {
-            cancelledQueries += text
+            recordedCancelledQueries += text
             throw cancelled
         }
         return searchResults[text] ?: searchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
-        requestedIds += id
+        recordedRequestedIds += id
         try {
             delay(detailDelayMs)
         } catch (cancelled: CancellationException) {
-            cancelledIds += id
+            recordedCancelledIds += id
             throw cancelled
         }
         return detailResult

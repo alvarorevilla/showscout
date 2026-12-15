@@ -19,7 +19,7 @@ class GetTopRatedShowsUseCase @Inject constructor(private val repository: ShowRe
 
     companion object {
         /** Enough to browse; an index page has up to 250 shows. */
-        const val MAX_SHOWS = 50
+        internal const val MAX_SHOWS = 50
     }
 
     override suspend fun invoke(params: Unit): ShowOutcome<List<Show>> =

@@ -5,10 +5,9 @@ import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 
 /**
  * What changes the settings state, dispatched only by `SettingsViewModel` and read only by its
- * reducer. Public because the ViewModel is (`MainActivity` reads it), and its state already holds
- * the domain [AppSettings]; the UI still cannot send a result: `onEvent` takes a [SettingsEvent].
+ * reducer. Apart from [SettingsEvent], so the switch cannot send one.
  */
-sealed interface SettingsResult {
+internal sealed interface SettingsResult {
     /** New settings from the repository. */
     data class Loaded(val settings: AppSettings) : SettingsResult
 

@@ -11,12 +11,12 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 
 /**
- * The theme switch, for the top bar of the main screen. The icon shows the theme applied
+ * The theme switch, for the top bar of the search screen. The icon shows the theme applied
  * ([darkTheme], worked out once by `MainActivity`); the label says the state and what a tap does.
  * A tap asks for the opposite mode, so the switch never offers System: the first tap leaves it.
  */
 @Composable
-fun SettingsActions(
+internal fun SettingsActions(
     darkTheme: Boolean,
     onEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier

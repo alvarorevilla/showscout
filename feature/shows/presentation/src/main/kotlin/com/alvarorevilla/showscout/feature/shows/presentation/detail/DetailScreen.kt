@@ -36,7 +36,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarStat
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
-import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
+import com.alvarorevilla.showscout.core.designsystem.component.framePadding
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.effect.rememberMessageShower
@@ -45,7 +45,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
 import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
-import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightDp
+import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightOf
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
 private val ScreenPadding = 16.dp
@@ -124,7 +124,7 @@ internal fun DetailScreen(
         // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes
         // inside the scroll; the error pads by it outside its own scroll.
         val bottomInset = padding.calculateBottomPadding()
-        Box(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
+        Box(Modifier.padding(framePadding(padding)).fillMaxSize()) {
             when (content) {
                 // The loading delay: nothing, so a cached show appears without a skeleton flash.
                 DetailContent.Starting -> Unit
@@ -257,9 +257,9 @@ private fun RatingAndNetwork(show: ShowDetailUiModel, modifier: Modifier = Modif
 private fun DetailSkeleton(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.detail_loading)
     val typography = ScoutTheme.typography
-    val titleLine = typography.headlineSmall.lineHeightDp()
-    val sectionLine = typography.titleMedium.lineHeightDp()
-    val bodyLine = typography.bodyMedium.lineHeightDp()
+    val titleLine = lineHeightOf(typography.headlineSmall)
+    val sectionLine = lineHeightOf(typography.titleMedium)
+    val bodyLine = lineHeightOf(typography.bodyMedium)
     Column(
         modifier = modifier
             .fillMaxSize()

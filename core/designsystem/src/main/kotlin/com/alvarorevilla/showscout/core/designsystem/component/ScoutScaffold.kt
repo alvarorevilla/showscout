@@ -21,7 +21,7 @@ private const val PREVIEW_BODY = "Body"
 /**
  * Screen frame: top bar, snackbar host and content. [content] receives the insets (system bars,
  * top bar and keyboard) it must pad by, since the app draws edge to edge. Scrolling content pads by
- * [withoutBottom] and takes the bottom as its own content padding (edge-to-edge lists).
+ * [framePadding] and takes the bottom as its own content padding (edge-to-edge lists).
  */
 @Composable
 fun ScoutScaffold(
@@ -45,15 +45,16 @@ fun ScoutScaffold(
  * The scaffold's padding without the bottom, for edge-to-edge lists: the screen pads by this, and
  * the bottom (`calculateBottomPadding()`: navigation bar or keyboard) becomes the scrolling
  * content's `contentPadding`, so it scrolls under the navigation bar and its last item still clears
- * it. Content that is not a list pads by the bottom too, or it would sit behind the bar.
+ * it. Content that is not a list pads by the bottom too, or it would sit behind the bar. A
+ * function of the scaffold's padding, not a `PaddingValues` extension offered on every padding.
  */
 @Composable
-fun PaddingValues.withoutBottom(): PaddingValues {
+fun framePadding(scaffoldPadding: PaddingValues): PaddingValues {
     val direction = LocalLayoutDirection.current
     return PaddingValues(
-        start = calculateStartPadding(direction),
-        top = calculateTopPadding(),
-        end = calculateEndPadding(direction)
+        start = scaffoldPadding.calculateStartPadding(direction),
+        top = scaffoldPadding.calculateTopPadding(),
+        end = scaffoldPadding.calculateEndPadding(direction)
     )
 }
 

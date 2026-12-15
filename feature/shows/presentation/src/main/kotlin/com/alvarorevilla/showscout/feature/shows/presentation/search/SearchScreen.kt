@@ -38,7 +38,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarStat
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
-import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
+import com.alvarorevilla.showscout.core.designsystem.component.framePadding
 import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
@@ -125,7 +125,7 @@ internal fun SearchScreen(
     ) { padding ->
         // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside
         // it.
-        Column(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
+        Column(Modifier.padding(framePadding(padding)).fillMaxSize()) {
             ScoutSearchField(
                 state = query,
                 onSearch = { onEvent(SearchEvent.Submitted) },

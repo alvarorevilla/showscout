@@ -15,13 +15,13 @@ import okhttp3.OkHttpClient
  * [OkHttpClient] (one connection pool and one configuration for API calls and posters).
  */
 @HiltAndroidApp
-class ShowScoutApplication :
+internal class ShowScoutApplication :
     Application(),
     SingletonImageLoader.Factory {
 
     /** Lazy: the client is created on the first image request, not at app start. */
     @Inject
-    lateinit var okHttpClient: Lazy<OkHttpClient>
+    internal lateinit var okHttpClient: Lazy<OkHttpClient>
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)

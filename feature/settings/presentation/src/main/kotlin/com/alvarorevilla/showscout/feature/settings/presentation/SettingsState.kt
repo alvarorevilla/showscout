@@ -8,9 +8,10 @@ import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
  * theme never flashes. [chosenMode] is the user's last choice, shown over the store until the write
  * of that last tap ([latestTap]) has returned ([writtenTap]) and the store holds it: earlier writes
  * landing in between never show (taps A, B, A never flash B). A write that fails never stores it, so
- * the choice stays for the session.
+ * the choice stays for the session. Internal: the app reads only [settings], through
+ * `ThemeSettings`, so the tap counters cannot be set from outside.
  */
-data class SettingsState(
+internal data class SettingsState(
     val stored: AppSettings? = null,
     val chosenMode: ThemeMode? = null,
     val latestTap: Int = 0,

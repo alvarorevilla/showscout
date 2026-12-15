@@ -22,7 +22,6 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSearchField
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
-import com.alvarorevilla.showscout.core.designsystem.component.ScoutTextButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.testing.Capture
@@ -89,7 +88,7 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         }
 
     @Test
-    fun `GIVEN text, icon, text button WHEN rendered THEN match the reference`() = capture(TEXT) {
+    fun `GIVEN text, icon and rating WHEN rendered THEN match the reference`() = capture(TEXT) {
         Column {
             ScoutText(TITLE, style = ScoutTheme.typography.titleMedium)
             ScoutText(
@@ -99,7 +98,6 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
             )
             ScoutIcon(ScoutIcons.Star, contentDescription = null, tint = ScoutTheme.colors.primary)
             ScoutRating(RATING)
-            ScoutTextButton(text = LABEL, onClick = {})
         }
     }
 

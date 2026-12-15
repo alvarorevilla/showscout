@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalContext
  * keep following the phone's 12/24 h setting.
  */
 @Composable
-fun appResources(): Resources {
+internal fun appResources(): Resources {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     return remember(context, configuration) {

@@ -20,15 +20,16 @@ class TestNetworkMonitor(online: Boolean = true) : NetworkMonitor {
     fun setOnline(online: Boolean) {
         state.value = online
     }
-}
 
-/**
- * The device goes offline and comes back: one reconnection for [monitor]. The offline value is
- * delivered first ([runCurrent]), so collectors see a return to online, not a repeated value.
- */
-@OptIn(ExperimentalCoroutinesApi::class) // runCurrent
-fun TestScope.reconnect(monitor: TestNetworkMonitor) {
-    monitor.setOnline(false)
-    runCurrent()
-    monitor.setOnline(true)
+    /**
+     * The device goes offline and comes back: one reconnection. The offline value is delivered
+     * first ([runCurrent] on [scope]), so collectors see a return to online, not a repeated value.
+     * A member, not a `TestScope` extension: only a test monitor can reconnect.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class) // runCurrent
+    fun reconnect(scope: TestScope) {
+        setOnline(false)
+        scope.runCurrent()
+        setOnline(true)
+    }
 }

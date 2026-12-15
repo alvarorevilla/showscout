@@ -6,7 +6,6 @@ import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
@@ -170,7 +169,7 @@ class SearchFuzzTest {
 
             SUBMIT -> viewModel.onEvent(SearchEvent.Submitted)
 
-            else -> reconnect(networkMonitor)
+            else -> networkMonitor.reconnect(this)
         }
         if (applyDue) sendPendingApply()
     }

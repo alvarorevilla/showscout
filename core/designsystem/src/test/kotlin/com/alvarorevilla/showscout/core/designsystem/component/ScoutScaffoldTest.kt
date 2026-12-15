@@ -52,7 +52,7 @@ class ScoutScaffoldTest {
         // When
         composeRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                frame = padding.withoutBottom()
+                frame = framePadding(padding)
             }
         }
 

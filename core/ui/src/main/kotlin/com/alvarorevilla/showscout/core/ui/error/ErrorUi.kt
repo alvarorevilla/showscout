@@ -7,9 +7,14 @@ import com.alvarorevilla.showscout.core.ui.R
 /**
  * Render model of an error: a message resource plus the recovery the UI must offer. Message and
  * recovery travel together so no screen offers a Retry that can never succeed. `@StringRes`, not
- * `String`: reducers stay free of `Context` and of resolved text.
+ * `String`: reducers stay free of `Context` and of resolved text. Built only by [toErrorUi]
+ * (internal constructor and copy), so no screen pairs a message with another recovery.
  */
-data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery)
+@ConsistentCopyVisibility
+data class ErrorUi internal constructor(
+    @StringRes val messageRes: Int,
+    val recovery: Recovery
+)
 
 /**
  * The single `DataError` → UI mapping. Exhaustive on purpose: a new error does not compile until

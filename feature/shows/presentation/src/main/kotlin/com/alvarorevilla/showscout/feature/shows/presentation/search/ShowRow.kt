@@ -28,7 +28,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
 import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
-import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightDp
+import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightOf
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
 
 // Shared by ShowRow and ShowRowSkeleton, so the skeleton always has the row's shape.
@@ -124,9 +124,9 @@ internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
     ) {
         ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-            SkeletonLine(typography.titleMedium.lineHeightDp(), TitleBarHeight, titleWidth)
-            SkeletonLine(typography.bodyMedium.lineHeightDp(), LineBarHeight, subtitleWidth)
-            SkeletonLine(typography.bodySmall.lineHeightDp(), LineBarHeight, ratingWidth)
+            SkeletonLine(lineHeightOf(typography.titleMedium), TitleBarHeight, titleWidth)
+            SkeletonLine(lineHeightOf(typography.bodyMedium), LineBarHeight, subtitleWidth)
+            SkeletonLine(lineHeightOf(typography.bodySmall), LineBarHeight, ratingWidth)
         }
     }
 }

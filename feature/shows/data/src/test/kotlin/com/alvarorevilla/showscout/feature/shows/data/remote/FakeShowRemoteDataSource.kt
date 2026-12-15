@@ -19,21 +19,25 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
     /** Virtual delay of every search; lets a test cancel a request in flight. */
     var searchDelayMs: Long = NO_DELAY
 
-    val searchedQueries = mutableListOf<String>()
-    val requestedIds = mutableListOf<Int>()
+    val searchedQueries: List<String>
+        get() = recordedSearchedQueries.toList()
+    private val recordedSearchedQueries = mutableListOf<String>()
+    val requestedIds: List<Int>
+        get() = recordedRequestedIds.toList()
+    private val recordedRequestedIds = mutableListOf<Int>()
 
     /** How many times [getIndex] was called. */
     var indexRequests = 0
         private set
 
     override suspend fun search(query: String): ShowOutcome<List<Show>> {
-        searchedQueries += query
+        recordedSearchedQueries += query
         delay(searchDelayMs)
         return searchResults[query] ?: searchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
-        requestedIds += id
+        recordedRequestedIds += id
         return detailResult
     }
 

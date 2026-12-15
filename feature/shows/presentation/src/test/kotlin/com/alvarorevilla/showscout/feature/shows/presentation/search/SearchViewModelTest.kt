@@ -5,7 +5,6 @@ import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
-import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
@@ -250,7 +249,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         repository.searchResult = Outcome.Success(listOf(aShow()))
 
         // When
-        reconnect(networkMonitor)
+        networkMonitor.reconnect(this)
         advanceUntilIdle()
 
         // Then
@@ -272,7 +271,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             repository.searchResult = Outcome.Success(listOf(aShow()))
 
             // When
-            reconnect(networkMonitor)
+            networkMonitor.reconnect(this)
             advanceUntilIdle()
 
             // Then
@@ -290,7 +289,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             advanceUntilIdle()
             screen.cancel()
             advanceTimeBy(UPSTREAM_STOPPED_MS)
-            reconnect(networkMonitor)
+            networkMonitor.reconnect(this)
             runCurrent()
             repository.searchResult = Outcome.Success(listOf(aShow()))
 
@@ -373,7 +372,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // When
-        reconnect(networkMonitor)
+        networkMonitor.reconnect(this)
         advanceUntilIdle()
 
         // Then
@@ -495,7 +494,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         repository.indexResult = Outcome.Success(listOf(aShow()))
 
         // When
-        reconnect(networkMonitor)
+        networkMonitor.reconnect(this)
         advanceUntilIdle()
 
         // Then
@@ -586,7 +585,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             repository.searchResult = Outcome.Success(listOf(aShow(posterSmallUrl = POSTER)))
             subscribe()
             advanceUntilIdle()
-            imagePreloader.batches.clear()
+            val startBatches = imagePreloader.batches.size
             imagePreloader.delayMs = SLOW_MS
 
             // When
@@ -599,7 +598,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             // Then
             assertEquals(SearchContent.Loading, whilePreloading)
             assertIs<SearchContent.Success>(content)
-            assertEquals(listOf(listOf(POSTER)), imagePreloader.batches)
+            assertEquals(listOf(listOf(POSTER)), imagePreloader.batches.drop(startBatches))
         }
 
     @Test
@@ -613,7 +612,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             repository.searchResult = Outcome.Success(shows)
             subscribe()
             advanceUntilIdle()
-            imagePreloader.batches.clear()
+            val startBatches = imagePreloader.batches.size
 
             // When
             type(QUERY)
@@ -621,7 +620,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
             // Then
             val expected = (1..FIRST_SCREEN_ROWS).filter { it != NO_POSTER_ID }.map { POSTER + it }
-            assertEquals(listOf(expected), imagePreloader.batches)
+            assertEquals(listOf(expected), imagePreloader.batches.drop(startBatches))
         }
 
     @Test
@@ -630,14 +629,14 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         repository.searchResult = Outcome.Failure(DataError.Network)
         subscribe()
         advanceUntilIdle()
-        imagePreloader.batches.clear()
+        val startBatches = imagePreloader.batches.size
 
         // When
         type(QUERY)
         advanceUntilIdle()
 
         // Then
-        assertEquals(emptyList(), imagePreloader.batches)
+        assertEquals(emptyList(), imagePreloader.batches.drop(startBatches))
     }
 
     @Test
