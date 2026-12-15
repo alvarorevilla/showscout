@@ -7,6 +7,34 @@ and by the detail) plus cooperative cancellation all the way down to Retrofit; `
 answers are dropped on delivery; as a safety net, each result carries its query and the reducer drops any that is not
 the state's.
 
+## Follow one search
+From a keystroke to the screen, in order:
+
+1. The field's text lives in a `TextFieldState` held by [`SearchViewModel`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchViewModel.kt). Every committed
+   write reaches `followField`, through one `snapshotFlow`.
+2. `followField` normalizes the text (`SearchQuery.normalize`) and, if it changed, sets the state's query and
+   calls `type` on [`SearchLoadPlanner`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchLoadPlanner.kt).
+3. The planner calls `replace` on [`LatestAttemptRunner`](../../core/architecture/presentation/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/LatestAttemptRunner.kt).
+   That call **cancels the running load at once**, and `flatMapLatest` starts the new one.
+4. The new load waits 350 ms if it was typed, then runs `resultsFor`, which calls `SearchShowsUseCase` with a
+   `SearchQuery`.
+5. [`ShowRepositoryImpl`](../../feature/shows/data/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/data/repository/ShowRepositoryImpl.kt) answers from the cache while it is valid, otherwise from
+   [`ShowRemoteDataSourceImpl`](../../feature/shows/data/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/data/remote/ShowRemoteDataSourceImpl.kt). Retrofit cancels the HTTP call
+   together with the load, and `safeCall` rethrows the cancellation instead of turning it into an error.
+6. The answer reaches the state only if its attempt is still the current one. The reducer applies it only if it
+   belongs to the state's query (`ifCurrent`).
+7. The screen draws `contentFor(field text)` from [`SearchState`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchState.kt).
+
+**What the brief needs:** steps 3 and 6. The cancellation in the call stops the old request; the attempt filter drops
+an answer that was already on its way. **What hardens it:** `ifCurrent` in the reducer, and `contentFor` on the
+screen, which closes the one frame between a keystroke and the state update.
+
+**Extras beyond the brief**, each kept apart from this path:
+- the theme switch, in its own `:feature:settings` modules;
+- the automatic retry when the connection comes back (`NetworkMonitor.retryWhenOnline`, `RetryConnectivityErrors`);
+- the image preload behind the `ImagePreloader` interface (`loadWithSkeleton`);
+- the highly rated start list (`GetHighlyRatedShowsUseCase`).
+
 ## How it works
 One owner of the text, the field's `TextFieldState`; one command that follows it, `followField(text)`; one planner
 that runs the loads.

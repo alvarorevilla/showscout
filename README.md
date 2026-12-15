@@ -48,7 +48,8 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 - Each result carries its query and the reducer drops any other; the screen also shows content only for the text in
   the field, so a stale result never shows, not even for a frame.
 
-More in [cancellation](docs/architecture/cancellation.md).
+More in [cancellation](docs/architecture/cancellation.md), which follows one search step by step and names the extras
+beyond the brief (theme, automatic retry, image preload, highly rated list).
 
 ### Cache
 - In memory, one entry per normalized query, case ignored.
