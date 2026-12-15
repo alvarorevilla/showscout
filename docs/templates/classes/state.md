@@ -17,8 +17,9 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
   over `SearchContent` forces each UX state to be handled ([ux](../../conventions/ux.md)).
 - **`query` lives outside `content`.** The text field must keep showing what the user typed while the content
   switches between loading, results and errors.
-- **UI models and resource ids, never domain types or raw errors.** `Success` carries `ShowUiModel`
-  ([ui-model](ui-model.md)); `Error` carries the `DataError` (`cause`) and draws its `errorUi` from `DataError.toErrorUi()`
+- **UI models, resource ids and, in `Error`, the `DataError`; never entities.** `Success` carries `ShowUiModel`
+  ([ui-model](ui-model.md)); `Error` carries the `DataError` (`cause`, an archetype error value, not a domain entity:
+  `LayerRulesTest` keeps `domain.model` types out of UI models) and draws its `errorUi` from `DataError.toErrorUi()`
   (message `@StringRes` + recovery): the ViewModel decides the automatic retry from the domain error
   (`isConnectivity`), and the screen does not map errors or format data, and text stays localizable ([error-ui](../archetype/error-ui.md)).
 - **`query` is restored after process death.** The ViewModel builds the initial state from `SavedStateHandle`, so
