@@ -158,9 +158,10 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 
 ## Known limits
 - **Automatic retry** reacts only to the device *going* back online (the monitor's first value, the current state, is
-  ignored: it would repeat a request that just failed while online). If connectivity returns before the failed request
-  answers, the error stays until the user retries (keyboard Search or Retry); retrying on every error while online
-  could loop.
+  ignored: it would repeat a request that just failed while online). If connectivity returns while a request is in
+  flight and that request then fails with a connectivity error, it is retried once at once. Each reconnection allows
+  one automatic retry only: a retry that fails the same way while the connection looks online waits for the next
+  reconnection (or a tap), since retrying on every error while online could loop.
 - **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centred on screen (an
   error's Retry) stays above the keyboard. Found on the device check of #12.
 - **Edge-to-edge lists** (owner decision, #86): the search list and the detail content scroll under the navigation

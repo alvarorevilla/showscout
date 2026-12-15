@@ -2,8 +2,8 @@
 
 ## Summary
 A new query cancels the ongoing search at the keystroke, so an earlier response can never reach the screen.
-This comes from `flatMapLatest` over a `StateFlow` of loads (`SearchLoadPlanner`) plus cooperative cancellation all
-the way down to Retrofit; `CancellationException` is always rethrown. A replaced load is cancelled in the call and its
+This comes from `flatMapLatest` over a `StateFlow` of attempts (`LatestAttemptRunner`, used by `SearchLoadPlanner`
+and by the detail) plus cooperative cancellation all the way down to Retrofit; `CancellationException` is always rethrown. A replaced load is cancelled in the call and its
 answers are dropped on delivery; as a safety net, each result carries its query and the reducer drops any that is not
 the state's.
 
@@ -21,23 +21,30 @@ private fun followField(text: String) {     // after every committed write (one 
 }
 
 // SearchLoadPlanner
-requested                                   // MutableStateFlow<Load(query, waitsDebounce, attempt)>
-    .flatMapLatest { load ->                // a new Load cancels the previous one
+loads.results { load ->                     // LatestAttemptRunner<Load(query, waitsDebounce)>
+    flow {
+        if (load.waitsDebounce) delay(350)
+        started = load                      // keyboard Search knows this one already ran
+        emitAll(fetch(load.query))
+    }
+}
+
+// LatestAttemptRunner (shared with the detail)
+attempts                                    // MutableStateFlow<Attempt(request, number)>
+    .flatMapLatest { attempt ->             // a new attempt cancels the previous one
         flow {
             running = currentCoroutineContext().job // replace() cancels it in the call
-            if (load.waitsDebounce) delay(350)
-            started = load                  // keyboard Search knows this one already ran
-            emitAll(fetch(load.query).map { Answer(load, it) })
+            emitAll(run(attempt.request).map { Answer(attempt, it) })
         }
     }
-    .filter { it.load == requested.value }  // an answer of a replaced load never arrives
+    .filter { it.attempt == attempts.value } // an answer of a replaced attempt never arrives
 ```
 | Input | Load | Effect |
 |---|---|---|
 | Typed text (normalized text changed) | waits for the debounce | The running load is cancelled now; the new one waits 350 ms, so fast typing sends one request |
 | Same normalized text (a trailing space) | none | Nothing restarts, no state is emitted; `followField` decides it against the state's query |
 | Keyboard Search | immediate | Follows the field, then searches its text now; ignored if that search already ran and succeeded |
-| Retry, back online after a connectivity error | immediate, next `attempt` | Follows the field, then runs its text again now (`attempt` makes it a new value) |
+| Retry, back online after a connectivity error | immediate, next attempt | Follows the field, then runs its text again now (the runner's attempt number makes it a new value) |
 | Restored query (process death) | immediate | Runs once, at start |
 
 While a load waits (strict): one character shows `TooShort`, anything else the skeleton. The previous content never
@@ -55,12 +62,12 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - Retrofit `suspend` calls are cancelled cooperatively: the HTTP request is dropped.
 - `BaseDataSource.safeCall` catches `CancellationException` first and rethrows it, so cancellation is never turned into a `Failure`.
 - `viewModelScope` cancels the whole pipeline when the ViewModel is cleared.
-- The detail cancels the same way: a Retry is the next value of a `MutableStateFlow` of attempts, and `flatMapLatest`
-  cancels the running load.
+- The detail cancels the same way, through the same `LatestAttemptRunner`: a Retry cancels the running load in the
+  call and an answer of the replaced attempt never reaches the screen, even one being delivered as the user taps.
 
 ## Why
 - **`flatMapLatest` vs manual `Job` cancellation.** `job?.cancel(); job = launch { ... }` needs mutable state, can race between cancel and dispatch, and must be repeated for debounce and retry. `flatMapLatest` states the rule declaratively ("only the latest load matters") and is testable with virtual time. Rejected: manual `Job` handling, also in the detail.
-- **Strict about superseded loads, on any dispatcher.** `flatMapLatest` cancels the running load only when its collector next runs: on a queued main dispatcher a request answering at the instant of a Retry completed first, and an answer already in its buffer was still delivered. So the planner also cancels the running load in `replace()`, in the call, and pairs each answer with its load, dropping it on delivery unless that load is still the requested one. Dropping by query alone could not tell two attempts of the same query apart (the fuzz test needed a "tie" exemption). Rejected: launching each load by hand (the debounce, the started load and the cancellation spread over the ViewModel again).
+- **Strict about superseded loads, on any dispatcher.** `flatMapLatest` cancels the running load only when its collector next runs: on a queued main dispatcher a request answering at the instant of a Retry completed first, and an answer already in its buffer was still delivered. So `LatestAttemptRunner` also cancels the running attempt in `replace()`, in the call, and pairs each answer with its attempt, dropping it on delivery unless that attempt is still the requested one. Dropping by query alone could not tell two attempts of the same query apart (the fuzz test needed a "tie" exemption). The planner and the detail share the runner: the detail's former flow of attempt numbers with `flatMapLatest` only let an answer being delivered when the user tapped Retry land after it. Rejected: launching each load by hand (the debounce, the started load and the cancellation spread over the ViewModel again); a copy of the two protections in each screen.
 - **Cancel at the keystroke, debounce inside the load.** With `debounce` before `flatMapLatest`, the running search stayed alive for 350 ms after the text changed, and an answer landing then was shown under the new text. Rejected: cancelling only when the debounce emits.
 - **Retry and keyboard Search as new loads** instead of a separate `launch`: they are cancelled by a new text exactly like any other load. A side `launch` could finish after a newer query and show stale data.
 - **One owner of the text.** The field's `TextFieldState` holds it; the saved copy, the normalized query (`SearchState.query`, the query the content belongs to) and the load are derived from it by `followField`. Search, Retry and every result follow the field first, so none acts on an older copy. Rejected: copies in the state, the saved handle, the requested and the started load, kept in step by a snapshot counter (`fieldSyncs`).
@@ -73,7 +80,7 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - **Debounce in the planner** (not in the UI) keeps the timing testable with `advanceTimeBy`, on the planner alone (`SearchLoadPlannerTest`).
 
 ## Rules
-- All search work MUST run inside the planner's `flatMapLatest` inner flow; never `launch` a search elsewhere. The planner's `results` has one collector, the ViewModel's.
+- All search work MUST run inside the planner's runner; never `launch` a search elsewhere. Any other load a user can retry (the detail) MUST run through a `LatestAttemptRunner` too. `results` has one collector, the ViewModel's.
 - Nothing MUST run inside an edit of the field (no side effect in an `InputTransformation`); follow committed writes.
 - Everything about the query MUST be derived from the field through `followField`; never keep another copy of the text.
 - Code that catches exceptions MUST rethrow `CancellationException` before any generic `catch`.

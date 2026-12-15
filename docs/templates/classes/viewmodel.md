@@ -24,9 +24,10 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 - **Load planning in `SearchLoadPlanner`**, a small class tested on its own: `type(query)` replaces the load for a new
   search (a valid query waits 350 ms first; blank and one character run at once), `submit(failed)` runs
   the requested search now if its debounce is pending or it failed, `retry()` always runs it now, and
-  `results(fetch)` is the `flatMapLatest` that cancels the running load, its HTTP call included. Every load
-  has the next `attempt`, so a repeat is a new value; `replace()` also cancels the running load in the call, and an
-  answer is delivered only while its load is the requested one, so a superseded attempt never completes or arrives. *Rejected:* `debounce` before `flatMapLatest` (the old search
+  `results(fetch)` runs them through a `LatestAttemptRunner` (`:core:architecture:presentation`): `flatMapLatest`
+  cancels the running load, its HTTP call included; every replacement is a new attempt, so a repeat is a new value;
+  the running attempt is also cancelled in the call, and an answer is delivered only while its attempt is the
+  requested one, so a superseded attempt never completes or arrives. *Rejected:* `debounce` before `flatMapLatest` (the old search
   survives the debounce window); the planning inside the ViewModel, testable only through the whole screen.
   - Strict while waiting: the reducer replaces the content at once (`TooShort` or the skeleton).
   - Results carry their query; the reducer drops any that is not the state's (`SearchState.query`, the normalized
@@ -63,16 +64,21 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   planner searches it again at once. The in-memory cache does not survive process death, so that search goes to the
   network.
 - **Names with one meaning:** `followField` (the one command that follows the owner), `SearchState.query` (the
-  normalized query the content belongs to), `resultsFor(query)` (one load as a flow), `Load.waitsDebounce`, `Load.attempt`.
+  normalized query the content belongs to), `resultsFor(query)` (one load as a flow), `Load.waitsDebounce`, `LatestAttemptRunner.requested`.
 - **Automatic retry when back online, only while observed.** Both screens call `NetworkMonitor.retryConnectivityErrors`
-  (`:core:architecture:presentation`) in `whileObserved(isReturning)` with the visible error: on every reconnection
-  (never the initial value), and once when the user comes back to the screen already online, it sends
-  `onEvent(Retry)` if that error's `isConnectivity` is true ([network-monitor](../archetype/network-monitor.md)). No
+  (`:core:architecture:presentation`) in `whileObserved(isReturning)` with the visible error as a stream
+  (`reducedState.map { … }`): each reconnection (never the initial value; once when the user comes back to the
+  screen already online) allows one `onEvent(Retry)`, at once if the visible error's `isConnectivity` is true, else
+  when such an error lands while still online (a request in flight across the reconnection). Going offline drops it,
+  and a retry failing the same way while online waits for the next reconnection: no loop
+  ([network-monitor](../archetype/network-monitor.md)). No
   request is sent for a screen nobody sees, and the automatic retry is the manual one. *Rejected:* each ViewModel
   wiring `retryWhenOnline` with its own copy of the rule.
-- **Repeated Retry taps are harmless, in both screens.** Each search Retry is a new load (next `attempt`); each detail
-  Retry is the next value of its `attempts` flow. `flatMapLatest` cancels the previous attempt, so only the last one
-  can produce a result. *Rejected:* a manual `Job` in the detail, cancelled by hand and guarded by `ensureActive`.
+- **Repeated Retry taps are harmless, in both screens.** Both run their loads through one `LatestAttemptRunner`: each
+  Retry is a new attempt that cancels the previous one in the call, and an answer of a replaced attempt is dropped
+  even if it is being delivered as the user taps, so only the last one can produce a result. *Rejected:* a manual
+  `Job` in the detail, cancelled by hand and guarded by `ensureActive`; a flow of attempt numbers with
+  `flatMapLatest` only (a replaced answer landed after the Retry).
 - **Assisted injection for the detail id.** The id is a runtime argument coming from `DetailKey`; Hilt cannot
   provide it. `@AssistedInject` makes it a constructor parameter (`val`, never null, no default) while Hilt still
   provides the use case, the network monitor and the image preloader. *Rejected:* reading it from `SavedStateHandle` by string key — untyped, nullable, and
@@ -82,7 +88,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 ## Rules
 - `@HiltViewModel internal class`, extend `BaseMviViewModel<XState, XEvent, XResult, XEffect>(initialState)`; search derives it from the
   restored query (`initialState(savedQuery)`), so a restored query never shows the top-rated list.
-- Public API is `state`, `effect` and `onEvent` (plus the search field's `query: TextFieldState`); inputs that drive flows are private `MutableStateFlow`s (the planner's loads, the detail's attempts).
+- Public API is `state`, `effect` and `onEvent` (plus the search field's `query: TextFieldState`); inputs that drive loads are private `LatestAttemptRunner`s (the planner's loads, the detail's attempts).
 - Start long-lived work in `onInitialize()`; launch it in `viewModelScope`. Work that must run only while the
   screen is observed (the reconnect watcher) goes in `whileObserved(isReturning)`, suspending, not launched.
 - Keep `reduce` pure: no I/O, no `launch`, no effects. Map domain → UI model inside the reducer.
@@ -166,7 +172,9 @@ internal class SearchViewModel @Inject constructor(
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
-            visibleError = { (currentState.content as? SearchContent.Error)?.cause },
+            visibleError = reducedState.map { state ->
+                (state.content as? SearchContent.Error)?.cause
+            },
             retry = { onEvent(SearchEvent.Retry) }
         )
 
@@ -322,7 +330,8 @@ private inline fun SearchState.ifCurrent(query: String, change: SearchState.() -
 internal const val DEBOUNCE_MS = 350L
 
 /**
- * Decides which search load runs, and runs it so that every new load cancels the previous one.
+ * Decides which search load runs; a [LatestAttemptRunner] runs it, so every new load cancels the
+ * previous one and nothing of a replaced load reaches the screen.
  *
  * - [type]: a new search replaces the load at once, cancelling the one in flight, its HTTP request
  *   included; only a long-enough text then waits [DEBOUNCE_MS], so fast typing sends one request.
@@ -342,72 +351,45 @@ internal const val DEBOUNCE_MS = 350L
  */
 internal class SearchLoadPlanner(initialQuery: String) {
 
-    private val requested = MutableStateFlow(Load(initialQuery, waitsDebounce = false, attempt = 0))
+    private val loads = LatestAttemptRunner(Load(initialQuery, waitsDebounce = false))
 
     /** The load whose request has started (its debounce is over), or `null` before the first. */
     private var started: Load? = null
 
-    /** The coroutine of the running load, cancelled by the next [replace] (see [results]). */
-    private var running: Job? = null
-
     /** A new search, [query] (normalized, another than the requested one), replaces the load. */
-    fun type(query: String) =
-        replace(query, waitsDebounce = SearchQuery.parse(query) is SearchQuery.Parsed.Valid)
+    fun type(query: String) = loads.replace(
+        Load(query, waitsDebounce = SearchQuery.parse(query) is SearchQuery.Parsed.Valid)
+    )
 
     /** Keyboard Search: now, if the requested search has not run yet or [failed]. */
     fun submit(failed: Boolean) {
-        val debouncePending = requested.value != started
-        if (debouncePending || failed) replace(requested.value.query, waitsDebounce = false)
+        val requested = loads.requested
+        val debouncePending = requested != started
+        if (debouncePending || failed) loads.replace(Load(requested.query, waitsDebounce = false))
     }
 
     /** Retry: the requested search again, now. */
-    fun retry() = replace(requested.value.query, waitsDebounce = false)
+    fun retry() = loads.replace(Load(loads.requested.query, waitsDebounce = false))
 
     /**
-     * The results of the requested loads, each from [fetch] for its query. `flatMapLatest`: a new
-     * load cancels the running one, debounce or request; only a typed load waits, as its first
-     * step, so the old request never outlives the keystroke.
-     *
-     * Strict about superseded loads, on any dispatcher:
-     * - [replace] cancels the running load itself, in the call: with a queued main dispatcher
-     *   `flatMapLatest` cancels it only at its next dispatch, and a request answering at that very
-     *   instant completed first;
-     * - each answer travels with its load and is dropped on delivery unless that load is still the
-     *   requested one, so an answer already in `flatMapLatest`'s buffer when a Retry or a Search of
-     *   the same query replaced its load never arrives. Dropping by query could not tell two
-     *   attempts of one query apart.
-     *
-     * One collector only (the ViewModel's): the planner records the started and the running load
-     * here, so a second collector would run every load twice and overwrite both.
+     * The results of the requested loads, each from [fetch] for its query. Only a typed load waits,
+     * as its first step, so the old request never outlives the keystroke. One collector only (the
+     * ViewModel's): the planner records the started load here.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun <R> results(fetch: (query: String) -> Flow<R>): Flow<R> = requested
-        .flatMapLatest { load ->
-            flow {
-                running = currentCoroutineContext().job
-                if (load.waitsDebounce) delay(DEBOUNCE_MS)
-                started = load
-                emitAll(fetch(load.query).map { result -> Answer(load, result) })
-            }
+    fun <R> results(fetch: (query: String) -> Flow<R>): Flow<R> = loads.results { load ->
+        flow {
+            if (load.waitsDebounce) delay(DEBOUNCE_MS)
+            started = load
+            emitAll(fetch(load.query))
         }
-        .filter { answer -> answer.load == requested.value }
-        .map { answer -> answer.result }
-
-    /** A new [Load] (the next attempt), so even the same query replaces the last one. */
-    private fun replace(query: String, waitsDebounce: Boolean) {
-        running?.cancel()
-        requested.update { last -> Load(query, waitsDebounce, last.attempt + 1) }
     }
 
     /**
-     * One load: the normalized [query] and whether it waits for the debounce. Every load has the
-     * next [attempt], so two are equal only if they are the same load (a `StateFlow` drops repeats,
-     * and a Retry of the same query must still replace it).
+     * One load: the normalized [query] and whether it waits for the debounce. A plain class, so two
+     * loads are equal only if they are the same one: a load that ran is never mistaken for a newer
+     * load of the same text whose debounce is still pending.
      */
-    private data class Load(val query: String, val waitsDebounce: Boolean, val attempt: Int)
-
-    /** One [result] of [load]'s fetch, delivered only while [load] is the requested one. */
-    private class Answer<R>(val load: Load, val result: R)
+    private class Load(val query: String, val waitsDebounce: Boolean)
 }
 ```
 ```kotlin
@@ -428,17 +410,16 @@ internal class DetailViewModel @AssistedInject constructor(
 ) {
 
     /**
-     * Load attempts: the first on [onInitialize], one more per Retry. Each new value replaces the
-     * running load through `flatMapLatest`, which cancels it (its request included), so only the
-     * last attempt can reach the screen; the same pipeline as the search's loads. *Rejected:* a
-     * manual `Job` cancelled by hand, with an `ensureActive` guard before dispatching.
+     * Load attempts of [showId]: the first on [onInitialize], one more per Retry. The runner the
+     * search planner uses: a Retry cancels the running load in the call (its request included) and
+     * an answer of a replaced attempt is dropped even if already on its way, so only the last
+     * attempt can reach the screen. *Rejected:* a flow of attempt numbers with `flatMapLatest` only,
+     * whose replaced answer still landed after a Retry tapped while it was being delivered.
      */
-    private val attempts = MutableStateFlow(0)
+    private val attempts = LatestAttemptRunner(showId)
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
-        attempts
-            .flatMapLatest { loadShow() }
+        attempts.results(::loadShow)
             .onEach(::dispatch)
             .launchIn(viewModelScope)
     }
@@ -451,12 +432,14 @@ internal class DetailViewModel @AssistedInject constructor(
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
-            visibleError = { (currentState.content as? DetailContent.Error)?.cause },
+            visibleError = reducedState.map { state ->
+                (state.content as? DetailContent.Error)?.cause
+            },
             retry = { onEvent(DetailEvent.Retry) }
         )
 
     override fun onEvent(event: DetailEvent) = when (event) {
-        DetailEvent.Retry -> attempts.update { attempt -> attempt + 1 }
+        DetailEvent.Retry -> attempts.replace(showId)
 
         // Also the recovery of NotFound: going back is the only thing that can help.
         DetailEvent.BackClicked -> sendEffect(DetailEffect.NavigateBack)
@@ -477,13 +460,13 @@ internal class DetailViewModel @AssistedInject constructor(
     }
 
     /**
-     * One load as a cold flow, so `flatMapLatest` can cancel it. The skeleton stays until the
+     * One load of [id] as a cold flow, so the runner can cancel it. The skeleton stays until the
      * poster is ready too (the preloader caps the wait), and shows only if both take longer than
      * the loading delay. Errors arrive as `Outcome.Failure`: nothing is caught here.
      */
-    private fun loadShow(): Flow<DetailResult> = channelFlow {
+    private fun loadShow(id: Int): Flow<DetailResult> = channelFlow {
         val result = imagePreloader.loadWithSkeleton(
-            request = { getShow(showId) },
+            request = { getShow(id) },
             imagesOf = { show -> listOfNotNull(show.posterLargeUrl) },
             onLoading = { send(DetailResult.Loading) },
             onSuccess = DetailResult::Loaded,

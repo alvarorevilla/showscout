@@ -33,6 +33,13 @@ the connection comes back after a `DataError.Network` failure.
   the user comes back to a screen already online (a reconnection nobody observed was not seen); every later `true`
   is a reconnection. Both screens share it. *Rejected:* `first()` and then a second subscription for the
   reconnections (the second could land while sharing stopped and read a fresh seed as a reconnection).
+- **One retry per reconnection, also for an error that lands after it.** The visible content is a stream
+  (`waitsForNetwork`), combined with `isOnline`: a reconnection retries at once if a connectivity error is on
+  screen, else the first one that lands while still online (a request in flight across the reconnection that fails
+  afterwards); going offline drops the unused retry. A retry that fails the same way while online waits for the next
+  reconnection, so it never loops. *Rejected:* reading the visible error only at each reconnection (the late error
+  was never retried, though the screen said it would try again); retrying every connectivity error that lands online
+  (a loop while the connection looks online but is not).
 - **Fake with a `MutableStateFlow`.** Tests switch connectivity on and off synchronously.
 
 ## Rules
@@ -40,7 +47,7 @@ the connection comes back after a `DataError.Network` failure.
   `retryWhenOnline`) inside `whileObserved(isReturning)` (so only while the screen is observed); composables never
   observe connectivity.
 - Auto-retry only when the visible error's `DataError.isConnectivity` is true; never retry successful or
-  non-network states.
+  non-network states. At most one automatic retry per reconnection.
 - Never block a request because the monitor says "offline": the request itself is the source of truth (the monitor
   can be wrong on captive portals); the monitor only *triggers* retries.
 
@@ -61,29 +68,51 @@ interface NetworkMonitor {
 }
 
 /**
- * Automatic retry while a screen is observed, whenever [shouldRetry] says the visible error waits
- * for the network:
- * - on every reconnection (a change to online after the first value);
- * - immediately, once, when the user is [returning] to the screen and the first value is online: a
- *   reconnection that happened while nobody observed the screen was missed.
+ * Automatic retry while a screen is observed. Each reconnection allows one [retry]:
+ * - a reconnection is a change to online after the first value, or, when the user is [returning]
+ *   to the screen, a first value online (a reconnection while nobody observed was missed);
+ * - the retry runs at once if the visible content [waitsForNetwork] then, else when such content
+ *   shows while still online: a request in flight across the reconnection that fails afterwards
+ *   with a connectivity error is retried, since no later reconnection may come to retry it;
+ * - going offline drops an unused retry: the coming reconnection brings a new one.
  *
  * Not on the first observation: the first value is the current state, not a reconnection, and an
- * error that happened while online must not be repeated just because the screen appeared.
+ * error that happened while online must not be repeated just because the screen appeared. At most
+ * one retry per reconnection: a retry that fails the same way while online waits for the next
+ * reconnection, so a network error under a connection that looks online never loops.
  *
- * One subscription: index 0 is the current state, every later value a change. *Rejected:* reading
- * the current state with `first()` and then subscribing again for the reconnections; on a shared
- * monitor the second subscription could land while sharing was stopping, get the replayed value
- * and then a fresh seed, and that seed looked like a reconnection (a second retry).
+ * One subscription: index 0 is the current state, every later index a change, also when two
+ * values reach `combine` at once and only the last is seen. *Rejected:* reading the current state
+ * with `first()` and then subscribing again for the reconnections (on a shared monitor the second
+ * subscription could land while sharing was stopping, and a restarted upstream's seed looked like
+ * a reconnection: a second retry); reading the visible content only at each reconnection (an error
+ * landing just after it was never retried, though the screen promised to try again).
+ *
+ * @param waitsForNetwork whether the visible content waits for the network, current value first.
  */
 suspend fun NetworkMonitor.retryWhenOnline(
     returning: Boolean,
-    shouldRetry: () -> Boolean,
+    waitsForNetwork: Flow<Boolean>,
     retry: () -> Unit
-) = isOnline.withIndex().collect { (index, online) ->
-    // The first value is the current state: only a screen the user returns to catches up on it.
-    val due = index > 0 || returning
-    if (online && due && shouldRetry()) retry()
+) {
+    var seenIndex = NOT_SEEN
+    var retryAllowed = false
+    combine(isOnline.withIndex(), waitsForNetwork) { connection, waits -> connection to waits }
+        .collect { (connection, waits) ->
+            val (index, online) = connection
+            val reconnected = index != seenIndex && online && (index > 0 || returning)
+            seenIndex = index
+            if (reconnected) retryAllowed = true
+            if (!online) retryAllowed = false
+            if (retryAllowed && waits) {
+                retryAllowed = false
+                retry()
+            }
+        }
 }
+
+/** No value of `isOnline` seen yet. */
+private const val NOT_SEEN = -1
 
 // :core:network
 private const val TAG = "NetworkMonitor"
