@@ -232,7 +232,7 @@ class ConnectivityManagerNetworkMonitorTest {
         }
 
     @Test
-    fun `GIVEN registering the callback throws WHEN collecting THEN the seeded value and a warning`() =
+    fun `GIVEN a failing registration WHEN collecting THEN the seeded value and a warning`() =
         runTest {
             // Given: some devices refuse the callback (too many registered, a denied permission)
             val failure = SecurityException(REGISTRATION_DENIED)
@@ -326,7 +326,7 @@ class ConnectivityManagerNetworkMonitorTest {
     }
 
     @Test
-    fun `GIVEN a screen leaving WHEN another subscribes while sharing stops THEN no repeated value`() =
+    fun `GIVEN a screen leaving WHEN another subscribes as sharing stops THEN no repeated value`() =
         runTest {
             // Given: the app scope on a queued dispatcher, so sharing stops a step later
             setActiveNetworkValidated(true)

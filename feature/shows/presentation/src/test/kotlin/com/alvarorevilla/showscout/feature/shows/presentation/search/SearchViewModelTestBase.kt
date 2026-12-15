@@ -121,7 +121,9 @@ abstract class SearchViewModelTestBase {
          */
         const val RUNNING_MS = 200L
 
-        /** A request still running when the connection drops (at 100 ms) and returns (at 200 ms). */
+        /**
+         * A request still running when the connection drops (at 100 ms) and returns (at 200 ms).
+         */
         const val IN_FLIGHT_MS = 500L
         const val SPACE = " "
 

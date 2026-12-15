@@ -32,7 +32,7 @@ private val LinkHorizontalPadding = 12.dp
 
 /** Paddings of a [ScoutLinkButton]. */
 object ScoutLinkButtonDefaults {
-    /** Room on both sides, as a text button has: for a link standing on its own (centred). */
+    /** Room on both sides, as a text button has: for a link standing on its own (centered). */
     val ContentPadding = PaddingValues(horizontal = LinkHorizontalPadding)
 
     /**
@@ -50,7 +50,7 @@ object ScoutLinkButtonDefaults {
  *
  * Read as a link, not a button: Compose has no link role, so its accessibility text carries the URL
  * as a [LinkAnnotation.Url], which Android turns into a URL span that TalkBack announces as a link.
- * Drawn like Material's text button, with a 48 dp touch target over the whole area. Rejected:
+ * Drawn like Material's text button, with a 48 dp touch target over the whole area. *Rejected:*
  * Material's `TextButton`, which always says "button"; a `Text` with the link inside, whose touch
  * area is only the glyphs.
  */

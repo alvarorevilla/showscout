@@ -48,7 +48,7 @@ class SearchImmediateMainTest {
     }
 
     @Test
-    fun `GIVEN Search on a new text WHEN the old one is back before the next apply THEN it is searched`() =
+    fun `GIVEN Search on a new text WHEN the old one is back before the apply THEN searched`() =
         runTest {
             // Given: "from" searched and shown
             backgroundScope.launch { viewModel.state.collect {} }

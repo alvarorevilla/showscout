@@ -21,7 +21,7 @@ private val uiLibraries = listOf(MATERIAL3_PATTERN, COIL_PATTERN).map(::Regex)
 class DesignSystemRulesTest {
 
     @Test
-    fun `GIVEN feature files WHEN inspecting code THEN no Material 3 or Coil, imported or qualified`() {
+    fun `GIVEN feature files WHEN inspected THEN no Material 3 or Coil, imported or qualified`() {
         // Given
         val featureFiles = productionScope.files.filter {
             it.packagee?.name?.startsWith(FEATURE_PACKAGE) == true
@@ -32,7 +32,7 @@ class DesignSystemRulesTest {
     }
 
     @Test
-    fun `GIVEN imports and qualified uses of Material 3 and Coil WHEN scanned THEN all are found`() {
+    fun `GIVEN imports and qualified uses of Material 3, Coil WHEN scanned THEN all are found`() {
         // When
         val found = USES.filter(::usesUiLibrary)
 

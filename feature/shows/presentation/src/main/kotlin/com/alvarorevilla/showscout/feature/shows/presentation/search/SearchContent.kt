@@ -10,8 +10,8 @@ import com.alvarorevilla.showscout.core.ui.error.toErrorUi
  */
 internal sealed interface SearchContent {
     /**
-     * Blank query: the highly rated shows, so the app shows what it does from the start. Empty only if
-     * no show has a rating: then the hint and the TVMaze credit.
+     * Blank query: the highly rated shows, so the app shows what it does from the start. Empty only
+     * if no show has a rating: then the hint and the TVMaze credit.
      */
     data class HighlyRated(val shows: List<ShowUiModel>) : SearchContent
 

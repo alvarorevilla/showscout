@@ -18,7 +18,8 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
  * `TextStyle` extension: only the skeletons need it.
  */
 @Composable
-internal fun lineHeightOf(style: TextStyle): Dp = with(LocalDensity.current) { style.lineHeight.toDp() }
+internal fun lineHeightOf(style: TextStyle): Dp =
+    with(LocalDensity.current) { style.lineHeight.toDp() }
 
 /**
  * A gray bar vertically centered in a box as tall as one line of text. [modifier] sets its width: a

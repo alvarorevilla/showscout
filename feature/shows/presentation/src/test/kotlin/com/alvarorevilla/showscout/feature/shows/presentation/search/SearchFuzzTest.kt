@@ -50,8 +50,8 @@ import org.junit.Test
  * - every state's content belongs to its own query; with the eager dispatcher, also to the field's
  *   text at the moment the screen receives it;
  * - no superseded request completes: a newer search or a Retry cancelled it;
- * - once idle, the content is the field's: the highly rated list, the hint, or the answer to the last
- *   request, which was for the field's text.
+ * - once idle, the content is the field's: the highly rated list, the hint, or the answer to the
+ * last   request, which was for the field's text.
  */
 class SearchFuzzTest {
 
@@ -78,7 +78,7 @@ class SearchFuzzTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun `GIVEN random typing, Retry, Search, reconnections, failures WHEN run THEN the field's content`() {
+    fun `GIVEN random typing, Retry, Search, reconnections, failures THEN the field's content`() {
         // Given
         val failedRuns = mutableMapOf<String, String>()
 

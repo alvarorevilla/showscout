@@ -104,7 +104,7 @@ internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEv
     }
 
 /**
- * Loading version of [ShowRow]: a grey block where each element of the row goes, with the same
+ * Loading version of [ShowRow]: a gray block where each element of the row goes, with the same
  * sizes and paddings; each bar sits in a box as tall as the line it stands for (title, subtitle,
  * rating), read from the theme's type scale. Accessibility is set by the list that repeats it (one
  * "Loading" node).

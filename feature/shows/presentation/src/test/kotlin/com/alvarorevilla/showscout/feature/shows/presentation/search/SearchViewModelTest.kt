@@ -340,7 +340,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             networkMonitor.setOnline(true)
             runCurrent()
 
-            // When: its network error lands after the reconnection, and the retry fails the same way
+            // When: its network error lands after the reconnection, and the retry fails the same
+            // way
             advanceUntilIdle()
 
             // Then: retried once, then it waits for the next reconnection (no loop while online)
@@ -436,36 +437,38 @@ class SearchViewModelTest : SearchViewModelTestBase() {
     }
 
     @Test
-    fun `GIVEN first launch WHEN started THEN the highly rated list at once, no debounce`() = runTest {
-        // Given
-        repository.indexResult =
-            Outcome.Success(listOf(aShow(id = FIRST_ID), aShow(id = SECOND_ID)))
+    fun `GIVEN first launch WHEN started THEN the highly rated list at once, no debounce`() =
+        runTest {
+            // Given
+            repository.indexResult =
+                Outcome.Success(listOf(aShow(id = FIRST_ID), aShow(id = SECOND_ID)))
 
-        // When
-        subscribe()
+            // When
+            subscribe()
 
-        // Then: already there, before any debounce could elapse
-        val ids = assertIs<SearchContent.HighlyRated>(content).shows.map(ShowUiModel::id)
-        assertEquals(listOf(FIRST_ID, SECOND_ID), ids)
-    }
+            // Then: already there, before any debounce could elapse
+            val ids = assertIs<SearchContent.HighlyRated>(content).shows.map(ShowUiModel::id)
+            assertEquals(listOf(FIRST_ID, SECOND_ID), ids)
+        }
 
     @Test
-    fun `GIVEN search results WHEN the field is cleared THEN the highly rated list again`() = runTest {
-        // Given
-        repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
-        repository.defaultSearchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
-        subscribe()
-        type(QUERY)
-        advanceUntilIdle()
+    fun `GIVEN search results WHEN the field is cleared THEN the highly rated list again`() =
+        runTest {
+            // Given
+            repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
+            repository.defaultSearchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+            subscribe()
+            type(QUERY)
+            advanceUntilIdle()
 
-        // When
-        type(EMPTY_QUERY)
-        advanceUntilIdle()
+            // When
+            type(EMPTY_QUERY)
+            advanceUntilIdle()
 
-        // Then
-        val ids = assertIs<SearchContent.HighlyRated>(content).shows.map(ShowUiModel::id)
-        assertEquals(listOf(SECOND_ID), ids)
-    }
+            // Then
+            val ids = assertIs<SearchContent.HighlyRated>(content).shows.map(ShowUiModel::id)
+            assertEquals(listOf(SECOND_ID), ids)
+        }
 
     @Test
     fun `GIVEN a failed highly rated load WHEN Retry THEN loaded again`() = runTest {
@@ -640,17 +643,18 @@ class SearchViewModelTest : SearchViewModelTestBase() {
     }
 
     @Test
-    fun `GIVEN the highly rated list WHEN it arrives THEN its posters are preloaded too`() = runTest {
-        // Given
-        repository.indexResult = Outcome.Success(listOf(aShow(posterSmallUrl = POSTER)))
+    fun `GIVEN the highly rated list WHEN it arrives THEN its posters are preloaded too`() =
+        runTest {
+            // Given
+            repository.indexResult = Outcome.Success(listOf(aShow(posterSmallUrl = POSTER)))
 
-        // When
-        subscribe()
-        advanceUntilIdle()
+            // When
+            subscribe()
+            advanceUntilIdle()
 
-        // Then
-        assertEquals(listOf(listOf(POSTER)), imagePreloader.batches)
-    }
+            // Then
+            assertEquals(listOf(listOf(POSTER)), imagePreloader.batches)
+        }
 
     @Test
     fun `GIVEN a row WHEN it is clicked THEN one NavigateToDetail effect`() = runTest {

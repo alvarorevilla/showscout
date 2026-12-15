@@ -25,9 +25,9 @@ interface NetworkMonitor {
  *   the retry belongs to that exact load's outcome: the first content after it that is not that
  *   load uses it if it waits for the network, else drops it, so another load started before the
  *   outcome (a new search typed, a cleared field) drops it too.
- * - A return to the screen ([isReturning]) while online is caught up once, but only for content that
- *   already waits for the network: a reconnection nobody observed may have been missed. It never
- *   keeps a retry for later content.
+ * - A return to the screen ([isReturning]) while online is caught up once, but only for content
+ * that   already waits for the network: a reconnection nobody observed may have been missed. It
+ * never   keeps a retry for later content.
  * - Going offline drops any retry: the coming reconnection brings a new one.
  *
  * Not on the first observation: the first value is the current state, not a reconnection, and an

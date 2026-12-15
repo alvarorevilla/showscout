@@ -35,8 +35,8 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
-import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.framePadding
+import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.effect.rememberMessageShower
@@ -99,8 +99,8 @@ internal fun DetailRoute(
 
 /**
  * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent].
- * [knownName] is the name known from the tapped row: the top bar shows it until the loaded show's name is
- * there.
+ * [knownName] is the name known from the tapped row: the top bar shows it until the loaded show's
+ * name is there.
  */
 @Composable
 internal fun DetailScreen(
@@ -183,7 +183,7 @@ private fun SummarySection(summary: String, modifier: Modifier = Modifier) =
 /**
  * Poster beside name, years, rating · network, genres and the links: the important data fits on
  * the first screen, also in landscape and at 200 % font. The links start where the text above
- * them starts. Rejected: the links at the end of the screen, below the details, where they were
+ * them starts. *Rejected:* the links at the end of the screen, below the details, where they were
  * found only by scrolling.
  */
 @Composable

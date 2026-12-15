@@ -157,7 +157,6 @@ internal class SearchViewModel @Inject constructor(
         dispatch(result)
     }
 
-    /** Pure transition function. Results of a query that is not the state's are dropped. */
     /**
      * The field's text again, now, cancelling whatever is in flight: the Retry button and the
      * automatic retry when the connection comes back. *Rejected:* sending `RetryClicked` from the
@@ -168,6 +167,7 @@ internal class SearchViewModel @Inject constructor(
         planner.retry()
     }
 
+    /** Pure transition function. Results of a query that is not the state's are dropped. */
     override fun reduce(state: SearchState, result: SearchResult): SearchState = when (result) {
         is SearchResult.QueryChanged ->
             SearchState(query = result.query, content = waitingContent(result.query))
@@ -196,8 +196,8 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * One load as a cold flow, so the planner's `flatMapLatest` can cancel it: the highly rated shows
-     * for a blank query, nothing for one character (the reducer already shows why), a search
+     * One load as a cold flow, so the planner's `flatMapLatest` can cancel it: the highly rated
+     * shows for a blank query, nothing for one character (the reducer already shows why), a search
      * otherwise.
      */
     private fun resultsFor(query: String): Flow<SearchResult> =

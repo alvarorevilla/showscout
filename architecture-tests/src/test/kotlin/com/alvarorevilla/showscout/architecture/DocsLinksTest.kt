@@ -62,7 +62,7 @@ class DocsLinksTest {
     }
 
     @Test
-    fun `GIVEN the screenshots page WHEN its images are read THEN search, detail, error, light and dark`() {
+    fun `GIVEN the screenshots page WHEN read THEN search, detail, error, light and dark`() {
         // Given
         val links = relativeLinks(File(repoRoot, SCREENSHOTS_PAGE))
 
@@ -102,9 +102,10 @@ class DocsLinksTest {
     }
 
     /** Relative targets only (no URLs, no in-page anchors), without their `#fragment`. */
-    private fun relativeLinks(document: File): List<String> = markdownLink.findAll(document.readText())
-        .map { match -> match.groupValues.drop(1).first(String::isNotEmpty) }
-        .map { it.substringBefore(FRAGMENT) }
-        .filter { it.isNotEmpty() && !externalLink.containsMatchIn(it) }
-        .toList()
+    private fun relativeLinks(document: File): List<String> =
+        markdownLink.findAll(document.readText())
+            .map { match -> match.groupValues.drop(1).first(String::isNotEmpty) }
+            .map { it.substringBefore(FRAGMENT) }
+            .filter { it.isNotEmpty() && !externalLink.containsMatchIn(it) }
+            .toList()
 }

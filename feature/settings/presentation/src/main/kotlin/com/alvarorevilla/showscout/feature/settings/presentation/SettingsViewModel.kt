@@ -2,9 +2,9 @@ package com.alvarorevilla.showscout.feature.settings.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
+import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.ObserveSettingsUseCase
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.SetThemeModeUseCase
-import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted

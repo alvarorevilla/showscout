@@ -80,7 +80,7 @@ class ShowMapperTest {
     }
 
     @Test
-    fun `GIVEN an impossible air time and end date WHEN mapping THEN both null, the show still maps`() {
+    fun `GIVEN an impossible air time and end date WHEN mapping THEN both null, the show maps`() {
         // Given
         val dto = ShowDto(
             id = ID,

@@ -130,7 +130,7 @@ class SearchFollowOrderTest {
         }
 
     @Test
-    fun `GIVEN results WHEN cleared and Search comes before the apply THEN the highly rated list`() =
+    fun `GIVEN results WHEN cleared and Search before the apply THEN the highly rated list`() =
         everywhere {
             // Given
             writeAndApply(QUERY)
@@ -147,7 +147,7 @@ class SearchFollowOrderTest {
         }
 
     @Test
-    fun `GIVEN results WHEN blanked by a space and Search before the apply THEN the highly rated list`() =
+    fun `GIVEN results WHEN a space and Search before the apply THEN the highly rated list`() =
         everywhere {
             // Given
             writeAndApply(QUERY)

@@ -129,7 +129,7 @@ class SearchQueryTest {
 
     @Test
     fun `GIVEN the search limits WHEN read THEN 2 to 100 characters`() {
-        // Then: pinned here, so changing them is a visible change of behaviour
+        // Then: pinned here, so changing them is a visible change of behavior
         assertEquals(
             listOf(EXPECTED_MIN, EXPECTED_MAX),
             listOf(SearchQuery.MIN_LENGTH, SearchQuery.MAX_LENGTH)

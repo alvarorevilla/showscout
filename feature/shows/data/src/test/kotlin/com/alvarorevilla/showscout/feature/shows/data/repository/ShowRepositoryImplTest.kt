@@ -103,14 +103,13 @@ class ShowRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN a padded text WHEN its query is searched THEN the remote gets it normalized, cased`() =
-        runTest {
-            // When: the query type normalized it; the repository only lowercases the cache key
-            repository.search(aSearchQuery(UNTRIMMED_QUERY))
+    fun `GIVEN a padded text WHEN searched THEN the remote gets it normalized, cased`() = runTest {
+        // When: the query type normalized it; the repository only lowercases the cache key
+        repository.search(aSearchQuery(UNTRIMMED_QUERY))
 
-            // Then
-            assertEquals(listOf(QUERY), remote.searchedQueries)
-        }
+        // Then
+        assertEquals(listOf(QUERY), remote.searchedQueries)
+    }
 
     @Test
     fun `GIVEN two different queries WHEN searching both twice THEN each keeps its own result`() =
@@ -296,7 +295,7 @@ class ShowRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN two identical searches at once WHEN both run THEN two requests, both succeed, one entry`() =
+    fun `GIVEN two equal searches at once WHEN run THEN two requests, two successes, one entry`() =
         runTest {
             // Given: no request sharing; the cache Mutex guards the map, not the fetch, so two
             // misses at the same moment both go to the network (TVMaze answers both the same)

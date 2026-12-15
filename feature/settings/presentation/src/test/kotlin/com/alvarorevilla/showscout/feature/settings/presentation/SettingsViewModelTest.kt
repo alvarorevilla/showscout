@@ -126,7 +126,7 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `GIVEN a store that fails WHEN the theme is tapped THEN the choice stays for the session`() =
+    fun `GIVEN a failing store WHEN the theme is tapped THEN the choice stays for the session`() =
         runTest {
             // Given
             repository.writesFail = true

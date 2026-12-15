@@ -246,7 +246,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN an error WHEN Retry comes before the field reports a new text THEN searched at once`() =
+    fun `GIVEN an error WHEN Retry comes before the field reports a text THEN searched at once`() =
         runTest {
             // Given
             repository.searchResultsByQuery = mapOf(QUERY to Outcome.Failure(DataError.Network))
@@ -347,7 +347,8 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         // answer runs; the typing is queued behind it, so the answer is already buffered on its way
         // to the reducer when `flatMapLatest` cancels the search, as can happen on a device.
         repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
-        repository.searchResultsByQuery = mapOf(QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))))
+        repository.searchResultsByQuery =
+            mapOf(QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))))
         val states = subscribeStates()
         advanceUntilIdle()
         type(QUERY)
@@ -364,7 +365,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     }
 
     @Test
-    fun `GIVEN a text typed before its apply WHEN an older answer arrives THEN never shown under it`() =
+    fun `GIVEN a text typed before its apply WHEN an older answer arrives THEN never shown`() =
         runTest {
             // Given: "from" answers at the instant "lost" is typed; each state is checked as it is
             // emitted, against the field at that moment
@@ -471,7 +472,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN results WHEN the text goes away and back in two frames THEN its results come again`() =
+    fun `GIVEN results WHEN the text goes and comes back in two frames THEN its results again`() =
         runTest {
             // Given
             repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))

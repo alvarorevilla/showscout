@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
 /**
  * Single activity. It only hosts Compose; screens and navigation live in the features. An
  * `AppCompatActivity` for its own day/night mode (`localNightMode`), which follows the app's theme.
- * Public, unlike the application class: the tests' JUnit rules, which must be public, carry its type.
+ * Public, unlike the application class: the tests' JUnit rules, which must be public, carry its
+ * type.
  */
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {

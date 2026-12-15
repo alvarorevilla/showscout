@@ -32,8 +32,10 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         capture(HIGHLY_RATED_EMPTY, SearchState(content = SearchContent.HighlyRated(emptyList())))
 
     @Test
-    fun `GIVEN HighlyRated WHEN rendered THEN matches the reference`() =
-        capture(HIGHLY_RATED, SearchState(content = SearchContent.HighlyRated(ScreenshotShows.HIGHLY_RATED)))
+    fun `GIVEN HighlyRated WHEN rendered THEN matches the reference`() = capture(
+        HIGHLY_RATED,
+        SearchState(content = SearchContent.HighlyRated(ScreenshotShows.HIGHLY_RATED))
+    )
 
     @Test
     fun `GIVEN TooShort WHEN rendered THEN matches the reference`() =

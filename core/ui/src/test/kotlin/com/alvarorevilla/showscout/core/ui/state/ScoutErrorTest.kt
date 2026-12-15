@@ -72,8 +72,9 @@ class ScoutErrorTest {
     }
 
     @Test
-    fun `GIVEN a window too short for the state WHEN scrolled to Retry THEN shown and it retries`() {
-        // Given: landscape with a large font leaves less height than the icon, texts and button need
+    fun `GIVEN a window too short for the state WHEN scrolled to Retry THEN shown, it retries`() {
+        // Given: landscape with a large font leaves less height than the icon, texts and button
+        // need
         composeRule.setContent {
             ScoutTheme {
                 Box(Modifier.height(SHORT_WINDOW)) {

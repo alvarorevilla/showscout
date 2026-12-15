@@ -7,8 +7,8 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
  * What changes the search state, dispatched only by `SearchViewModel` (the field's text, the search
  * pipeline) and read only by its reducer. Internal and apart from [SearchEvent], so the screen
  * cannot send one and no public signature carries the domain [Show] or [DataError]. Each pipeline
- * result belongs to a query (its own, or the blank field for the highly rated list): the reducer drops
- * a result whose query is no longer the state's.
+ * result belongs to a query (its own, or the blank field for the highly rated list): the reducer
+ * drops a result whose query is no longer the state's.
  */
 internal sealed interface SearchResult {
     /**

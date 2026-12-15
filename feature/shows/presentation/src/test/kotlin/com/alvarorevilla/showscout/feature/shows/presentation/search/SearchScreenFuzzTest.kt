@@ -53,8 +53,8 @@ import org.robolectric.Shadows.shadowOf
  * (parameterized), so a failure names its seed.
  *
  * Oracles, after every frame: every row, "no results" message and network error drawn is the drawn
- * field text's (an error only under a text whose search fails), and the highly rated list shows only
- * under a blank field. Once settled: the field's own content.
+ * field text's (an error only under a text whose search fails), and the highly rated list shows
+ * only under a blank field. Once settled: the field's own content.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class SearchScreenFuzzTest(private val seed: Int) {
@@ -93,7 +93,7 @@ class SearchScreenFuzzTest(private val seed: Int) {
     private var waitedFrames = 0
 
     @Test
-    fun `GIVEN random writes, Search and waits WHEN each frame is drawn THEN the field's content`() {
+    fun `GIVEN random writes, Search, waits WHEN each frame is drawn THEN the field's content`() {
         // Given
         composeRule.setContent {
             ScoutTheme { SearchRoute(onShowClick = { _, _ -> }, viewModel = viewModel) }
@@ -128,7 +128,11 @@ class SearchScreenFuzzTest(private val seed: Int) {
     /** An operation that writes nothing: keyboard Search, Retry or a wait of random frames. */
     private fun runAction(kind: Int): String = when (kind) {
         SEARCH -> SEARCH_NAME.also { field.performImeAction() }
-        RETRY -> RETRY_NAME.also { composeRule.runOnIdle { viewModel.onEvent(SearchEvent.RetryClicked) } }
+
+        RETRY -> RETRY_NAME.also {
+            composeRule.runOnIdle { viewModel.onEvent(SearchEvent.RetryClicked) }
+        }
+
         else -> random.nextInt(MAX_WAIT_FRAMES).also { frames -> waitedFrames = frames }.toString()
     }
 
@@ -224,7 +228,11 @@ class SearchScreenFuzzTest(private val seed: Int) {
         val query = fieldQuery
         return when {
             query.isEmpty() -> listOf(HIGHLY_RATED_NAME)
-            repository.searchResultsByQuery[query] is Outcome.Success -> listOf(RESULT_PREFIX + query)
+
+            repository.searchResultsByQuery[query] is Outcome.Success -> listOf(
+                RESULT_PREFIX + query
+            )
+
             else -> emptyList()
         }
     }

@@ -13,7 +13,7 @@ val minTouchTarget = 48.dp
 
 /**
  * Asserts the touch area (what a finger can hit, which Material extends beyond the drawn size) is
- * at least [min] wide and high. One helper for every component and screen test. Rejected: the
+ * at least [min] wide and high. One helper for every component and screen test. *Rejected:* the
  * stock `assertTouchHeightIsEqualTo` / `assertTouchWidthIsEqualTo`, which check one side and exact
  * equality, not a minimum.
  */

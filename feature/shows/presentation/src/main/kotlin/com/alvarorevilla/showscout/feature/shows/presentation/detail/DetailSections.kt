@@ -63,7 +63,10 @@ internal fun detailRows(show: ShowDetailUiModel, is24Hour: Boolean): List<Detail
     listOfNotNull(
         show.status?.let { status -> DetailRowData(R.string.detail_status, status.toValue()) },
         show.premiered?.let { date ->
-            DetailRowData(R.string.detail_premiered, DetailValue.Parts(listOf(mediumDateText(date))))
+            DetailRowData(
+                R.string.detail_premiered,
+                DetailValue.Parts(listOf(mediumDateText(date)))
+            )
         },
         show.ended?.let { date ->
             DetailRowData(R.string.detail_ended, DetailValue.Parts(listOf(mediumDateText(date))))

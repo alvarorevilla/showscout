@@ -381,7 +381,8 @@ class DetailViewModelTest {
             networkMonitor.setOnline(true)
             runCurrent()
 
-            // When: its network error lands after the reconnection, and the retry fails the same way
+            // When: its network error lands after the reconnection, and the retry fails the same
+            // way
             advanceUntilIdle()
 
             // Then: retried once, then it waits for the next reconnection (no loop while online)
@@ -390,26 +391,25 @@ class DetailViewModelTest {
         }
 
     @Test
-    fun `GIVEN a reconnection before the skeleton WHEN the error lands while Loading THEN one retry`() =
-        runTest {
-            // Given: the connection drops and returns while the detail is still Starting
-            repository.detailResult = Outcome.Failure(DataError.Network)
-            repository.detailDelayMs = IN_FLIGHT_MS
-            subscribe()
-            advanceTimeBy(STARTING_STEP_MS)
-            networkMonitor.setOnline(false)
-            runCurrent()
-            advanceTimeBy(STARTING_STEP_MS)
-            networkMonitor.setOnline(true)
-            runCurrent()
+    fun `GIVEN a reconnection before the skeleton WHEN its error lands THEN one retry`() = runTest {
+        // Given: the connection drops and returns while the detail is still Starting
+        repository.detailResult = Outcome.Failure(DataError.Network)
+        repository.detailDelayMs = IN_FLIGHT_MS
+        subscribe()
+        advanceTimeBy(STARTING_STEP_MS)
+        networkMonitor.setOnline(false)
+        runCurrent()
+        advanceTimeBy(STARTING_STEP_MS)
+        networkMonitor.setOnline(true)
+        runCurrent()
 
-            // When: the same load turns into the skeleton, then its network error lands
-            advanceUntilIdle()
+        // When: the same load turns into the skeleton, then its network error lands
+        advanceUntilIdle()
 
-            // Then: Starting and Loading are one load, so its error is retried once
-            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
-            assertEquals(DetailContent.Error(DataError.Network), content)
-        }
+        // Then: Starting and Loading are one load, so its error is retried once
+        assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+        assertEquals(DetailContent.Error(DataError.Network), content)
+    }
 
     @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
@@ -480,7 +480,9 @@ class DetailViewModelTest {
         const val ACROSS_LOADING_DELAY_MS = 2L
         const val SLOW_MS = 2_000L
 
-        /** A request still running when the connection drops (at 100 ms) and returns (at 200 ms). */
+        /**
+         * A request still running when the connection drops (at 100 ms) and returns (at 200 ms).
+         */
         const val IN_FLIGHT_MS = 500L
 
         /** Drop at 40 ms and return at 80 ms: both before the 150 ms skeleton, while Starting. */

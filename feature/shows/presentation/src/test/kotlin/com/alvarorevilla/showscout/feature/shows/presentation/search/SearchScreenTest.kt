@@ -48,7 +48,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Every user action becomes the right event; accessibility of rows and loading; effects never wait
- * for the snackbar; a row's click action is labelled.
+ * for the snackbar; a row's click action is labeled.
  */
 @RunWith(AndroidJUnit4::class)
 class SearchScreenTest {
@@ -299,7 +299,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN a row with year and genres WHEN read by TalkBack THEN without the visual separator`() {
+    fun `GIVEN a row with year and genres WHEN read by TalkBack THEN no visual separator`() {
         // When
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
@@ -335,7 +335,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN loading WHEN read by TalkBack THEN the Loading results node is a polite live region`() {
+    fun `GIVEN loading WHEN read by TalkBack THEN Loading results is a polite live region`() {
         // When
         render(SearchState(query = QUERY, content = SearchContent.Loading))
 

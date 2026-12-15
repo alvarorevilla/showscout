@@ -32,8 +32,8 @@ private const val REGISTRATION_FAILED = "Default-network callback refused; autom
  *
  * `WhileSubscribed` with no stop timeout and no replay expiry: the callback is registered while
  * someone collects and unregistered as soon as nobody does. That does not rule out a repeat: a
- * collector arriving while sharing is stopping (the stop runs on the scope's dispatcher, later) gets
- * the replayed value, and then the seed of the restarted upstream; `shareIn` does not compare
+ * collector arriving while sharing is stopping (the stop runs on the scope's dispatcher, later)
+ * gets the replayed value, and then the seed of the restarted upstream; `shareIn` does not compare
  * values across restarts. `distinctUntilChanged` after sharing, per collector, drops that repeat,
  * which [NetworkMonitor.isOnline] promises never to send (a repeated `true` read as a reconnection
  * retries twice). *Rejected:* relying on the sharing window alone, which does not exclude that

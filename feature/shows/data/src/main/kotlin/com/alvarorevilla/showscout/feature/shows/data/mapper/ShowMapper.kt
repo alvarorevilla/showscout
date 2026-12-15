@@ -70,7 +70,7 @@ internal fun ShowDto.toDomain(): Show? {
 
 /**
  * Whether [url] is an http(s) address. The link hands it to whatever app claims its scheme, so a
- * `javascript:`, `file:` or `intent:` value from the API never reaches it. Rejected: `Uri.parse`,
+ * `javascript:`, `file:` or `intent:` value from the API never reaches it. *Rejected:* `Uri.parse`,
  * which accepts any scheme and would still need this check.
  */
 private fun isWebAddress(url: String): Boolean =

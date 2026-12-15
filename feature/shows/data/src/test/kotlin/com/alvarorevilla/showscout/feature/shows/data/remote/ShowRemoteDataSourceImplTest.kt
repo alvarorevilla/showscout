@@ -158,7 +158,7 @@ class ShowRemoteDataSourceImplTest {
     }
 
     @Test
-    fun `GIVEN invalid items in the list WHEN searching THEN one warning with how many were dropped`() =
+    fun `GIVEN invalid items in the list WHEN searching THEN one warning with the dropped count`() =
         runTest {
             // Given
             server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_WITH_INVALID_ITEMS)))
@@ -183,19 +183,29 @@ class ShowRemoteDataSourceImplTest {
     }
 
     @Test
-    fun `GIVEN an invalid item in the index WHEN loading it THEN the valid shows and one warning`() =
-        runTest {
-            // Given
-            server.enqueue(ok(INDEX_WITH_INVALID_ITEM))
+    fun `GIVEN an invalid item in the index WHEN loading it THEN only the valid shows`() = runTest {
+        // Given
+        server.enqueue(ok(INDEX_WITH_INVALID_ITEM))
 
-            // When
-            val result = dataSource.getShowIndex()
+        // When
+        val result = dataSource.getShowIndex()
 
-            // Then
-            val shows = assertIs<Outcome.Success<List<Show>>>(result).value
-            assertEquals(listOf(SHOW_ID), shows.map(Show::id))
-            assertEquals(listOf(DROPPED_1_OF_2), logger.warnings.map { it.message })
-        }
+        // Then
+        val shows = assertIs<Outcome.Success<List<Show>>>(result).value
+        assertEquals(listOf(SHOW_ID), shows.map(Show::id))
+    }
+
+    @Test
+    fun `GIVEN an invalid item in the index WHEN loading it THEN one warning`() = runTest {
+        // Given
+        server.enqueue(ok(INDEX_WITH_INVALID_ITEM))
+
+        // When
+        dataSource.getShowIndex()
+
+        // Then
+        assertEquals(listOf(DROPPED_1_OF_2), logger.warnings.map { it.message })
+    }
 
     @Test
     fun `GIVEN an empty answer WHEN searching THEN an empty list`() = runTest {
@@ -327,7 +337,7 @@ class ShowRemoteDataSourceImplTest {
     }
 
     @Test
-    fun `GIVEN a server that never answers WHEN searching THEN Timeout from the real read timeout`() =
+    fun `GIVEN a server that never answers WHEN searching THEN Timeout from the read timeout`() =
         runTest {
             // Given: the request arrives and the server stalls; OkHttp's read timeout ends the wait
             server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.Stall).build())

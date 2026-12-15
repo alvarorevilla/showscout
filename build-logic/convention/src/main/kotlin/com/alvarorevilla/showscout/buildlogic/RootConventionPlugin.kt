@@ -69,8 +69,8 @@ private val excludedGeneratedClasses = listOf(
 
 /**
  * Root project: formatting and static analysis of the root scripts and build-logic, and the
- * coverage report aggregated over the logic modules with its minimum line coverage. Kept in build-logic so the
- * root build script holds no configuration of its own.
+ * coverage report aggregated over the logic modules with its minimum line coverage. Kept in
+ * build-logic so the root build script holds no configuration of its own.
  */
 class RootConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -97,7 +97,7 @@ private fun Project.configureRootSpotless() {
     }
 }
 
-/** detekt also analyses build-logic, which no module plugin covers. */
+/** detekt also analyzes build-logic, which no module plugin covers. */
 private fun Project.configureRootDetekt() {
     configureDetekt()
     extensions.configure<DetektExtension> {

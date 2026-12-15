@@ -41,8 +41,8 @@ internal class DetailViewModel @AssistedInject constructor(
      * Load attempts of [showId]: the first on [onInitialize], one more per Retry. The runner the
      * search planner uses: a Retry cancels the running load in the call (its request included) and
      * an answer of a replaced attempt is dropped even if already on its way, so only the last
-     * attempt can reach the screen. *Rejected:* a flow of attempt numbers with `flatMapLatest` only,
-     * whose replaced answer still landed after a Retry tapped while it was being delivered.
+     * attempt can reach the screen. *Rejected:* a flow of attempt numbers with `flatMapLatest`
+     * only, whose replaced answer still landed after a Retry tapped while it was being delivered.
      */
     private val attempts = LatestAttemptRunner(showId)
 

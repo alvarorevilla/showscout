@@ -37,8 +37,8 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
-import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.framePadding
+import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
@@ -286,8 +286,9 @@ private fun Hint(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Skeleton rows shaped like [ShowRow]; one "Loading results" node for TalkBack, a polite live region
- * as the hint is: it replaces the content as the user types, so it is said without moving focus.
+ * Skeleton rows shaped like [ShowRow]; one "Loading results" node for TalkBack, a polite live
+ * region as the hint is: it replaces the content as the user types, so it is said without moving
+ * focus.
  */
 @Composable
 private fun LoadingContent(modifier: Modifier = Modifier) {
@@ -319,7 +320,8 @@ private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) 
 
 @PreviewLightDark
 @Composable
-private fun SearchHighlyRatedPreview() = SearchPreview(SearchContent.HighlyRated(PreviewRows), NO_TEXT)
+private fun SearchHighlyRatedPreview() =
+    SearchPreview(SearchContent.HighlyRated(PreviewRows), NO_TEXT)
 
 @PreviewLightDark
 @Composable

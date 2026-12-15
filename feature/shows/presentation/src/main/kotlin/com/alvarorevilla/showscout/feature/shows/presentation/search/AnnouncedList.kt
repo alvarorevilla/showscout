@@ -16,7 +16,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
  * the skeleton without moving focus off the field, so TalkBack users hear that they arrived, after
  * what they are typing. The count sits on a box around the list, not on the list itself: a live
  * region is announced again whenever its content changes, and the list's content changes on every
- * scroll. Rejected: an announcement sent from code (`announceForAccessibility`, deprecated, and
+ * scroll. *Rejected:* an announcement sent from code (`announceForAccessibility`, deprecated, and
  * spoken even over other speech).
  */
 @Composable
