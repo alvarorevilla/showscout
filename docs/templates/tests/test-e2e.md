@@ -17,8 +17,10 @@ The whole app, wired by Hilt exactly as in production, behaves correctly end to 
 - **Wait for the first rows**: a lazy list composes only the rows on screen, so a row further down is missing on a small screen. Check the first rows of a result, or scroll to the row.
 - **Request assertions** (`takeRequest().path`) prove that Retry really hit the network again with the same query.
 - **Names** use underscores (`GIVEN_…_WHEN_…_THEN_…`) because instrumented test names cannot contain spaces on older Android runtimes; bodies use `// Given // When // Then`.
-- **A `Dispatcher` answers by request** (query, id, attempt number), so the order in which the app calls the server
-  does not matter and slow answers can be simulated on purpose.
+- **One recording dispatcher, installed by the rule before the activity starts:** the start screen asks for the
+  index page as the activity launches, before the test body runs, so the rule answers it (`startScreen`) and records
+  every request; each test sets only `answer` (by query, id, attempt number), so slow answers can be simulated on
+  purpose. Tests wait for the index request before typing, so typing never races the start screen.
 - **Cancellation is proven with a latch, not by the end state:** the server holds the old search until the new
   results are on screen, then releases it and checks that its results never appear. Checking only the final screen
   passed with cancellation broken (`flatMapConcat`); a sleep-based version depended on the phone's speed. The wait for
@@ -34,14 +36,39 @@ The whole app, wired by Hilt exactly as in production, behaves correctly end to 
 ## Template
 ```kotlin
 // MockWebServerRule.kt
+/** The start screen's request: the index page, sent as soon as the activity starts. */
+internal const val INDEX_TARGET = "/shows?page=0"
+private const val NOT_FOUND_CODE = 404
+
 /**
  * A fresh MockWebServer per test, started before the activity triggers injection (rule order)
- * and closed afterwards, so responses and recorded requests never leak between tests.
+ * and closed afterwards. One recording dispatcher is installed before the server starts, so the
+ * start screen's request is always answered ([startScreen]) and recorded; every other request goes
+ * to [answer], which each test sets before it acts.
  */
-class MockWebServerRule : ExternalResource() {
+class MockWebServerRule(private val startScreen: () -> MockResponse) : ExternalResource() {
     val server = MockWebServer()
 
+    /** Answers every request but the start screen's; a 404 until the test sets it. */
+    @Volatile
+    var answer: (target: String) -> MockResponse = {
+        MockResponse.Builder().code(NOT_FOUND_CODE).build()
+    }
+
+    private val targets = mutableListOf<String>()
+
+    /** Every request target the server received, in order. */
+    val requests: List<String>
+        get() = synchronized(targets) { targets.toList() }
+
     override fun before() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val target = request.target
+                synchronized(targets) { targets += target }
+                return if (target == INDEX_TARGET) startScreen() else answer(target)
+            }
+        }
         server.start()
         current = this
     }
@@ -93,24 +120,20 @@ class SearchToDetailTest {
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
 
-    // Before the activity: injection reads the server's URL.
+    // Before the activity: injection reads the server's URL, and the start screen asks at once.
     @get:Rule(order = 1)
-    val serverRule = MockWebServerRule()
+    val serverRule = MockWebServerRule(startScreen = { ok(INDEX_FIXTURE) })
 
     @get:Rule(order = 2)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    private val requests = mutableListOf<String>()
-
-    /** Answers by request: search by query, detail by id; unknown requests are a 404. */
+    /**
+     * Answers search by query and detail by id (the rule answers the start screen), then waits for
+     * the start screen's request, so typing never races it.
+     */
     private fun serve(answer: (String) -> MockResponse) {
-        serverRule.server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
-                val target = request.target
-                synchronized(requests) { requests += target }
-                return answer(target)
-            }
-        }
+        serverRule.answer = answer
+        composeRule.waitUntil(TIMEOUT_MS) { INDEX_TARGET in serverRule.requests }
     }
 
     private fun ok(fixtureName: String) = MockResponse.Builder().body(fixture(fixtureName)).build()
@@ -138,12 +161,7 @@ class SearchToDetailTest {
         // Then
         composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
         composeRule.onNodeWithTag(DetailTestTags.NAME).assertTextEquals(FROM)
-        assertEquals(
-            listOf(FROM_TARGET, DETAIL_TARGET),
-            synchronized(requests) {
-                requests.toList()
-            }
-        )
+        assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), serverRule.requests)
 
         // When: back
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -152,7 +170,7 @@ class SearchToDetailTest {
         // title is "FROM" too, so it must not be the node found.
         composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
         composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
-        assertEquals(2, serverRule.server.requestCount)
+        assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), serverRule.requests)
     }
 
     @Test
@@ -177,12 +195,7 @@ class SearchToDetailTest {
 
         // Then
         composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
-        assertEquals(
-            listOf(FROM_TARGET, FROM_TARGET),
-            synchronized(requests) {
-                requests.toList()
-            }
-        )
+        assertEquals(listOf(INDEX_TARGET, FROM_TARGET, FROM_TARGET), serverRule.requests)
     }
 
     @Test
@@ -203,7 +216,7 @@ class SearchToDetailTest {
             }
         }
         search(FROM_QUERY)
-        composeRule.waitUntil(TIMEOUT_MS) { serverRule.server.requestCount == 1 }
+        composeRule.waitUntil(TIMEOUT_MS) { FROM_TARGET in serverRule.requests }
 
         try {
             // When
@@ -228,6 +241,7 @@ class SearchToDetailTest {
         const val FROM_FIXTURE = "search_from.json"
         const val LOST_FIXTURE = "search_lost.json"
         const val DETAIL_FIXTURE = "show_54723.json"
+        const val INDEX_FIXTURE = "shows_page_0.json"
         const val FROM_QUERY = "from"
         const val LOST_QUERY = "lost"
         const val FROM_TARGET = "/search/shows?q=from"
