@@ -41,13 +41,16 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
     }
 
     /**
-     * Maps every item and keeps the valid ones. The dropped count is logged, so a change in the
-     * TVMaze schema that empties every list shows up in the log instead of only as "no results".
+     * Maps every item and keeps the valid ones, each id once: the lists key their rows by id, and
+     * a key used twice crashes a lazy list. The count of invalid items is logged, so a change in
+     * the TVMaze schema that empties every list shows up in the log instead of only as "no
+     * results".
+     * *Rejected:* dropping repeats in presentation, which every list would have to remember.
      */
     private fun <T> List<T>.toValidShows(toShow: (T) -> Show?): List<Show> {
         val shows = mapNotNull(toShow)
         val dropped = size - shows.size
         if (dropped > 0) logger.warn(TAG, "$ITEMS_DROPPED$dropped$OF$size")
-        return shows
+        return shows.distinctBy(Show::id)
     }
 }

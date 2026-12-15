@@ -35,10 +35,14 @@ internal class ShowRepositoryImpl @Inject constructor(
         fetch = { remote.search(query.value) }
     )
 
+    /**
+     * An empty page is not stored: it leaves the start screen with only a hint, which would then
+     * stay for the whole TTL although the next request may fill it.
+     */
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(
         key = Unit,
         read = { indexCache.get() },
-        write = { _, shows -> indexCache.save(shows) },
+        write = { _, shows -> if (shows.isNotEmpty()) indexCache.save(shows) },
         fetch = { remote.getIndex() }
     )
 

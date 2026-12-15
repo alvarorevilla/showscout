@@ -23,6 +23,13 @@ private val imdbTitleId = Regex(IMDB_TITLE_ID_PATTERN)
 /** The title page of a validated IMDb id. */
 private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
 
+/**
+ * TVMaze's rating scale. A value outside it is a broken record, not a rating: it becomes "no
+ * rating" instead of a star with a negative or eleven-out-of-ten score. *Rejected:* clamping, which
+ * would show an invented 0 or 10.
+ */
+private val RATING_RANGE = 0.0..10.0
+
 /** TVMaze's spellings of the statuses the app knows; any other is kept as received. */
 private const val STATUS_RUNNING = "Running"
 private const val STATUS_ENDED = "Ended"
@@ -35,7 +42,8 @@ private const val STATUS_IN_DEVELOPMENT = "In Development"
  * Everything else is cleaned here, once: HTML stripped, `webChannel` fallback, typed dates,
  * blank or invalid values turned into `null` instead of reaching the UI as an empty row or a
  * broken link (an official site only if http(s), an IMDb id only if `tt` and digits, and then
- * its link is built here, next to that check). The status becomes a [ShowStatus].
+ * its link is built here, next to that check), a rating only within 0–10. The status becomes a
+ * [ShowStatus].
  */
 internal fun ShowDto.toDomain(): Show? {
     val validName = name.nonBlank()
@@ -49,7 +57,7 @@ internal fun ShowDto.toDomain(): Show? {
         status = status.nonBlank()?.toShowStatus(),
         language = language.nonBlank(),
         runtimeMinutes = runtime ?: averageRuntime,
-        rating = rating?.average,
+        rating = rating?.average?.takeIf { average -> average in RATING_RANGE },
         network = network?.name.nonBlank() ?: webChannel?.name.nonBlank(),
         schedule = schedule?.toDomain(),
         officialSite = officialSite.nonBlank()?.takeIf(::isWebAddress),
