@@ -1,9 +1,9 @@
 # Module — android application
 
 ## When to use
-Only `:app`, the composition root. It is the one module that sees every other module, so it is where the Hilt
-graph is assembled (`@HiltAndroidApp ShowScoutApplication`), feature implementations are bound to their interfaces, and feature
-navigation entries are hosted in a `NavDisplay`.
+Only `:app`, the composition root. It is the one module that sees every other module, so it is where the Hilt graph
+is assembled (`@HiltAndroidApp ShowScoutApplication`), feature implementations are bound to their interfaces, and
+feature navigation entries are hosted in a `NavDisplay`.
 
 - Keeping the app module thin (application class, `MainActivity`, nav host) means features can be built and
   tested without it, and adding a feature is a matter of adding its entries here.

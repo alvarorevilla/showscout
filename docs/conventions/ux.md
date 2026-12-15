@@ -93,10 +93,9 @@ show is not running, or it ended the year it started) and full dates in English 
 - [ ] Headings marked with `semantics { heading() }` (top bar title, section titles), each once: the detail header repeats
   the name as plain text, so TalkBack's heading list does not have it twice.
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
-- [ ] Messages that replace the content without moving focus are polite live regions too: "No shows found for “…”.",
-  "Loading results" and the detail's "Loading show".
+- [ ] Messages that replace the content without moving focus are polite live regions too: "No shows found for “…”."
   (`ScoutEmpty`) and the search hints ("type at least 2 characters", no rated shows), so TalkBack reads them after
-  the typed letter. So are "Loading results" and the lists, which say how many shows they hold ("10 shows",
+  the typed letter. So are "Loading results", the detail's "Loading show" and the lists, which say how many shows they hold ("10 shows",
   `search_results_count`) from a box around the list: the list itself changes on every scroll.
 - [ ] The search field keeps a name with text in it (the placeholder is its hint text) and keeps the focus after Clear.
 - [ ] Links are read as links, not buttons (`ScoutLinkButton`).

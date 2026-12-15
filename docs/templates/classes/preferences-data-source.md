@@ -28,8 +28,7 @@ follows the system theme.
 - `internal`, in `data.source`, wrapped by the feature's repository; the domain never sees DataStore types.
 - Keys are named constants; one source per preference group.
 - Tests build their own DataStore on a temporary file with the test's scope and the same corruption handler, and
-  prove the stored format both ways (a file written by an earlier version reads as the same mode; each mode writes
-  what an earlier version reads).
+  prove the stored format both ways (each stored value reads as its mode; each mode writes its value).
 
 ## Template
 ```kotlin

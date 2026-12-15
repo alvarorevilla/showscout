@@ -121,7 +121,7 @@ internal object TestBaseUrlModule {
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
-class SearchToDetailTest {
+internal class SearchToDetailTest {
 
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
@@ -151,7 +151,7 @@ class SearchToDetailTest {
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(query)
 
     @Test
-    fun GIVEN_launch_WHEN_shown_THEN_highly_rated_first_and_a_tap_opens_its_detail() {
+    fun GIVEN_launch_WHEN_shown_THEN_highly_rated_shows_and_a_tap_opens_one() {
         // Given
         serve { target ->
             if (target == HIGHLY_RATED_DETAIL_TARGET) ok(HIGHLY_RATED_DETAIL_FIXTURE) else NOT_FOUND
@@ -163,7 +163,7 @@ class SearchToDetailTest {
             TIMEOUT_MS
         )
 
-        // Then: Breaking Bad (9.2) leads; Utopia, without a rating, is left out
+        // Then: Breaking Bad (9.2) is listed; Utopia, without a rating, is left out
         composeRule.onNodeWithText(BREAKING_BAD).assertExists()
         composeRule.onNodeWithText(UTOPIA).assertDoesNotExist()
 

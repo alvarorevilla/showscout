@@ -44,7 +44,7 @@ class FakeShowRepository : ShowRepository {
     var indexRequestCount: Int = 0
         private set
 
-    /** How many [getIndex] calls were cancelled before answering */
+    /** How many [getIndex] calls were cancelled before answering. */
     var cancelledIndexRequestCount: Int = 0
         private set
 
@@ -59,7 +59,7 @@ class FakeShowRepository : ShowRepository {
         get() = recordedSearchedQueries.toList()
     private val recordedSearchedQueries = mutableListOf<String>()
 
-    /** Queries whose [search] was cancelled before answering, in order */
+    /** Queries whose [search] was cancelled before answering, in order. */
     val cancelledQueries: List<String>
         get() = recordedCancelledQueries.toList()
     private val recordedCancelledQueries = mutableListOf<String>()
@@ -69,7 +69,7 @@ class FakeShowRepository : ShowRepository {
         get() = recordedRequestedIds.toList()
     private val recordedRequestedIds = mutableListOf<Int>()
 
-    /** Ids whose [getById] was cancelled before answering, in order */
+    /** Ids whose [getById] was cancelled before answering, in order. */
     val cancelledIds: List<Int>
         get() = recordedCancelledIds.toList()
     private val recordedCancelledIds = mutableListOf<Int>()

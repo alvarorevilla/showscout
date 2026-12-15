@@ -46,7 +46,7 @@ class SearchShowsUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a parsed padded query WHEN searching THEN the repository receives it normalized`() =
+    fun `GIVEN a parsed padded query WHEN searching THEN the repository receives that query`() =
         runTest {
             // When
             searchShows(aSearchQuery(SPACED_QUERY))

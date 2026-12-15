@@ -16,7 +16,7 @@ small and local, and only the detail skeleton changes what the user gets.
 - Tests prove their names: the fuzz `QUOTE` is the typographic `“`; names that claim more are renamed or get the
   missing assertion; unused test constants are removed; a stale `Failed` that arrives late is tested;
   `assertTouchTargetIsAtLeast` has a self-test.
-- Visibility: `DetailViewModel.reducedStates` removed; `MainActivity` internal; `ShowRow` and `MAX_SHOWS` private;
+- Visibility: `DetailViewModel.reducedStates` kept (read through `state`, the interleaving test misses reductions, since `stateIn` delivers one task later; decision "Visibility for tests"); `MainActivity` internal; `ShowRow` and `MAX_SHOWS` private;
   `LOADING_DELAY_MS` and `NetworkJson` checked against their test-only uses.
 - Code style: lines of at most 100 columns, US spelling, quoted strings that match `strings.xml`, KDoc in the
   present tense trimmed to its reason.

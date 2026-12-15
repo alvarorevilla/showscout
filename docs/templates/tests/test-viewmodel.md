@@ -91,13 +91,13 @@ abstract class SearchViewModelTestBase {
         const val NO_RESULTS_QUERY = "zzzz"
         const val SHOW_NAME = "FROM"
         const val NEWER_SHOW_NAME = "Lost"
-        const val LETTER = "a"
         const val POSTER = "https://static.tvmaze.com/poster"
-        const val TEN = 10
-        const val EMOJI = "\uD83D\uDE00"
         const val FIRST_ID = 54723
         const val SECOND_ID = 4771
         const val SERVER_ERROR = 503
+
+        /** The most a search returns: TVMaze answers at most 10 shows. */
+        const val MAX_RESULTS = 10
 
         /** The 8 rows on the first screen, pinned: changing `VISIBLE_ROWS` must fail the test. */
         const val FIRST_SCREEN_ROWS = 8

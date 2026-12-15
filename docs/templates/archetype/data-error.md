@@ -9,10 +9,10 @@ layer translates exceptions into it once, and the UI translates it into a user-f
 ## Why it is designed this way
 - **Sealed interface, closed set.** The UI must show a message for every case; a sealed type lets the compiler
   check that `DataError.toErrorUi()` (`:core:ui`) covers them all, with no catch-all `else`.
-- **Categories the user can act on, not transport details.** `Network` (check connection), `Timeout` (online, but no answer in time: retry), `RateLimited` (wait and
-  retry; the public API returns HTTP 429 under load), `Server(code)` (not your fault), `NotFound` (HTTP 404: the
-  show no longer exists, so retrying cannot help; the UI offers Back), `Unknown` (fallback). The
-  domain never sees `HttpException` or `IOException`.
+- **Categories the user can act on, not transport details.** `Network` (check connection), `Timeout` (online, but no
+  answer in time: retry), `RateLimited` (wait and retry; the public API returns HTTP 429 under load), `Server(code)`
+  (not your fault), `NotFound` (HTTP 404: the show no longer exists, so retrying cannot help; the UI offers Back),
+  `Unknown` (fallback). The domain never sees `HttpException` or `IOException`.
 - **It knows which failures a reconnection fixes.** `isConnectivity` is true only for `Network` (not `Timeout`: the
   phone is online, so no reconnection comes). The ViewModels retry when back online by it, from the error their state
   keeps; `ErrorUi` only draws it. *Rejected:* the rule on `ErrorUi`, read back out of UI state.
