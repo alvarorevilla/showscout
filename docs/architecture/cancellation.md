@@ -29,7 +29,7 @@ From a keystroke to the screen, in order:
 an answer that was already on its way. **What hardens it:** `ifCurrent` in the reducer, and `contentFor` on the
 screen, which closes the one frame between a keystroke and the state update.
 
-**Extras beyond the brief**, each kept apart from this path:
+**Extras beyond the brief**, each in its own piece (a module, a class or an interface):
 - the theme switch, in its own `:feature:settings` modules;
 - the automatic retry when the connection comes back (`NetworkMonitor.retryWhenOnline`, `RetryConnectivityErrors`);
 - the image preload behind the `ImagePreloader` interface (`loadWithSkeleton`);
