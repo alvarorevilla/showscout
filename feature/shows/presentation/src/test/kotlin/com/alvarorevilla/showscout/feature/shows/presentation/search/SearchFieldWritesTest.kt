@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Looper
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
@@ -44,7 +43,8 @@ import org.robolectric.Shadows.shadowOf
  * Every way the field's text changes, through the real field and a real ViewModel, frame by frame:
  * the first frame that shows a new text never shows another text's rows. Typing and paste pass
  * through the field's edit path; the clear button, undo and a programmatic write do not, so the
- * screen must hold for all of them, not only for an edit hook.
+ * screen must hold for all of them, not only for an edit hook. Each checked frame is a
+ * [nextDeviceFrame]: it sees the write, and the ViewModel follows only after it is drawn.
  */
 @RunWith(AndroidJUnit4::class)
 class SearchFieldWritesTest {
@@ -82,7 +82,7 @@ class SearchFieldWritesTest {
 
     /** The next frame shows [text] in the field and none of [staleRows]. */
     private fun assertNextFrameShows(text: String, vararg staleRows: String) {
-        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.nextDeviceFrame()
         field.assert(hasText(text))
         staleRows.forEach { row -> composeRule.onNodeWithText(row).assertDoesNotExist() }
     }
@@ -160,11 +160,8 @@ class SearchFieldWritesTest {
         // Given
         startOnRows()
 
-        // When: a programmatic write, which no edit hook sees, announced as Compose does
-        composeRule.runOnIdle {
-            viewModel.query.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
-            Snapshot.sendApplyNotifications()
-        }
+        // When: a programmatic write, which no edit hook sees, announced by the next frame
+        composeRule.runOnIdle { viewModel.query.setTextAndPlaceCursorAtEnd(NEWER_QUERY) }
 
         // Then
         assertNextFrameShows(NEWER_QUERY, QUERY_ROW)
@@ -180,11 +177,9 @@ class SearchFieldWritesTest {
         settle()
         composeRule.onNodeWithText(LONGER_ROW).assertExists()
 
-        // When: undo (what Ctrl+Z runs), which restores the text without any edit hook
-        composeRule.runOnIdle {
-            viewModel.query.undoState.undo()
-            Snapshot.sendApplyNotifications()
-        }
+        // When: undo (what Ctrl+Z runs), which restores the text without any edit hook, announced
+        // by the next frame
+        composeRule.runOnIdle { viewModel.query.undoState.undo() }
 
         // Then: the frame that shows the restored text shows none of the longer text's rows
         assertNextFrameShows(QUERY, LONGER_ROW)

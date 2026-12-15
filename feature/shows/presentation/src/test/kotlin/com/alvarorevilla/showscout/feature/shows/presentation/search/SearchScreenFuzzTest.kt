@@ -3,7 +3,6 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import android.content.Context
 import android.os.Looper
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -18,6 +17,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
@@ -26,6 +26,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
+import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.Duration
@@ -40,12 +41,18 @@ import org.robolectric.Shadows.shadowOf
 /**
  * The search pipeline under random use through the real field and a real ViewModel, frame by
  * frame, for a fixed list of seeds: edits and typing (the field's edit path), the clear button,
- * undo and programmatic writes (no edit path), keyboard Search and random waits, with random answer
- * delays. The ViewModel fuzz (`SearchFuzzTest`) covers many more seeds without a screen; this one
- * checks what is drawn.
+ * undo and programmatic writes (no edit path), keyboard Search, Retry and random waits, with random
+ * answer delays and some network errors. The ViewModel fuzz (`SearchFuzzTest`) covers many more
+ * seeds without a screen; this one checks what is drawn.
  *
- * Oracles, after every frame: every row drawn is the field's text's answer, and the top-rated list
- * shows only under a blank field. Once settled: the field's own content.
+ * Frames advance only on request, and the oracle runs after every one of them, waits included.
+ * After each operation the next frame comes first ([nextDeviceFrame]): it sees the write, and the
+ * ViewModel follows it only after the frame is drawn, the worst order a device can produce; the
+ * main looper (the ViewModel's delays) runs only between frames. One seed per test
+ * (parameterized), so a failure names its seed.
+ *
+ * Oracles, after every frame: every row and "no results" message drawn is the drawn field text's,
+ * and the top-rated list shows only under a blank field. Once settled: the field's own content.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class SearchScreenFuzzTest(private val seed: Int) {
@@ -56,7 +63,11 @@ class SearchScreenFuzzTest(private val seed: Int) {
     private val random = Random(seed)
     private val repository = FakeShowRepository().apply {
         searchResults = QUERIES.associateWith { query ->
-            Outcome.Success(listOf(aShow(name = RESULT_PREFIX + query)))
+            if (random.nextInt(FAILURE_ODDS) == 0) {
+                Outcome.Failure(DataError.Network)
+            } else {
+                Outcome.Success(listOf(aShow(name = RESULT_PREFIX + query)))
+            }
         }
         searchDelayMs = QUERIES.associateWith { random.nextLong(0, MAX_ANSWER_MS) }
         indexResult = Outcome.Success(listOf(aShow(name = TOP_RATED_NAME)))
@@ -71,8 +82,12 @@ class SearchScreenFuzzTest(private val seed: Int) {
     )
     private val field get() = composeRule.onNodeWithTag(SearchTestTags.FIELD)
     private val fieldQuery get() = SearchQuery.normalize(viewModel.query.text.toString())
-    private val clearLabel = ApplicationProvider.getApplicationContext<Context>()
-        .getString(DesignSystemR.string.scout_cd_clear_search)
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val clearLabel = context.getString(DesignSystemR.string.scout_cd_clear_search)
+    private val violations = mutableListOf<String>()
+
+    /** Frames still to draw for the current wait operation, each checked. */
+    private var waitedFrames = 0
 
     @Test
     fun `GIVEN random writes, Search and waits WHEN each frame is drawn THEN the field's content`() {
@@ -81,14 +96,14 @@ class SearchScreenFuzzTest(private val seed: Int) {
             ScoutTheme { SearchRoute(onShowClick = { _, _ -> }, viewModel = viewModel) }
         }
         composeRule.waitForIdle()
-        val violations = mutableListOf<String>()
+        composeRule.mainClock.autoAdvance = false
 
         // When
         repeat(OPERATIONS) { step ->
             val operation = runOperation()
-            composeRule.mainClock.advanceTimeByFrame()
-            violations +=
-                frameViolations().map { listOf(step, operation, it).joinToString(SEPARATOR) }
+            frame(step, operation)
+            repeat(waitedFrames) { frame(step, operation) }
+            waitedFrames = 0
         }
         settle()
 
@@ -105,7 +120,18 @@ class SearchScreenFuzzTest(private val seed: Int) {
         PROGRAMMATIC -> randomText().also(::writeByCode)
         UNDO -> UNDO_NAME.also { undo() }
         SEARCH -> SEARCH_NAME.also { field.performImeAction() }
-        else -> random.nextLong(0, MAX_WAIT_MS).also(::advance).toString()
+        RETRY -> RETRY_NAME.also { composeRule.runOnIdle { viewModel.onEvent(SearchEvent.Retry) } }
+        else -> random.nextInt(MAX_WAIT_FRAMES).also { frames -> waitedFrames = frames }.toString()
+    }
+
+    /**
+     * The next frame, then the oracle on it; then the main looper's work due by the following one
+     * (the ViewModel's delays and its catch-up), so the next frame draws its outcome.
+     */
+    private fun frame(step: Int, operation: String) {
+        composeRule.nextDeviceFrame()
+        violations += frameViolations().map { listOf(step, operation, it).joinToString(SEPARATOR) }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
     }
 
     /** The clear button, shown only while the field holds text. */
@@ -114,16 +140,14 @@ class SearchScreenFuzzTest(private val seed: Int) {
         composeRule.onNodeWithContentDescription(clearLabel).performClick()
     }
 
-    /** A programmatic write, announced as Compose does. */
+    /** A programmatic write, announced by the next frame, as on a device. */
     private fun writeByCode(text: String) = composeRule.runOnIdle {
         viewModel.query.setTextAndPlaceCursorAtEnd(text)
-        Snapshot.sendApplyNotifications()
     }
 
     /** What Ctrl+Z runs: the field's undo, which no edit hook sees. */
     private fun undo() = composeRule.runOnIdle {
         if (viewModel.query.undoState.canUndo) viewModel.query.undoState.undo()
-        Snapshot.sendApplyNotifications()
     }
 
     private fun randomText() = TEXTS.random(random)
@@ -147,13 +171,23 @@ class SearchScreenFuzzTest(private val seed: Int) {
         return if (laidOut) layouts.first().layoutInput.text.text else EMPTY_TEXT
     }
 
-    /** What this frame draws that is not the field's: rows of another text, or the start list. */
+    /**
+     * What this frame draws that is not the field's: rows or a "no results" message of another
+     * text, or the start list.
+     */
     private fun frameViolations(): List<String> {
         val query = SearchQuery.normalize(drawnFieldText())
         val wrongRows = drawnRows().filter { row -> row != RESULT_PREFIX + query }
         val wrongTopRated = drawnTopRated().takeIf { query.isNotEmpty() }.orEmpty()
-        return (wrongRows + wrongTopRated).map { listOf(it, query).joinToString(SEPARATOR) }
+        val wrongNoResults = drawnNoResults().filter { message -> message != noResultsFor(query) }
+        return (wrongRows + wrongTopRated + wrongNoResults)
+            .map { listOf(it, query).joinToString(SEPARATOR) }
     }
+
+    private fun noResultsFor(query: String) = context.getString(R.string.search_empty, query)
+
+    private fun drawnNoResults(): List<String> =
+        namesOf(noResultsFor(EMPTY_TEXT).substringBefore(QUOTE))
 
     private fun drawnRows(): List<String> = namesOf(RESULT_PREFIX)
 
@@ -171,7 +205,7 @@ class SearchScreenFuzzTest(private val seed: Int) {
         val query = fieldQuery
         return when {
             query.isEmpty() -> listOf(TOP_RATED_NAME)
-            query in QUERIES -> listOf(RESULT_PREFIX + query)
+            repository.searchResults[query] is Outcome.Success -> listOf(RESULT_PREFIX + query)
             else -> emptyList()
         }
     }
@@ -185,15 +219,22 @@ class SearchScreenFuzzTest(private val seed: Int) {
         private const val SEED_PARAMETER = "seed {0}"
         private const val SEEDS = 16
         private const val OPERATIONS = 30
-        private const val OPERATION_KINDS = 7
+        private const val OPERATION_KINDS = 8
         private const val EDIT = 0
         private const val TYPING = 1
         private const val CLEAR = 2
         private const val PROGRAMMATIC = 3
         private const val UNDO = 4
         private const val SEARCH = 5
+        private const val RETRY = 6
         private const val MAX_ANSWER_MS = 900L
-        private const val MAX_WAIT_MS = 700L
+
+        /** About 700 ms of 16 ms frames. */
+        private const val MAX_WAIT_FRAMES = 44
+        private const val FRAME_MS = 16L
+
+        /** One answer in four is a network error. */
+        private const val FAILURE_ODDS = 4
         private const val SETTLE_MS = 2_000L
         private const val SETTLE_ROUNDS = 3
         private const val SHOWN_FAILURES = 5
@@ -203,6 +244,8 @@ class SearchScreenFuzzTest(private val seed: Int) {
         private const val CLEAR_NAME = "clear"
         private const val UNDO_NAME = "undo"
         private const val SEARCH_NAME = "search"
+        private const val RETRY_NAME = "retry"
+        private const val QUOTE = "\""
         private const val EMPTY_TEXT = ""
         private const val SPACE = " "
         private const val ONE_CHARACTER = "f"
