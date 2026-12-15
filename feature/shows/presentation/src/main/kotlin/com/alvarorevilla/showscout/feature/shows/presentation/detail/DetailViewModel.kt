@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
-import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
 import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
@@ -82,7 +81,6 @@ internal class DetailViewModel @AssistedInject constructor(
      * test reading it could miss a state that was replaced before that task ran. *Rejected:*
      * reflection on the base class's private state; widening `reducedState` for every screen.
      */
-    @VisibleForTesting
     internal val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {

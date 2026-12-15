@@ -39,6 +39,9 @@ class ScoutErrorTest {
     private fun text(@StringRes id: Int) =
         ApplicationProvider.getApplicationContext<Context>().getString(id)
 
+    /** The note that a network error retries by itself when the connection comes back. */
+    private val retryNote get() = text(R.string.error_retry_when_connection_returns)
+
     private fun render(error: DataError, isOffline: Boolean = false) = composeRule.setContent {
         ScoutTheme {
             ScoutError(
@@ -75,7 +78,7 @@ class ScoutErrorTest {
         render(DataError.Network, isOffline = true)
 
         // Then
-        composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertExists()
+        composeRule.onNodeWithText(retryNote).assertExists()
     }
 
     @Test
@@ -84,7 +87,7 @@ class ScoutErrorTest {
         render(DataError.Network, isOffline = false)
 
         // Then: the message and Retry only
-        composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertDoesNotExist()
+        composeRule.onNodeWithText(retryNote).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.error_network)).assertExists()
         composeRule.onNodeWithText(text(R.string.action_retry)).assertExists()
     }
@@ -193,7 +196,7 @@ class ScoutErrorTest {
         render(DataError.Server(SERVER_ERROR), isOffline = true)
 
         // Then
-        composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertDoesNotExist()
+        composeRule.onNodeWithText(retryNote).assertDoesNotExist()
     }
 
     @Test

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- DataError messages (ErrorUi). -->
-    <string name="error_network">Can\'t reach the network. Check your connection.</string>
-    <string name="error_retry_when_online">We\'ll try again automatically when the connection comes back.</string>
+    <string name="error_network">Can’t reach the network. Check your connection.</string>
+    <string name="error_retry_when_connection_returns">We’ll try again automatically when the connection comes back.</string>
     <string name="error_rate_limited">Too many requests in a short time. Wait a moment and try again.</string>
-    <string name="error_server">TVMaze isn\'t responding right now. Try again in a moment.</string>
+    <string name="error_server">TVMaze isn’t responding right now. Try again in a moment.</string>
     <string name="error_not_found">This show is no longer available.</string>
     <string name="error_unknown">Something went wrong. Try again.</string>
 

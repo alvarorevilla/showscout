@@ -57,6 +57,10 @@ class DetailScreenTest {
     val composeRule = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    /** The note that a network error retries by itself when the connection comes back. */
+    private val retryNote get() =
+        context.getString(CoreUiR.string.error_retry_when_connection_returns)
     private val events = mutableListOf<DetailEvent>()
     private val record: (DetailEvent) -> Unit = { events += it }
     private val show = aShow(
@@ -130,7 +134,7 @@ class DetailScreenTest {
         render(DetailState(DetailContent.Error(DataError.Network), isOffline = true))
 
         // Then
-        composeRule.onNodeWithText(context.getString(CoreUiR.string.error_retry_when_online))
+        composeRule.onNodeWithText(retryNote)
             .assertExists()
     }
 
@@ -140,7 +144,7 @@ class DetailScreenTest {
         render(DetailState(DetailContent.Error(DataError.Network), isOffline = false))
 
         // Then
-        composeRule.onNodeWithText(context.getString(CoreUiR.string.error_retry_when_online))
+        composeRule.onNodeWithText(retryNote)
             .assertDoesNotExist()
     }
 

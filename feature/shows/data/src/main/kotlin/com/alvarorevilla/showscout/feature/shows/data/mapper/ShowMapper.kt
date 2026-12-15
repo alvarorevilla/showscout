@@ -25,8 +25,9 @@ private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
 
 /**
  * TVMaze's rating scale. A value outside it is a broken record, not a rating: it becomes "no
- * rating" instead of a star with a negative or eleven-out-of-ten score. *Rejected:* clamping, which
- * would show an invented 0 or 10.
+ * rating" instead of a star with a negative or eleven-out-of-ten score. NaN is outside it too:
+ * `NetworkJson` rejects it in a response, and a `Double` built in code that holds it fails every
+ * comparison. *Rejected:* clamping, which would show an invented 0 or 10.
  */
 private const val MIN_RATING = 0.0
 private const val MAX_RATING = 10.0

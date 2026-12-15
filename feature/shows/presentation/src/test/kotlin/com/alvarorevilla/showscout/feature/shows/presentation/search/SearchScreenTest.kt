@@ -57,6 +57,10 @@ class SearchScreenTest {
     val composeRule = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    /** The note that a network error retries by itself when the connection comes back. */
+    private val retryNote get() =
+        context.getString(CoreUiR.string.error_retry_when_connection_returns)
     private val events = mutableListOf<SearchEvent>()
     private val record: (SearchEvent) -> Unit = { events += it }
 
@@ -321,7 +325,7 @@ class SearchScreenTest {
         )
 
         // Then
-        composeRule.onNodeWithText(context.getString(CoreUiR.string.error_retry_when_online))
+        composeRule.onNodeWithText(retryNote)
             .assertExists()
     }
 
@@ -337,7 +341,7 @@ class SearchScreenTest {
         )
 
         // Then
-        composeRule.onNodeWithText(context.getString(CoreUiR.string.error_retry_when_online))
+        composeRule.onNodeWithText(retryNote)
             .assertDoesNotExist()
     }
 

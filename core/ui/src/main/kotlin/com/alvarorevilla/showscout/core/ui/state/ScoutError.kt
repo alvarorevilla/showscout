@@ -67,7 +67,7 @@ fun ScoutError(
             )
             if (retriesByItself) {
                 ScoutText(
-                    text = stringResource(R.string.error_retry_when_online),
+                    text = stringResource(R.string.error_retry_when_connection_returns),
                     color = ScoutTheme.colors.onSurfaceVariant,
                     style = ScoutTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center
