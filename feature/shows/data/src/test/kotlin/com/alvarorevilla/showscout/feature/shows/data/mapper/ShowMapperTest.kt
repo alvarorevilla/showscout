@@ -254,6 +254,23 @@ class ShowMapperTest {
     }
 
     @Test
+    fun `GIVEN both a network and a web channel WHEN mapped THEN the network names it`() {
+        // Given
+        val dto = ShowDto(
+            id = ID,
+            name = NAME,
+            network = NetworkDto(name = BBC_ONE),
+            webChannel = NetworkDto(name = WEB_CHANNEL)
+        )
+
+        // When
+        val show = checkNotNull(dto.toDomain())
+
+        // Then
+        assertEquals(BBC_ONE, show.network)
+    }
+
+    @Test
     fun `GIVEN only id and name WHEN mapping THEN a show with empty optional data`() {
         // When
         val show = ShowDto(id = ID, name = NAME).toDomain()

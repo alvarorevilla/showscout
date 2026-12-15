@@ -155,6 +155,22 @@ class SettingsViewModelTest {
             assertEquals(ThemeMode.Dark, settings?.themeMode)
         }
 
+    @Test
+    fun `GIVEN a confirmed choice WHEN the store changes from outside THEN the screen follows it`() =
+        runTest {
+            // Given: Dark tapped, written and read back
+            subscribe()
+            viewModel.onEvent(SettingsEvent.SetThemeMode(ThemeMode.Dark))
+            advanceUntilIdle()
+
+            // When: another writer stores Light
+            repository.setThemeMode(ThemeMode.Light)
+            advanceUntilIdle()
+
+            // Then: the confirmed choice no longer covers the store
+            assertEquals(ThemeMode.Light, settings?.themeMode)
+        }
+
     /** Every theme the screen shows from now on, in order. */
     private fun TestScope.recordShownTheme(): List<ThemeMode?> {
         val shown = mutableListOf<ThemeMode?>()

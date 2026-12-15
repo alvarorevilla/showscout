@@ -197,6 +197,30 @@ class ConnectivityManagerNetworkMonitorTest {
         }
 
     @Test
+    fun `GIVEN a validated network WHEN the same network loses its validation THEN offline`() =
+        runTest {
+            // Given
+            setActiveNetworkValidated(false)
+
+            monitor.isOnline.test {
+                assertFalse(awaitItem())
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
+                }
+                assertTrue(awaitItem())
+
+                // When: still the default network, but its internet access is gone
+                callbacks().forEach {
+                    it.onCapabilitiesChanged(wifi, capabilities(validated = false))
+                }
+
+                // Then
+                assertFalse(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
     fun `GIVEN back online WHEN reported online again THEN nothing is emitted`() = runTest {
         // Given
         setActiveNetworkValidated(false)
