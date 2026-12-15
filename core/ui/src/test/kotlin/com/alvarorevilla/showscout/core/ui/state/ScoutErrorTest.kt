@@ -60,6 +60,18 @@ class ScoutErrorTest {
     }
 
     @Test
+    fun `GIVEN a network error WHEN rendered THEN nothing says the device is offline`() {
+        // When: the same error comes from a failed connection while the device is online
+        render(DataError.Network)
+
+        // Then
+        listOf(OFFLINE, BACK_ONLINE).forEach { claim ->
+            composeRule.onNodeWithText(claim, substring = true, ignoreCase = true)
+                .assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun `GIVEN a window too short for the state WHEN scrolled to Retry THEN shown and it retries`() {
         // Given: landscape with a large font leaves less height than the icon, texts and button need
         composeRule.setContent {
@@ -134,5 +146,7 @@ class ScoutErrorTest {
     private companion object {
         val SHORT_WINDOW = 120.dp
         const val SERVER_ERROR = 500
+        const val OFFLINE = "offline"
+        const val BACK_ONLINE = "back online"
     }
 }

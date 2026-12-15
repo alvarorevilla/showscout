@@ -198,6 +198,44 @@ class ShowRemoteDataSourceImplTest {
         }
 
     @Test
+    fun `GIVEN an empty answer WHEN searching THEN an empty list`() = runTest {
+        // Given
+        server.enqueue(ok(EMPTY_LIST))
+
+        // When
+        val result = dataSource.search(QUERY)
+
+        // Then
+        assertEquals(Outcome.Success(emptyList()), result)
+    }
+
+    @Test
+    fun `GIVEN a show twice in the answer WHEN searching THEN it is listed once`() = runTest {
+        // Given
+        server.enqueue(ok(SEARCH_WITH_REPEATED_SHOW))
+
+        // When
+        val result = dataSource.search(QUERY)
+
+        // Then
+        val shows = assertIs<Outcome.Success<List<Show>>>(result).value
+        assertEquals(listOf(SHOW_ID), shows.map(Show::id))
+    }
+
+    @Test
+    fun `GIVEN a show twice in the index WHEN loading it THEN it is listed once`() = runTest {
+        // Given
+        server.enqueue(ok(INDEX_WITH_REPEATED_SHOW))
+
+        // When
+        val result = dataSource.getIndex()
+
+        // Then
+        val shows = assertIs<Outcome.Success<List<Show>>>(result).value
+        assertEquals(listOf(SHOW_ID), shows.map(Show::id))
+    }
+
+    @Test
     fun `GIVEN HTTP 429 WHEN searching THEN RateLimited`() = runTest {
         // Given
         server.enqueue(MockResponse.Builder().code(TOO_MANY_REQUESTS).build())
@@ -336,6 +374,10 @@ class ShowRemoteDataSourceImplTest {
         const val NOT_FOUND = 404
         const val SERVICE_UNAVAILABLE = 503
         const val INDEX_TARGET = "/shows?page=0"
+        const val INDEX_WITH_REPEATED_SHOW =
+            """[{"id":54723,"name":"FROM"},{"id":54723,"name":"FROM"}]"""
+        const val SEARCH_WITH_REPEATED_SHOW =
+            """[{"show":{"id":54723,"name":"FROM"}},{"show":{"id":54723,"name":"FROM"}}]"""
         const val INDEX_WITH_INVALID_ITEM = """[{"id":1},{"id":54723,"name":"FROM"}]"""
         const val DROPPED_3_OF_5 = "Invalid TVMaze items dropped: 3 of 5"
         const val DROPPED_1_OF_2 = "Invalid TVMaze items dropped: 1 of 2"

@@ -224,6 +224,20 @@ class ShowRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN an empty index page WHEN loading it again THEN the remote is called again`() =
+        runTest {
+            // Given
+            remote.indexResult = Outcome.Success(emptyList())
+            repository.getIndex()
+
+            // When
+            repository.getIndex()
+
+            // Then
+            assertEquals(2, remote.indexRequests)
+        }
+
+    @Test
     fun `GIVEN a failed index WHEN loading it again THEN the remote is called again`() = runTest {
         // Given
         remote.indexResult = Outcome.Failure(DataError.Network)

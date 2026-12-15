@@ -307,6 +307,20 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN a show without official site or IMDb WHEN shown THEN no link buttons`() {
+        // Given
+        val withoutLinks = aShow(officialSite = null, imdbUrl = null).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(withoutLinks)))
+
+        // Then
+        listOf(R.string.detail_official_site, R.string.detail_imdb).forEach { label ->
+            composeRule.onNodeWithText(context.getString(label)).assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun `GIVEN no app for links WHEN a link is tapped THEN LinkFailed, no crash`() {
         // Given
         render(success(), FailingUriHandler)
