@@ -6,6 +6,7 @@ import com.alvarorevilla.showscout.feature.shows.data.cache.ShowDetailCacheDataS
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowIndexCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowSearchCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.remote.FakeShowRemoteDataSource
+import com.alvarorevilla.showscout.feature.shows.testing.aSearchQuery
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -40,12 +41,12 @@ class ShowRepositoryImplTest {
         runTest {
             // Given
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
-            repository.search(QUERY)
+            repository.search(aSearchQuery(QUERY))
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
             timeSource += TTL - MARGIN
 
             // When
-            val result = repository.search(QUERY)
+            val result = repository.search(aSearchQuery(QUERY))
 
             // Then
             assertEquals(Outcome.Success(listOf(aShow(name = OLD_NAME))), result)
@@ -57,13 +58,13 @@ class ShowRepositoryImplTest {
         runTest {
             // Given
             remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
-            repository.search(QUERY)
+            repository.search(aSearchQuery(QUERY))
             timeSource += TTL
             remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
 
             // When
-            val refreshed = repository.search(QUERY)
-            val cached = repository.search(QUERY)
+            val refreshed = repository.search(aSearchQuery(QUERY))
+            val cached = repository.search(aSearchQuery(QUERY))
 
             // Then
             assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), refreshed)
@@ -75,11 +76,11 @@ class ShowRepositoryImplTest {
     fun `GIVEN a failed search WHEN searching again THEN the remote is called again`() = runTest {
         // Given
         remote.searchResult = Outcome.Failure(DataError.Network)
-        repository.search(QUERY)
+        repository.search(aSearchQuery(QUERY))
         remote.searchResult = Outcome.Success(listOf(aShow()))
 
         // When
-        val result = repository.search(QUERY)
+        val result = repository.search(aSearchQuery(QUERY))
 
         // Then
         assertEquals(Outcome.Success(listOf(aShow())), result)
@@ -91,10 +92,10 @@ class ShowRepositoryImplTest {
         runTest {
             // Given: the query arrives normalized by the use case; only the casing differs
             remote.searchResult = Outcome.Success(listOf(aShow()))
-            repository.search(QUERY)
+            repository.search(aSearchQuery(QUERY))
 
             // When
-            val result = repository.search(OTHER_CASING_QUERY)
+            val result = repository.search(aSearchQuery(OTHER_CASING_QUERY))
 
             // Then
             assertEquals(Outcome.Success(listOf(aShow())), result)
@@ -102,13 +103,13 @@ class ShowRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN a query WHEN searching THEN the remote receives it as the use case sent it`() =
+    fun `GIVEN a padded text WHEN its query is searched THEN the remote gets it trimmed, cased`() =
         runTest {
-            // When: normalizing is the use case's job, so nothing is trimmed here
-            repository.search(UNTRIMMED_QUERY)
+            // When: the query type normalized it; the repository only lowercases the cache key
+            repository.search(aSearchQuery(UNTRIMMED_QUERY))
 
             // Then
-            assertEquals(listOf(UNTRIMMED_QUERY), remote.searchedQueries)
+            assertEquals(listOf(QUERY), remote.searchedQueries)
         }
 
     @Test
@@ -121,10 +122,10 @@ class ShowRepositoryImplTest {
             )
 
             // When
-            repository.search(QUERY)
-            repository.search(OTHER_QUERY)
-            val first = repository.search(QUERY)
-            val second = repository.search(OTHER_QUERY)
+            repository.search(aSearchQuery(QUERY))
+            repository.search(aSearchQuery(OTHER_QUERY))
+            val first = repository.search(aSearchQuery(QUERY))
+            val second = repository.search(aSearchQuery(OTHER_QUERY))
 
             // Then
             assertEquals(Outcome.Success(listOf(aShow(id = FIRST_ID))), first)
@@ -180,7 +181,7 @@ class ShowRepositoryImplTest {
             // Given
             remote.searchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
             remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
-            repository.search(QUERY)
+            repository.search(aSearchQuery(QUERY))
 
             // When
             repository.getById(FIRST_ID)
@@ -244,7 +245,7 @@ class ShowRepositoryImplTest {
             var cancellationReachedCaller = false
             val job = launch {
                 try {
-                    repository.search(QUERY)
+                    repository.search(aSearchQuery(QUERY))
                 } catch (e: CancellationException) {
                     cancellationReachedCaller = true
                     throw e
@@ -267,14 +268,14 @@ class ShowRepositoryImplTest {
             // Given
             remote.searchResult = Outcome.Success(listOf(aShow()))
             remote.searchDelayMs = SLOW_MS
-            val job = launch { repository.search(QUERY) }
+            val job = launch { repository.search(aSearchQuery(QUERY)) }
             advanceTimeBy(HALF_WAY_MS)
             job.cancel()
             runCurrent()
             remote.searchDelayMs = 0
 
             // When
-            repository.search(QUERY)
+            repository.search(aSearchQuery(QUERY))
 
             // Then: nothing was cached by the cancelled request
             assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
@@ -289,14 +290,14 @@ class ShowRepositoryImplTest {
             remote.searchDelayMs = SLOW_MS
 
             // When
-            val first = async { repository.search(QUERY) }
-            val second = async { repository.search(QUERY) }
+            val first = async { repository.search(aSearchQuery(QUERY)) }
+            val second = async { repository.search(aSearchQuery(QUERY)) }
             val results = listOf(first.await(), second.await())
 
             // Then: a third search is served by the one entry both stored
             assertEquals(listOf(Outcome.Success(listOf(aShow()))), results.distinct())
             assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
-            assertEquals(Outcome.Success(listOf(aShow())), repository.search(QUERY))
+            assertEquals(Outcome.Success(listOf(aShow())), repository.search(aSearchQuery(QUERY)))
             assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
         }
 

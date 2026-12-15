@@ -53,7 +53,7 @@ class FakeShowRepository : ShowRepository {
     /** Virtual delay per query, in milliseconds. */
     var searchDelayMs: Map<String, Long> = emptyMap()
 
-    /** Queries received by [search], in order. */
+    /** Texts of the queries received by [search], in order. */
     val searchedQueries = mutableListOf<String>()
 
     /** Queries whose [search] was cancelled before answering, in order (asserted, not inferred). */
@@ -65,15 +65,16 @@ class FakeShowRepository : ShowRepository {
     /** Ids whose [getById] was cancelled before answering, in order (asserted, not inferred). */
     val cancelledIds = mutableListOf<Int>()
 
-    override suspend fun search(query: String): ShowOutcome<List<Show>> {
-        searchedQueries += query
+    override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> {
+        val text = query.value
+        searchedQueries += text
         try {
-            delay(searchDelayMs[query] ?: NO_DELAY)
+            delay(searchDelayMs[text] ?: NO_DELAY)
         } catch (cancelled: CancellationException) {
-            cancelledQueries += query
+            cancelledQueries += text
             throw cancelled
         }
-        return searchResults[query] ?: searchResult
+        return searchResults[text] ?: searchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
@@ -107,7 +108,6 @@ class FakeShowRepository : ShowRepository {
 private const val DEFAULT_ID = 1
 private const val DEFAULT_NAME = "FROM"
 private const val DEFAULT_GENRE = "Drama"
-private const val DEFAULT_STATUS = "Running"
 private const val DEFAULT_LANGUAGE = "English"
 private const val DEFAULT_RUNTIME_MINUTES = 51
 private const val DEFAULT_RATING = 7.8
@@ -115,6 +115,7 @@ private const val DEFAULT_NETWORK = "MGM+"
 private const val DEFAULT_SUMMARY =
     "FROM unravels the mystery of a nightmarish town that traps all those who enter."
 private val DEFAULT_PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
+private const val NOT_A_VALID_QUERY = "Not a valid search query: "
 private val DEFAULT_SCHEDULE = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null)
 
 /**
@@ -137,18 +138,27 @@ fun aShow(
     genres = genres,
     premiered = premiered,
     ended = ended,
-    status = DEFAULT_STATUS,
+    status = ShowStatus.Running,
     language = DEFAULT_LANGUAGE,
     runtimeMinutes = DEFAULT_RUNTIME_MINUTES,
     rating = rating,
     network = DEFAULT_NETWORK,
     schedule = schedule,
     officialSite = null,
-    imdbId = null,
+    imdbUrl = null,
     posterSmallUrl = posterSmallUrl,
     posterLargeUrl = posterLargeUrl,
     summary = DEFAULT_SUMMARY
 )
+
+/**
+ * [text] parsed as the app parses the search field; fails the test at once if it is not a query
+ * worth a request, since the constructor is private on purpose.
+ */
+fun aSearchQuery(text: String): SearchQuery {
+    val parsed = SearchQuery.parse(text)
+    return checkNotNull((parsed as? SearchQuery.Parsed.Valid)?.query) { NOT_A_VALID_QUERY + text }
+}
 
 // :feature:shows:data/src/test · FakeShowRemoteDataSource.kt
 /**

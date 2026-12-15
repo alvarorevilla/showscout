@@ -5,7 +5,8 @@ DataStore
 
 ## Purpose
 Stores a user choice that must survive restarts (the theme: `DataStoreThemeSource`) and exposes it as a `Flow`, so
-every reader updates when it changes. `null` means "not chosen yet": the app follows its default (the system theme).
+every reader updates when it changes, as a domain value (`ThemeMode`): `System` means "not chosen yet", and the app
+follows the system theme.
 
 ## Why it is designed this way
 - **Preferences DataStore**, as Google and Now in Android recommend: asynchronous, transactional, `Flow`-based.
@@ -17,12 +18,18 @@ every reader updates when it changes. `null` means "not chosen yet": the app fol
   "nothing stored" (`catch` on `IOException`), so the splash, which waits for the first value, can never hang. A
   failed write keeps the choice for the session only. Both are logged through `Logger`, not returned
   (decision "Preference errors"). *Rejected:* letting `IOException` reach the ViewModel.
-- **Stores the raw choice, nullable.** Deciding what "not chosen" means (follow the system) is the reader's job.
+- **Keeps the format earlier versions wrote.** The three `ThemeMode`s map one to one onto the boolean key: absent is
+  `System`, `true` `Dark`, `false` `Light`; writing `System` removes the key. An update keeps the user's choice with
+  no migration, and a downgrade still reads it. *Rejected:* a new string key with a migration (a second key to keep in
+  sync and a one-off code path, for no new state). Deciding what `System` shows is the domain's job
+  (`ThemeMode.isDark`).
 
 ## Rules
 - `internal`, in `data.source`, wrapped by the feature's repository; the domain never sees DataStore types.
 - Keys are named constants; one source per preference group.
-- Tests build their own DataStore on a temporary file with the test's scope and the same corruption handler.
+- Tests build their own DataStore on a temporary file with the test's scope and the same corruption handler, and
+  prove the stored format both ways (a file written by an earlier version reads as the same mode; each mode writes
+  what an earlier version reads).
 
 ## Template
 ```kotlin
@@ -32,7 +39,11 @@ private const val READ_FAILED = "Theme preference unreadable; following the syst
 private const val WRITE_FAILED = "Theme preference not stored; kept for this session"
 
 /**
- * The stored theme in Preferences DataStore: `null` while nothing is stored (follow the system).
+ * The stored theme mode in Preferences DataStore, under the boolean key earlier versions wrote:
+ * absent is [ThemeMode.System], `true` [ThemeMode.Dark], `false` [ThemeMode.Light]. The three
+ * modes map one to one onto it, so an update keeps the user's choice with no migration and a
+ * downgrade still reads what this version wrote. *Rejected:* a new string key with a migration,
+ * which adds a second key to keep in sync and a one-off code path for no new state.
  */
 internal class DataStoreThemeSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,
@@ -45,22 +56,37 @@ internal class DataStoreThemeSource @Inject constructor(
      * An unreadable file means "nothing stored": the app follows the system instead of failing.
      * Logged, not returned: the user cannot fix it (decision "Preference errors").
      */
-    val darkTheme: Flow<Boolean?> = dataStore.data
+    val themeMode: Flow<ThemeMode> = dataStore.data
         .catch { error ->
             if (error !is IOException) throw error
             logger.warn(TAG, READ_FAILED, error)
             emit(emptyPreferences())
         }
-        .map { preferences -> preferences[key] }
+        .map { preferences -> preferences[key].toThemeMode() }
 
-    /** A failed write keeps the theme for this session only; logged, for the same reason. */
-    suspend fun setDarkTheme(dark: Boolean) {
+    /**
+     * System removes the key, as before any choice. A failed write keeps the theme for this
+     * session only; logged, for the same reason.
+     */
+    suspend fun setThemeMode(mode: ThemeMode) {
         try {
-            dataStore.edit { preferences -> preferences[key] = dark }
+            dataStore.edit { preferences ->
+                when (mode) {
+                    ThemeMode.System -> preferences.remove(key)
+                    ThemeMode.Light -> preferences[key] = false
+                    ThemeMode.Dark -> preferences[key] = true
+                }
+            }
         } catch (error: IOException) {
             logger.warn(TAG, WRITE_FAILED, error)
         }
     }
+}
+
+private fun Boolean?.toThemeMode(): ThemeMode = when (this) {
+    null -> ThemeMode.System
+    true -> ThemeMode.Dark
+    false -> ThemeMode.Light
 }
 ```
 

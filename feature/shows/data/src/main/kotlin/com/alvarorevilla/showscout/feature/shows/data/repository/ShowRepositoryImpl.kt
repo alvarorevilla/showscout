@@ -6,6 +6,7 @@ import com.alvarorevilla.showscout.feature.shows.data.cache.ShowIndexCacheDataSo
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowSearchCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.remote.ShowRemoteDataSource
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import javax.inject.Inject
@@ -24,14 +25,14 @@ internal class ShowRepositoryImpl @Inject constructor(
     ShowRepository {
 
     /**
-     * [query] arrives normalized by the use case (trimmed, single spaces); the key only ignores
-     * case, and the request keeps the user's casing.
+     * [query] is normalized by its type (trimmed, single spaces); the key only ignores case, and
+     * the request keeps the user's casing.
      */
-    override suspend fun search(query: String): ShowOutcome<List<Show>> = cacheFirst(
-        key = query.lowercase(),
+    override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> = cacheFirst(
+        key = query.value.lowercase(),
         read = searchCache::get,
         write = searchCache::save,
-        fetch = { remote.search(query) }
+        fetch = { remote.search(query.value) }
     )
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(

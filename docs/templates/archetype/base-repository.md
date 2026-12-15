@@ -27,7 +27,7 @@ write and fetch; `cacheFirst` decides the order, so every cached read in the app
 ## Rules
 - Repository implementations extend `BaseRepository`, implement the domain interface and use `cacheFirst` for
   every cached read.
-- Keys of equivalent requests must be equal: the search query arrives normalized by the use case, the repository only lowercases it (`query.lowercase()`).
+- Keys of equivalent requests must be equal: the search query arrives normalized by its type (`SearchQuery`), the repository only lowercases it (`query.value.lowercase()`).
 - `fetch` must return the result of `safeCall`; never throw from it.
 - Non-cached operations call the remote data source directly.
 
@@ -52,9 +52,7 @@ abstract class BaseRepository {
         fetch: suspend () -> Outcome<V, DataError>,
     ): Outcome<V, DataError> {
         read(key)?.let { return Outcome.Success(it) }
-        return fetch().also { result ->
-            if (result is Outcome.Success) write(key, result.value)
-        }
+        return fetch().onSuccess { fresh -> write(key, fresh) }
     }
 }
 ```

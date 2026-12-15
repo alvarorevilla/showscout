@@ -141,8 +141,8 @@ private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, b
         SearchContent.TooShort -> Hint(
             appPluralStringResource(
                 R.plurals.search_too_short,
-                SearchShowsUseCase.MIN_QUERY_LENGTH,
-                SearchShowsUseCase.MIN_QUERY_LENGTH
+                SearchQuery.MIN_LENGTH,
+                SearchQuery.MIN_LENGTH
             ),
             modifier = clearOfBar
         )
@@ -155,7 +155,7 @@ private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, b
         )
 
         is SearchContent.Error -> ScoutError(
-            error = content.error,
+            error = content.errorUi,
             onRetry = { onEvent(SearchEvent.Retry) },
             modifier = clearOfBar
             // No onBack: search is the start screen, so a GoBack error offers Retry.

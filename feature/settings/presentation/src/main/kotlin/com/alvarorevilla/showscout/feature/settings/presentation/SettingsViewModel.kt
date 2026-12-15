@@ -3,7 +3,7 @@ package com.alvarorevilla.showscout.feature.settings.presentation
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.ObserveSettingsUseCase
-import com.alvarorevilla.showscout.feature.settings.domain.usecase.SetDarkThemeUseCase
+import com.alvarorevilla.showscout.feature.settings.domain.usecase.SetThemeModeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val observeSettings: ObserveSettingsUseCase,
-    private val setDarkTheme: SetDarkThemeUseCase
+    private val setThemeMode: SetThemeModeUseCase
 ) : BaseMviViewModel<SettingsState, SettingsEvent, SettingsResult, SettingsEffect>(
     SettingsState()
 ) {
@@ -32,11 +32,11 @@ class SettingsViewModel @Inject constructor(
         when (event) {
             // Shown at once (the reducer), stored after: the screen does not wait for the disk
             // write. Writes run in order in the store; the reducer knows which one was the last.
-            is SettingsEvent.SetDarkTheme -> {
+            is SettingsEvent.SetThemeMode -> {
                 val tap = ++taps
-                dispatch(SettingsResult.DarkThemeChosen(event.dark, tap))
+                dispatch(SettingsResult.ThemeModeChosen(event.mode, tap))
                 viewModelScope.launch {
-                    setDarkTheme(event.dark)
+                    setThemeMode(event.mode)
                     dispatch(SettingsResult.WriteDone(tap))
                 }
             }
@@ -47,8 +47,8 @@ class SettingsViewModel @Inject constructor(
         when (result) {
             is SettingsResult.Loaded -> state.copy(stored = result.settings).settled()
 
-            is SettingsResult.DarkThemeChosen ->
-                state.copy(chosenDark = result.dark, latestTap = result.tap)
+            is SettingsResult.ThemeModeChosen ->
+                state.copy(chosenMode = result.mode, latestTap = result.tap)
 
             is SettingsResult.WriteDone ->
                 state.copy(writtenTap = maxOf(state.writtenTap, result.tap)).settled()
@@ -59,7 +59,7 @@ class SettingsViewModel @Inject constructor(
      * the store holds it; an earlier write landing in between, or a failed one, keeps it.
      */
     private fun SettingsState.settled(): SettingsState {
-        val confirmed = writtenTap == latestTap && stored?.darkTheme == chosenDark
-        return if (chosenDark != null && confirmed) copy(chosenDark = null) else this
+        val confirmed = writtenTap == latestTap && stored?.themeMode == chosenMode
+        return if (chosenMode != null && confirmed) copy(chosenMode = null) else this
     }
 }

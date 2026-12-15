@@ -1,6 +1,8 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.ui.error.ErrorUi
+import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 
 /**
  * The single visible body of the search screen. Exactly one case at a time, so contradictory
@@ -29,6 +31,17 @@ internal sealed interface SearchContent {
 
     data class Success(val shows: List<ShowUiModel>) : SearchContent
 
-    /** Message and recovery (Retry, retry when online) resolved from the `DataError`. */
-    data class Error(val error: ErrorUi) : SearchContent
+    /**
+     * The search failed with [cause]. The state keeps the domain error, so the ViewModel decides
+     * the automatic retry from it ([DataError.isConnectivity]); [errorUi] is only what the screen
+     * draws. *Rejected:* keeping only the [ErrorUi], which made the render model the source of the
+     * retry rule.
+     */
+    data class Error(val cause: DataError) : SearchContent {
+        /**
+         * Message and recovery (Retry, retry when online) to draw. Mapped once, not on every read;
+         * derived, so not part of equality.
+         */
+        val errorUi: ErrorUi = cause.toErrorUi()
+    }
 }

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import com.alvarorevilla.showscout.core.common.log.Logger
+import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +19,11 @@ private const val READ_FAILED = "Theme preference unreadable; following the syst
 private const val WRITE_FAILED = "Theme preference not stored; kept for this session"
 
 /**
- * The stored theme in Preferences DataStore: `null` while nothing is stored (follow the system).
+ * The stored theme mode in Preferences DataStore, under the boolean key earlier versions wrote:
+ * absent is [ThemeMode.System], `true` [ThemeMode.Dark], `false` [ThemeMode.Light]. The three
+ * modes map one to one onto it, so an update keeps the user's choice with no migration and a
+ * downgrade still reads what this version wrote. *Rejected:* a new string key with a migration,
+ * which adds a second key to keep in sync and a one-off code path for no new state.
  */
 internal class DataStoreThemeSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,
@@ -31,20 +36,35 @@ internal class DataStoreThemeSource @Inject constructor(
      * An unreadable file means "nothing stored": the app follows the system instead of failing.
      * Logged, not returned: the user cannot fix it.
      */
-    val darkTheme: Flow<Boolean?> = dataStore.data
+    val themeMode: Flow<ThemeMode> = dataStore.data
         .catch { error ->
             if (error !is IOException) throw error
             logger.warn(TAG, READ_FAILED, error)
             emit(emptyPreferences())
         }
-        .map { preferences -> preferences[key] }
+        .map { preferences -> preferences[key].toThemeMode() }
 
-    /** A failed write keeps the theme for this session only; logged, for the same reason. */
-    suspend fun setDarkTheme(dark: Boolean) {
+    /**
+     * System removes the key, as before any choice. A failed write keeps the theme for this
+     * session only; logged, for the same reason.
+     */
+    suspend fun setThemeMode(mode: ThemeMode) {
         try {
-            dataStore.edit { preferences -> preferences[key] = dark }
+            dataStore.edit { preferences ->
+                when (mode) {
+                    ThemeMode.System -> preferences.remove(key)
+                    ThemeMode.Light -> preferences[key] = false
+                    ThemeMode.Dark -> preferences[key] = true
+                }
+            }
         } catch (error: IOException) {
             logger.warn(TAG, WRITE_FAILED, error)
         }
     }
+}
+
+private fun Boolean?.toThemeMode(): ThemeMode = when (this) {
+    null -> ThemeMode.System
+    true -> ThemeMode.Dark
+    false -> ThemeMode.Light
 }

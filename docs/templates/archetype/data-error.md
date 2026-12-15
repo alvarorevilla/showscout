@@ -13,6 +13,9 @@ layer translates exceptions into it once, and the UI translates it into a user-f
   retry; the public API returns HTTP 429 under load), `Server(code)` (not your fault), `NotFound` (HTTP 404: the
   show no longer exists, so retrying cannot help; the UI offers Back), `Unknown` (fallback). The
   domain never sees `HttpException` or `IOException`.
+- **It knows which failures a reconnection fixes.** `isConnectivity` is true only for `Network` (not `Timeout`: the
+  phone is online, so no reconnection comes). The ViewModels retry when back online by it, from the error their state
+  keeps; `ErrorUi` only draws it. *Rejected:* the rule on `ErrorUi`, read back out of UI state.
 - **`Server` keeps the code.** It is useful for logging and tests while still being a single UI category.
 - **`data object` for stateless cases.** Gives a readable `toString()` and value equality in assertions, with one
   instance per case.
@@ -36,6 +39,14 @@ layer translates exceptions into it once, and the UI translates it into a user-f
  * Produced only by `BaseDataSource.safeCall`; turned into UI only by `toErrorUi()` in `:core:ui`.
  */
 sealed interface DataError {
+    /**
+     * Whether a reconnection can fix it, so the app retries by itself when back online: only
+     * [Network]. The rule lives on the error, so the ViewModels decide from the error they hold.
+     * *Rejected:* reading it back from the UI model's recovery, which made a render model the
+     * source of a behaviour.
+     */
+    val isConnectivity: Boolean get() = this == Network
+
     /** No connectivity or the connection failed (any other `IOException`). Retry when back online. */
     data object Network : DataError
 
@@ -60,7 +71,7 @@ sealed interface DataError {
 ```
 
 ## How to test it
-Not tested on its own. The mapping is covered through `safeCall` in the remote data source tests, and the
+`DataErrorTest` asserts `isConnectivity` for every case (only `Network`). The exception mapping is covered through `safeCall` in the remote data source tests, and the
 message mapping through UI/ViewModel tests; fakes return `Outcome.Failure(DataError.Network)` directly
 (see [fake](../tests/fake.md) and [test-repository](../tests/test-repository.md)).
 

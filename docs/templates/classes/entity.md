@@ -16,15 +16,25 @@ it and of how the UI displays it. Repositories, use cases and caches all speak i
 - **Immutable `data class` with `val`s only.** Instances are shared between the app-scoped cache, use cases and
   ViewModels across coroutines; immutability makes that safe without copying and gives structural equality for
   tests and `distinctUntilChanged`.
-- **Domain naming, not wire naming:** `runtimeMinutes`, `imdbId`, `posterSmallUrl` / `posterLargeUrl` describe
+- **Domain naming, not wire naming:** `runtimeMinutes`, `imdbUrl`, `posterSmallUrl` / `posterLargeUrl` describe
   meaning; the API's nesting (`image.medium`, `externals.imdb`) stays in the data layer.
 - **No Android or serialization annotations.** The domain module depends only on `:core:architecture:domain` and
   `javax.inject` (for `@Inject` constructors), so the entity is pure Kotlin and reusable in any test.
+- **Typed values, not TVMaze's strings.** `status` is a `ShowStatus` (`Running`, `Ended`, `ToBeDetermined`,
+  `InDevelopment`, `Other(raw)`), so a rule such as "Since 2022 only while running" is a property (`isRunning`) and
+  presentation maps each case to a text instead of comparing `"Running"`. *Rejected:* a `String` status (the spelling
+  spread into the UI); an enum without `Other` (a status TVMaze adds later would be lost). Links arrive ready:
+  `imdbUrl` is built by the mapper next to the id check that makes it safe.
+- **Inputs with rules are value types.** `SearchQuery` is a `@JvmInline value class` with a private constructor: the
+  only way to get one is `SearchQuery.parse(text)` → `Blank` / `TooShort` / `Valid(query)`, which normalizes, caps
+  and checks the minimum in one place, so the use case and the repository port receive a query that is normalized
+  by its type. *Rejected:* a `String` with a comment saying it "arrives normalized".
 - **Typed values, not formatted text.** Dates are `java.time` types (`LocalDate`, `DayOfWeek`, `LocalTime`), validated
   once by the mapper, and the rating a `Double`; formatting (in English, `AppLocale`) is the [UI model](ui-model.md)'s job.
 
 ## Rules
-- `data class` in `domain.model`, only `val` properties, no behavior beyond trivial derived properties.
+- `data class` in `domain.model`, only `val` properties, no behavior beyond derived properties that state a domain
+  rule (`isRunning`).
 - Non-null only for fields the app cannot work without; validate them in the mapper.
 - Use `List<T>` (empty when absent) instead of `List<T>?`.
 - No `@Serializable`, `@Parcelize`, `@StringRes` or Compose types.
@@ -53,7 +63,7 @@ data class Show(
     val genres: List<String>,
     val premiered: LocalDate?,
     val ended: LocalDate?,
-    val status: String?,
+    val status: ShowStatus?,
     val language: String?,
     val runtimeMinutes: Int?,
     /** Average rating 0–10, `null` when the show has no ratings (distinct from 0). */
@@ -62,16 +72,23 @@ data class Show(
     val network: String?,
     val schedule: Schedule?,
     val officialSite: String?,
-    val imdbId: String?,
+    /** The show's IMDb page, built by the data mapper from an id it validated. */
+    val imdbUrl: String?,
     val posterSmallUrl: String?,
     val posterLargeUrl: String?,
     /** Plain text; HTML was stripped by the mapper. Empty when absent. */
     val summary: String
-)
+) {
+    /** Whether new episodes are still airing: the detail shows "Since 2022" only then. */
+    val isRunning: Boolean get() = status == ShowStatus.Running
+}
 ```
+`ShowStatus` (a sealed interface with `Other(raw)`) and `SearchQuery` (value class, private constructor, `parse`,
+`normalize`, `MIN_LENGTH` and `MAX_LENGTH`) live next to it, each in its own file.
 
 ## How to test it
-Entities have no logic to test. Tests build them through the `Show` fixtures in `:feature:shows:testing`
+Derived rules are tested on the entity (`ShowTest`: `isRunning` for each status) and value types on their own
+(`SearchQueryTest`: every `parse` outcome). Tests build them through the `Show` fixtures in `:feature:shows:testing`
 ([fake](../tests/fake.md)) and assert on them in use-case and repository tests
 ([test-use-case](../tests/test-use-case.md)).
 

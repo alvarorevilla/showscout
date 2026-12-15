@@ -25,8 +25,9 @@ Why: data isolates infrastructure. DTOs never leave this module, so a change in 
 | `repository` | `ShowRepositoryImpl` (internal, extends `BaseRepository`, uses `cacheFirst`) |
 | `di` | `ShowDataModule` (Hilt bindings, `TvMazeApi` from Retrofit) |
 
-Settings data: `DataStoreThemeSource` (Preferences DataStore; read and write failures logged, decision "Preference
-errors"), `SettingsRepositoryImpl`, `SettingsDataModule`.
+Settings data: `DataStoreThemeSource` (Preferences DataStore; a `ThemeMode` stored under the boolean key earlier
+versions wrote, decision "Theme mode"; read and write failures logged, decision "Preference errors"),
+`SettingsRepositoryImpl`, `SettingsDataModule`.
 
 Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET shows?page=0` (index page, start screen) · `GET shows/{id}`. Base URL comes from `@BaseUrl` in `:core:network`.
 
@@ -34,7 +35,7 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 - DTOs MUST have every field nullable with a `null` default and no logic; they MUST NOT leave this module.
 - Mappers MUST be `internal` extension functions; an invalid item (missing `id` or blank `name`) maps to `null` and is dropped with `mapNotNull`.
 - Every remote call MUST be wrapped in `safeCall` (IO dispatcher, exception mapping, cancellation rethrown).
-- The repository MUST use `cacheFirst`; search key `query.lowercase()` (the use case already normalized it), detail key `id`, the index a single entry (key `Unit`); only `Success` is stored.
+- The repository MUST use `cacheFirst`; search key `query.value.lowercase()` (the `SearchQuery` type already normalized it), detail key `id`, the index a single entry (key `Unit`); only `Success` is stored.
 - Cache data sources MUST be `@Singleton`, one per responsibility, delegating to `InMemoryCache`.
 - Implementations (`ShowRepositoryImpl`, `ShowRemoteDataSourceImpl`, `TvMazeApi`) MUST be `internal`.
 - `@Provides` / `@Binds` MUST contain no logic beyond construction.
@@ -45,6 +46,8 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 - `network?.name.nonBlank() ?: webChannel?.name.nonBlank()`: streaming shows have no `network`; keep the fallback.
 - Blank optional strings (status, language, network, official site, IMDb id) map to `null`: an empty string would
   show an empty row or a broken link.
+- The mapper types what has a rule (the status becomes a `ShowStatus`) and builds what it validated (the IMDb URL,
+  next to the `^tt\d+$` check), so no other layer compares TVMaze's spelling or touches the id.
 - `getById` uses `requireNotNull(...toDomain())`: an invalid DTO becomes `DataError.Unknown`, not a crash.
 - Forgetting the `@Singleton` on a cache data source silently disables caching.
 - Calling `api` outside `safeCall` leaks raw exceptions to the use case.

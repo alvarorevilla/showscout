@@ -16,7 +16,8 @@ Single entry point for show data. It decides where data comes from (cache or net
 - **Extends `BaseRepository` and uses `cacheFirst`.** The read-cache → fetch → store-only-on-success policy is
   written and tested once in the [base](../archetype/base-repository.md). Every repository gets the same guarantee:
   failures are never cached, so a retry always reaches the network.
-- **Only the case is normalized here:** the use case already trimmed and collapsed the spaces; `lowercase()` makes `"Lost"` and `"LOST"` share one cache
+- **Only the case is normalized here:** the port takes a `SearchQuery`, already trimmed and single-spaced by its type
+  (a `String` "already normalized" was only a comment); `lowercase()` makes `"Lost"` and `"LOST"` share one cache
   entry. The remote call still sends the trimmed (not lowercased) query, matching what the user typed.
 - **No try/catch.** Errors are already values (`Outcome`) produced by the remote data source; the repository only
   composes sources.
@@ -39,8 +40,8 @@ Single entry point for show data. It decides where data comes from (cache or net
  * Functions are main-safe and never throw for expected failures: they return a [ShowOutcome].
  */
 interface ShowRepository {
-    /** Shows matching [query] (already normalized by the use case: trimmed, single spaces, long enough). */
-    suspend fun search(query: String): ShowOutcome<List<Show>>
+    /** Shows matching [query]; its type guarantees it is normalized and long enough. */
+    suspend fun search(query: SearchQuery): ShowOutcome<List<Show>>
 
     /** The first page of the TVMaze index (shows ordered by id), for the start screen. */
     suspend fun getIndex(): ShowOutcome<List<Show>>
@@ -64,14 +65,14 @@ internal class ShowRepositoryImpl @Inject constructor(
     ShowRepository {
 
     /**
-     * [query] arrives normalized by the use case (trimmed, single spaces); the key only ignores case,
-     * and the request keeps the user's casing.
+     * [query] is normalized by its type (trimmed, single spaces); the key only ignores case, and
+     * the request keeps the user's casing.
      */
-    override suspend fun search(query: String): ShowOutcome<List<Show>> = cacheFirst(
-        key = query.lowercase(),
+    override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> = cacheFirst(
+        key = query.value.lowercase(),
         read = searchCache::get,
         write = searchCache::save,
-        fetch = { remote.search(query) }
+        fetch = { remote.search(query.value) }
     )
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(

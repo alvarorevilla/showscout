@@ -9,17 +9,12 @@ import com.alvarorevilla.showscout.core.ui.R
  * recovery travel together so no screen offers a Retry that can never succeed. `@StringRes`, not
  * `String`: reducers stay free of `Context` and of resolved text.
  */
-data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery) {
-    /**
-     * The one retry-when-online rule: both ViewModels retry by it, and ScoutError shows the offline
-     * icon.
-     */
-    val retriesWhenOnline: Boolean get() = recovery == Recovery.RetryWhenOnline
-}
+data class ErrorUi(@StringRes val messageRes: Int, val recovery: Recovery)
 
 /**
  * The single `DataError` → UI mapping. Exhaustive on purpose: a new error does not compile until
- * mapped.
+ * mapped. `RetryWhenOnline` renders [DataError.isConnectivity], the rule the ViewModels retry by;
+ * it is not decided here.
  */
 fun DataError.toErrorUi(): ErrorUi = when (this) {
     DataError.Network -> ErrorUi(R.string.error_network, Recovery.RetryWhenOnline)

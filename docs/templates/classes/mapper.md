@@ -33,12 +33,31 @@ validated, defaulted and cleaned.
 
 ## Template
 ```kotlin
+/** Schemes a link may open: a web page. */
+private const val HTTP_SCHEME = "http://"
+private const val HTTPS_SCHEME = "https://"
+private val webSchemes = listOf(HTTP_SCHEME, HTTPS_SCHEME)
+
+/** An IMDb title id: `tt` and digits, the only shape the IMDb link is built from. */
+private const val IMDB_TITLE_ID_PATTERN = "^tt\\d+$"
+private val imdbTitleId = Regex(IMDB_TITLE_ID_PATTERN)
+
+/** The title page of a validated IMDb id. */
+private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
+
+/** TVMaze's spellings of the statuses the app knows; any other is kept as received. */
+private const val STATUS_RUNNING = "Running"
+private const val STATUS_ENDED = "Ended"
+private const val STATUS_TO_BE_DETERMINED = "To Be Determined"
+private const val STATUS_IN_DEVELOPMENT = "In Development"
+
 /**
  * Turns a wire show into a domain [Show], or `null` when it cannot be used: without an `id` it
  * cannot be opened, without a name it cannot be shown. Callers drop `null`s from lists.
  * Everything else is cleaned here, once: HTML stripped, `webChannel` fallback, typed dates,
  * blank or invalid values turned into `null` instead of reaching the UI as an empty row or a
- * broken link.
+ * broken link (an official site only if http(s), an IMDb id only if `tt` and digits, and then
+ * its link is built here, next to that check). The status becomes a [ShowStatus].
  */
 internal fun ShowDto.toDomain(): Show? {
     val validName = name.nonBlank()
@@ -49,19 +68,34 @@ internal fun ShowDto.toDomain(): Show? {
         genres = genres.orEmpty().mapNotNull { genre -> genre.nonBlank() },
         premiered = premiered.toLocalDateOrNull(),
         ended = ended.toLocalDateOrNull(),
-        status = status.nonBlank(),
+        status = status.nonBlank()?.toShowStatus(),
         language = language.nonBlank(),
         runtimeMinutes = runtime ?: averageRuntime,
         rating = rating?.average,
         network = network?.name.nonBlank() ?: webChannel?.name.nonBlank(),
         schedule = schedule?.toDomain(),
-        officialSite = officialSite.nonBlank(),
-        imdbId = externals?.imdb.nonBlank(),
+        officialSite = officialSite.nonBlank()?.takeIf(::isWebAddress),
+        imdbUrl = externals?.imdb.nonBlank()?.takeIf(imdbTitleId::matches)?.let(::imdbTitleUrl),
         posterSmallUrl = image?.medium.nonBlank(),
         posterLargeUrl = image?.original.nonBlank(),
         summary = summary?.stripHtml().orEmpty()
     )
 }
+
+/**
+ * TVMaze's exact spelling; any other value (another case included) is [ShowStatus.Other], shown
+ * as received.
+ */
+private fun String.toShowStatus(): ShowStatus = when (this) {
+    STATUS_RUNNING -> ShowStatus.Running
+    STATUS_ENDED -> ShowStatus.Ended
+    STATUS_TO_BE_DETERMINED -> ShowStatus.ToBeDetermined
+    STATUS_IN_DEVELOPMENT -> ShowStatus.InDevelopment
+    else -> ShowStatus.Other(this)
+}
+
+/** Only ever called with an id that matched [imdbTitleId], so the URL cannot be bent. */
+private fun imdbTitleUrl(id: String): String = IMDB_TITLE_URL.format(id)
 
 /** Unknown day names are dropped; an empty time means "not given". */
 private fun ScheduleDto.toDomain() = Schedule(

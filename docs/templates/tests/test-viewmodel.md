@@ -116,7 +116,7 @@ class SearchViewModelTest {
         // When
         type(QUERY); advanceUntilIdle()
         // Then
-        assertEquals(SearchContent.Error(DataError.Network.toErrorUi()), content)
+        assertEquals(SearchContent.Error(DataError.Network), content)
     }
 
     @Test
@@ -193,7 +193,8 @@ class SearchViewModelTest {
 - Loading is shown while the request is ongoing, then Success with mapped UI models.
 - Blank query → the top-rated list, at once on first launch; one character → TooShort, no request.
 - Empty result → Empty.
-- Failure → Error with `DataError.toErrorUi()` (message + recovery).
+- Failure → `Error` holding the `DataError` (its `errorUi` gives message + recovery); back online, only an error
+  whose `isConnectivity` is true is retried.
 - Network error + device back online → retried automatically; a non-network error is NOT retried on reconnection.
 - Keyboard Search (`Submitted`) → searched before 350 ms; the later debounce does not search it again.
 - Fast result (< 150 ms) → no Loading state emitted; slow result → Loading, then the result.

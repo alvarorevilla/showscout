@@ -17,23 +17,24 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 ## Packages
 | Package | Contents |
 |---|---|
-| `model` | `Show` (immutable data class; essential fields `id`, `name` non-null), `Schedule` |
-| `repository` | `ShowRepository` (interface): `search(query)`, `getIndex()`, `getById(id)` |
+| `model` | `Show` (immutable data class; essential fields `id`, `name` non-null; `isRunning`), `ShowStatus` (sealed, with `Other(raw)`), `Schedule`, `SearchQuery` (value class, private constructor: `parse` → `Blank` / `TooShort` / `Valid`, `normalize`, `MIN_LENGTH`, `MAX_LENGTH`) |
+| `repository` | `ShowRepository` (interface): `search(query: SearchQuery)`, `getIndex()`, `getById(id)` |
 | `usecase` | `SearchShowsUseCase`, `GetTopRatedShowsUseCase`, `GetShowUseCase` (implement `UseCase<P, R>`) |
 | (root) | `typealias ShowOutcome<T> = Outcome<T, DataError>`: the result of every shows operation, beside the packages that use it |
 
-Settings: `AppSettings` (with the theme rule `isDark`), `SettingsRepository` (`settings: Flow<AppSettings>`,
-`setDarkTheme`), `ObserveSettingsUseCase` (a plain `operator fun invoke(): Flow<AppSettings>`, decision "Settings
-observation") and `SetDarkThemeUseCase`.
+Settings: `ThemeMode` (`System`, `Light`, `Dark`, with the theme rule `isDark(systemDark)`), `AppSettings(themeMode)`,
+`SettingsRepository` (`settings: Flow<AppSettings>`, `setThemeMode`), `ObserveSettingsUseCase` (a plain
+`operator fun invoke(): Flow<AppSettings>`, decision "Settings observation") and `SetThemeModeUseCase`.
 
 ## Rules
 - Entities MUST be immutable `data class`es with `val`s only; optional data is nullable, essential data non-null.
 - The repository interface MUST live here; its implementation MUST live in data.
 - Use cases MUST implement `UseCase<P, R>`, expose a single `invoke`, and be injected with `@Inject constructor`.
-- Use cases hold the business rules: query trimmed and shorter than 2 chars → `Success(emptyList())` without hitting the repository.
+- Business rules live in the domain: an operation's rule in its use case (the top-rated ranking), a rule on a value in its type (`SearchQuery`: a text shorter than 2 chars after normalizing cannot become a query, so it never reaches the repository; `Show.isRunning`; `ThemeMode.isDark`; `DataError.isConnectivity`).
 - Use cases MUST NOT catch; they propagate the repository `Outcome`.
 - Every public function returning data MUST return `ShowOutcome<T>`. The one exception is settings (decision "Preference errors"): a preference failure has a sound fallback and is logged, so its port returns `Flow<AppSettings>` and `Unit`.
-- Magic numbers MUST be named constants (`MIN_QUERY_LENGTH = 2`).
+- Magic numbers MUST be named constants (`SearchQuery.MIN_LENGTH = 2`).
+- Values from the API with a rule attached MUST be typed, not compared as strings in other layers (`ShowStatus`).
 - Depends only on `:core:architecture:domain`, `javax.inject` and coroutines.
 
 ## Pitfalls
@@ -58,8 +59,9 @@ Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the
 Other rules on this page are checked in review.
 
 ## Tests
-- `SearchShowsUseCaseTest` with `FakeShowRepository` from `:feature:shows:testing` (plus a MockK mock where the statement asks for one): success propagation, failure propagation, short query returns empty without calling the repository.
-- `GetTopRatedShowsUseCaseTest`, `GetShowUseCaseTest`; `SettingsUseCasesTest` with `FakeSettingsRepository`.
+- `SearchShowsUseCaseTest` with `FakeShowRepository` from `:feature:shows:testing` (plus a MockK mock where the statement asks for one): success propagation, failure propagation, cancellation.
+- `SearchQueryTest`: blank, too short, normalized, capped (emoji-safe, no trailing space); `ShowTest`: `isRunning`.
+- `GetTopRatedShowsUseCaseTest`, `GetShowUseCaseTest`; `ThemeModeTest`, `AppSettingsTest`, `SettingsUseCasesTest` with `FakeSettingsRepository`.
 
 ## Related
 Templates: [entity](../templates/classes/entity.md) · [use case](../templates/classes/use-case.md) · [repository](../templates/classes/repository.md) · [use-case base](../templates/archetype/use-case.md) · [outcome](../templates/archetype/outcome.md) · tests: [test-use-case](../templates/tests/test-use-case.md) · [fake](../templates/tests/fake.md) · architecture: [errors](../architecture/errors.md) · [modules](../architecture/modules.md)

@@ -2,6 +2,7 @@ package com.alvarorevilla.showscout.core.architecture.data.repository
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.architecture.domain.result.onSuccess
 
 /** Base for repository implementations; provides the shared cache-first read policy. */
 abstract class BaseRepository {
@@ -22,8 +23,6 @@ abstract class BaseRepository {
         fetch: suspend () -> Outcome<V, DataError>
     ): Outcome<V, DataError> {
         read(key)?.let { return Outcome.Success(it) }
-        return fetch().also { result ->
-            if (result is Outcome.Success) write(key, result.value)
-        }
+        return fetch().onSuccess { fresh -> write(key, fresh) }
     }
 }

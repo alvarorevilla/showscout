@@ -6,7 +6,6 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.testing.reconnect
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
@@ -116,7 +115,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // Then
-        assertEquals(SearchContent.Error(DataError.Server(SERVER_ERROR).toErrorUi()), content)
+        assertEquals(SearchContent.Error(DataError.Server(SERVER_ERROR)), content)
     }
 
     @Test
@@ -406,7 +405,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         repository.indexResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
         subscribe()
         advanceUntilIdle()
-        assertEquals(SearchContent.Error(DataError.Server(SERVER_ERROR).toErrorUi()), content)
+        assertEquals(SearchContent.Error(DataError.Server(SERVER_ERROR)), content)
         repository.indexResult = Outcome.Success(listOf(aShow()))
 
         // When

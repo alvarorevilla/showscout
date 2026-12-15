@@ -13,9 +13,13 @@ the screen's package. The composables format those values in English (`AppLocale
   known only in composition. The model keeps `rating: Double?` and `genres: List<String>`, and the row builds
   "2022 · Drama, Horror" with the shared separators and `genresText` (`presentation/common/ShowTexts.kt`).
   *Rejected:* formatting in the mapper — it has no access to the 12/24 h setting or to resources.
-- **Text without formatting rules is built in the mapper.** The detail model (`ShowDetailUiModel`) gets its IMDb URL
-  from `toDetailUiModel()`. Its years stay numbers (`Years`: `Range`, `Single`, `Since`) because "Since 2022" is
-  English text from a string resource; the screen writes them with `yearsText`.
+- **Links come ready from the domain; rules come from domain types.** The detail model (`ShowDetailUiModel`) copies
+  `Show.imdbUrl`, built by the data mapper next to the id check. Its years stay numbers (`Years`: `Range`, `Single`,
+  `Since`, the last decided by `Show.isRunning`) because "Since 2022" is English text from a string resource; the
+  screen writes them with `yearsText`. The status is a `StatusText` mapped from `ShowStatus` with an exhaustive
+  `when`: a string resource for a known status ("To be determined"), TVMaze's text for `Other`. *Rejected:* comparing
+  TVMaze's raw spelling (`"Running"`) in presentation; carrying `ShowStatus` itself, which ties composables to the
+  domain model.
 - **Only what the row needs.** Poster, name, year, genres and rating ([ux](../../conventions/ux.md)); the detail has
   its own model.
 - **Nullable means "do not show this element".** `year`, `rating` and `posterUrl` are `null` when unknown, so the row

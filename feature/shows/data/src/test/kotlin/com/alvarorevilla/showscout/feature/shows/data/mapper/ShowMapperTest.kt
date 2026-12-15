@@ -12,6 +12,7 @@ import com.alvarorevilla.showscout.feature.shows.data.remote.dto.SearchResultDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -142,7 +143,7 @@ class ShowMapperTest {
         assertNull(show.language)
         assertNull(show.network)
         assertNull(show.officialSite)
-        assertNull(show.imdbId)
+        assertNull(show.imdbUrl)
     }
 
     @Test
@@ -174,7 +175,7 @@ class ShowMapperTest {
     }
 
     @Test
-    fun `GIVEN an IMDb id that is not tt and digits WHEN mapped THEN no IMDb id`() {
+    fun `GIVEN an IMDb id that is not tt and digits WHEN mapped THEN no IMDb link`() {
         // Given: the id becomes part of a URL, so only the shape IMDb gives titles is accepted
         val ids =
             listOf(PERSON_ID, PREFIX_ONLY_ID, LETTERS_AFTER_DIGITS_ID, DIGITS_ONLY_ID, PATH_ID)
@@ -183,11 +184,55 @@ class ShowMapperTest {
         val mapped = ids.map { imdb ->
             checkNotNull(
                 ShowDto(id = ID, name = NAME, externals = ExternalsDto(imdb = imdb)).toDomain()
-            ).imdbId
+            ).imdbUrl
         }
 
         // Then
         assertEquals(listOf(null, null, null, null, null), mapped)
+    }
+
+    @Test
+    fun `GIVEN a valid IMDb id WHEN mapped THEN the link to its title page`() {
+        // When: the link is built where the id is validated, so no other layer touches the id
+        val show = ShowDto(
+            id = ID,
+            name = NAME,
+            externals = ExternalsDto(imdb = IMDB_ID)
+        ).toDomain()
+
+        // Then
+        assertEquals(IMDB_URL, checkNotNull(show).imdbUrl)
+    }
+
+    @Test
+    fun `GIVEN each TVMaze status WHEN mapped THEN its ShowStatus`() {
+        // Given: TVMaze's exact spellings; any other value, even in another case, is kept as sent
+        val statuses = listOf(
+            STATUS_RUNNING,
+            STATUS_ENDED,
+            STATUS_TO_BE_DETERMINED,
+            STATUS_IN_DEVELOPMENT,
+            STATUS_UNKNOWN,
+            STATUS_RUNNING_LOWERCASE
+        )
+
+        // When
+        val mapped = statuses.map { status ->
+            checkNotNull(ShowDto(id = ID, name = NAME, status = status).toDomain()).status
+        }
+
+        // Then
+        assertEquals(
+            listOf(
+                ShowStatus.Running,
+                ShowStatus.Ended,
+                ShowStatus.ToBeDetermined,
+                ShowStatus.InDevelopment,
+                ShowStatus.Other(STATUS_UNKNOWN),
+                ShowStatus.Other(STATUS_RUNNING_LOWERCASE)
+            ),
+            mapped
+        )
     }
 
     @Test
@@ -227,7 +272,7 @@ class ShowMapperTest {
                 network = null,
                 schedule = null,
                 officialSite = null,
-                imdbId = null,
+                imdbUrl = null,
                 posterSmallUrl = null,
                 posterLargeUrl = null,
                 summary = EMPTY
@@ -313,6 +358,12 @@ class ShowMapperTest {
         const val LANGUAGE_ENGLISH = "English"
         const val OFFICIAL_SITE = "https://www.mgmplus.com/series/from"
         const val IMDB_ID = "tt9813792"
+        const val IMDB_URL = "https://www.imdb.com/title/tt9813792/"
+        const val STATUS_ENDED = "Ended"
+        const val STATUS_TO_BE_DETERMINED = "To Be Determined"
+        const val STATUS_IN_DEVELOPMENT = "In Development"
+        const val STATUS_UNKNOWN = "Pilot ordered"
+        const val STATUS_RUNNING_LOWERCASE = "running"
         const val SCRIPT_SITE = "javascript:alert(1)"
         const val FILE_SITE = "file:///sdcard/show.html"
         const val INTENT_SITE = "intent://show#Intent;end"
@@ -345,14 +396,14 @@ class ShowMapperTest {
             genres = listOf(GENRE_DRAMA, GENRE_HORROR, GENRE_SCIENCE_FICTION),
             premiered = FROM_PREMIERED,
             ended = null,
-            status = STATUS_RUNNING,
+            status = ShowStatus.Running,
             language = LANGUAGE_ENGLISH,
             runtimeMinutes = FROM_RUNTIME,
             rating = FROM_RATING,
             network = WEB_CHANNEL,
             schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null),
             officialSite = OFFICIAL_SITE,
-            imdbId = IMDB_ID,
+            imdbUrl = IMDB_URL,
             posterSmallUrl = POSTER_SMALL,
             posterLargeUrl = POSTER_LARGE,
             summary = FROM_SUMMARY

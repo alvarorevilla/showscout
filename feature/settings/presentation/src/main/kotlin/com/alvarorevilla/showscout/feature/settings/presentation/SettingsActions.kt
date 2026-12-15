@@ -8,11 +8,12 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutIconButton
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 
 /**
  * The theme switch, for the top bar of the main screen. The icon shows the theme applied
  * ([darkTheme], worked out once by `MainActivity`); the label says the state and what a tap does.
- * A tap asks for the opposite.
+ * A tap asks for the opposite mode, so the switch never offers System: the first tap leaves it.
  */
 @Composable
 fun SettingsActions(
@@ -31,7 +32,9 @@ fun SettingsActions(
     ScoutIconButton(
         icon = if (darkTheme) ScoutIcons.DarkMode else ScoutIcons.LightMode,
         contentDescription = stringResource(R.string.settings_cd_theme, shownTheme, otherTheme),
-        onClick = { onEvent(SettingsEvent.SetDarkTheme(dark = !darkTheme)) },
+        onClick = {
+            onEvent(SettingsEvent.SetThemeMode(if (darkTheme) ThemeMode.Light else ThemeMode.Dark))
+        },
         modifier = modifier
     )
 }

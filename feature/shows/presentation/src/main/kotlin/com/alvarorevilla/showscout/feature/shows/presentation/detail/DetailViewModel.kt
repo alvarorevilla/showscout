@@ -1,15 +1,14 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import androidx.lifecycle.viewModelScope
-import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.domain.result.fold
+import com.alvarorevilla.showscout.core.architecture.domain.result.onSuccess
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
 import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import dagger.assisted.Assisted
@@ -57,11 +56,9 @@ internal class DetailViewModel @AssistedInject constructor(
         )
     }
 
-    /** Whether the visible error is one a reconnection can fix. */
-    private fun errorWaitsForNetwork(): Boolean {
-        val error = (currentState.content as? DetailContent.Error)?.error
-        return error?.retriesWhenOnline == true
-    }
+    /** Whether the visible error is one a reconnection can fix (the domain's rule). */
+    private fun errorWaitsForNetwork(): Boolean =
+        (currentState.content as? DetailContent.Error)?.cause?.isConnectivity == true
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.Retry -> load()
@@ -82,7 +79,7 @@ internal class DetailViewModel @AssistedInject constructor(
         )
 
         is DetailResult.Failed -> state.copy(
-            content = DetailContent.Error(result.error.toErrorUi())
+            content = DetailContent.Error(result.error)
         )
     }
 
@@ -97,11 +94,9 @@ internal class DetailViewModel @AssistedInject constructor(
             // Internal results go straight to the reducer, as in search; `onEvent` is the UI's
             // door.
             val result = withDelayedLoading(onLoading = { dispatch(DetailResult.Loading) }) {
-                getShow(showId).also { outcome ->
-                    // The skeleton stays until the poster is ready too (the preloader caps the wait).
-                    if (outcome is Outcome.Success) {
-                        outcome.value.posterLargeUrl?.let { imagePreloader.preload(listOf(it)) }
-                    }
+                // The skeleton stays until the poster is ready too (the preloader caps the wait).
+                getShow(showId).onSuccess { show ->
+                    show.posterLargeUrl?.let { poster -> imagePreloader.preload(listOf(poster)) }
                 }
             }
             // Second guard: a cancelled load (a newer Retry) already stops at its last suspension; this

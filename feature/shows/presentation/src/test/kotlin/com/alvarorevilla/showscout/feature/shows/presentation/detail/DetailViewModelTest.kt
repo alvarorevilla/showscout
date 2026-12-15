@@ -8,7 +8,6 @@ import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.core.ui.error.Recovery
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
@@ -200,7 +199,7 @@ class DetailViewModelTest {
         advanceUntilIdle()
 
         // Then
-        assertEquals(DetailContent.Error(DataError.Server(SERVER_ERROR).toErrorUi()), content)
+        assertEquals(DetailContent.Error(DataError.Server(SERVER_ERROR)), content)
     }
 
     @Test
@@ -255,7 +254,7 @@ class DetailViewModelTest {
         advanceUntilIdle()
 
         // Then
-        assertEquals(Recovery.GoBack, assertIs<DetailContent.Error>(content).error.recovery)
+        assertEquals(Recovery.GoBack, assertIs<DetailContent.Error>(content).errorUi.recovery)
     }
 
     @Test

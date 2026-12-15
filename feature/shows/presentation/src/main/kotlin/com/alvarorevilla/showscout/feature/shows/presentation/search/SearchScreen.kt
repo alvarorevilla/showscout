@@ -42,10 +42,9 @@ import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.core.ui.state.ScoutEmpty
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import kotlinx.coroutines.launch
 
@@ -161,8 +160,8 @@ private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, b
         SearchContent.TooShort -> Hint(
             appPluralStringResource(
                 R.plurals.search_too_short,
-                SearchShowsUseCase.MIN_QUERY_LENGTH,
-                SearchShowsUseCase.MIN_QUERY_LENGTH
+                SearchQuery.MIN_LENGTH,
+                SearchQuery.MIN_LENGTH
             ),
             modifier = clearOfBar
         )
@@ -175,7 +174,7 @@ private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, b
         )
 
         is SearchContent.Error -> ScoutError(
-            error = content.error,
+            error = content.errorUi,
             onRetry = { onEvent(SearchEvent.Retry) },
             modifier = clearOfBar
             // No onBack: search is the start screen, so a GoBack error offers Retry.
@@ -319,7 +318,7 @@ private fun SearchEmptyPreview() = SearchPreview(SearchContent.Empty(PREVIEW_QUE
 
 @PreviewLightDark
 @Composable
-private fun SearchErrorPreview() = SearchPreview(SearchContent.Error(DataError.Network.toErrorUi()))
+private fun SearchErrorPreview() = SearchPreview(SearchContent.Error(DataError.Network))
 
 @PreviewLightDark
 @Composable

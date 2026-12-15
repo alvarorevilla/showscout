@@ -13,7 +13,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 ## Formatting
 - Android Studio style (ktlint `android_studio`, set in build-logic; there is no `.editorconfig`): 4 spaces, 100 columns, no trailing commas, no wildcard imports.
 - One public type per file; the file is named after the type (`SearchState.kt`, `SearchEvent.kt`, `SearchEffect.kt`).
-- Named constants for every magic number (`DEBOUNCE_MS = 350L`, `MIN_QUERY_LENGTH = 2`, `CACHE_TTL = 5.minutes`), in a `companion object` (public only when another class applies the same rule) or as top-level `private const val`.
+- Named constants for every magic number (`DEBOUNCE_MS = 350L`, `SearchQuery.MIN_LENGTH = 2`, `CACHE_TTL = 5.minutes`), in a `companion object` (public only when another class applies the same rule) or as top-level `private const val`.
 - Exhaustive `when` over sealed types without a catch-all `else`.
 
 ## Strings and constants
