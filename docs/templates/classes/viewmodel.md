@@ -498,7 +498,7 @@ internal class DetailViewModel @AssistedInject constructor(
      * test reading it could miss a state that was replaced before that task ran. *Rejected:*
      * reflection on the base class's private state; widening `reducedState` for every screen.
      */
-    internal val reducedStates: StateFlow<DetailState> get() = reducedState
+    val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.RetryClicked -> attempts.replace(showId)

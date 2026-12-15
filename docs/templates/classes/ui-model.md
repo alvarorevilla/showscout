@@ -69,7 +69,8 @@ internal fun Show.toUiModel() = ShowUiModel(
 )
 ```
 
-The row formats in composition, with no dangling separator when the year or the genres are missing:
+The row formats in composition, with no dangling separator when the year or the genres are missing; from font scale
+1.5 the subtitle wraps instead of being cut (`LARGE_FONT_SCALE`, shared with the detail rows):
 ```kotlin
 // Shared by ShowRow and ShowRowSkeleton, so the skeleton always has the row's shape.
 private val PosterWidth = 56.dp
@@ -91,8 +92,8 @@ private const val ROW_TYPE = "row"
 
 /**
  * One row of the search or highly rated list: poster, name, "year · genres" and rating. `clickable`
- * makes it one merged node for TalkBack (name, subtitle, "Rating 7.8"), announced as "double-tap to
- * open details"; the poster is decorative because the name says it all.
+ * makes it one merged node for TalkBack (name, subtitle, "Rating 7.8 out of 10"), announced as
+ * "double-tap to open details"; the poster is decorative because the name says it all.
  */
 @Composable
 internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -128,7 +129,7 @@ internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier 
                     modifier = Modifier.readAsParts(subtitle),
                     style = ScoutTheme.typography.bodyMedium,
                     color = ScoutTheme.colors.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = subtitleMaxLines(),
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -187,6 +188,14 @@ private fun ShowRowPreview() = ScoutTheme {
 @Composable
 private fun subtitleParts(show: ShowUiModel): List<String> =
     listOfNotNull(show.year?.toString(), genresText(show.genres))
+
+/**
+ * One line for the subtitle, cut with an ellipsis; from [LARGE_FONT_SCALE] it wraps instead, since
+ * one line would keep only its first word or two.
+ */
+@Composable
+private fun subtitleMaxLines(): Int =
+    if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) Int.MAX_VALUE else 1
 ```
 
 ## How to test it
