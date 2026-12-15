@@ -46,7 +46,7 @@ private val LineBarHeight = 14.dp
 private val RatingWidth = 40.dp
 private const val NAME_MAX_LINES = 2
 private const val NAME_WIDTH = 0.7f
-private const val SUBNAME_WIDTH = 0.5f
+private const val SUBTITLE_WIDTH = 0.5f
 
 /** Content type of the rows: a row is only recycled into another row, never a heading. */
 private const val ROW_TYPE = "row"
@@ -115,7 +115,7 @@ internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEv
 internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
     val typography = ScoutTheme.typography
     val nameWidth = Modifier.fillMaxWidth(NAME_WIDTH)
-    val subnameWidth = Modifier.fillMaxWidth(SUBNAME_WIDTH)
+    val subtitleWidth = Modifier.fillMaxWidth(SUBTITLE_WIDTH)
     val ratingWidth = Modifier.width(RatingWidth)
     Row(
         modifier = modifier
@@ -127,7 +127,7 @@ internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
         ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
             SkeletonLine(lineHeightOf(typography.titleMedium), NameBarHeight, nameWidth)
-            SkeletonLine(lineHeightOf(typography.bodyMedium), LineBarHeight, subnameWidth)
+            SkeletonLine(lineHeightOf(typography.bodyMedium), LineBarHeight, subtitleWidth)
             SkeletonLine(lineHeightOf(typography.bodySmall), LineBarHeight, ratingWidth)
         }
     }

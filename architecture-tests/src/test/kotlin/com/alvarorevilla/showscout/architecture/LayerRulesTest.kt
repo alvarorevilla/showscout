@@ -85,7 +85,7 @@ class LayerRulesTest {
      * intent if someone adds the dependency.
      */
     @Test
-    fun `GIVEN data files WHEN inspecting imports THEN no presentation, core ui or design system`() {
+    fun `GIVEN data files WHEN inspecting imports THEN no presentation, ui or design system`() {
         // Given
         val dataFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DATA_LAYER) }
 

@@ -33,8 +33,8 @@ private val runBlockingTests =
 /**
  * The forbidden calls of code-style.md fail the build: `GlobalScope` (never cancelled),
  * `runBlocking` (freezes the thread it runs on; allowed only in the tests listed above, by path)
- * and `collectAsState` (keeps collecting in the background). Every `.kt` and `.kts` file is scanned,
- * ignoring strings, chars and comments. *Rejected:* detekt, whose coroutine rules cover
+ * and `collectAsState` (keeps collecting in the background). Every `.kt` and `.kts` file
+ * is scanned, ignoring strings, chars and comments. *Rejected:* detekt, whose coroutine rules cover
  * `GlobalScope` only, so the other two would need a second mechanism.
  */
 class ForbiddenCallsRulesTest {
