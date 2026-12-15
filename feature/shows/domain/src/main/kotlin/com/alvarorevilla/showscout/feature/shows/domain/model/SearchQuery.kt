@@ -13,8 +13,8 @@ private val whitespace = Regex(WHITESPACE_PATTERN)
  * [MAX_LENGTH] characters and at least [MIN_LENGTH]. The constructor is private, so the only way to
  * get one is [parse]: the use case and the repository receive a query that is already normalized
  * by its type, and the cache key comes from one place. *Rejected:* a `String` with a comment saying
- * it "arrives normalized", which nothing checked; static helpers on the use case, which
- * presentation called one by one.
+ * it "arrives normalized", which nothing would check; static helpers on the use case, which
+ * presentation would have to call one by one.
  */
 @JvmInline
 value class SearchQuery private constructor(val value: String) {

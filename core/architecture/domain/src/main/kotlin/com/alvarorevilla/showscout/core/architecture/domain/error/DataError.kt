@@ -10,8 +10,8 @@ sealed interface DataError {
     /**
      * Whether a reconnection can fix it, so the app retries by itself when back online: only
      * [Network]. The rule lives on the error, so the ViewModels decide from the error they hold.
-     * *Rejected:* reading it back from the UI model's recovery, which made a render model the
-     * source of a behavior.
+     * *Rejected:* reading it back from the UI model's recovery, which would make a render model
+     * the source of a behavior.
      */
     val isConnectivity: Boolean get() = this == Network
 

@@ -11,7 +11,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 /*
  * TVMaze sends genres and languages in English, and the app is English, so they are shown as
  * received. The only genre exception is "Science-Fiction", whose spelling reads oddly next to the
- * app's sentence-case text; a full table of every genre was rejected, since all the others would
+ * app's sentence-case text. *Rejected:* a full table of every genre, where all the others would
  * map to themselves.
  */
 

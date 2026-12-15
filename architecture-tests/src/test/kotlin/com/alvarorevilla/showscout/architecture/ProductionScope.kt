@@ -16,7 +16,9 @@ internal const val CORE_PACKAGE = "$ROOT_PACKAGE.core"
 /** Package of `:core:ui` (screen states, error texts): UI, so data never imports it. */
 internal const val CORE_UI_PACKAGE = "$CORE_PACKAGE.ui"
 
-/** Package of `:core:designsystem` (theme, components, `AppLocale`): UI, so data never imports it. */
+/**
+ * Package of `:core:designsystem` (theme, components, `AppLocale`): UI, so data never imports it.
+ */
 internal const val CORE_DESIGN_SYSTEM_PACKAGE = "$CORE_PACKAGE.designsystem"
 
 /**

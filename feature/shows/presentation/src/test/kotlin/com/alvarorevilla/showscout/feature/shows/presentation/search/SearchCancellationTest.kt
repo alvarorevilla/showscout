@@ -435,7 +435,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         type(TWO_WORDS)
         advanceUntilIdle()
 
-        // When: the same search once normalized (the use case collapses the spaces)
+        // When: the same search once normalized (`SearchQuery` collapses the spaces)
         type(TWO_WORDS_SPACED)
         runCurrent()
 

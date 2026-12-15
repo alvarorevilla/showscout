@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
 private const val TAG = "BaseDataSource"
-private const val REMOTE_CALL_FAILED = "Remote call failed as "
+private const val REMOTE_CALL_FAILED = "Remote call failed: "
 private const val HTTP_NOT_FOUND = 404
 private const val HTTP_TOO_MANY_REQUESTS = 429
 private const val HTTP_SERVER_ERROR_MIN = 500

@@ -76,8 +76,8 @@ data class Show(
     val officialSite: String?,
     /**
      * The show's IMDb page, built by the data mapper from an id it validated (`tt` and digits).
-     * *Rejected:* the bare id, which left the URL to presentation, away from the check that makes
-     * it safe to open.
+     * *Rejected:* the bare id, which would leave the URL to presentation, away from the check
+     * that makes it safe to open.
      */
     val imdbUrl: String?,
     val posterSmallUrl: String?,

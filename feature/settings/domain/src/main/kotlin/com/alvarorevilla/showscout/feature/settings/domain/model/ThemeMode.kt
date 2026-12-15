@@ -2,8 +2,8 @@ package com.alvarorevilla.showscout.feature.settings.domain.model
 
 /**
  * How the app picks its theme: [System] follows the phone until the user chooses [Light] or
- * [Dark]. *Rejected:* a `Boolean?` whose `null` meant "follow the system", a third state every
- * reader had to remember.
+ * [Dark]. *Rejected:* a `Boolean?` whose `null` would mean "follow the system", a third state
+ * every reader would have to remember.
  */
 enum class ThemeMode {
     System,

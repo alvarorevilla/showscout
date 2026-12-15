@@ -118,7 +118,7 @@ class DataStoreThemeSourceTest {
         }
 
     @Test
-    fun `GIVEN a corrupt file WHEN read, then Dark stored THEN System, then Dark, nothing logged`() =
+    fun `GIVEN a corrupt file WHEN read, Dark stored THEN System, then Dark, nothing logged`() =
         runTest {
             // Given
             file.writeText(GARBAGE)

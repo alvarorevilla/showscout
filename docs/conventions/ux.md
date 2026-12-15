@@ -7,7 +7,7 @@ Screens are stateless functions of `State`, so each state below has a preview an
 ## Theme
 - Material 3 with the brand palette on every Android version (no dynamic color), Manrope titles; light and dark (`ScoutTheme`, `:core:designsystem`).
 - Colors and typography come only from `ScoutTheme.colors` / `ScoutTheme.typography` (the `MaterialTheme` roles, read without importing Material); no hardcoded colors or text sizes in features.
-- Light and dark switch in one frame, as the system's own switch does: a per-color fade turned the whole screen gray half-way.
+- Light and dark switch in one frame, as the system's own switch does: a per-color fade would turn the whole screen gray halfway.
 
 ## Design system
 Every visual building block comes from the design system, prefixed `Scout` (as Now in Android prefixes its components with `Nia`). **A component used in two places moves to the design system** (owner rule):

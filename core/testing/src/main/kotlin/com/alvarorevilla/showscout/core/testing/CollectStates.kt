@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.runCurrent
  * Collects [states] for the rest of the test and records every value, as a screen observing a
  * ViewModel does. The collector runs at once ([runCurrent]), so the ViewModel is started and
  * listening before the test sends events (an event sent with nobody listening can be dropped).
- * One helper for every ViewModel test. *Rejected:* a copy per test class, which drifted.
+ * One helper for every ViewModel test. *Rejected:* a copy per test class, which would drift.
  */
 @OptIn(ExperimentalCoroutinesApi::class) // runCurrent
 fun <T> TestScope.collectStates(states: Flow<T>): List<T> {

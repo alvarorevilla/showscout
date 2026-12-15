@@ -37,7 +37,7 @@ internal class SearchLoadPlanner(initialQuery: String) {
     /** The load whose request has started (its debounce is over), or `null` before the first. */
     private var started: Load? = null
 
-    /** A new search, [query] (normalized, another than the requested one), replaces the load. */
+    /** A new search, [query] (normalized, other than the requested one), replaces the load. */
     fun type(query: String) = loads.replace(
         Load(query, waitsDebounce = SearchQuery.parse(query) is SearchQuery.Parsed.Valid)
     )

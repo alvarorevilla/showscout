@@ -59,7 +59,7 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   so the state cannot grow without bound; `parse` caps every request.
 - **Automatic retry decided from the domain error.** `SearchContent.Error` keeps the `DataError` (`cause`) and draws
   its `errorUi`; the ViewModel retries when back online if `cause.isConnectivity`. *Rejected:* reading the rule back
-  from the `ErrorUi` in state, which made a render model the source of behavior.
+  from the `ErrorUi` in state, which would make a render model the source of behavior.
 - **Query persisted in `SavedStateHandle`**, written by `followField`. After process death the text comes back and the
   planner searches it again at once. The in-memory cache does not survive process death, so that search goes to the
   network.
@@ -390,7 +390,7 @@ internal class SearchLoadPlanner(initialQuery: String) {
     /** The load whose request has started (its debounce is over), or `null` before the first. */
     private var started: Load? = null
 
-    /** A new search, [query] (normalized, another than the requested one), replaces the load. */
+    /** A new search, [query] (normalized, other than the requested one), replaces the load. */
     fun type(query: String) = loads.replace(
         Load(query, waitsDebounce = SearchQuery.parse(query) is SearchQuery.Parsed.Valid)
     )

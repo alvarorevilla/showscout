@@ -23,7 +23,8 @@ private const val POSTER_CACHE_BYTES = 64L * 1024 * 1024
  * Every capture installs its own image loader with a memory cache of a fixed size, so a capture
  * never depends on the tests that ran before it in the same JVM. *Rejected:* seeding the shared
  * loader built on first use: its cache is sized from the device's memory and keeps what earlier
- * tests put in it, so under a full run it evicted the first posters of a list before the capture.
+ * tests put in it, so under a full run it could evict the first posters of a list before the
+ * capture.
  */
 internal object ScoutPosters {
 
