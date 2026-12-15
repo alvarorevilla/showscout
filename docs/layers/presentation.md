@@ -19,9 +19,9 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 ## Packages
 | Package | Contents |
 |---|---|
-| `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchRoute` / `SearchScreen`, `ShowRow`, `ShowUiModel` + `Show.toUiModel()` |
-| `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` (with its `Years`) + `Show.toDetailUiModel()`, `DetailFormatting` (`yearsText`, dates, schedule) |
-| `common` | `SkeletonLine` / `lineHeightDp`: a skeleton bar in a box as tall as one line of a text style (row and detail skeletons); `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
+| `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchLoadPlanner` (which load runs, and its cancellation), `SearchQueryCap`, `SearchRoute` / `SearchScreen` (one `ShowList` for both lists), `AnnouncedList`, `ShowRow`, `ShowUiModel` + `Show.toUiModel()` |
+| `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` (with its `Years`) + `Show.toDetailUiModel()`, `DetailFormatting` (`yearsText`, dates, schedule), `detailRows` (which detail rows a show has, without composition) |
+| `common` | `linkFailedEffect`: the message for a link no app can open, shared by both ViewModels; `SkeletonLine` / `lineHeightDp`: a skeleton bar in a box as tall as one line of a text style (row and detail skeletons); `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
 The settings feature has one package: `SettingsState`, `SettingsEvent`, `SettingsResult`, `SettingsEffect`, `SettingsViewModel` and
@@ -32,7 +32,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 |---|---|
 | `XState` | Immutable `data class`; `SearchContent` = `TopRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(cause: DataError)`, which draws its `errorUi` |
 | `XEvent` | Public sealed type of user events only, what the screen sends (search: `Submitted`, `Retry`, `ShowClicked`, `LinkFailed`; detail: `Retry`, `BackClicked`, `LinkFailed`) |
-| `XResult` | `internal` sealed type of what changes the state, dispatched only by the ViewModel (search: `QueryChanged`, read from the field's `TextFieldState`; `TopRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the top-rated list; detail: `Loading`, `Loaded`, `Failed`). The UI cannot send one, and no public signature carries domain types (decision "Internal results") |
+| `XResult` | `internal` sealed type of what changes the state, dispatched only by the ViewModel (search: `QueryChanged`, a new search in the field's `TextFieldState`; `TopRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the top-rated list; detail: `Loading`, `Loaded`, `Failed`). The UI cannot send one, and no public signature carries domain types (decision "Internal results") |
 | `XEffect` | One-off actions through a `Channel`: navigation (`NavigateToDetail(showId, name)`, `NavigateBack`) and snackbar messages (`ShowMessage(messageRes)`) |
 | `onEvent` | Only UI entry point; routes user events to work, effects and results |
 | `reduce` | Pure `(state, result) -> state`, exhaustive `when` |
@@ -44,14 +44,16 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 - The UI calls `onEvent(event)` (a text field edits the ViewModel's `TextFieldState` instead: the official text-field guidance); state changes only through `reduce(state, result)`; one-off actions are `Effect`s (navigation, snackbar messages).
 - `reduce` MUST be pure: no coroutines, no I/O, no `Context`.
 - Initial loading MUST start in `onInitialize()`, never in `init {}`.
-- Stateful route (`XRoute`) owns the ViewModel and collects effects with `ObserveEffects` (non-suspending handler: a snackbar runs in the route's own `rememberCoroutineScope`); stateless `XScreen(state, onEvent, modifier, …)` is `internal` and previewed once per state.
+- Stateful route (`XRoute`) owns the ViewModel and collects effects with `ObserveEffects` (non-suspending handler: a message runs in the route's own scope through `rememberMessageShower`); stateless `XScreen(state, onEvent, modifier, …)` is `internal` and previewed once per state.
 - MUST use `collectAsStateWithLifecycle` (never `collectAsState`).
 - `LazyColumn` items MUST be keyed by id and declare a `contentType`; clickable rows MUST have an `onClickLabel`; images use `ScoutAsyncImage` (Coil wrapper with placeholder/error).
 - Features MUST build UI only with `Scout*` components (`:core:designsystem`, `:core:ui`); importing `androidx.compose.material3` from a feature is forbidden and fails the architecture tests.
 - Composables MUST receive UI models (`ShowUiModel`, `ShowDetailUiModel`), never `Show` or DTOs; all text from string resources.
 - Interactive elements under test MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
 - Scrolling content draws edge to edge: the screen pads by `padding.withoutBottom()` and the bottom inset is the list's `contentPadding` (or bottom padding inside a `verticalScroll`); the other states pad by it, outside their own scroll.
-- Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher) goes in `whileObserved(isReturning)`.
+- Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher, `retryConnectivityErrors`) goes in `whileObserved(isReturning)`; a load goes through `loadWithSkeleton`.
+- Every UI composable takes `modifier: Modifier = Modifier`.
+- The search text has one owner, the field's `TextFieldState`: never copy it into the state or a flow; derive from it through `followField`.
 
 ## Pitfalls
 - Formatting numbers, dates or genres in `toUiModel()`: UI models keep raw values (`rating: Double?`, `LocalDate`, genres as TVMaze sends them) and composables format them with `AppLocale` and the phone's 12/24 h setting (decision "Numbers in the UI"). Only text without formatting rules (URLs) is built in the mapper; the detail years are numbers (`ShowDetailUiModel.Years`) written by `yearsText`, since "Since 2022" comes from a string resource.
@@ -63,7 +65,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 
 ## Concurrency and cancellation
 - Presentation **starts and owns cancellation**: the search pipeline runs in `viewModelScope`; `flatMapLatest` cancels the previous search when a new query arrives, so stale results can never be dispatched.
-- A new text cancels the running search at the keystroke; the 350 ms debounce runs inside the new load, so fast typing sends one request. Retry and keyboard Search are immediate loads in the same cancellable pipeline. Results carry their query; the reducer drops stale ones.
+- The field's `TextFieldState` is the only owner of the text; `followField` derives the saved copy, the load and the state from it, on every user edit (in the same frame, through the field's `InputTransformation`), every other write, and before Search, Retry and each result. `SearchLoadPlanner` runs the loads: a new text cancels the running search at the keystroke; the 350 ms debounce runs inside the new load, so fast typing sends one request. Retry and keyboard Search are immediate loads in the same cancellable pipeline. Results carry their query; the reducer drops stale ones. The detail's Retry is the next value of a flow of attempts, cancelled the same way.
 - `state` uses `stateIn(WhileSubscribed(5000))`: 5 s after the UI stops observing (long enough to survive a configuration change) the state's upstream stops, and with it `whileObserved(isReturning)` (the reconnect watcher), so no automatic retry is sent for a screen nobody sees. It does not stop work already launched in `viewModelScope` (the search pipeline, a detail load): that ends by itself, when a newer load cancels it, or when the ViewModel is cleared.
 - Composables never launch business work; they only call `onEvent` (and the search field edits the ViewModel's `TextFieldState`).
 → [cancellation](../architecture/cancellation.md) · [data flow](../architecture/data-flow.md)
@@ -81,8 +83,8 @@ Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the
 Other rules on this page are checked in review.
 
 ## Tests
-- `SearchViewModelTest` with `FakeShowRepository` and `MainDispatcherRule(StandardTestDispatcher())`: debounce, retry, state mapping, navigation effect; `SearchCancellationTest`: cancellation at the keystroke and stale results dropped.
-- `DetailViewModelTest`: assisted id is loaded; success and error states.
+- `SearchLoadPlannerTest`: the planner alone (debounce, immediate Search and Retry, cancellation). `SearchViewModelTest` with `FakeShowRepository` and `MainDispatcherRule(StandardTestDispatcher())`: debounce, retry, state mapping, navigation effect; `SearchCancellationTest` and `SearchImmediateMainTest`: cancellation at the keystroke and stale results dropped; `SearchFuzzTest`: random use over 256 fixed seeds.
+- `DetailViewModelTest`: assisted id is loaded; success and error states; a newer Retry cancels the older load.
 - `SettingsViewModelTest` with `FakeSettingsRepository`: stored theme, one-frame switch.
 - `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest`, `SettingsActionsScreenshotTest` (Roborazzi): every content state in light and dark → [test-screenshot](../templates/tests/test-screenshot.md).
 

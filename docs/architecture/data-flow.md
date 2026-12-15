@@ -6,8 +6,8 @@ Data flows one way; errors flow as values.
 
 ## How it works
 ```
-SearchScreen ── edits TextFieldState ──► SearchViewModel (snapshotFlow → QueryChanged)
-  Load(query) → flatMapLatest { debounce 350 if typed → search }   (a new text cancels at once)
+SearchScreen ── edits TextFieldState ──► SearchViewModel.followField (input transformation, snapshotFlow → QueryChanged)
+  SearchLoadPlanner: Load(query) → flatMapLatest { debounce 350 if typed → search }   (a new text cancels at once)
     → SearchShowsUseCase(query)                 (< 2 chars → Success(emptyList()))
     → ShowRepository (interface, domain)
     → ShowRepositoryImpl.cacheFirst
@@ -20,8 +20,8 @@ SearchScreen ◄── state (collectAsStateWithLifecycle)
 ```
 
 Step by step:
-1. The field edits the ViewModel's `TextFieldState` directly; the ViewModel reads it with `snapshotFlow`, saves it in `SavedStateHandle` and reduces it into `state.query` (the internal result `QueryChanged`).
-2. A changed trimmed text becomes a new `Load` (a trailing space restarts nothing); a typed load waits 350 ms of silence first, keyboard Search and Retry do not.
+1. The field edits the ViewModel's `TextFieldState` directly, the only owner of the text. Each user edit reaches `followField` through the field's input transformation (every other write through `snapshotFlow`): it saves the text in `SavedStateHandle` and, for a new search, asks the planner for its load and reduces `QueryChanged` (the normalized query becomes `state.query`, the query the content belongs to).
+2. In `SearchLoadPlanner`, a changed normalized text becomes a new `Load` (a trailing space restarts nothing); a typed load waits 350 ms of silence first, keyboard Search and Retry do not.
 3. A new text replaces the load: `flatMapLatest` cancels the running one at once, and the reducer shows `TooShort` (one character) or the skeleton. Then (after the debounce, for a typed query) a blank query loads the top-rated shows and a longer one searches: `TopRatedLoaded` / `Loaded` or `Failed`, each tied to its query (the blank field for the top-rated list); the reducer drops a stale one.
 4. The ViewModel parses the text once more with `SearchQuery.parse` (blank → top-rated, too short → nothing, valid → a `SearchQuery`: trimmed, single spaces, at most 100 characters); `SearchShowsUseCase` delegates that query to `ShowRepository`.
 5. `ShowRepositoryImpl.search` receives the `SearchQuery`, normalized by its type, and keys it `query.value.lowercase()`. A valid cache entry returns without network; otherwise `ShowRemoteDataSource.search` calls TVMaze, maps `SearchResultDto` → `Show` (invalid items dropped), and only a `Success` is saved.

@@ -15,8 +15,10 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
   Empty / Success / Error. *Rejected:* flags such as `isLoading`, `error`, `shows` side by side — they allow impossible
   combinations (loading and error at once) and every composable would need to reconcile them. An exhaustive `when`
   over `SearchContent` forces each UX state to be handled ([ux](../../conventions/ux.md)).
-- **`query` lives outside `content`.** The text field must keep showing what the user typed while the content
-  switches between loading, results and errors.
+- **The field's text is not in the state.** The field's `TextFieldState` owns it, so typing never waits for a state.
+  `query` is the normalized query `content` belongs to, set only by the reducer: results of any other query are
+  dropped, so the screen draws `content` as is. *Rejected:* `query` as a copy of the field's text, which the screen
+  had to compare with the field in composition.
 - **UI models, resource ids and, in `Error`, the `DataError`; never entities.** `Success` carries `ShowUiModel`
   ([ui-model](ui-model.md)); `Error` carries the `DataError` (`cause`, an archetype error value, not a domain entity:
   `LayerRulesTest` keeps `domain.model` types out of UI models) and draws its `errorUi` from `DataError.toErrorUi()`
@@ -41,10 +43,11 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 internal const val EMPTY_QUERY = ""
 
 /**
- * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is separate
- * from [content] so the text field never flickers while results load. [query] mirrors the field's
- * `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it, and
- * for the screen, which shows [content] only while it matches the field (`contentFor`).
+ * Render model of the search screen, produced only by `SearchViewModel.reduce`. The field's text is
+ * not in it: the field's `TextFieldState` owns the text, so typing never waits for a state.
+ *
+ * @property query the normalized query [content] belongs to (blank for the top-rated list); the
+ *   reducer drops every result of another query, so the screen draws [content] as is.
  */
 internal data class SearchState(
     val query: String = EMPTY_QUERY,

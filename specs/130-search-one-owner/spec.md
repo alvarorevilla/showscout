@@ -22,6 +22,8 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 - `SearchState.query` becomes the normalized query the content belongs to, set only by the reducer; the screen
   draws `state.content` as is (`contentFor` and the sync counter removed).
 - `DetailViewModel` loads through a retry trigger (`MutableStateFlow` of attempts) and `flatMapLatest`.
+- The field reports each user edit to the ViewModel through its `InputTransformation`, so the state follows the field
+  in the same frame; `snapshotFlow` (of a never-equal value) covers every other write.
 - Shared helpers: `retryConnectivityErrors` and `loadWithSkeleton` (`:core:architecture:presentation`),
   `rememberMessageShower` (`:core:ui`), `linkFailedEffect` and one `ShowList` (shows presentation).
 - `ConnectivityManagerNetworkMonitor` is a singleton sharing one callback flow on an `@ApplicationScope` scope.
@@ -52,15 +54,16 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 | A2 | **GIVEN** a planner **WHEN** Search or Retry **THEN** the current text runs at once and the previous load is cancelled (R2) | `SearchLoadPlannerTest` |
 | A3 | **GIVEN** a search that ran and succeeded **WHEN** Search **THEN** nothing; after a failure or during the debounce **THEN** run again (R2) | `SearchLoadPlannerTest` |
 | A4 | **GIVEN** the same text with other spaces **WHEN** typed **THEN** not a new search (R1, R2) | `SearchLoadPlannerTest`, `SearchCancellationTest` |
-| A5 | **GIVEN** random typing, waits, Retry, Search, reconnections and failures **WHEN** run over 200+ seeds **THEN** every emitted state belongs to the field, no superseded call completes, the final content matches the field (R3) | `SearchFuzzTest` |
-| A6 | **GIVEN** Search on a new text **WHEN** the old one is back in one frame **THEN** it is searched (R3) | `SearchCancellationTest` |
+| A5 | **GIVEN** random typing (its apply sometimes late), waits, Retry, Search, reconnections and failures **WHEN** run over 256 fixed seeds, on a queued and an eager main dispatcher **THEN** every state belongs to its query (and, eager, to the field), no superseded call completes, the final content matches the field (R3) | `SearchFuzzTest` |
+| A6 | **GIVEN** Search on a new text **WHEN** the old one is back in one frame **THEN** it is searched (R3) | `SearchCancellationTest`, `SearchImmediateMainTest` |
+| A6b | **GIVEN** a text typed before its snapshot apply **WHEN** an older answer arrives **THEN** it is never shown under the new text (R1) | `SearchCancellationTest` |
 | A7 | **GIVEN** results **WHEN** another text is typed into the real screen **THEN** the rows are gone in the same frame (R1) | `SearchScreenTest` |
 | A8 | **GIVEN** results **WHEN** a keystroke keeps the same search **THEN** no state is emitted (R8) | `SearchViewModelTest` |
 | A9 | **GIVEN** a slow detail load **WHEN** Retry **THEN** the first is cancelled and its result never lands (R4) | `DetailViewModelTest` |
 | A10 | **GIVEN** a connectivity error, another error or none **WHEN** back online **THEN** only the connectivity error retries (R5) | `RetryConnectivityErrorsTest` |
-| A11 | **GIVEN** a slow, fast, failed or successful request **WHEN** loaded with the skeleton **THEN** Loading only after 150 ms, images preloaded only on success, folded into one result (R5) | `DelayedLoadingTest` |
+| A11 | **GIVEN** a slow, fast, failed or successful request **WHEN** loaded with the skeleton **THEN** Loading only after 150 ms, images preloaded only on success, folded into one result (R5) | `LoadWithSkeletonTest` |
 | A12 | **GIVEN** a message **WHEN** shown from a route **THEN** the snackbar shows its text (R5) | `MessageShowerTest` |
-| A13 | **GIVEN** two collectors of the monitor **WHEN** collecting **THEN** one system callback (R6) | `ConnectivityManagerNetworkMonitorTest` |
+| A13 | **GIVEN** two collectors of the monitor **WHEN** collecting **THEN** one system callback; the app graph gives one monitor (R6) | `ConnectivityManagerNetworkMonitorTest`, `AppGraphTest` |
 | A14 | **GIVEN** a show **WHEN** its detail rows are built **THEN** only the known ones, in order (R7) | `DetailRowsTest` |
 | A15 | **GIVEN** an image state **WHEN** the placeholder is chosen **THEN** the skeleton while loading, the icon on error or without a URL, none on success (R7) | `PlaceholderForTest` |
 | A16 | Everything else: no behaviour or visible change | `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport compileDebugAndroidTestKotlin` |
@@ -70,3 +73,5 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 - [Search load planner](../../docs/architecture/decisions.md) (new).
 - [Detail retry trigger](../../docs/architecture/decisions.md) (new).
 - [Shared network monitor](../../docs/architecture/decisions.md) (new).
+- Updated: "Retry", "Shared behaviour", "Search field state", "Content under the field", "Field writes outside the
+  input path" (replaces "Sync counter").

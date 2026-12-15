@@ -14,9 +14,9 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 | `BaseRepository` | `:core:architecture:data` | `cacheFirst(...)`: read cache → fetch → store only `Success` |
 | `InMemoryCache<K, V>` | `:core:architecture:data` | TTL + at most 50 entries (LRU) + `Mutex` + injected `TimeSource` |
 | `BaseMviViewModel<S, E, R, F>` | `:core:architecture:presentation` | State, user events apart from results, reducer, one-off effects, idempotent `onInitialize()`, `whileObserved(isReturning)` |
-| `withDelayedLoading` · `ImagePreloader` | `:core:architecture:presentation` (impl. `:app`, Coil) | Loading only after 150 ms; posters loaded before a screen shows (at most 3 s) |
+| `withDelayedLoading` · `loadWithSkeleton` · `ImagePreloader` · `retryConnectivityErrors` | `:core:architecture:presentation` (preloader impl. `:app`, Coil) | Loading only after 150 ms; posters loaded before a screen shows (at most 3 s); the load, preload and fold of every screen in one helper; the automatic retry of connectivity errors |
 | `AppDispatchers` | `:core:common` | Injectable dispatchers: only `io` (the one `safeCall` needs; `Dispatchers.Main` is replaced by `MainDispatcherRule` in tests) |
-| `NetworkMonitor` | `:core:common` (impl. `:core:network`) | `isOnline: Flow<Boolean>`, triggers automatic retry |
+| `NetworkMonitor` | `:core:common` (impl. `:core:network`, one shared callback) | `isOnline: Flow<Boolean>`, triggers automatic retry |
 | `Logger` | `:core:common` (impl. `:app`) | Logs the original exception in debug builds |
 | `ErrorUi` / `Recovery` | `:core:ui` | `DataError.toErrorUi()`: message resource + Retry / RetryWhenOnline / GoBack; renders only, the retry rule is `DataError.isConnectivity` |
 

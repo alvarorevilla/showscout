@@ -28,7 +28,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Search returns results | `SearchShowsUseCaseTest`, `SearchViewModelTest` | domain, presentation |
 | Query < 2 chars does not call the API (it cannot become a `SearchQuery`) | `SearchQueryTest`, `SearchViewModelTest` "GIVEN one character WHEN searched THEN TooShort and no request" | domain, presentation |
 | Debounce: only the last typed query is searched | `SearchViewModelTest` "fast typing" | presentation |
-| New query cancels the previous at the keystroke; stale results never shown | `SearchCancellationTest` (keystroke, keyboard Search, Retry, reconnection, reducer guard; cancellation asserted on `cancelledQueries`); `ShowRemoteDataSourceImplTest` (the OkHttp call itself is cancelled); `SearchToDetailTest` (E2E: new results before the slow answer) | presentation, data, app |
+| New query cancels the previous at the keystroke; stale results never shown | `SearchLoadPlannerTest` (the planner alone: debounce for typed text only, Search and Retry at once, each load cancelling the previous); `SearchCancellationTest` and `SearchImmediateMainTest` (keystroke, keyboard Search, Retry, reconnection, reducer guard, an answer arriving before the field's apply; cancellation asserted on `cancelledQueries`); `SearchFuzzTest` (random typing, waits, Retry, Search, reconnections and failures over 256 fixed seeds, queued and eager main: every state belongs to the field, no superseded request completes, the final content is the field's); `SearchScreenTest` (the frame that shows a new text never shows the previous rows); `ShowRemoteDataSourceImplTest` (the OkHttp call itself is cancelled); `SearchToDetailTest` (E2E: new results before the slow answer) | presentation, data, app |
 | Retry re-runs the same query | `SearchViewModelTest` "retry" | presentation |
 | Empty / Error / Success states | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
 | Tap navigates to detail; Back returns to the list | `SearchViewModelTest` (effect), `SearchToDetailTest` (E2E on the phone) | presentation, app |
@@ -71,7 +71,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | 200 % font: no broken words; header, schedule and row subtitle read without "·"; section headings | `DetailScreenScreenshotTest`, `DetailScreenTest`, `SearchScreenTest` | presentation |
 | Exception → `DataError`; cancellation and JVM `Error`s rethrown, not logged; cause logged | `BaseDataSourceTest` | core data |
 | 404 → `NotFound` → Back; special characters URL-encoded | `ShowRemoteDataSourceImplTest` (MockWebServer), `DetailViewModelTest` | data, presentation |
-| Network error retried automatically when back online | `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor` | presentation |
+| Network error retried automatically when back online | `RetryConnectivityErrorsTest`; `SearchViewModelTest`, `DetailViewModelTest` with `TestNetworkMonitor`; one system callback for the app (`ConnectivityManagerNetworkMonitorTest`, `AppGraphTest`) | core, presentation, app |
 | No skeleton flash on fast answers; TooShort hint; 100-char cap; keyboard Search at once and only once; query restored | `SearchViewModelTest` | presentation |
 | Double tap opens one detail; two quick backs never empty the stack | `ShowsNavigationTest`, `BackStackTest` | presentation, app |
 | Back stack survives rotation and process death | `BackStackRestorationTest` (real saver) + device check | presentation |

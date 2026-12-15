@@ -169,7 +169,7 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   (gesture and 3-button navigation, keyboard open).
 - **Automatic retry only while the screen is observed** (#86): a reconnection while the app is in the background
   (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it
-  retries once at once (`NetworkMonitor.retryWhenOnline`), so "we'll try again when you're back online" holds.
+  retries once at once (`retryConnectivityErrors`, over `NetworkMonitor.retryWhenOnline`), so "we'll try again when you're back online" holds.
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.
