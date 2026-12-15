@@ -28,7 +28,9 @@ private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
  * rating" instead of a star with a negative or eleven-out-of-ten score. *Rejected:* clamping, which
  * would show an invented 0 or 10.
  */
-private val ratingRange = 0.0..10.0
+private const val MIN_RATING = 0.0
+private const val MAX_RATING = 10.0
+private val ratingRange = MIN_RATING..MAX_RATING
 
 /** TVMaze's spellings of the statuses the app knows; any other is kept as received. */
 private const val STATUS_RUNNING = "Running"

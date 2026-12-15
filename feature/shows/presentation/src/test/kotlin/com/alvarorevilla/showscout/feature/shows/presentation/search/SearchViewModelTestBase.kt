@@ -10,10 +10,8 @@ import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedSh
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Rule
 
