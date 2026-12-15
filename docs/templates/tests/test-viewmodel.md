@@ -212,6 +212,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
             // Then
             assertEquals(SearchEffect.DisplayMessage(R.string.error_no_app_for_link), awaitItem())
+            expectNoEvents()
         }
     }
 }
