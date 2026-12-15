@@ -66,14 +66,16 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
 - **Names with one meaning:** `followField` (the one command that follows the owner), `SearchState.query` (the
   normalized query the content belongs to), `resultsFor(query)` (one load as a flow), `Load.waitsDebounce`, `LatestAttemptRunner.requested`.
 - **Automatic retry when back online, only while observed.** Both screens call `NetworkMonitor.retryConnectivityErrors`
-  (`:core:architecture:presentation`) in `whileObserved(isReturning)` with the visible error as a stream
-  (`reducedState.map { … }`): each reconnection (never the initial value; once when the user comes back to the
-  screen already online) allows one `onEvent(Retry)`, at once if the visible error's `isConnectivity` is true, else
-  when such an error lands while still online (a request in flight across the reconnection). Going offline drops it,
-  and a retry failing the same way while online waits for the next reconnection: no loop
-  ([network-monitor](../archetype/network-monitor.md)). No
+  (`:core:architecture:presentation`) in `whileObserved(isReturning)` with the visible content as a stream
+  (`reducedState.map { … }`), its error (`errorOf`) and whether it is a load in flight (`isLoading`: the skeleton;
+  the detail's `Starting` and `Loading`). A reconnection (never the initial value) retries at once with
+  `onEvent(Retry)` if the visible error's `isConnectivity` is true; with a load in flight, only that load's outcome
+  may use the retry. A return to the screen online retries only an error already on screen. Going offline drops the
+  retry, and a retry failing the same way while online waits for the next reconnection: no loop, and an error that
+  happens later while online is never repeated by itself ([network-monitor](../archetype/network-monitor.md)). No
   request is sent for a screen nobody sees, and the automatic retry is the manual one. *Rejected:* each ViewModel
-  wiring `retryWhenOnline` with its own copy of the rule.
+  wiring `retryWhenOnline` with its own copy of the rule; passing only the visible error (a load in flight and
+  settled content looked the same).
 - **Repeated Retry taps are harmless, in both screens.** Both run their loads through one `LatestAttemptRunner`: each
   Retry is a new attempt that cancels the previous one in the call, and an answer of a replaced attempt is dropped
   even if it is being delivered as the user taps, so only the last one can produce a result. *Rejected:* a manual
@@ -167,14 +169,15 @@ internal class SearchViewModel @Inject constructor(
     /**
      * Automatic recovery: back online after a connectivity error → the same Retry as the button,
      * so it runs the field's text. Only while the screen is observed: nobody gets a request they
-     * cannot see.
+     * cannot see. The skeleton is the load in flight: its outcome alone may use a reconnection's
+     * retry.
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
-            visibleError = reducedState.map { state ->
-                (state.content as? SearchContent.Error)?.cause
-            },
+            visibleContent = reducedState.map { state -> state.content },
+            errorOf = { content -> (content as? SearchContent.Error)?.cause },
+            isLoading = { content -> content == SearchContent.Loading },
             retry = { onEvent(SearchEvent.Retry) }
         )
 
@@ -427,13 +430,16 @@ internal class DetailViewModel @AssistedInject constructor(
     /**
      * Automatic recovery: back online after a connectivity error → reload once, through the same
      * Retry as the button (as search does). Only while the screen is observed: nobody gets a
-     * request they cannot see.
+     * request they cannot see. `Starting` and `Loading` are the load in flight: its outcome alone
+     * may use a reconnection's retry.
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
-            visibleError = reducedState.map { state ->
-                (state.content as? DetailContent.Error)?.cause
+            visibleContent = reducedState.map { state -> state.content },
+            errorOf = { content -> (content as? DetailContent.Error)?.cause },
+            isLoading = { content ->
+                content == DetailContent.Starting || content == DetailContent.Loading
             },
             retry = { onEvent(DetailEvent.Retry) }
         )

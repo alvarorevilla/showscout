@@ -159,9 +159,10 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 ## Known limits
 - **Automatic retry** reacts only to the device *going* back online (the monitor's first value, the current state, is
   ignored: it would repeat a request that just failed while online). If connectivity returns while a request is in
-  flight and that request then fails with a connectivity error, it is retried once at once. Each reconnection allows
-  one automatic retry only: a retry that fails the same way while the connection looks online waits for the next
-  reconnection (or a tap), since retrying on every error while online could loop.
+  flight and that request then fails with a connectivity error, it is retried once at once; if it settles any other
+  way, the retry is dropped, so a network error that happens later while online is never repeated by itself. Each
+  reconnection allows one automatic retry only: a retry that fails the same way while the connection looks online
+  waits for the next reconnection (or a tap), since retrying on every error while online could loop.
 - **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centred on screen (an
   error's Retry) stays above the keyboard. Found on the device check of #12.
 - **Edge-to-edge lists** (owner decision, #86): the search list and the detail content scroll under the navigation
@@ -171,6 +172,7 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - **Automatic retry only while the screen is observed** (#86): a reconnection while the app is in the background
   (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it
   retries once at once (`retryConnectivityErrors`, over `NetworkMonitor.retryWhenOnline`), so "we'll try again when you're back online" holds.
+  A return keeps no retry for later: an error that happens after it while online waits for a reconnection or a tap.
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.

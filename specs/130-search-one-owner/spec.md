@@ -25,7 +25,8 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 - `DetailViewModel` loads through the `LatestAttemptRunner` the search planner uses (review: a flow of attempts with
   `flatMapLatest` only let a replaced answer land after a Retry).
 - The automatic retry also covers a connectivity error that lands after a reconnection during its request, once per
-  reconnection (review).
+  reconnection, and only that request: the visible content is a three-state stream (waiting for the network,
+  loading, settled), so settled content drops the retry and a later error while online is not repeated.
 - One `snapshotFlow` (of a never-equal value) follows every committed write to the field; nothing runs inside an
   edit (review: following edits from the field's `InputTransformation` ran before the commit and missed the clear
   button, undo and programmatic writes).
@@ -56,7 +57,7 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 | R11 | Review: a replaced load is cancelled in the call and its answers never arrive, also for a Retry or Search of the same query (no "tie" exemption in the fuzz test). |
 | R12 | Review: the automatic retry subscribes to the monitor once and the monitor never repeats a value; returning after the 5 s timeout with a connectivity error retries once. |
 | R13 | Review: in both screens, a Retry tapped while an older answer is being delivered wins at any interleaving: the older answer never lands after it. |
-| R14 | Review: a connectivity error that lands after a reconnection during its request (still online) is retried once automatically, in both screens; at most one retry per reconnection, so an error under a connection that looks online never loops. |
+| R14 | A connectivity error that lands after a reconnection during its request (still online) is retried once automatically, in both screens; the retry belongs to that request only (any other outcome drops it) and a return to the screen retries only an error already on screen, so an error that happens later while online is never repeated; going offline drops the retry; at most one retry per reconnection, so an error under a connection that looks online never loops. |
 
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
@@ -70,7 +71,7 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 | A6b | **GIVEN** a text typed before its snapshot apply **WHEN** an older answer arrives **THEN** it is never shown under the new text (R1) | `SearchCancellationTest` |
 | A7 | **GIVEN** results **WHEN** another text is typed into the real screen **THEN** the rows are gone in the same frame (R1) | `SearchScreenTest`, `SearchFieldWritesTest` |
 | A8 | **GIVEN** results **WHEN** a keystroke keeps the same search **THEN** no state is emitted (R8) | `SearchViewModelTest` |
-| A9 | **GIVEN** a slow detail load **WHEN** Retry **THEN** the first is cancelled and its result never lands (R4) | `DetailViewModelTest`, `LatestAttemptRunnerTest` |
+| A9 | **GIVEN** a slow detail load, or its answer being delivered **WHEN** Retry, 0 to 12 main-thread tasks after the answer is released **THEN** the first is cancelled and its result never lands (R4, R13) | `DetailViewModelTest`, `LatestAttemptRunnerTest` |
 | A10 | **GIVEN** a connectivity error, another error or none **WHEN** back online **THEN** only the connectivity error retries (R5) | `RetryConnectivityErrorsTest` |
 | A11 | **GIVEN** a slow, fast, failed or successful request **WHEN** loaded with the skeleton **THEN** Loading only after 150 ms, images preloaded only on success, folded into one result (R5) | `LoadWithSkeletonTest` |
 | A12 | **GIVEN** a message **WHEN** shown from a route **THEN** the snackbar shows its text (R5) | `MessageShowerTest` |
@@ -79,11 +80,12 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 | A15 | **GIVEN** an image state **WHEN** the placeholder is chosen **THEN** the skeleton while loading, the icon on error or without a URL, none on success (R7) | `PlaceholderForTest` |
 | A16 | Everything else: no behaviour or visible change | `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport compileDebugAndroidTestKotlin` |
 | A17 | **GIVEN** results **WHEN** the field is cleared, or blanked and searched before the apply, on a queued and an eager main with answers that need no suspension **THEN** the top-rated list, no detour, loaded once (R9) | `SearchFollowOrderTest` |
-| A18 | **GIVEN** rows **WHEN** the field is changed by typing, paste, the clear button, undo or code **THEN** the next frame shows none of them; random writes of every kind checked frame by frame (R10) | `SearchFieldWritesTest`, `SearchScreenFuzzTest`, `SearchScreenTest` |
+| A18 | **GIVEN** rows **WHEN** the field is changed by typing, paste, the clear button, undo or code **THEN** the next frame shows none of them; random writes of every kind checked frame by frame, a drawn network error only under its own text (R10) | `SearchFieldWritesTest`, `SearchScreenFuzzTest`, `SearchScreenTest` |
 | A19 | **GIVEN** an answer due at the instant of a Retry, or buffered **WHEN** Retry **THEN** cancelled, never delivered (R11) | `SearchLoadPlannerTest`, `SearchFuzzTest` |
 | A20 | **GIVEN** a collector arriving while sharing stops **WHEN** it subscribes **THEN** no repeated value, one retry; returning online after 5 s **THEN** one retry (R12) | `ConnectivityManagerNetworkMonitorTest`, `NetworkMonitorTest`, `SearchViewModelTest` |
-| A21 | **GIVEN** an answer on its way **WHEN** a new attempt replaces it any number of main-thread tasks later, or as it is delivered **THEN** it never reaches the collector; the running attempt is cancelled in the call (R13) | `LatestAttemptRunnerTest`, `SearchLoadPlannerTest` |
+| A21 | **GIVEN** an answer on its way **WHEN** a new attempt replaces it any number of main-thread tasks later, or as it is delivered **THEN** it never reaches the collector; the running attempt is cancelled in the call (R13) | `LatestAttemptRunnerTest`, `SearchLoadPlannerTest`, `DetailViewModelTest` |
 | A22 | **GIVEN** a request in flight across a reconnection **WHEN** its network error lands online **THEN** one retry, and none more until the next reconnection (R14) | `DetailViewModelTest`, `SearchViewModelTest`, `RetryConnectivityErrorsTest`, `NetworkMonitorTest` |
+| A23 | **GIVEN** a reconnection or a return to the screen with settled content (results, a success of the request in flight) **WHEN** a later request fails with a network error while online **THEN** no automatic retry; offline in between **THEN** the retry waits for the next reconnection (R14) | `NetworkMonitorTest`, `RetryConnectivityErrorsTest`, `SearchReconnectionTest` |
 
 ## Decisions
 - [Search text owner](../../docs/architecture/decisions.md) (new).
@@ -91,4 +93,4 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 - [Detail retry trigger](../../docs/architecture/decisions.md) (new; the shared `LatestAttemptRunner` from the review).
 - [Shared network monitor](../../docs/architecture/decisions.md) (new).
 - Updated: "Retry", "Shared behaviour", "Search field state", "Content under the field", "Field writes and the
-  snapshotFlow" (replaces "Sync counter"), "Back-online retry" (an error landing after a reconnection).
+  snapshotFlow" (replaces "Sync counter"), "Back-online retry" (an error landing after a reconnection, scoped to the request in flight).

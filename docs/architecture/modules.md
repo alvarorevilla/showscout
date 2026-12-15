@@ -9,7 +9,7 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | Module | Type | Contents |
 |---|---|---|
 | `:app` | android application | `ShowScoutApplication` (Hilt root, Coil image loader), `MainActivity` and `WindowTheme` (apply the stored theme), `ShowScoutApp` (`NavDisplay` host, screen transitions), `Logger` and `ImagePreloader` adapters |
-| `:core:common` | kotlin-jvm | `AppDispatchers` (+ `DefaultAppDispatchers`), `NetworkMonitor` (+ `retryWhenOnline`) and `Logger` interfaces; the `@ApplicationScope` qualifier |
+| `:core:common` | kotlin-jvm | `AppDispatchers` (+ `DefaultAppDispatchers`), `NetworkMonitor` (+ `retryWhenOnline`, `ContentStatus`) and `Logger` interfaces; the `@ApplicationScope` qualifier |
 | `:core:architecture:domain` | kotlin-jvm | `Outcome`, `DataError`, `UseCase` |
 | `:core:architecture:data` | android-library + hilt | `BaseDataSource`, `BaseRepository`, `InMemoryCache`, core bindings (dispatchers, clock) |
 | `:core:architecture:presentation` | android-library | `BaseMviViewModel`, `withDelayedLoading` (skeleton only after 150 ms) and `loadWithSkeleton`, `retryConnectivityErrors`, `LatestAttemptRunner`, the `ImagePreloader` port and `preloadImages` |
