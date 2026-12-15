@@ -89,33 +89,31 @@ class DataStoreThemeSourceTest {
     }
 
     @Test
-    fun `GIVEN a boolean under the key WHEN read THEN true is Dark, false Light`() =
-        runTest {
-            // When: each boolean written straight to the file
-            val modes = listOf(true, false).map { dark ->
-                writeRaw(dark)
-                val scope = CoroutineScope(coroutineContext + Job())
-                source(scope).themeMode.first().also { scope.coroutineContext[Job]?.cancel() }
-            }
-
-            // Then
-            assertEquals(listOf(ThemeMode.Dark, ThemeMode.Light), modes)
+    fun `GIVEN a boolean under the key WHEN read THEN true is Dark, false Light`() = runTest {
+        // When: each boolean written straight to the file
+        val modes = listOf(true, false).map { dark ->
+            writeRaw(dark)
+            val scope = CoroutineScope(coroutineContext + Job())
+            source(scope).themeMode.first().also { scope.coroutineContext[Job]?.cancel() }
         }
+
+        // Then
+        assertEquals(listOf(ThemeMode.Dark, ThemeMode.Light), modes)
+    }
 
     @Test
-    fun `GIVEN each mode WHEN stored THEN true, false or no key`() =
-        runTest {
-            // When
-            val stored = listOf(ThemeMode.Dark, ThemeMode.Light, ThemeMode.System).map { mode ->
-                val scope = CoroutineScope(coroutineContext + Job())
-                source(scope).setThemeMode(mode)
-                scope.coroutineContext[Job]?.cancel()
-                readRaw()
-            }
-
-            // Then: System removes the key
-            assertEquals(listOf(true, false, null), stored)
+    fun `GIVEN each mode WHEN stored THEN true, false or no key`() = runTest {
+        // When
+        val stored = listOf(ThemeMode.Dark, ThemeMode.Light, ThemeMode.System).map { mode ->
+            val scope = CoroutineScope(coroutineContext + Job())
+            source(scope).setThemeMode(mode)
+            scope.coroutineContext[Job]?.cancel()
+            readRaw()
         }
+
+        // Then: System removes the key
+        assertEquals(listOf(true, false, null), stored)
+    }
 
     @Test
     fun `GIVEN a corrupt file WHEN read, Dark stored THEN System, then Dark, nothing logged`() =
