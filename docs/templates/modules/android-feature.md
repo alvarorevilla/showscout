@@ -12,24 +12,30 @@ entries.
   stay independent of each other and of the app shell.
 
 ## Template
+Copied from the code: `:feature:shows:presentation`. `:feature:settings:presentation` has the same shape, with
+fewer dependencies and test fixtures for the theme switch's label.
 ```kotlin
-// build.gradle.kts
+// Shows presentation: search and detail screens (MVI), navigation entries.
 plugins {
-    // Library + compose + hilt + hiltViewModel/lifecycle/SavedStateHandle, configured in build-logic.
-    // Navigation 3 is declared below by the modules that use it.
     alias(libs.plugins.showscout.android.feature)
+    alias(libs.plugins.kotlin.serialization) // @Serializable navigation keys
 }
+
 dependencies {
-    implementation(projects.feature.shows.domain)            // use cases and Show; never the data module
-    implementation(projects.core.architecture.presentation)  // BaseMviViewModel
-    implementation(projects.core.architecture.domain)        // Outcome, DataError
-    implementation(projects.core.ui)                         // ScoutError/ScoutEmpty, DataError -> ErrorUi
-    implementation(projects.core.common)                     // NetworkMonitor for automatic retry
-    implementation(projects.core.designsystem)               // ScoutTheme for screens and previews
-    implementation(libs.androidx.navigation3.runtime)        // NavKey, NavBackStack, entry DSL
-    // No material3 or Coil imports here: posters use ScoutAsyncImage from :core:designsystem
-    testImplementation(projects.core.testing)                // MainDispatcherRule
-    testImplementation(projects.feature.shows.testing)       // FakeShowRepository, Show fixtures
+    implementation(projects.feature.shows.domain) // use cases and Show; never the data module
+    implementation(projects.core.architecture.presentation) // BaseMviViewModel
+    implementation(projects.core.architecture.domain) // Outcome, DataError
+    implementation(projects.core.ui) // ScoutError/ScoutEmpty, DataError -> ErrorUi
+    implementation(projects.core.common) // NetworkMonitor for automatic retry
+    implementation(projects.core.designsystem) // ScoutTheme and Scout* components
+    implementation(libs.androidx.navigation3.runtime) // NavKey, NavBackStack, entry DSL
+
+    testImplementation(projects.core.testing) // MainDispatcherRule, TestNetworkMonitor
+    testImplementation(projects.feature.shows.testing) // FakeShowRepository, Show fixtures
+    testImplementation(libs.kotlinx.serialization.json) // key round trip in ShowsNavigationTest
+
+    // Shared test helpers of the design system: screenshot capture and UriHandler fakes.
+    testImplementation(testFixtures(projects.core.designsystem))
 }
 ```
 
