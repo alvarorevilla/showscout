@@ -92,7 +92,8 @@ internal class SearchViewModel @Inject constructor(
      * Automatic recovery: back online after a connectivity error → the same Retry as the button,
      * so it runs the field's text. Only while the screen is observed: nobody gets a request they
      * cannot see. The skeleton is the load in flight, named by its query: only that query's
-     * outcome may use a reconnection's retry, so a new text or a cleared field ends it.
+     * outcome may use a reconnection's retry, so a new text or a cleared field ends it. The state
+     * follows the connectivity, so the error promises a retry only while offline.
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
@@ -101,6 +102,9 @@ internal class SearchViewModel @Inject constructor(
             errorOf = { state -> (state.content as? SearchContent.Error)?.cause },
             loadInFlight = { state ->
                 state.query.takeIf { state.content == SearchContent.Loading }
+            },
+            onConnectivityChanged = { isOnline ->
+                onResult(SearchResult.ConnectivityChanged(isOnline))
             },
             retry = ::retry
         )
@@ -149,9 +153,10 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * A load's [result]: the field is followed first, so a text written while the answer was on
-     * its way is already the state's query and [reduce] drops the older answer. Never inside an
-     * edit: the field's committed text is what it reads.
+     * A [result] from outside the field, a load's answer or the connectivity: the field is
+     * followed first, so a text written while the answer was on its way is already the state's
+     * query and [reduce] drops the older answer, and no state goes out with another text's content.
+     * Never inside an edit: the field's committed text is what it reads.
      */
     private fun onResult(result: SearchResult) {
         followField(fieldText)
@@ -171,7 +176,7 @@ internal class SearchViewModel @Inject constructor(
     /** Pure transition function. Results of a query that is not the state's are dropped. */
     override fun reduce(state: SearchState, result: SearchResult): SearchState = when (result) {
         is SearchResult.QueryChanged ->
-            SearchState(query = result.query, content = waitingContent(result.query))
+            state.copy(query = result.query, content = waitingContent(result.query))
 
         is SearchResult.HighlyRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
             copy(content = SearchContent.HighlyRated(result.shows.map(Show::toUiModel)))
@@ -194,6 +199,9 @@ internal class SearchViewModel @Inject constructor(
         is SearchResult.Failed -> state.ifCurrent(result.query) {
             copy(content = SearchContent.Error(result.error))
         }
+
+        // Not tied to a query: the connectivity outlives every search.
+        is SearchResult.ConnectivityChanged -> state.copy(isOffline = !result.isOnline)
     }
 
     /**

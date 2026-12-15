@@ -57,7 +57,8 @@ internal class DetailViewModel @AssistedInject constructor(
      * Retry as the button (as search does). Only while the screen is observed: nobody gets a
      * request they cannot see. `Starting` and `Loading` are the load in flight: its outcome alone
      * may use a reconnection's retry. One constant names it: a Retry only shows on an error, so no
-     * load here starts while another one runs.
+     * load here starts while another one runs. The state follows the connectivity, so the error
+     * promises a retry only while offline.
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
@@ -68,6 +69,9 @@ internal class DetailViewModel @AssistedInject constructor(
                 Unit.takeIf {
                     content == DetailContent.Starting || content == DetailContent.Loading
                 }
+            },
+            onConnectivityChanged = { isOnline ->
+                dispatch(DetailResult.ConnectivityChanged(isOnline))
             },
             retry = { attempts.replace(showId) }
         )
@@ -100,6 +104,8 @@ internal class DetailViewModel @AssistedInject constructor(
         is DetailResult.Failed -> state.copy(
             content = DetailContent.Error(result.error)
         )
+
+        is DetailResult.ConnectivityChanged -> state.copy(isOffline = !result.isOnline)
     }
 
     /**

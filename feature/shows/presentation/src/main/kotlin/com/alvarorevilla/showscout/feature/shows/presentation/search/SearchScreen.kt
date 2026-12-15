@@ -151,6 +151,7 @@ internal fun SearchScreen(
  * padding; the other states (hint, empty, error) pad by it outside their own scroll, so they never
  * sit behind the bar or the keyboard.
  * The skeleton is decorative and may run under the bar, as the list it stands for does.
+ * [isOffline] decides whether a network error says it retries by itself.
  */
 @Composable
 private fun SearchBody(

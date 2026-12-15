@@ -27,4 +27,10 @@ internal sealed interface SearchResult {
     data class Loaded(val query: String, val shows: List<Show>) : SearchResult
 
     data class Failed(val query: String, val error: DataError) : SearchResult
+
+    /**
+     * The network monitor's value while observed: the error's note follows it. The one result
+     * that belongs to no query, so the reducer always applies it.
+     */
+    data class ConnectivityChanged(val isOnline: Boolean) : SearchResult
 }

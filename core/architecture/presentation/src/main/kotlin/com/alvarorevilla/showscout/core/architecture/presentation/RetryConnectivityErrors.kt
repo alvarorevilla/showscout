@@ -4,8 +4,10 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.common.network.ContentStatus
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * The automatic retry of every screen, for `BaseMviViewModel.whileObserved`: an error a
@@ -29,22 +31,32 @@ import kotlinx.coroutines.flow.map
  *   loads. It needs a stable `equals` (a string, `Unit`): search passes its query, so a reload of
  *   the same text keeps the retry; detail passes a constant, since a load there is never replaced
  *   by another one while it runs.
+ * @param onConnectivityChanged every value of [NetworkMonitor.isOnline] while observed, current
+ *   first, for the screen state: the note that a network error retries by itself is true only
+ *   while offline, since only a reconnection retries it. Its own subscription, apart from the
+ *   retry's: a repeated value only repeats a state, it never retries. *Rejected:* the note for
+ *   every network error, which promised a retry that never came for a connection that failed
+ *   while the device reported online.
  */
 suspend fun <C> NetworkMonitor.retryConnectivityErrors(
     isReturning: Boolean,
     visibleContent: Flow<C>,
     errorOf: (C) -> DataError?,
     loadInFlight: (C) -> Any?,
+    onConnectivityChanged: (isOnline: Boolean) -> Unit,
     retry: () -> Unit
-) = retryWhenOnline(
-    isReturning = isReturning,
-    content = visibleContent.map { content ->
-        val load = loadInFlight(content)
-        when {
-            errorOf(content)?.isConnectivity == true -> ContentStatus.WaitingForNetwork
-            load != null -> ContentStatus.Loading(load)
-            else -> ContentStatus.Settled
-        }
-    },
-    retry = retry
-)
+) = coroutineScope {
+    launch { isOnline.collect(onConnectivityChanged) }
+    retryWhenOnline(
+        isReturning = isReturning,
+        content = visibleContent.map { content ->
+            val load = loadInFlight(content)
+            when {
+                errorOf(content)?.isConnectivity == true -> ContentStatus.WaitingForNetwork
+                load != null -> ContentStatus.Loading(load)
+                else -> ContentStatus.Settled
+            }
+        },
+        retry = retry
+    )
+}

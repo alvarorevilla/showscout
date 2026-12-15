@@ -27,8 +27,13 @@ private val NoteSpacing = 8.dp
 /**
  * Error state. The message (with the auto-retry note) is one polite live region, so TalkBack
  * announces it when it appears. The action follows [ErrorUi.recovery]: Back when retrying cannot
- * help (if [onBack] is given; a start screen has nowhere to go and offers Retry), Retry otherwise;
- * a network error also tells the user it will retry by itself when the connection returns.
+ * help (if [onBack] is given; a start screen has nowhere to go and offers Retry), Retry otherwise.
+ *
+ * A network error says it will retry by itself only while [isOffline]: the automatic retry runs on
+ * a reconnection, so after a connection that failed while the device reports online none is coming,
+ * and the screen shows the message and Retry only. The message is the same in both cases, true in
+ * both. *Rejected:* the note on every network error, a promise nothing kept while online; a second
+ * message for the online case, which the user could not act on differently.
  */
 @Composable
 fun ScoutError(
@@ -39,13 +44,14 @@ fun ScoutError(
     onBack: (() -> Unit)? = null
 ) {
     val waitsForNetwork = error.recovery == Recovery.RetryWhenOnline
+    val retriesByItself = waitsForNetwork && isOffline
     val icon = if (waitsForNetwork) {
         ScoutIcons.Offline
     } else {
         ScoutIcons.Error
     }
     StateLayout(icon = icon, modifier = modifier) {
-        // One announced node: the message and, for network errors, the auto-retry note.
+        // One announced node: the message and, for a network error while offline, the note.
         val announced = Modifier.semantics(mergeDescendants = true) {
             liveRegion = LiveRegionMode.Polite
         }
@@ -59,7 +65,7 @@ fun ScoutError(
                 style = ScoutTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center
             )
-            if (waitsForNetwork) {
+            if (retriesByItself) {
                 ScoutText(
                     text = stringResource(R.string.error_retry_when_online),
                     color = ScoutTheme.colors.onSurfaceVariant,
