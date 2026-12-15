@@ -11,12 +11,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil3.EventListener
+import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
+import coil3.decode.DataSource
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -76,7 +81,7 @@ class ScoutAsyncImageTest {
     @Test
     fun `GIVEN an image that loads WHEN rendered THEN no fallback icon over it`() {
         // Given
-        val image = pngFile()
+        val image = pngFile(PIXELS, PIXELS)
 
         // When
         render(url = image)
@@ -92,7 +97,7 @@ class ScoutAsyncImageTest {
     @Test
     fun `GIVEN an image in memory WHEN first drawn THEN no placeholder, not even for a frame`() {
         // Given: the image is in Coil's memory cache, as after a preload
-        val image = pngFile()
+        val image = pngFile(PIXELS, PIXELS)
         val context = ApplicationProvider.getApplicationContext<Context>()
         val loaded = runBlocking {
             val request = ImageRequest.Builder(context).data(image).build()
@@ -108,10 +113,36 @@ class ScoutAsyncImageTest {
         composeRule.onNodeWithTag(ScoutAsyncImageTestTags.PLACEHOLDER).assertDoesNotExist()
     }
 
-    private fun pngFile(): String {
+    @Test
+    fun `GIVEN a large preloaded poster WHEN drawn THEN it comes from the memory cache`() {
+        // Given: a poster larger than the preload size, preloaded as the app does
+        val image = pngFile(LARGE_WIDTH, LARGE_HEIGHT)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val sources = CopyOnWriteArrayList<DataSource>()
+        val loader = ImageLoader.Builder(context)
+            .eventListener(
+                object : EventListener() {
+                    override fun onSuccess(request: ImageRequest, result: SuccessResult) {
+                        sources += result.dataSource
+                    }
+                }
+            )
+            .build()
+        SingletonImageLoader.setUnsafe(loader)
+        assertIs<SuccessResult>(runBlocking { loader.execute(posterRequest(context, image)) })
+
+        // When
+        render(url = image)
+        composeRule.waitUntil(TIMEOUT_MS) { sources.size == LOADS }
+
+        // Then
+        assertEquals(DataSource.MEMORY_CACHE, sources.last())
+    }
+
+    private fun pngFile(width: Int, height: Int): String {
         val image = folder.newFile(PNG)
         image.outputStream().use {
-            Bitmap.createBitmap(PIXELS, PIXELS, Bitmap.Config.ARGB_8888)
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 .compress(Bitmap.CompressFormat.PNG, QUALITY, it)
         }
         return image.toURI().toString()
@@ -121,6 +152,9 @@ class ScoutAsyncImageTest {
         const val MISSING = "missing.png"
         const val PNG = "poster.png"
         const val PIXELS = 4
+        const val LARGE_WIDTH = 1_200
+        const val LARGE_HEIGHT = 1_800
+        const val LOADS = 2
         const val QUALITY = 100
         const val TIMEOUT_MS = 5_000L
         val SIZE = 96.dp
