@@ -17,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -232,7 +233,7 @@ class ConnectivityManagerNetworkMonitorTest {
         }
 
     @Test
-    fun `GIVEN a failing registration WHEN collecting THEN the seed, then online, and a warning`() =
+    fun `GIVEN a failing registration WHEN collecting THEN it ends online, with a warning`() =
         runTest {
             // Given: some devices refuse the callback (too many registered, a denied permission)
             val failure = SecurityException(REGISTRATION_DENIED)
@@ -251,13 +252,12 @@ class ConnectivityManagerNetworkMonitorTest {
                     }
             }
 
-            // When: the source the monitor shares
-            validatedDefaultNetwork(refusingContext, logger).test {
-                // Then: the seed, then online, since no change can be followed from here
-                assertFalse(awaitItem())
-                assertTrue(awaitItem())
-                awaitComplete()
-            }
+            // When: the source the monitor shares, collected to its end
+            val values = validatedDefaultNetwork(refusingContext, logger).toList()
+
+            // Then: it ends online, since no change can be followed from here (the seed may be
+            // conflated away: only the last value is promised)
+            assertTrue(values.last())
             assertEquals(listOf(failure), logger.warnings.map { it.throwable })
         }
 
@@ -323,8 +323,7 @@ class ConnectivityManagerNetworkMonitorTest {
             refusing.isOnline.test {
                 // Then: the shared flow replays online for good, so no screen promises a retry; it
                 // never throws
-                assertFalse(awaitItem())
-                assertTrue(awaitItem())
+                assertTrue(expectMostRecentItem())
                 expectNoEvents()
                 cancelAndIgnoreRemainingEvents()
             }
