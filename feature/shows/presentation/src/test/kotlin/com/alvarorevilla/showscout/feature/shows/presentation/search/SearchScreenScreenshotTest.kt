@@ -6,7 +6,6 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.testing.Capture
 import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.presentation.ScreenshotShows
 import org.junit.Rule
 import org.junit.Test
@@ -53,7 +52,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     @Test
     fun `GIVEN Error WHEN rendered THEN matches the reference`() = capture(
         ERROR,
-        SearchState(query = QUERY, content = SearchContent.Error(DataError.Network.toErrorUi()))
+        SearchState(query = QUERY, content = SearchContent.Error(DataError.Network))
     )
 
     @Test

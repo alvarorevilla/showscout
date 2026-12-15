@@ -2,37 +2,38 @@ package com.alvarorevilla.showscout.theme
 
 import android.app.UiModeManager
 import androidx.appcompat.app.AppCompatDelegate
+import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 import kotlin.test.assertEquals
 import org.junit.Test
 
 /**
- * The stored choice becomes the same night mode for the activity and for the system (the splash on
- * Android 12+): dark, light, or the system's when nothing is stored.
+ * The theme mode becomes the same night mode for the activity and for the system (the splash on
+ * Android 12+): dark, light, or the system's for System.
  */
 class NightModeTest {
 
     @Test
-    fun `GIVEN dark stored WHEN mapped THEN night for the activity and the system`() {
+    fun `GIVEN Dark WHEN mapped THEN night for the activity and the system`() {
         // When
-        val modes = appCompatNightMode(darkTheme = true) to systemNightMode(darkTheme = true)
+        val modes = appCompatNightMode(ThemeMode.Dark) to systemNightMode(ThemeMode.Dark)
 
         // Then
         assertEquals(AppCompatDelegate.MODE_NIGHT_YES to UiModeManager.MODE_NIGHT_YES, modes)
     }
 
     @Test
-    fun `GIVEN light stored WHEN mapped THEN not night for the activity and the system`() {
+    fun `GIVEN Light WHEN mapped THEN not night for the activity and the system`() {
         // When
-        val modes = appCompatNightMode(darkTheme = false) to systemNightMode(darkTheme = false)
+        val modes = appCompatNightMode(ThemeMode.Light) to systemNightMode(ThemeMode.Light)
 
         // Then
         assertEquals(AppCompatDelegate.MODE_NIGHT_NO to UiModeManager.MODE_NIGHT_NO, modes)
     }
 
     @Test
-    fun `GIVEN nothing stored WHEN mapped THEN both follow the system`() {
+    fun `GIVEN System WHEN mapped THEN both follow the system`() {
         // When
-        val modes = appCompatNightMode(darkTheme = null) to systemNightMode(darkTheme = null)
+        val modes = appCompatNightMode(ThemeMode.System) to systemNightMode(ThemeMode.System)
 
         // Then
         assertEquals(

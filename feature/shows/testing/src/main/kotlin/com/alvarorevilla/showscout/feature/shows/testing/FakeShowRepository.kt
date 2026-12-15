@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.testing
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import kotlinx.coroutines.CancellationException
@@ -16,7 +17,7 @@ class FakeShowRepository : ShowRepository {
     /** Result for any query without an entry in [searchResults]. Neutral by default. */
     var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
-    /** Per-query results, for tests with several queries (cancellation). */
+    /** Per-query results (keyed by the query's text), for tests with several queries. */
     var searchResults: Map<String, ShowOutcome<List<Show>>> = emptyMap()
 
     /** A failure by default, so a test that forgets to set it notices. */
@@ -42,7 +43,7 @@ class FakeShowRepository : ShowRepository {
     /** Virtual delay per query, in milliseconds. */
     var searchDelayMs: Map<String, Long> = emptyMap()
 
-    /** Queries received by [search], in order. */
+    /** Texts of the queries received by [search], in order. */
     val searchedQueries = mutableListOf<String>()
 
     /** Queries whose [search] was cancelled before answering, in order (asserted, not inferred). */
@@ -54,15 +55,16 @@ class FakeShowRepository : ShowRepository {
     /** Ids whose [getById] was cancelled before answering, in order (asserted, not inferred). */
     val cancelledIds = mutableListOf<Int>()
 
-    override suspend fun search(query: String): ShowOutcome<List<Show>> {
-        searchedQueries += query
+    override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> {
+        val text = query.value
+        searchedQueries += text
         try {
-            delay(searchDelayMs[query] ?: NO_DELAY)
+            delay(searchDelayMs[text] ?: NO_DELAY)
         } catch (cancelled: CancellationException) {
-            cancelledQueries += query
+            cancelledQueries += text
             throw cancelled
         }
-        return searchResults[query] ?: searchResult
+        return searchResults[text] ?: searchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {

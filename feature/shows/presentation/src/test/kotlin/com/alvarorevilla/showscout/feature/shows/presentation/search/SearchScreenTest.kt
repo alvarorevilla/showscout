@@ -30,7 +30,7 @@ import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
@@ -253,7 +253,7 @@ class SearchScreenTest {
     fun `GIVEN an error WHEN Retry THEN Retry event`() {
         // Given
         render(
-            SearchState(query = QUERY, content = SearchContent.Error(DataError.Network.toErrorUi()))
+            SearchState(query = QUERY, content = SearchContent.Error(DataError.Network))
         )
 
         // When
@@ -402,8 +402,8 @@ class SearchScreenTest {
         composeRule.onNodeWithText(
             context.resources.getQuantityString(
                 R.plurals.search_too_short,
-                SearchShowsUseCase.MIN_QUERY_LENGTH,
-                SearchShowsUseCase.MIN_QUERY_LENGTH
+                SearchQuery.MIN_LENGTH,
+                SearchQuery.MIN_LENGTH
             )
         ).assert(
             SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)

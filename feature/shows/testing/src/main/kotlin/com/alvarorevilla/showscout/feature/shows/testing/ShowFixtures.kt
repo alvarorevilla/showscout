@@ -1,14 +1,15 @@
 package com.alvarorevilla.showscout.feature.shows.testing
 
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
 import java.time.DayOfWeek
 import java.time.LocalDate
 
 private const val DEFAULT_ID = 1
 private const val DEFAULT_NAME = "FROM"
 private const val DEFAULT_GENRE = "Drama"
-private const val DEFAULT_STATUS = "Running"
 private const val DEFAULT_LANGUAGE = "English"
 private const val DEFAULT_RUNTIME_MINUTES = 51
 private const val DEFAULT_RATING = 7.8
@@ -16,6 +17,7 @@ private const val DEFAULT_NETWORK = "MGM+"
 private const val DEFAULT_SUMMARY =
     "FROM unravels the mystery of a nightmarish town that traps all those who enter."
 private val DEFAULT_PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
+private const val NOT_A_VALID_QUERY = "Not a valid search query: "
 private val DEFAULT_SCHEDULE = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null)
 
 /**
@@ -32,12 +34,12 @@ fun aShow(
     schedule: Schedule? = DEFAULT_SCHEDULE,
     posterSmallUrl: String? = null,
     posterLargeUrl: String? = null,
-    status: String? = DEFAULT_STATUS,
+    status: ShowStatus? = ShowStatus.Running,
     language: String? = DEFAULT_LANGUAGE,
     runtimeMinutes: Int? = DEFAULT_RUNTIME_MINUTES,
     network: String? = DEFAULT_NETWORK,
     officialSite: String? = null,
-    imdbId: String? = null,
+    imdbUrl: String? = null,
     summary: String = DEFAULT_SUMMARY
 ): Show = Show(
     id = id,
@@ -52,8 +54,17 @@ fun aShow(
     network = network,
     schedule = schedule,
     officialSite = officialSite,
-    imdbId = imdbId,
+    imdbUrl = imdbUrl,
     posterSmallUrl = posterSmallUrl,
     posterLargeUrl = posterLargeUrl,
     summary = summary
 )
+
+/**
+ * [text] parsed as the app parses the search field; fails the test at once if it is not a query
+ * worth a request, since the constructor is private on purpose.
+ */
+fun aSearchQuery(text: String): SearchQuery {
+    val parsed = SearchQuery.parse(text)
+    return checkNotNull((parsed as? SearchQuery.Parsed.Valid)?.query) { NOT_A_VALID_QUERY + text }
+}

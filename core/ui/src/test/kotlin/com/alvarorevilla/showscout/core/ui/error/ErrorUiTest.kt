@@ -9,19 +9,22 @@ import org.junit.Test
 class ErrorUiTest {
 
     @Test
-    fun `GIVEN each recovery WHEN asked about coming online THEN only RetryWhenOnline retries`() {
-        // Given: the one retry-when-online rule both ViewModels use
+    fun `GIVEN each error WHEN mapped THEN RetryWhenOnline exactly for connectivity errors`() {
+        // Given
         val errors = listOf(
-            ErrorUi(R.string.error_network, Recovery.RetryWhenOnline),
-            ErrorUi(R.string.error_server, Recovery.Retry),
-            ErrorUi(R.string.error_not_found, Recovery.GoBack)
+            DataError.Network,
+            DataError.Timeout,
+            DataError.RateLimited,
+            DataError.Server(SERVER_ERROR),
+            DataError.NotFound,
+            DataError.Unknown
         )
 
         // When
-        val retries = errors.map(ErrorUi::retriesWhenOnline)
+        val offline = errors.map { error -> error.toErrorUi().recovery == Recovery.RetryWhenOnline }
 
-        // Then
-        assertEquals(listOf(true, false, false), retries)
+        // Then: the screen offers what the domain rule decides, never its own rule
+        assertEquals(errors.map(DataError::isConnectivity), offline)
     }
 
     @Test

@@ -28,8 +28,8 @@ import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIs
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
+import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
@@ -65,9 +65,9 @@ class DetailScreenTest {
         rating = RATING,
         schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null),
         officialSite = OFFICIAL_SITE,
-        imdbId = IMDB_ID,
+        imdbUrl = IMDB_URL,
         genres = listOf(DRAMA, HORROR),
-        status = RUNNING_STATUS,
+        status = ShowStatus.Running,
         language = ENGLISH_LANGUAGE
     ).toDetailUiModel()
 
@@ -111,7 +111,7 @@ class DetailScreenTest {
     @Test
     fun `GIVEN an error WHEN rendered THEN the known name is still in the top bar`() {
         // When
-        render(DetailState(DetailContent.Error(DataError.Network.toErrorUi())))
+        render(DetailState(DetailContent.Error(DataError.Network)))
 
         // Then
         composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
@@ -266,7 +266,7 @@ class DetailScreenTest {
     @Test
     fun `GIVEN an error WHEN Retry THEN Retry event`() {
         // Given
-        render(DetailState(DetailContent.Error(DataError.Network.toErrorUi())))
+        render(DetailState(DetailContent.Error(DataError.Network)))
 
         // When
         composeRule.onNodeWithText(context.getString(CoreUiR.string.action_retry)).performClick()
@@ -278,7 +278,7 @@ class DetailScreenTest {
     @Test
     fun `GIVEN the show no longer exists WHEN Back of the error THEN BackClicked`() {
         // Given
-        render(DetailState(DetailContent.Error(DataError.NotFound.toErrorUi())))
+        render(DetailState(DetailContent.Error(DataError.NotFound)))
 
         // When
         composeRule.onNodeWithText(context.getString(CoreUiR.string.action_back)).performClick()
@@ -361,7 +361,7 @@ class DetailScreenTest {
         // Given
         val tbd = aShow(
             genres = listOf(SCIENCE_FICTION, UNKNOWN_GENRE),
-            status = TBD_STATUS,
+            status = ShowStatus.ToBeDetermined,
             language = UNKNOWN_LANGUAGE
         ).toDetailUiModel()
 
@@ -379,13 +379,39 @@ class DetailScreenTest {
     @Test
     fun `GIVEN a show in development WHEN shown THEN the status in sentence case`() {
         // Given
-        val planned = aShow(status = IN_DEVELOPMENT_STATUS).toDetailUiModel()
+        val planned = aShow(status = ShowStatus.InDevelopment).toDetailUiModel()
 
         // When
         render(DetailState(DetailContent.Success(planned)))
 
         // Then
         composeRule.onNodeWithText(IN_DEVELOPMENT_SENTENCE_CASE, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
+    fun `GIVEN an ended show WHEN shown THEN the status as TVMaze writes it`() {
+        // Given
+        val ended = aShow(status = ShowStatus.Ended).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(ended)))
+
+        // Then
+        composeRule.onNodeWithText(ENDED_STATUS, useUnmergedTree = true)
+            .performScrollTo().assertExists()
+    }
+
+    @Test
+    fun `GIVEN a status the app does not know WHEN shown THEN as received`() {
+        // Given
+        val unknown = aShow(status = ShowStatus.Other(UNKNOWN_STATUS)).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(unknown)))
+
+        // Then
+        composeRule.onNodeWithText(UNKNOWN_STATUS, useUnmergedTree = true)
             .performScrollTo().assertExists()
     }
 
@@ -478,21 +504,20 @@ class DetailScreenTest {
         const val DRAMA = "Drama"
         const val HORROR = "Horror"
         const val RUNNING_STATUS = "Running"
+        const val ENDED_STATUS = "Ended"
+        const val UNKNOWN_STATUS = "Pilot ordered"
         const val ENGLISH_LANGUAGE = "English"
         const val GENRES_EN = "Drama, Horror"
         const val SCIENCE_FICTION = "Science-Fiction"
         const val UNKNOWN_GENRE = "Telenovela"
         const val GENRES_SENTENCE_CASE = "Science fiction, Telenovela"
-        const val TBD_STATUS = "To Be Determined"
         const val TBD_SENTENCE_CASE = "To be determined"
-        const val IN_DEVELOPMENT_STATUS = "In Development"
         const val IN_DEVELOPMENT_SENTENCE_CASE = "In development"
         const val UNKNOWN_LANGUAGE = "Scottish Gaelic"
         const val RATING = 7.8
         const val RATING_EN = "7.8"
         const val RATING_LABEL_EN = "Rating 7.8"
         const val OFFICIAL_SITE = "https://www.mgmplus.com/series/from"
-        const val IMDB_ID = "tt9813792"
         const val IMDB_URL = "https://www.imdb.com/title/tt9813792/"
         const val PREMIERED_EN = "Feb 20, 2022"
         const val PREMIERED_LABEL_EN = "Premiered"

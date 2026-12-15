@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.R
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutSystemColors
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
+import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -39,7 +40,7 @@ class WindowThemeTest {
     @Test
     fun `GIVEN dark stored, light system WHEN applied THEN dark mode, light icons, graphite`() {
         // When
-        WindowTheme(activity).apply(AppSettings(darkTheme = true))
+        WindowTheme(activity).apply(AppSettings(ThemeMode.Dark))
 
         // Then
         assertEquals(AppCompatDelegate.MODE_NIGHT_YES, activity.delegate.localNightMode)
@@ -51,7 +52,7 @@ class WindowThemeTest {
     @Test
     fun `GIVEN light stored WHEN applied THEN light mode, dark bar icons, off-white window`() {
         // When
-        WindowTheme(activity).apply(AppSettings(darkTheme = false))
+        WindowTheme(activity).apply(AppSettings(ThemeMode.Light))
 
         // Then
         assertEquals(AppCompatDelegate.MODE_NIGHT_NO, activity.delegate.localNightMode)
@@ -63,7 +64,7 @@ class WindowThemeTest {
     @Test
     fun `GIVEN nothing stored and a light system WHEN applied THEN follow the system, light`() {
         // When
-        WindowTheme(activity).apply(AppSettings(darkTheme = null))
+        WindowTheme(activity).apply(AppSettings(ThemeMode.System))
 
         // Then
         assertEquals(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, activity.delegate.localNightMode)
@@ -75,11 +76,11 @@ class WindowThemeTest {
     fun `GIVEN dark applied WHEN the bars are restyled light THEN applying again restores them`() {
         // Given: what AppCompat did on a language change
         val window = WindowTheme(activity)
-        window.apply(AppSettings(darkTheme = true))
+        window.apply(AppSettings(ThemeMode.Dark))
         bars.isAppearanceLightStatusBars = true
 
         // When: MainActivity re-applies after each configuration change
-        window.apply(AppSettings(darkTheme = true))
+        window.apply(AppSettings(ThemeMode.Dark))
 
         // Then
         assertFalse(bars.isAppearanceLightStatusBars)

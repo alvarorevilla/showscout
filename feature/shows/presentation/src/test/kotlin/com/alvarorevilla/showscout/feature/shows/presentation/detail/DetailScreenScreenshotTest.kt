@@ -5,7 +5,6 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.testing.Capture
 import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.presentation.ScreenshotShows
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import org.junit.Rule
@@ -34,11 +33,11 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN a network error WHEN rendered THEN matches the reference`() =
-        capture(ERROR, DetailState(DetailContent.Error(DataError.Network.toErrorUi())))
+        capture(ERROR, DetailState(DetailContent.Error(DataError.Network)))
 
     @Test
     fun `GIVEN not found WHEN rendered THEN matches the reference`() =
-        capture(NOT_FOUND, DetailState(DetailContent.Error(DataError.NotFound.toErrorUi())))
+        capture(NOT_FOUND, DetailState(DetailContent.Error(DataError.NotFound)))
 
     @Test
     fun `GIVEN a full show WHEN rendered THEN matches the reference`() =

@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.presentation
 
+import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.ShowDetailUiModel
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.toDetailUiModel
 import com.alvarorevilla.showscout.feature.shows.presentation.search.ShowUiModel
@@ -35,12 +36,11 @@ private const val THE_DARK = "The Dark"
 private const val DARK_HEART = "Dark Heart"
 
 private const val DARK_ID = 17861
-private const val DARK_STATUS = "Ended"
 private const val DARK_LANGUAGE = "German"
 private const val DARK_RUNTIME = 56
 private const val DARK_NETWORK = "Netflix"
 private const val DARK_SITE = "https://www.netflix.com/title/80100172"
-private const val DARK_IMDB = "tt5753856"
+private const val DARK_IMDB = "https://www.imdb.com/title/tt5753856/"
 private const val DARK_SUMMARY =
     "A family saga with a supernatural twist, Dark is set in a German town in present day where " +
         "the disappearance of two young children exposes the double lives and fractured " +
@@ -93,12 +93,12 @@ internal object ScreenshotShows {
         rating = 8.2,
         schedule = null,
         posterLargeUrl = POSTER_DIR + DARK_ID + LARGE + JPG,
-        status = DARK_STATUS,
+        status = ShowStatus.Ended,
         language = DARK_LANGUAGE,
         runtimeMinutes = DARK_RUNTIME,
         network = DARK_NETWORK,
         officialSite = DARK_SITE,
-        imdbId = DARK_IMDB,
+        imdbUrl = DARK_IMDB,
         summary = DARK_SUMMARY
     ).toDetailUiModel()
 

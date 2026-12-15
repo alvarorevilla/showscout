@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +37,7 @@ class SettingsActionsTest {
     )
 
     @Test
-    fun `GIVEN light shown WHEN the theme is tapped THEN its label, a 48 dp target and SetDarkTheme(dark = true)`() {
+    fun `GIVEN light shown WHEN the theme is tapped THEN its label, a 48 dp target and the dark mode chosen`() {
         // Given
         render(darkTheme = false)
 
@@ -47,11 +48,11 @@ class SettingsActionsTest {
             .assertTouchTargetIsAtLeast(composeRule.density).performClick()
 
         // Then
-        assertEquals(listOf<SettingsEvent>(SettingsEvent.SetDarkTheme(dark = true)), events)
+        assertEquals(listOf<SettingsEvent>(SettingsEvent.SetThemeMode(ThemeMode.Dark)), events)
     }
 
     @Test
-    fun `GIVEN dark shown WHEN the theme is tapped THEN SetDarkTheme(dark = false)`() {
+    fun `GIVEN dark shown WHEN the theme is tapped THEN the light mode chosen`() {
         // Given
         render(darkTheme = true)
 
@@ -62,6 +63,6 @@ class SettingsActionsTest {
             .performClick()
 
         // Then
-        assertEquals(listOf<SettingsEvent>(SettingsEvent.SetDarkTheme(dark = false)), events)
+        assertEquals(listOf<SettingsEvent>(SettingsEvent.SetThemeMode(ThemeMode.Light)), events)
     }
 }

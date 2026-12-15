@@ -1,6 +1,9 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
+import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
+import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.ShowDetailUiModel.StatusText
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -19,7 +22,7 @@ class ShowDetailUiModelTest {
     @Test
     fun `GIVEN an ended show WHEN mapped THEN start and end years`() {
         // When
-        val detail = aShow(premiered = PREMIERED, ended = ENDED, status = ENDED_STATUS)
+        val detail = aShow(premiered = PREMIERED, ended = ENDED, status = ShowStatus.Ended)
             .toDetailUiModel()
 
         // Then
@@ -29,7 +32,7 @@ class ShowDetailUiModelTest {
     @Test
     fun `GIVEN a running show WHEN mapped THEN since its premiere year`() {
         // When
-        val detail = aShow(premiered = PREMIERED, ended = null, status = RUNNING_STATUS)
+        val detail = aShow(premiered = PREMIERED, ended = null, status = ShowStatus.Running)
             .toDetailUiModel()
 
         // Then
@@ -39,9 +42,13 @@ class ShowDetailUiModelTest {
     @Test
     fun `GIVEN a running show with an end date WHEN mapped THEN start and end years`() {
         // When: the end date wins over the status
-        val detail = aShow(premiered = PREMIERED, ended = ENDED, status = RUNNING_STATUS)
+        val detail = aShow(premiered = PREMIERED, ended = ENDED, status = ShowStatus.Running)
             .toDetailUiModel()
-        val sameYear = aShow(premiered = PREMIERED, ended = SAME_YEAR_END, status = RUNNING_STATUS)
+        val sameYear = aShow(
+            premiered = PREMIERED,
+            ended = SAME_YEAR_END,
+            status = ShowStatus.Running
+        )
             .toDetailUiModel()
 
         // Then
@@ -51,20 +58,29 @@ class ShowDetailUiModelTest {
 
     @Test
     fun `GIVEN no end date and not running WHEN mapped THEN only the premiere year`() {
-        listOf(ENDED_STATUS, TBD_STATUS, IN_DEVELOPMENT_STATUS, null).forEach { status ->
+        listOf(
+            ShowStatus.Ended,
+            ShowStatus.ToBeDetermined,
+            ShowStatus.InDevelopment,
+            null
+        ).forEach { status ->
             // When
             val detail = aShow(premiered = PREMIERED, ended = null, status = status)
                 .toDetailUiModel()
 
             // Then
-            assertEquals(ShowDetailUiModel.Years.Single(PREMIERE_YEAR), detail.years, status)
+            assertEquals(
+                ShowDetailUiModel.Years.Single(PREMIERE_YEAR),
+                detail.years,
+                status.toString()
+            )
         }
     }
 
     @Test
     fun `GIVEN a show that ended the year it started WHEN mapped THEN one year`() {
         // When
-        val detail = aShow(premiered = PREMIERED, ended = SAME_YEAR_END, status = ENDED_STATUS)
+        val detail = aShow(premiered = PREMIERED, ended = SAME_YEAR_END, status = ShowStatus.Ended)
             .toDetailUiModel()
 
         // Then
@@ -73,12 +89,12 @@ class ShowDetailUiModelTest {
 
     @Test
     fun `GIVEN no premiere WHEN mapped THEN no years`() {
-        listOf(RUNNING_STATUS, ENDED_STATUS).forEach { status ->
+        listOf(ShowStatus.Running, ShowStatus.Ended).forEach { status ->
             // When
             val detail = aShow(premiered = null, ended = ENDED, status = status).toDetailUiModel()
 
             // Then
-            assertNull(detail.years, status)
+            assertNull(detail.years, status.toString())
         }
     }
 
@@ -92,21 +108,50 @@ class ShowDetailUiModelTest {
     }
 
     @Test
-    fun `GIVEN an IMDb id WHEN mapped THEN its title URL`() {
+    fun `GIVEN an IMDb link WHEN mapped THEN shown as the domain built it`() {
         // When
-        val detail = aShow(imdbId = IMDB_ID).toDetailUiModel()
+        val detail = aShow(imdbUrl = IMDB_URL).toDetailUiModel()
 
         // Then
         assertEquals(IMDB_URL, detail.imdbUrl)
     }
 
     @Test
-    fun `GIVEN no IMDb id WHEN mapped THEN no link`() {
+    fun `GIVEN no IMDb link WHEN mapped THEN no link`() {
         // When
-        val detail = aShow(imdbId = null).toDetailUiModel()
+        val detail = aShow(imdbUrl = null).toDetailUiModel()
 
         // Then
         assertNull(detail.imdbUrl)
+    }
+
+    @Test
+    fun `GIVEN each status WHEN mapped THEN its text, an unknown one as received`() {
+        // Given
+        val statuses = listOf(
+            ShowStatus.Running,
+            ShowStatus.Ended,
+            ShowStatus.ToBeDetermined,
+            ShowStatus.InDevelopment,
+            ShowStatus.Other(UNKNOWN_STATUS),
+            null
+        )
+
+        // When
+        val texts = statuses.map { status -> aShow(status = status).toDetailUiModel().status }
+
+        // Then
+        assertEquals(
+            listOf(
+                StatusText.Resource(R.string.status_running),
+                StatusText.Resource(R.string.status_ended),
+                StatusText.Resource(R.string.status_to_be_determined),
+                StatusText.Resource(R.string.status_in_development),
+                StatusText.Received(UNKNOWN_STATUS),
+                null
+            ),
+            texts
+        )
     }
 
     @Test
@@ -157,13 +202,9 @@ class ShowDetailUiModelTest {
     private companion object {
         const val PREMIERE_YEAR = 2022
         const val END_YEAR = 2026
-        const val RUNNING_STATUS = "Running"
-        const val ENDED_STATUS = "Ended"
-        const val TBD_STATUS = "To Be Determined"
-        const val IN_DEVELOPMENT_STATUS = "In Development"
+        const val UNKNOWN_STATUS = "Pilot ordered"
         const val COMEDY = "Comedy"
         const val ROMANCE = "Romance"
-        const val IMDB_ID = "tt18228732"
         const val IMDB_URL = "https://www.imdb.com/title/tt18228732/"
         const val BLANK = "  "
         const val SMALL = "https://static.tvmaze.com/small.jpg"
