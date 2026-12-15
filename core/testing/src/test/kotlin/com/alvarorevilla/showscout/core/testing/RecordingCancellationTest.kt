@@ -4,7 +4,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -20,14 +19,10 @@ class RecordingCancellationTest {
         runTest {
             // Given
             var cancelled = false
-            var thrown: Throwable? = null
+            var continuedAfter = false
             val job = launch {
-                try {
-                    recordingCancellation(onCancelled = { cancelled = true }) { delay(WAIT_MS) }
-                } catch (e: CancellationException) {
-                    thrown = e
-                    throw e
-                }
+                recordingCancellation(onCancelled = { cancelled = true }) { delay(WAIT_MS) }
+                continuedAfter = true
             }
             runCurrent()
 
@@ -35,9 +30,10 @@ class RecordingCancellationTest {
             job.cancel()
             advanceUntilIdle()
 
-            // Then
+            // Then: recorded, and the cancellation went on to the caller (a swallowed one would run
+            // the next line)
             assertTrue(cancelled)
-            assertTrue(thrown is CancellationException)
+            assertFalse(continuedAfter)
         }
 
     @Test
