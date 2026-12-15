@@ -1,4 +1,4 @@
-// Settings presentation: SettingsViewModel (MVI) and SettingsActions, the theme switch.
+// Settings presentation: ThemeSettings (its entry point), SettingsViewModel (MVI) and ThemeSwitch.
 plugins {
     alias(libs.plugins.showscout.android.feature)
 }

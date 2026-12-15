@@ -15,15 +15,15 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
-class SettingsActionsScreenshotTest(private val darkTheme: Boolean) {
+class ThemeSwitchScreenshotTest(private val darkTheme: Boolean) {
 
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
     fun `GIVEN light or dark WHEN rendered THEN match the reference`() =
-        composeRule.captureScout(ACTIONS, darkTheme, Capture.Component) {
-            SettingsActions(darkTheme = darkTheme, onEvent = {})
+        composeRule.captureScout(SWITCH, darkTheme, Capture.Component) {
+            ThemeSwitch(darkTheme = darkTheme, onEvent = {})
         }
 
     companion object {
@@ -31,6 +31,6 @@ class SettingsActionsScreenshotTest(private val darkTheme: Boolean) {
         @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
         fun themes() = ScoutScreenshots.THEMES
 
-        private const val ACTIONS = "settings_actions"
+        private const val SWITCH = "theme_switch"
     }
 }

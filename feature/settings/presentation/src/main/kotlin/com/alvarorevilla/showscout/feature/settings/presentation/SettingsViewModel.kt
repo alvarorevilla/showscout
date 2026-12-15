@@ -7,18 +7,13 @@ import com.alvarorevilla.showscout.feature.settings.domain.usecase.ObserveSettin
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.SetThemeModeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-/** As the base's state: the settings survive a rotation without a new read. */
-private const val STOP_TIMEOUT_MS = 5_000L
 
 /**
  * The app's theme, reached through [ThemeSettings]: `MainActivity` applies it to the whole app
- * (splash until read) and shows [SettingsActions], the theme switch. No effects (`Nothing`): the
+ * (splash until read) and shows [ThemeSwitch]. No effects (`Nothing`): the
  * app redraws with the new theme.
  */
 @HiltViewModel
@@ -27,10 +22,13 @@ internal class SettingsViewModel @Inject constructor(
     private val setThemeMode: SetThemeModeUseCase
 ) : BaseMviViewModel<SettingsState, SettingsEvent, SettingsResult, Nothing>(SettingsState()) {
 
-    /** What the app shows ([SettingsState.settings]), kept while observed like [state]. */
+    /**
+     * What the app shows ([SettingsState.settings]), kept while observed like [state], so it
+     * survives a rotation without a new read.
+     */
     val settings: StateFlow<AppSettings?> = state
         .map { it.settings }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+        .stateWhileObserved(initialValue = null)
 
     /** Taps counted so far; only the last tap's write may end the shown choice. */
     private var taps = 0

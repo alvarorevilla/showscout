@@ -16,7 +16,7 @@ import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
  * A tap asks for the opposite mode, so the switch never offers System: the first tap leaves it.
  */
 @Composable
-internal fun SettingsActions(
+internal fun ThemeSwitch(
     darkTheme: Boolean,
     onEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier
@@ -42,7 +42,7 @@ internal fun SettingsActions(
 /** Light and dark: the switch shows the theme on screen (sun in light, moon in dark). */
 @PreviewLightDark
 @Composable
-private fun SettingsActionsPreview() {
+private fun ThemeSwitchPreview() {
     val dark = isSystemInDarkTheme()
-    ScoutTheme(darkTheme = dark) { SettingsActions(darkTheme = dark, onEvent = {}) }
+    ScoutTheme(darkTheme = dark) { ThemeSwitch(darkTheme = dark, onEvent = {}) }
 }

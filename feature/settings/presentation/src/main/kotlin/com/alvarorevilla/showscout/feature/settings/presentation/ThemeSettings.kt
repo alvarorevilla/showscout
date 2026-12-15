@@ -21,10 +21,14 @@ class ThemeSettings internal constructor(private val viewModel: SettingsViewMode
      */
     val settings: StateFlow<AppSettings?> get() = viewModel.settings
 
-    /** The theme switch for the search screen's top bar; [darkTheme] is the theme on screen. */
+    /**
+     * The theme switch for the search screen's top bar; [darkTheme] is the theme on screen. It
+     * draws the internal `ThemeSwitch` with this ViewModel's events: one name for one switch, and
+     * the named `onEvent` argument, which this function does not take, picks the internal one.
+     */
     @Composable
     fun ThemeSwitch(darkTheme: Boolean, modifier: Modifier = Modifier) {
-        SettingsActions(darkTheme = darkTheme, onEvent = viewModel::onEvent, modifier = modifier)
+        ThemeSwitch(darkTheme = darkTheme, onEvent = viewModel::onEvent, modifier = modifier)
     }
 
     companion object {

@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 
 /** The switch says the current theme and what the tap does, and sends its event. */
 @RunWith(AndroidJUnit4::class)
-class SettingsActionsTest {
+class ThemeSwitchTest {
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -27,7 +27,7 @@ class SettingsActionsTest {
 
     private fun render(darkTheme: Boolean) = composeRule.setContent {
         ScoutTheme(darkTheme = darkTheme) {
-            SettingsActions(darkTheme = darkTheme, onEvent = { events += it })
+            ThemeSwitch(darkTheme = darkTheme, onEvent = { events += it })
         }
     }
 
