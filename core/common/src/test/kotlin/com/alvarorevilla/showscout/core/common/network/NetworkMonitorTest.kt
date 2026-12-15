@@ -8,7 +8,10 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** Only a return to online counts; the current state when collection starts does not. */
+/**
+ * Only a return to online retries; the current state when observation starts does not, except
+ * once for a screen the user returns to.
+ */
 class NetworkMonitorTest {
 
     private val online = MutableStateFlow(true)
@@ -17,21 +20,25 @@ class NetworkMonitorTest {
     }
 
     @Test
-    fun `GIVEN online WHEN collection starts THEN no reconnection`() = runTest {
+    fun `GIVEN online WHEN observation starts THEN no retry`() = runTest {
         // When
-        val reconnections = mutableListOf<Unit>()
-        backgroundScope.launch { monitor.reconnections().collect { reconnections += it } }
+        var retries = 0
+        backgroundScope.launch {
+            monitor.retryWhenOnline(returning = false, shouldRetry = { true }) { retries++ }
+        }
         runCurrent()
 
         // Then
-        assertEquals(emptyList(), reconnections)
+        assertEquals(0, retries)
     }
 
     @Test
-    fun `GIVEN online WHEN offline then online again THEN one reconnection`() = runTest {
+    fun `GIVEN online WHEN offline then online again THEN one retry`() = runTest {
         // Given
-        val reconnections = mutableListOf<Unit>()
-        backgroundScope.launch { monitor.reconnections().collect { reconnections += it } }
+        var retries = 0
+        backgroundScope.launch {
+            monitor.retryWhenOnline(returning = false, shouldRetry = { true }) { retries++ }
+        }
         runCurrent()
 
         // When
@@ -41,15 +48,17 @@ class NetworkMonitorTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(Unit), reconnections)
+        assertEquals(1, retries)
     }
 
     @Test
-    fun `GIVEN offline at start WHEN online THEN one reconnection`() = runTest {
+    fun `GIVEN offline at start WHEN online THEN one retry`() = runTest {
         // Given
         online.value = false
-        val reconnections = mutableListOf<Unit>()
-        backgroundScope.launch { monitor.reconnections().collect { reconnections += it } }
+        var retries = 0
+        backgroundScope.launch {
+            monitor.retryWhenOnline(returning = false, shouldRetry = { true }) { retries++ }
+        }
         runCurrent()
 
         // When
@@ -57,7 +66,7 @@ class NetworkMonitorTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(Unit), reconnections)
+        assertEquals(1, retries)
     }
 
     @Test

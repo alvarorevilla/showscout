@@ -1,10 +1,7 @@
 package com.alvarorevilla.showscout.core.common.network
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.withIndex
 
 /**
  * Device connectivity as a stream. ViewModels use it to retry automatically after a network
@@ -12,36 +9,34 @@ import kotlinx.coroutines.flow.map
  * on it without Android networking classes. Android implementation: `:core:network`.
  */
 interface NetworkMonitor {
-    /** `true` while the device has a validated internet connection; emits only on changes. */
+    /**
+     * `true` while the device has a validated internet connection: the current state first, then
+     * only changes (never the same value twice in a row).
+     */
     val isOnline: Flow<Boolean>
 }
 
 /**
- * Emits each time the device comes back online. The monitor's first value is the current state,
- * not a reconnection: reacting to it would repeat a request that just failed while the device was
- * already online. Shared by every screen with automatic retry.
- */
-fun NetworkMonitor.reconnections(): Flow<Unit> = isOnline
-    .drop(1)
-    .filter { online -> online }
-    .map { }
-
-/**
  * Automatic retry while a screen is observed, whenever [shouldRetry] says the visible error waits
  * for the network:
- * - on every reconnection;
- * - immediately, once, when the user is [returning] to the screen and the device is online: a
+ * - on every reconnection (a change to online after the first value);
+ * - immediately, once, when the user is [returning] to the screen and the first value is online: a
  *   reconnection that happened while nobody observed the screen was missed.
  *
- * Not on the first observation: an error that happened while online must not be repeated just
- * because the screen appeared. Best effort: a reconnection in the instant between reading the
- * current state and subscribing is missed; the Retry button still covers it.
+ * Not on the first observation: the first value is the current state, not a reconnection, and an
+ * error that happened while online must not be repeated just because the screen appeared.
+ *
+ * One subscription: index 0 is the current state, every later value a change. *Rejected:* reading
+ * the current state with `first()` and then subscribing again for the reconnections; on a shared
+ * monitor the second subscription could land while sharing was stopping, get the replayed value
+ * and then a fresh seed, and that seed looked like a reconnection (a second retry).
  */
 suspend fun NetworkMonitor.retryWhenOnline(
     returning: Boolean,
     shouldRetry: () -> Boolean,
     retry: () -> Unit
-) {
-    if (returning && isOnline.first() && shouldRetry()) retry()
-    reconnections().collect { if (shouldRetry()) retry() }
+) = isOnline.withIndex().collect { (index, online) ->
+    // The first value is the current state: only a screen the user returns to catches up on it.
+    val due = index > 0 || returning
+    if (online && due && shouldRetry()) retry()
 }

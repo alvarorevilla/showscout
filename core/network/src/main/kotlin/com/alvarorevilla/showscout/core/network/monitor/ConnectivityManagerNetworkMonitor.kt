@@ -31,9 +31,14 @@ private const val REGISTRATION_FAILED = "Default-network callback refused; autom
  * below). *Rejected:* a cold flow per collector, one system callback per screen.
  *
  * `WhileSubscribed` with no stop timeout and no replay expiry: the callback is registered while
- * someone collects and unregistered as soon as nobody does, and a value older than the last
- * collector is never replayed, so a new collector's first value is the current state, never a
- * stale one that would look like a reconnection.
+ * someone collects and unregistered as soon as nobody does. That does not rule out a repeat: a
+ * collector arriving while sharing is stopping (the stop runs on the scope's dispatcher, later) gets
+ * the replayed value, and then the seed of the restarted upstream; `shareIn` does not compare
+ * values across restarts. `distinctUntilChanged` after sharing, per collector, drops that repeat,
+ * which [NetworkMonitor.isOnline] promises never to send (a repeated `true` read as a reconnection
+ * retries twice). *Rejected:* trusting the sharing window alone (the previous claim that no stale
+ * replay could happen); `stateIn` (needs an initial value the monitor does not have before the
+ * callback is registered).
  */
 @Singleton
 internal class ConnectivityManagerNetworkMonitor @Inject constructor(
@@ -46,7 +51,7 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
         scope = scope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0),
         replay = 1
-    )
+    ).distinctUntilChanged()
 }
 
 /**
