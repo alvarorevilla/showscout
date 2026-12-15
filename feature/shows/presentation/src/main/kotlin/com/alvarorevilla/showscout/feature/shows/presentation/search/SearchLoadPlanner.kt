@@ -20,12 +20,9 @@ internal const val DEBOUNCE_MS = 350L
  *   it failed; a search that already ran and succeeded is not sent again.
  * - [retry] (Retry button, back online): runs the requested search now, always.
  *
- * The planner never reads the field and never decides what a new search is: the ViewModel does,
- * against its state, and tells the planner the normalized query. It holds no copy of the text,
+ * The ViewModel decides what a new search is and passes the normalized query; the planner keeps
  * only the load it asked for. Plain state, no lock: every call comes from the main thread
- * (`viewModelScope`, no `flowOn`). *Rejected:* the planning inside the ViewModel, where the
- * requested load, the started load and a sync counter were mixed with the reducer and could only
- * be tested through the whole screen.
+ * (`viewModelScope`, no `flowOn`). *Rejected:* see decision "Search load planner".
  *
  * @param initialQuery the normalized query the field starts with (blank, or restored after process
  *   death): it loads at once, without the debounce.

@@ -116,25 +116,14 @@ internal const val VISIBLE_ROWS = 8
 /**
  * Search screen, also the start screen: a blank query shows the highly rated shows.
  *
- * One owner of the text: the field's [query]. Everything else is derived from its committed text
- * by one command, [followField], which updates, in order, the saved copy (process death), the
- * state (through [reduce], for a new search) and the [SearchLoadPlanner] (what is loaded). It runs
- * after every write to the field, whatever made it (typing, paste, the clear button, undo, a
- * programmatic text), through one `snapshotFlow`, and before keyboard Search, Retry and every
- * result, so each of them acts on the text the user sees, never on an older copy. Nothing runs
- * inside an edit: the field's input transformation only caps the length.
+ * One owner of the text: the field's [query]. [followField] derives the rest from its committed
+ * text, in order: the saved copy (process death), the state (through [reduce], for a new search)
+ * and the [SearchLoadPlanner] load. It runs after every write to the field (one `snapshotFlow`)
+ * and before keyboard Search, Retry and every result, so each acts on the text the user sees.
  *
- * The state follows the field at the snapshot apply, which can be a frame after the field shows a
- * write; the screen closes that frame itself (`SearchState.contentFor`), so it never draws another
- * text's content. The planner runs the loads (debounce for typed text only, `flatMapLatest`
- * cancellation down to the HTTP call, an answer delivered only while its load is the requested
- * one); [reduce] also drops a result of another query. The screen sends only [SearchEvent]s.
- * Internal, like its results: only this module's route creates it.
- *
- * *Rejected:* following each user edit from the field's `InputTransformation`, an API meant to
- * change or reject input: it runs before the edit commits (a load answering inside it read the old
- * text), also on cursor moves, and never for the clear button, undo or a programmatic write; and
- * the text copied into the state, the saved handle and the loads, kept in step by a counter.
+ * The screen draws `SearchState.contentFor` for the frame before the state follows a write;
+ * [reduce] drops a result of another query. The screen sends only [SearchEvent]s. Internal, like
+ * its results: only this module's route creates it. *Rejected:* see decision "Search text owner".
  */
 @HiltViewModel
 internal class SearchViewModel @Inject constructor(
@@ -191,12 +180,8 @@ internal class SearchViewModel @Inject constructor(
 
     /**
      * The monitor's value in the state while observed, so a network error says it retries by itself
-     * only while offline: the retry runs on a reconnection, and none is coming while online. Its
-     * own subscription, apart from the retry's: a repeated value only repeats a state, it never
-     * retries. Through [onResult], so the state never goes out with another text's content. A
-     * monitor that cannot follow the network reports online, so the note never promises a retry
-     * that nothing would run. *Rejected:* one more parameter of `retryConnectivityErrors`, which
-     * would mix the note into the retry rule shared by every screen.
+     * only while offline. Its own subscription, apart from the retry's; through [onResult], so the
+     * state never goes out with another text's content. See decision "Automatic-retry note".
      */
     private suspend fun followConnectivity() = networkMonitor.isOnline
         .collect { isOnline -> onResult(SearchResult.ConnectivityChanged(isOnline)) }
@@ -223,18 +208,13 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * The field committed [text] (always its current text): saves it, and if it is a new search
-     * (its normalized query is not the state's), replaces the content at once (strict: the previous
-     * content never stays under a new text), then asks the planner for its load. A trailing or a
-     * second inner space keeps the same search, so nothing restarts and the content stays.
-     * Idempotent: calling it twice with the same text does nothing the second time.
+     * The field committed [text]: saves it, and if it is a new search (its normalized query is not
+     * the state's), replaces the content at once, then asks the planner for its load. A trailing
+     * or a second inner space keeps the same search, so the content stays. Idempotent: the same
+     * text twice does nothing the second time.
      *
-     * The state moves first: on `Dispatchers.Main.immediate` a load whose answer needs no
-     * suspension (cached list, posters in memory) runs inside [SearchLoadPlanner.type] and its
-     * result comes back here through [onResult]; it then finds the state already on its query and
-     * is applied. *Rejected:* asking the planner first (that answer was dropped and the skeleton
-     * stayed for good); deferring every answer with `yield()` (no deferral on an unconfined
-     * dispatcher, and a frame later on the phone).
+     * The state moves first: on `Dispatchers.Main.immediate` a load answering without suspension
+     * runs inside [SearchLoadPlanner.type], and its result must find the state on its query.
      */
     private fun followField(text: String) {
         savedStateHandle[KEY_QUERY] = text
@@ -339,8 +319,8 @@ internal class SearchViewModel @Inject constructor(
      * `snapshotFlow` drops a value equal to the last one it emitted, but keyboard Search, Retry and
      * every result follow the field ahead of it, before the apply. The field can then return to the
      * last emitted text ("from" → "lost", Search, → "from" in one frame) while the state and the
-     * load are "lost": that write must still reach [followField]. *Rejected:* a counter bumped by
-     * Search and Retry, read with the text, which made them part of what `snapshotFlow` watched.
+     * load are "lost": that write must still reach [followField]. See decision "Field writes and
+     * the snapshotFlow".
      */
     private class FieldWrite(val text: String)
 }
@@ -373,12 +353,9 @@ internal const val DEBOUNCE_MS = 350L
  *   it failed; a search that already ran and succeeded is not sent again.
  * - [retry] (Retry button, back online): runs the requested search now, always.
  *
- * The planner never reads the field and never decides what a new search is: the ViewModel does,
- * against its state, and tells the planner the normalized query. It holds no copy of the text,
+ * The ViewModel decides what a new search is and passes the normalized query; the planner keeps
  * only the load it asked for. Plain state, no lock: every call comes from the main thread
- * (`viewModelScope`, no `flowOn`). *Rejected:* the planning inside the ViewModel, where the
- * requested load, the started load and a sync counter were mixed with the reducer and could only
- * be tested through the whole screen.
+ * (`viewModelScope`, no `flowOn`). *Rejected:* see decision "Search load planner".
  *
  * @param initialQuery the normalized query the field starts with (blank, or restored after process
  *   death): it loads at once, without the debounce.
@@ -447,8 +424,7 @@ internal class DetailViewModel @AssistedInject constructor(
      * Load attempts of [showId]: the first on [onInitialize], one more per Retry. The runner the
      * search planner uses: a Retry cancels the running load in the call (its request included) and
      * an answer of a replaced attempt is dropped even if already on its way, so only the last
-     * attempt can reach the screen. *Rejected:* a flow of attempt numbers with `flatMapLatest`
-     * only, whose replaced answer still landed after a Retry tapped while it was being delivered.
+     * attempt can reach the screen. See decision "Detail retry trigger".
      */
     private val attempts = LatestAttemptRunner(showId)
 
@@ -483,11 +459,8 @@ internal class DetailViewModel @AssistedInject constructor(
 
     /**
      * The monitor's value in the state while observed, so a network error says it retries by itself
-     * only while offline: the retry runs on a reconnection, and none is coming while online. Its
-     * own subscription, apart from the retry's: a repeated value only repeats a state, it never
-     * retries. A monitor that cannot follow the network reports online, so the note never promises
-     * a retry that nothing would run. *Rejected:* one more parameter of `retryConnectivityErrors`,
-     * which would mix the note into the retry rule shared by every screen.
+     * only while offline. Its own subscription, apart from the retry's. See decision
+     * "Automatic-retry note".
      */
     private suspend fun followConnectivity() = networkMonitor.isOnline
         .collect { isOnline -> dispatch(DetailResult.ConnectivityChanged(isOnline)) }
@@ -495,8 +468,8 @@ internal class DetailViewModel @AssistedInject constructor(
     /**
      * Every reduced state, for a test that must see each reduction in the call (the Retry race at
      * every interleaving): [state] passes through `stateIn` on the main thread, a task later, so a
-     * test reading it could miss a state that was replaced before that task ran. *Rejected:*
-     * reflection on the base class's private state; widening `reducedState` for every screen.
+     * test reading it could miss a state that was replaced before that task ran. See decision
+     * "Visibility for tests".
      */
     val reducedStates: StateFlow<DetailState> get() = reducedState
 

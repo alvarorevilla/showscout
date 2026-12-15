@@ -17,10 +17,7 @@ import kotlinx.coroutines.flow.map
  *
  * [visibleContent] is what the screen shows, as a stream with the current value first, so an
  * error already replaced by new content is never retried and one that lands later is seen;
- * [errorOf] and [loadInFlight] read it. *Rejected:* each ViewModel wiring `retryWhenOnline` with
- * its own copy of the rule; the visible error alone, which could not tell a load in flight (whose
- * outcome may use the retry) from settled content (which drops it); a separate `isLoading` and load
- * key, one more parameter for what one nullable identity already says.
+ * [errorOf] and [loadInFlight] read it. *Rejected:* see decision "Retry when online".
  *
  * @param isReturning `whileObserved`'s `isReturning`: a connectivity error on screen when the user
  *   comes back online is retried once (a reconnection while nobody observed may have been missed).
