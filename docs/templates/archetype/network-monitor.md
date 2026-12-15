@@ -35,14 +35,17 @@ the connection comes back after a `DataError.Network` failure.
   reconnections (the second could land while sharing stopped and read a fresh seed as a reconnection).
 - **One retry per reconnection, scoped to what it can fix.** The visible content is a three-state stream
   (`ContentStatus`: `WaitingForNetwork`, `Loading`, `Settled`), combined with `isOnline`: a reconnection retries at
-  once if a connectivity error is on screen; if a load is in flight, only that load's first settled outcome may use
-  the retry (a connectivity error retries once, anything else drops it). A return to the screen online retries only
+  once if a connectivity error is on screen; if a load is in flight, only that exact load's outcome may use the retry
+  (a connectivity error retries once, anything else drops it). `Loading` carries the identity of its load (search:
+  the query; detail: a constant), so another load started before the outcome, such as a new search typed or a
+  cleared field, drops the retry too. A return to the screen online retries only
   an error already on screen and keeps nothing for later; going offline drops the retry. A retry that fails the same
   way while online waits for the next reconnection, so it never loops. *Rejected:* reading the visible error only at
   each reconnection (the late error was never retried, though the screen said it would try again); a `Boolean`
   "waits for the network" with the retry kept until any error used it (an error minutes later, while online, was
-  repeated); retrying every connectivity error that lands online (a loop while the connection looks online but is
-  not).
+  repeated); a `Loading` without identity (a new search typed before the answer used the retry, though it started
+  after the reconnection while online); retrying every connectivity error that lands online (a loop while the
+  connection looks online but is not).
 - **Fake with a `MutableStateFlow`.** Tests switch connectivity on and off synchronously.
 
 ## Rules
@@ -77,15 +80,22 @@ interface NetworkMonitor {
  * network", which could not see a load in flight, so the retry was kept until any later error used
  * it, also one that happened minutes later while online.
  */
-enum class ContentStatus {
+sealed interface ContentStatus {
     /** A connectivity error is on screen: a reconnection can fix it. */
-    WaitingForNetwork,
+    data object WaitingForNetwork : ContentStatus
 
-    /** A load is in flight: its outcome is still to come. */
-    Loading,
+    /**
+     * A load is in flight: its outcome is still to come.
+     *
+     * @property load which load: two values are the same load only if equal, so a reconnection's
+     *   retry follows the load in flight then and ends when another one starts (a new search typed
+     *   before the answer). *Rejected:* a load without identity, whose retry was used by whichever
+     *   load ended next, also one started after the reconnection while online.
+     */
+    data class Loading(val load: Any) : ContentStatus
 
     /** Anything else: results, another error, a hint. Nothing a reconnection can fix. */
-    Settled
+    data object Settled : ContentStatus
 }
 
 /**
@@ -93,8 +103,9 @@ enum class ContentStatus {
  * reconnection can fix.
  * - A reconnection (a change to online after the first value) retries at once if the [content]
  *   is [ContentStatus.WaitingForNetwork]. If a load is in flight then ([ContentStatus.Loading]),
- *   the retry belongs to that load's outcome only: the first content after it that is not loading
- *   uses it if it waits for the network, else drops it.
+ *   the retry belongs to that exact load's outcome: the first content after it that is not that
+ *   load uses it if it waits for the network, else drops it, so another load started before the
+ *   outcome (a new search typed, a cleared field) drops it too.
  * - A return to the screen ([returning]) while online is caught up once, but only for content that
  *   already waits for the network: a reconnection nobody observed may have been missed. It never
  *   keeps a retry for later content.
@@ -104,7 +115,10 @@ enum class ContentStatus {
  * error that happened while online must not be repeated just because the screen appeared or a
  * reconnection happened earlier. At most one retry per reconnection: a retry that fails the same
  * way while online waits for the next reconnection, so a network error under a connection that
- * looks online never loops.
+ * looks online never loops. A Retry tapped just before a reconnection, while its error still shows
+ * (the skeleton waits 150 ms), can start a second request: `LatestAttemptRunner.replace()` cancels
+ * the first in the same call, so only one answer is delivered, and no retry is kept for later
+ * since the content was an error, not a load, at the reconnection.
  *
  * One subscription: index 0 is the current state, every later index a change, also when two
  * values reach `combine` at once and only the last is seen. *Rejected:* reading the current state
@@ -123,21 +137,23 @@ suspend fun NetworkMonitor.retryWhenOnline(
     retry: () -> Unit
 ) {
     var seenIndex = NOT_SEEN
-    var retryForLoad = false
+    // The load in flight at the last reconnection, whose outcome may use its retry; null if none.
+    var retryForLoad: ContentStatus.Loading? = null
     combine(isOnline.withIndex(), content) { connection, status -> connection to status }
         .collect { (connection, status) ->
             val (index, online) = connection
             if (index != seenIndex) {
                 seenIndex = index
                 // A new connection value: any retry kept for a load ends here (offline drops it).
-                retryForLoad = false
+                retryForLoad = null
                 if (online && (index > 0 || returning)) {
                     if (status == ContentStatus.WaitingForNetwork) retry()
                     // Only a reconnection keeps a retry for the load in flight, never a return.
-                    retryForLoad = index > 0 && status == ContentStatus.Loading
+                    if (index > 0) retryForLoad = status as? ContentStatus.Loading
                 }
-            } else if (retryForLoad && status != ContentStatus.Loading) {
-                retryForLoad = false
+            } else if (retryForLoad != null && status != retryForLoad) {
+                // Its outcome, or another load: either way the kept retry ends here.
+                retryForLoad = null
                 if (status == ContentStatus.WaitingForNetwork) retry()
             }
         }
@@ -306,8 +322,8 @@ shared source, `validatedDefaultNetwork`, which ends after the seeded value), th
 collection stops, and two collectors sharing one system callback; `AppGraphTest` checks the monitor is one instance. `retryWhenOnline` is tested in `NetworkMonitorTest`: no retry on the
 first observation, one per return to online, none on a return while offline until a reconnection, none when nothing
 waits for the network, one on a return online with an error on screen; a load in flight across a reconnection retried
-once if its outcome waits for the network, none for a later error once it settled otherwise, none for a later error
-after a return; going offline drops the retry; `ConnectivityManagerNetworkMonitorTest` re-subscribes on a queued
+once if its outcome waits for the network, none for a later error once it settled otherwise or another load
+started, none for a later error after a return; going offline drops the retry; `ConnectivityManagerNetworkMonitorTest` re-subscribes on a queued
 dispatcher while sharing stops: no repeated value, one retry. A mutation that accepts non-validated networks fails two of those tests.
 
 ## Common mistakes it prevents

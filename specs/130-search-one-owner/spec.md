@@ -57,7 +57,7 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 | R11 | Review: a replaced load is cancelled in the call and its answers never arrive, also for a Retry or Search of the same query (no "tie" exemption in the fuzz test). |
 | R12 | Review: the automatic retry subscribes to the monitor once and the monitor never repeats a value; returning after the 5 s timeout with a connectivity error retries once. |
 | R13 | Review: in both screens, a Retry tapped while an older answer is being delivered wins at any interleaving: the older answer never lands after it. |
-| R14 | A connectivity error that lands after a reconnection during its request (still online) is retried once automatically, in both screens; the retry belongs to that request only (any other outcome drops it) and a return to the screen retries only an error already on screen, so an error that happens later while online is never repeated; going offline drops the retry; at most one retry per reconnection, so an error under a connection that looks online never loops. |
+| R14 | A connectivity error that lands after a reconnection during its request (still online) is retried once automatically, in both screens; the retry belongs to that request only (any other outcome, or another request started before it, drops it) and a return to the screen retries only an error already on screen, so an error that happens later while online is never repeated; going offline drops the retry; at most one retry per reconnection, so an error under a connection that looks online never loops. |
 
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
@@ -85,7 +85,7 @@ snackbar, two lists), Detail cancels with a manual `Job`, and every screen regis
 | A20 | **GIVEN** a collector arriving while sharing stops **WHEN** it subscribes **THEN** no repeated value, one retry; returning online after 5 s **THEN** one retry (R12) | `ConnectivityManagerNetworkMonitorTest`, `NetworkMonitorTest`, `SearchViewModelTest` |
 | A21 | **GIVEN** an answer on its way **WHEN** a new attempt replaces it any number of main-thread tasks later, or as it is delivered **THEN** it never reaches the collector; the running attempt is cancelled in the call (R13) | `LatestAttemptRunnerTest`, `SearchLoadPlannerTest`, `DetailViewModelTest` |
 | A22 | **GIVEN** a request in flight across a reconnection **WHEN** its network error lands online **THEN** one retry, and none more until the next reconnection (R14) | `DetailViewModelTest`, `SearchViewModelTest`, `RetryConnectivityErrorsTest`, `NetworkMonitorTest` |
-| A23 | **GIVEN** a reconnection or a return to the screen with settled content (results, a success of the request in flight) **WHEN** a later request fails with a network error while online **THEN** no automatic retry; offline in between **THEN** the retry waits for the next reconnection (R14) | `NetworkMonitorTest`, `RetryConnectivityErrorsTest`, `SearchReconnectionTest` |
+| A23 | **GIVEN** a reconnection or a return to the screen with settled content (results, a success of the request in flight), or a reconnection during a request replaced before its answer (a new text, a cleared field) **WHEN** a later request fails with a network error while online **THEN** no automatic retry; offline in between **THEN** the retry waits for the next reconnection (R14) | `NetworkMonitorTest`, `RetryConnectivityErrorsTest`, `SearchReconnectionTest` |
 
 ## Decisions
 - [Search text owner](../../docs/architecture/decisions.md) (new).

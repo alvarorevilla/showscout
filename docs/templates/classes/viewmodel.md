@@ -67,15 +67,18 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
   normalized query the content belongs to), `resultsFor(query)` (one load as a flow), `Load.waitsDebounce`, `LatestAttemptRunner.requested`.
 - **Automatic retry when back online, only while observed.** Both screens call `NetworkMonitor.retryConnectivityErrors`
   (`:core:architecture:presentation`) in `whileObserved(isReturning)` with the visible content as a stream
-  (`reducedState.map { … }`), its error (`errorOf`) and whether it is a load in flight (`isLoading`: the skeleton;
-  the detail's `Starting` and `Loading`). A reconnection (never the initial value) retries at once with
-  `onEvent(Retry)` if the visible error's `isConnectivity` is true; with a load in flight, only that load's outcome
-  may use the retry. A return to the screen online retries only an error already on screen. Going offline drops the
-  retry, and a retry failing the same way while online waits for the next reconnection: no loop, and an error that
-  happens later while online is never repeated by itself ([network-monitor](../archetype/network-monitor.md)). No
-  request is sent for a screen nobody sees, and the automatic retry is the manual one. *Rejected:* each ViewModel
+  (`reducedState`, or `reducedState.map { … }`), its error (`errorOf`) and the identity of the load in flight, or
+  `null` (`loadInFlight`: the skeleton's query in search, a constant for the detail's `Starting` and `Loading`). A
+  reconnection (never the initial value) retries at once with `onEvent(Retry)` if the visible error's
+  `isConnectivity` is true; with a load in flight, only that exact load's outcome may use the retry, so a new text
+  or a cleared field before the answer drops it. A return to the screen online retries only an error already on
+  screen. Going offline drops the retry, and a retry failing the same way while online waits for the next
+  reconnection: no loop, and an error that happens later while online is never repeated by itself
+  ([network-monitor](../archetype/network-monitor.md)). No request is sent for a screen nobody sees, and the
+  automatic retry is the manual one. *Rejected:* each ViewModel
   wiring `retryWhenOnline` with its own copy of the rule; passing only the visible error (a load in flight and
-  settled content looked the same).
+  settled content looked the same); a load in flight without identity (a search typed after the reconnection used
+  its retry).
 - **Repeated Retry taps are harmless, in both screens.** Both run their loads through one `LatestAttemptRunner`: each
   Retry is a new attempt that cancels the previous one in the call, and an answer of a replaced attempt is dropped
   even if it is being delivered as the user taps, so only the last one can produce a result. *Rejected:* a manual
@@ -169,15 +172,17 @@ internal class SearchViewModel @Inject constructor(
     /**
      * Automatic recovery: back online after a connectivity error → the same Retry as the button,
      * so it runs the field's text. Only while the screen is observed: nobody gets a request they
-     * cannot see. The skeleton is the load in flight: its outcome alone may use a reconnection's
-     * retry.
+     * cannot see. The skeleton is the load in flight, named by its query: only that query's
+     * outcome may use a reconnection's retry, so a new text or a cleared field ends it.
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
-            visibleContent = reducedState.map { state -> state.content },
-            errorOf = { content -> (content as? SearchContent.Error)?.cause },
-            isLoading = { content -> content == SearchContent.Loading },
+            visibleContent = reducedState,
+            errorOf = { state -> (state.content as? SearchContent.Error)?.cause },
+            loadInFlight = { state ->
+                state.query.takeIf { state.content == SearchContent.Loading }
+            },
             retry = { onEvent(SearchEvent.Retry) }
         )
 
@@ -431,15 +436,18 @@ internal class DetailViewModel @AssistedInject constructor(
      * Automatic recovery: back online after a connectivity error → reload once, through the same
      * Retry as the button (as search does). Only while the screen is observed: nobody gets a
      * request they cannot see. `Starting` and `Loading` are the load in flight: its outcome alone
-     * may use a reconnection's retry.
+     * may use a reconnection's retry. One constant names it: a Retry only shows on an error, so no
+     * load here starts while another one runs.
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
             visibleContent = reducedState.map { state -> state.content },
             errorOf = { content -> (content as? DetailContent.Error)?.cause },
-            isLoading = { content ->
-                content == DetailContent.Starting || content == DetailContent.Loading
+            loadInFlight = { content ->
+                Unit.takeIf {
+                    content == DetailContent.Starting || content == DetailContent.Loading
+                }
             },
             retry = { onEvent(DetailEvent.Retry) }
         )

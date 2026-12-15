@@ -125,7 +125,7 @@ show is not running, or it ended the year it started) and full dates in English 
 - Names, summaries, genres, statuses and languages from TVMaze are shown as received. Only three title-case spellings
   go through strings in sentence case ("Science-Fiction" → "Science fiction", "To Be Determined" → "To be determined",
   "In Development" → "In development"); any other value, known or not, is shown as received. Statuses are typed in
-  the domain (`ShowStatus`), so each known one has its string ("Running", "Ended" as before) and an unknown one is
+  the domain (`ShowStatus`), so each known one has its string ("Running", "Ended") and an unknown one is
   `Other`, shown as TVMaze sends it.
 - Dates, day names, times and numbers are formatted by the UI with one constant locale, `AppLocale` (`Locale.US`,
   `:core:designsystem`), whatever the phone's language: "Feb 20, 2022", "Sunday", rating "7.8". UI models keep the raw
@@ -160,7 +160,8 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - **Automatic retry** reacts only to the device *going* back online (the monitor's first value, the current state, is
   ignored: it would repeat a request that just failed while online). If connectivity returns while a request is in
   flight and that request then fails with a connectivity error, it is retried once at once; if it settles any other
-  way, the retry is dropped, so a network error that happens later while online is never repeated by itself. Each
+  way, or another request starts before its answer (a new text, a cleared field), the retry is dropped, so a
+  network error that happens later while online is never repeated by itself. Each
   reconnection allows one automatic retry only: a retry that fails the same way while the connection looks online
   waits for the next reconnection (or a tap), since retrying on every error while online could loop.
 - **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centred on screen (an
