@@ -20,6 +20,10 @@ private const val OBSERVE_SETTINGS_USE_CASE = "ObserveSettingsUseCase"
  */
 private const val SETTINGS_REPOSITORY_IMPL = "SettingsRepositoryImpl"
 
+/** The exempt class by its full name, so a class with the same name elsewhere is still covered. */
+private const val SETTINGS_REPOSITORY_IMPL_FQN =
+    "com.alvarorevilla.showscout.feature.settings.data.repository.$SETTINGS_REPOSITORY_IMPL"
+
 /** Sample: one repository implementation extends the base, the other only its port. */
 private const val REPOSITORIES = "Repositories"
 private const val WITH_BASE = "WithBaseRepositoryImpl"
@@ -99,13 +103,14 @@ class InheritanceRulesTest {
     }
 
     /**
-     * The repositories the rule covers, every `*RepositoryImpl` but [SETTINGS_REPOSITORY_IMPL].
+     * The repositories the rule covers, every `*RepositoryImpl` but [SETTINGS_REPOSITORY_IMPL_FQN].
      * Shared, with [extendsBaseRepository], by the production test and its sample test so both
      * run the same code. *Rejected:* each test with its own copy (a change to one would leave the
      * self-test proving a rule that no longer runs).
      */
     private fun List<KoClassDeclaration>.repositoryImplementations(): List<KoClassDeclaration> =
-        withNameEndingWith(REPOSITORY_IMPL_SUFFIX).filterNot { it.name == SETTINGS_REPOSITORY_IMPL }
+        withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
+            .filterNot { it.fullyQualifiedName == SETTINGS_REPOSITORY_IMPL_FQN }
 
     /** The rule's one check, shared like [repositoryImplementations]. */
     private fun KoClassDeclaration.extendsBaseRepository(): Boolean =
