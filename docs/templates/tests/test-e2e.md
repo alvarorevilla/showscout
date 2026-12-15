@@ -15,7 +15,7 @@ The whole app, wired by Hilt exactly as in production, behaves correctly end to 
 - **JSON fixtures in `src/androidTest/assets`**: real TVMaze payloads (`search_from.json`, `search_lost.json`, `show_54723.json`, `show_169.json`, `shows_page_0.json`) keep the test deterministic and offline, and also verify DTO parsing against real data.
 - **`waitUntil…` instead of sleeps**: Compose waits for the UI condition, which absorbs debounce and network latency without fixed delays.
 - **Wait for the first rows**: a lazy list composes only the rows on screen, so a row further down is missing on a small screen. Check the first rows of a result, or scroll to the row.
-- **Request assertions** (`takeRequest().path`) prove that Retry really hit the network again with the same query.
+- **Request assertions** (the rule's recorded `requests`, in order) prove that Retry really hit the network again with the same query.
 - **Names** use underscores (`GIVEN_…_WHEN_…_THEN_…`) because instrumented test names cannot contain spaces on older Android runtimes; bodies use `// Given // When // Then`.
 - **One recording dispatcher, installed by the rule before the activity starts:** the start screen asks for the
   index page as the activity launches, before the test body runs, so the rule answers it (`startScreen`) and records

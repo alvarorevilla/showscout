@@ -160,6 +160,7 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
   - `InMemoryCacheTest` concurrent writers and readers: on `Dispatchers.Default`, so the `Mutex` is proven under real contention, which one virtual thread never creates.
   - `MainActivityTest`: `waitUntil` in real time while the real DataStore reads the settings on its own threads.
   - `ScoutAsyncImageTest`: `waitUntil` in real time while Coil decodes on its own threads.
+  - `NetworkModuleTest`: one real OkHttp call to a `MockWebServer`, read back with `takeRequest`; the response is queued first, so it returns at once.
 - **Clock:** `TestTimeSource` for TTL tests (`timeSource += 5.minutes`); MUST NOT use `Thread.sleep` or real `delay`.
 - **Fakes over mocks** for stateful collaborators. MockK only to verify interactions: in the use-case tests (the brief asks for mocked repositories), every behavior (the result, the ranking, a failure returned unchanged) runs on `FakeShowRepository`, and each MockK test verifies the calls with `coVerify(exactly = 1)` and `confirmVerified` (asked once, with that argument, nothing else; once also on failure and on cancellation, whose throw only a mock can stub).
 - **Where fakes live:** generic helpers in `:core:testing`; `FakeShowRepository` and `Show` fixtures (`aShow(...)`) in `:feature:shows:testing`; `FakeShowRemoteDataSource` in the data module's `src/test`. Shared Compose assertions and screenshot helpers (`assertTouchTargetIsAtLeast`, `captureScout`) live in `:core:designsystem` test fixtures.
