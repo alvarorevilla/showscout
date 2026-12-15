@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -184,15 +183,14 @@ private fun Header(show: ShowDetailUiModel) {
                 .clip(PosterShape)
         )
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
+            // Not a heading: the top bar's title already is, and TalkBack's heading list would
+            // have the name twice.
             ScoutText(
                 text = show.name,
-                modifier = Modifier
-                    .semantics { heading() }
-                    .testTag(DetailTestTags.TITLE),
+                modifier = Modifier.testTag(DetailTestTags.TITLE),
                 style = ScoutTheme.typography.headlineSmall
             )
-            // Years, rating · network and genres: one TalkBack item; the title stays its own
-            // heading.
+            // Years, rating · network and genres: one TalkBack item; the name stays its own item.
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.spacedBy(LineSpacing)
