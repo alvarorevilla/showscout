@@ -32,8 +32,8 @@ and the `ThemeSwitch` composable are `internal`, and the ViewModel has no effect
 | Piece | Role |
 |---|---|
 | `XState` | Immutable `data class`; `SearchContent` = `HighlyRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(cause: DataError)`, which draws its `errorUi` |
-| `XEvent` | Public sealed type of user events only, what the screen sends (search: `Submitted`, `RetryClicked`, `ShowClicked`, `LinkFailed`; detail: `RetryClicked`, `BackClicked`, `LinkFailed`) |
-| `XResult` | `internal` sealed type of what changes the state, dispatched only by the ViewModel (search: `QueryChanged`, a new search in the field's `TextFieldState`; `HighlyRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the highly rated list; detail: `Loading`, `Loaded`, `Failed`). The UI cannot send one, and no public signature carries domain types (decision "Internal results") |
+| `XEvent` | `internal` sealed type of user events only, what the screen sends (search: `Submitted`, `RetryClicked`, `ShowClicked`, `LinkFailed`; detail: `RetryClicked`, `BackClicked`, `LinkFailed`) |
+| `XResult` | `internal` sealed type of what changes the state, dispatched only by the ViewModel (search: `QueryChanged`, a new search in the field's `TextFieldState`; `HighlyRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the highly rated list; detail: `Loading`, `Loaded`, `Failed`; both: `ConnectivityChanged`). The UI cannot send one, and no public signature carries domain types (decision "Internal results") |
 | `XEffect` | One-off actions through a `Channel`: navigation (`NavigateToDetail(showId, name)`, `NavigateBack`) and snackbar messages (`DisplayMessage(messageRes)`) |
 | `onEvent` | Only UI entry point; routes user events to work, effects and results |
 | `reduce` | Pure `(state, result) -> state`, exhaustive `when` |

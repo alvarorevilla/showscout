@@ -40,7 +40,7 @@ by the ViewModel (the field's text, the search pipeline), applied with `dispatch
   changed / what is shown / what to do once).
 
 ## Rules
-- `sealed interface XEvent` (public) and `internal sealed interface XResult`, each in its own file; `data object`
+- `internal sealed interface XEvent` and `internal sealed interface XResult`, each in its own file; `data object`
   for cases without payload, `data class` otherwise.
 - Events: user actions only; payloads are ids and strings, no domain types, lambdas, `Context` or Compose types.
 - Results: payloads are ids, strings and domain results; only the ViewModel creates and dispatches them.
