@@ -10,13 +10,23 @@ import org.junit.Test
  */
 private const val OBSERVE_SETTINGS_USE_CASE = "ObserveSettingsUseCase"
 
+/**
+ * The settings repository: [BASE_REPOSITORY] holds one policy, `cacheFirst`, which reads a cache
+ * before a source and returns an `Outcome`. Settings has no cache (DataStore keeps the value in
+ * memory) and returns no `Outcome` (decision "Preference errors"), so the base would change
+ * nothing; it stays the archetype of the cached repositories that return `Outcome`. *Rejected:*
+ * extending the base anyway (a parent that does nothing, only to satisfy this rule).
+ */
+private const val SETTINGS_REPOSITORY_IMPL = "SettingsRepositoryImpl"
+
 /** Sample: one repository implementation extends the base, the other only its port. */
 private const val REPOSITORIES = "Repositories"
 private const val WITH_BASE = "WithBaseRepositoryImpl"
 
 /**
- * Every class of a kind extends its archetype base, so all of them behave the same way. One
- * exception: [OBSERVE_SETTINGS_USE_CASE], which returns a `Flow` instead of one result.
+ * Every class of a kind extends its archetype base, so all of them behave the same way. Two
+ * exceptions, both in settings: [OBSERVE_SETTINGS_USE_CASE], which returns a `Flow` instead of one
+ * result, and [SETTINGS_REPOSITORY_IMPL], which has no cache and no `Outcome`.
  */
 class InheritanceRulesTest {
 
@@ -50,13 +60,14 @@ class InheritanceRulesTest {
     }
 
     /**
-     * One base for every repository: a policy added to it (as `cacheFirst` is) reaches all of
-     * them, and a repository is recognizable by its type.
+     * One base for every repository that returns `Outcome`: a policy added to it (as `cacheFirst`
+     * is) reaches all of them, and a repository is recognizable by its type.
      */
     @Test
     fun `GIVEN repository implementations WHEN inspected THEN they extend BaseRepository`() {
         // Given
         val classes = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
+            .filterNot { it.name == SETTINGS_REPOSITORY_IMPL }
 
         // Then
         classes.assertTrue(strict = true) { it.hasParentNamed(BASE_REPOSITORY) }
