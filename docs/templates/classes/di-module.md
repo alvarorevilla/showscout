@@ -33,45 +33,69 @@ for the types it owns; `:app` is the composition root that aggregates them.
 
 ## Template
 ```kotlin
-// :feature:shows:data · data.di
-/** Bindings owned by the shows data layer; implementations stay `internal`. */
+// :feature:shows:data · ShowDataModule.kt
+/**
+ * Bindings of the shows data layer. Implementations stay `internal`; `:app` only includes this
+ * module.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class ShowDataModule {
-    /** Stateless: not scoped. Its caches are the app-scoped singletons. */
-    @Binds abstract fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
-    @Binds abstract fun bindRemote(impl: ShowRemoteDataSourceImpl): ShowRemoteDataSource
+
+    /**
+     * Stateless (its caches are the app-scoped singletons), so not scoped.
+     */
+    @Binds
+    abstract fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
+
+    @Binds
+    abstract fun bindRemoteDataSource(impl: ShowRemoteDataSourceImpl): ShowRemoteDataSource
 
     companion object {
-        /** Reuses the shared Retrofit (single OkHttp client and Json) from `:core:network`. */
-        @Provides @Singleton
-        fun provideApi(retrofit: Retrofit): TvMazeApi = retrofit.create(TvMazeApi::class.java)
+        /**
+         * Reuses the shared Retrofit (single OkHttp client and Json) from `:core:network`. Not
+         * scoped: the service is a stateless proxy, and Retrofit keeps the parsed methods in the
+         * shared instance.
+         */
+        @Provides
+        fun provideTvMazeApi(retrofit: Retrofit): TvMazeApi = retrofit.create()
     }
 }
 
-// :core:architecture:data · core bindings
-/** Infrastructure that tests replace: dispatchers and the clock of the cache TTLs (counts deep sleep). */
+// :core:architecture:data · CoreDataModule.kt
+/**
+ * Core bindings used by every data module: production dispatchers and the clock that drives cache
+ * TTLs (elapsed realtime: it keeps counting while the phone sleeps). Unit tests do not replace it:
+ * they pass `TestAppDispatchers` and `TestTimeSource` to the classes directly.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class CoreDataModule {
-    // Stateless bindings are not scoped: a new DefaultAppDispatchers costs nothing.
-    @Binds abstract fun bindAppDispatchers(impl: DefaultAppDispatchers): AppDispatchers
+
+    @Binds
+    abstract fun bindAppDispatchers(impl: DefaultAppDispatchers): AppDispatchers
 
     companion object {
-        /** Counts deep sleep and ignores changes to the device clock. */
-        @Provides fun provideTimeSource(): TimeSource.WithComparableMarks = ElapsedRealtimeTimeSource
+        /**
+         * Counts deep sleep and ignores changes to the device clock: [ElapsedRealtimeTimeSource].
+         */
+        @Provides
+        fun provideTimeSource(): TimeSource.WithComparableMarks = ElapsedRealtimeTimeSource
     }
 }
 
-// :core:network · base URL is its own binding so E2E tests can replace it
+// :core:network · BaseUrlModule.kt
+/** Public TVMaze API: no key, ~20 calls / 10 s per IP (HTTP 429 beyond that). */
+private const val TVMAZE_BASE_URL = "https://api.tvmaze.com/"
+
 /** Replaced in E2E by a `@TestInstallIn` module that returns the MockWebServer URL. */
 @Module
 @InstallIn(SingletonComponent::class)
 object BaseUrlModule {
-    @Provides @BaseUrl fun provideBaseUrl(): String = TVMAZE_BASE_URL
+    @Provides
+    @BaseUrl
+    fun provideBaseUrl(): String = TVMAZE_BASE_URL
 }
-
-private const val TVMAZE_BASE_URL = "https://api.tvmaze.com/"
 ```
 
 ## How to test it

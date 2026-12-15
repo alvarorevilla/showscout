@@ -78,12 +78,12 @@ class SearchToDetailTest {
     fun GIVEN_launch_WHEN_shown_THEN_highly_rated_first_and_a_tap_opens_its_detail() {
         // Given
         serve { target ->
-            if (target == TOP_RATED_DETAIL_TARGET) ok(TOP_RATED_DETAIL_FIXTURE) else NOT_FOUND
+            if (target == HIGHLY_RATED_DETAIL_TARGET) ok(HIGHLY_RATED_DETAIL_FIXTURE) else NOT_FOUND
         }
 
         // When
         composeRule.waitUntilExactlyOneExists(
-            hasTestTag(SearchTestTags.TOP_RATED_HEADING),
+            hasTestTag(SearchTestTags.HIGHLY_RATED_HEADING),
             TIMEOUT_MS
         )
 
@@ -95,9 +95,9 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(BREAKING_BAD).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
-        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(BREAKING_BAD)
-        assertEquals(listOf(INDEX_TARGET, TOP_RATED_DETAIL_TARGET), recorded())
+        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
+        composeRule.onNodeWithTag(DetailTestTags.NAME).assertTextEquals(BREAKING_BAD)
+        assertEquals(listOf(INDEX_TARGET, HIGHLY_RATED_DETAIL_TARGET), recorded())
     }
 
     @Test
@@ -117,16 +117,16 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(FROM).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
-        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(FROM)
+        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
+        composeRule.onNodeWithTag(DetailTestTags.NAME).assertTextEquals(FROM)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), recorded())
 
         // When: back
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
         // Then: the results are still there, without a new request. The detail is gone first: its
-        // title is "FROM" too, so it must not be the node found.
-        composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
+        // name is "FROM" too, so it must not be the node found.
+        composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
         composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), recorded())
     }
@@ -200,7 +200,7 @@ class SearchToDetailTest {
         const val DETAIL_FIXTURE = "show_54723.json"
 
         /** Breaking Bad's detail: the start screen's first row, the one its test opens. */
-        const val TOP_RATED_DETAIL_FIXTURE = "show_169.json"
+        const val HIGHLY_RATED_DETAIL_FIXTURE = "show_169.json"
         const val INDEX_FIXTURE = "shows_page_0.json"
         const val INDEX_TARGET = "/shows?page=0"
         const val BREAKING_BAD = "Breaking Bad"
@@ -210,7 +210,7 @@ class SearchToDetailTest {
         const val FROM_TARGET = "/search/shows?q=from"
         const val LOST_TARGET = "/search/shows?q=lost"
         const val DETAIL_TARGET = "/shows/54723"
-        const val TOP_RATED_DETAIL_TARGET = "/shows/169"
+        const val HIGHLY_RATED_DETAIL_TARGET = "/shows/169"
 
         /**
          * First "from" result, titled in capitals: on screen whatever its size, and only in those

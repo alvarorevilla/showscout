@@ -17,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -215,7 +216,7 @@ class ConnectivityManagerNetworkMonitorTest {
     }
 
     @Test
-    fun `GIVEN no ConnectivityManager WHEN collecting THEN offline and the flow completes`() =
+    fun `GIVEN no ConnectivityManager WHEN collecting THEN online, unknown, and the flow completes`() =
         runTest {
             // Given
             val contextWithoutConnectivity = object : ContextWrapper(context) {
@@ -225,14 +226,14 @@ class ConnectivityManagerNetworkMonitorTest {
 
             // When: the source the monitor shares
             validatedDefaultNetwork(contextWithoutConnectivity, logger).test {
-                // Then
-                assertFalse(awaitItem())
+                // Then: nothing can report a reconnection, so no screen may claim offline
+                assertTrue(awaitItem())
                 awaitComplete()
             }
         }
 
     @Test
-    fun `GIVEN registering the callback throws WHEN collecting THEN the seeded value and a warning`() =
+    fun `GIVEN a failing registration WHEN collecting THEN it ends online, with a warning`() =
         runTest {
             // Given: some devices refuse the callback (too many registered, a denied permission)
             val failure = SecurityException(REGISTRATION_DENIED)
@@ -251,12 +252,12 @@ class ConnectivityManagerNetworkMonitorTest {
                     }
             }
 
-            // When: the source the monitor shares
-            validatedDefaultNetwork(refusingContext, logger).test {
-                // Then
-                assertFalse(awaitItem())
-                awaitComplete()
-            }
+            // When: the source the monitor shares, collected to its end
+            val values = validatedDefaultNetwork(refusingContext, logger).toList()
+
+            // Then: it ends online, since no change can be followed from here (the seed may be
+            // conflated away: only the last value is promised)
+            assertTrue(values.last())
             assertEquals(listOf(failure), logger.warnings.map { it.throwable })
         }
 
@@ -295,38 +296,41 @@ class ConnectivityManagerNetworkMonitorTest {
     }
 
     @Test
-    fun `GIVEN a refused callback WHEN collecting the monitor THEN offline, no crash`() = runTest {
-        // Given
-        val refusingManager = mockk<ConnectivityManager>(relaxed = true) {
-            every { activeNetwork } returns null
-            every {
-                registerDefaultNetworkCallback(any<ConnectivityManager.NetworkCallback>())
-            } throws SecurityException(REGISTRATION_DENIED)
-        }
-        val refusingContext = object : ContextWrapper(context) {
-            override fun getSystemService(name: String): Any? =
-                if (name == Context.CONNECTIVITY_SERVICE) {
-                    refusingManager
-                } else {
-                    super.getSystemService(name)
-                }
-        }
-        val refusing = ConnectivityManagerNetworkMonitor(
-            refusingContext,
-            logger,
-            backgroundScope + UnconfinedTestDispatcher(testScheduler)
-        )
+    fun `GIVEN a refused callback WHEN collecting the monitor THEN it ends online, no crash`() =
+        runTest {
+            // Given
+            val refusingManager = mockk<ConnectivityManager>(relaxed = true) {
+                every { activeNetwork } returns null
+                every {
+                    registerDefaultNetworkCallback(any<ConnectivityManager.NetworkCallback>())
+                } throws SecurityException(REGISTRATION_DENIED)
+            }
+            val refusingContext = object : ContextWrapper(context) {
+                override fun getSystemService(name: String): Any? =
+                    if (name == Context.CONNECTIVITY_SERVICE) {
+                        refusingManager
+                    } else {
+                        super.getSystemService(name)
+                    }
+            }
+            val refusing = ConnectivityManagerNetworkMonitor(
+                refusingContext,
+                logger,
+                backgroundScope + UnconfinedTestDispatcher(testScheduler)
+            )
 
-        // When
-        refusing.isOnline.test {
-            // Then: the shared flow keeps the seeded value; the monitor never throws
-            assertFalse(awaitItem())
-            cancelAndIgnoreRemainingEvents()
+            // When
+            refusing.isOnline.test {
+                // Then: the shared flow replays online for good, so no screen promises a retry; it
+                // never throws
+                assertTrue(expectMostRecentItem())
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
         }
-    }
 
     @Test
-    fun `GIVEN a screen leaving WHEN another subscribes while sharing stops THEN no repeated value`() =
+    fun `GIVEN a screen leaving WHEN another subscribes as sharing stops THEN no repeated value`() =
         runTest {
             // Given: the app scope on a queued dispatcher, so sharing stops a step later
             setActiveNetworkValidated(true)
@@ -359,7 +363,7 @@ class ConnectivityManagerNetworkMonitorTest {
                 backgroundScope + StandardTestDispatcher(testScheduler)
             )
             val first = backgroundScope.launch {
-                shared.retryWhenOnline(returning = false, content = flowOf(WaitingForNetwork)) {}
+                shared.retryWhenOnline(isReturning = false, content = flowOf(WaitingForNetwork)) {}
             }
             runCurrent()
             var retries = 0
@@ -367,7 +371,7 @@ class ConnectivityManagerNetworkMonitorTest {
             // When: it leaves and comes back at once, with an error to retry
             first.cancel()
             backgroundScope.launch {
-                shared.retryWhenOnline(returning = true, content = flowOf(WaitingForNetwork)) {
+                shared.retryWhenOnline(isReturning = true, content = flowOf(WaitingForNetwork)) {
                     retries++
                 }
             }

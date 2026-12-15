@@ -11,6 +11,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -39,14 +40,29 @@ class ScoutErrorTest {
     private fun text(@StringRes id: Int) =
         ApplicationProvider.getApplicationContext<Context>().getString(id)
 
-    private fun render(error: DataError) = composeRule.setContent {
+    /** The note that a network error retries by itself when the connection comes back. */
+    private val retryNote get() = text(R.string.error_retry_when_connection_returns)
+
+    private fun render(error: DataError, isOffline: Boolean = false) = composeRule.setContent {
         ScoutTheme {
-            ScoutError(error = error.toErrorUi(), onRetry = { retries++ }, onBack = { backs++ })
+            ScoutError(
+                error = error.toErrorUi(),
+                isOffline = isOffline,
+                onRetry = { retries++ },
+                onBack = { backs++ }
+            )
+        }
+    }
+
+    /** A screen with no Back to offer: the error falls back to Retry. */
+    private fun renderWithoutBack(error: DataError) = composeRule.setContent {
+        ScoutTheme {
+            ScoutError(error = error.toErrorUi(), isOffline = false, onRetry = { retries++ })
         }
     }
 
     @Test
-    fun `GIVEN a network error WHEN tapping Retry THEN retry, told it retries when online`() {
+    fun `GIVEN a network error WHEN tapping Retry THEN it retries`() {
         // Given
         render(DataError.Network)
 
@@ -55,19 +71,89 @@ class ScoutErrorTest {
 
         // Then
         assertEquals(1, retries)
-        composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while offline WHEN rendered THEN the note says it retries itself`() {
+        // When
+        render(DataError.Network, isOffline = true)
+
+        // Then
+        composeRule.onNodeWithText(retryNote).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while online WHEN rendered THEN no note about retrying itself`() {
+        // When: a connection failed while the device reports online; no reconnection will come
+        render(DataError.Network, isOffline = false)
+
+        // Then: the message and Retry only
+        composeRule.onNodeWithText(retryNote).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.error_network)).assertExists()
+        composeRule.onNodeWithText(text(R.string.action_retry)).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while offline WHEN rendered THEN the offline icon`() {
+        // When
+        render(DataError.Network, isOffline = true)
+
+        // Then
+        composeRule.onNodeWithTag(ScoutErrorTestTags.OFFLINE_ICON).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while online WHEN rendered THEN the generic error icon`() {
+        // When: an offline icon would say the device is offline, and it is not
+        render(DataError.Network, isOffline = false)
+
+        // Then
+        composeRule.onNodeWithTag(ScoutErrorTestTags.ERROR_ICON).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a server error while offline WHEN rendered THEN the generic error icon`() {
+        // When: only a network error is drawn as offline
+        render(DataError.Server(SERVER_ERROR), isOffline = true)
+
+        // Then
+        composeRule.onNodeWithTag(ScoutErrorTestTags.ERROR_ICON).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error WHEN rendered THEN no Back`() {
+        // When
+        render(DataError.Network)
+
+        // Then
         composeRule.onNodeWithText(text(R.string.action_back)).assertDoesNotExist()
     }
 
     @Test
-    fun `GIVEN a window too short for the state WHEN scrolled to Retry THEN shown and it retries`() {
-        // Given: landscape with a large font leaves less height than the icon, texts and button need
+    fun `GIVEN a network error WHEN rendered THEN nothing says the device is offline`() {
+        // When: the same error comes from a failed connection while the device is online
+        render(DataError.Network)
+
+        // Then
+        listOf(OFFLINE, BACK_ONLINE).forEach { claim ->
+            composeRule.onNodeWithText(claim, substring = true, ignoreCase = true)
+                .assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `GIVEN a window too short for the state WHEN scrolled to Retry THEN shown, it retries`() {
+        // Given: landscape with a large font leaves less height than the icon, texts and button
+        // need
         composeRule.setContent {
             ScoutTheme {
                 Box(Modifier.height(SHORT_WINDOW)) {
-                    ScoutError(error = DataError.Network.toErrorUi(), onRetry = {
-                        retries++
-                    }, onBack = {})
+                    ScoutError(
+                        error = DataError.Network.toErrorUi(),
+                        isOffline = true,
+                        onRetry = { retries++ },
+                        onBack = {}
+                    )
                 }
             }
         }
@@ -82,7 +168,7 @@ class ScoutErrorTest {
     }
 
     @Test
-    fun `GIVEN not found WHEN tapping Back THEN back, and there is no Retry`() {
+    fun `GIVEN not found WHEN tapping Back THEN back`() {
         // Given
         render(DataError.NotFound)
 
@@ -91,32 +177,54 @@ class ScoutErrorTest {
 
         // Then
         assertEquals(1, backs)
+    }
+
+    @Test
+    fun `GIVEN not found WHEN rendered THEN no Retry`() {
+        // When
+        render(DataError.NotFound)
+
+        // Then
         composeRule.onNodeWithText(text(R.string.action_retry)).assertDoesNotExist()
     }
 
     @Test
-    fun `GIVEN not found on a screen with nowhere to go back WHEN rendered THEN Retry instead`() {
+    fun `GIVEN not found with nowhere to go back WHEN tapping Retry THEN it retries`() {
+        // Given
+        renderWithoutBack(DataError.NotFound)
+
         // When
-        composeRule.setContent {
-            ScoutTheme {
-                ScoutError(error = DataError.NotFound.toErrorUi(), onRetry = { retries++ })
-            }
-        }
         composeRule.onNodeWithText(text(R.string.action_retry)).performClick()
 
         // Then
         assertEquals(1, retries)
+    }
+
+    @Test
+    fun `GIVEN not found with nowhere to go back WHEN rendered THEN no Back`() {
+        // When
+        renderWithoutBack(DataError.NotFound)
+
+        // Then
         composeRule.onNodeWithText(text(R.string.action_back)).assertDoesNotExist()
     }
 
     @Test
-    fun `GIVEN a server error WHEN rendered THEN Retry without the online note`() {
+    fun `GIVEN a server error WHEN rendered THEN Retry`() {
         // When
         render(DataError.Server(SERVER_ERROR))
 
         // Then
         composeRule.onNodeWithText(text(R.string.action_retry)).assertExists()
-        composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN a server error while offline WHEN rendered THEN no note about retrying itself`() {
+        // When: only a network error retries on a reconnection
+        render(DataError.Server(SERVER_ERROR), isOffline = true)
+
+        // Then
+        composeRule.onNodeWithText(retryNote).assertDoesNotExist()
     }
 
     @Test
@@ -134,5 +242,7 @@ class ScoutErrorTest {
     private companion object {
         val SHORT_WINDOW = 120.dp
         const val SERVER_ERROR = 500
+        const val OFFLINE = "offline"
+        const val BACK_ONLINE = "back online"
     }
 }

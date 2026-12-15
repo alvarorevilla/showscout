@@ -16,9 +16,9 @@ private const val DEFAULT_RATING = 7.8
 private const val DEFAULT_NETWORK = "MGM+"
 private const val DEFAULT_SUMMARY =
     "FROM unravels the mystery of a nightmarish town that traps all those who enter."
-private val DEFAULT_PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
+private val defaultPremiered: LocalDate = LocalDate.of(2022, 2, 20)
 private const val NOT_A_VALID_QUERY = "Not a valid search query: "
-private val DEFAULT_SCHEDULE = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null)
+private val defaultSchedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null)
 
 /**
  * A valid [Show] based on the real data of FROM (TVMaze 54723); override only what the test is
@@ -28,10 +28,10 @@ fun aShow(
     id: Int = DEFAULT_ID,
     name: String = DEFAULT_NAME,
     genres: List<String> = listOf(DEFAULT_GENRE),
-    premiered: LocalDate? = DEFAULT_PREMIERED,
+    premiered: LocalDate? = defaultPremiered,
     ended: LocalDate? = null,
     rating: Double? = DEFAULT_RATING,
-    schedule: Schedule? = DEFAULT_SCHEDULE,
+    schedule: Schedule? = defaultSchedule,
     posterSmallUrl: String? = null,
     posterLargeUrl: String? = null,
     status: ShowStatus? = ShowStatus.Running,

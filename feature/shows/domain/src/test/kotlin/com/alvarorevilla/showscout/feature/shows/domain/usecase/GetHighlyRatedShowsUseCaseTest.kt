@@ -2,6 +2,7 @@ package com.alvarorevilla.showscout.feature.shows.domain.usecase
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.architecture.domain.usecase.invoke
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
@@ -15,11 +16,14 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** The start screen's ranking of the TVMaze index, with a fake and with a MockK mock. */
-class GetTopRatedShowsUseCaseTest {
+/**
+ * The start screen's ranking of the TVMaze index. The behavior runs on the fake; the MockK mock only
+ * verifies the call (the index once, nothing else).
+ */
+class GetHighlyRatedShowsUseCaseTest {
 
     private val repository = FakeShowRepository()
-    private val getTopRated = GetTopRatedShowsUseCase(repository)
+    private val getHighlyRated = GetHighlyRatedShowsUseCase(repository)
 
     @Test
     fun `GIVEN the index WHEN ranking THEN highest rating first, ties in index order`() = runTest {
@@ -34,7 +38,7 @@ class GetTopRatedShowsUseCaseTest {
         )
 
         // When
-        val shows = topRated()
+        val shows = highlyRated()
 
         // Then
         assertEquals(listOf(FOURTH_ID, SECOND_ID, FIRST_ID, THIRD_ID), shows.map(Show::id))
@@ -49,7 +53,7 @@ class GetTopRatedShowsUseCaseTest {
             )
 
         // When
-        val shows = topRated()
+        val shows = highlyRated()
 
         // Then
         assertEquals(listOf(SECOND_ID), shows.map(Show::id))
@@ -62,24 +66,11 @@ class GetTopRatedShowsUseCaseTest {
         repository.indexResult = Outcome.Success(index)
 
         // When
-        val shows = topRated()
+        val shows = highlyRated()
 
         // Then
         assertEquals(MAX_SHOWS, shows.size)
         assertEquals((MAX_SHOWS + EXTRA downTo EXTRA + 1).toList(), shows.map(Show::id))
-    }
-
-    @Test
-    fun `GIVEN a repository failure WHEN ranking THEN the same failure`() = runTest {
-        // Given
-        repository.indexResult = Outcome.Failure(DataError.Network)
-
-        // When
-        val result = getTopRated(Unit)
-
-        // Then
-        assertEquals(Outcome.Failure(DataError.Network), result)
-        assertEquals(1, repository.indexRequests)
     }
 
     @Test
@@ -90,35 +81,42 @@ class GetTopRatedShowsUseCaseTest {
             Outcome.Success(listOf(aShow(id = FIRST_ID, rating = HIGH)))
 
         // When
-        val result = GetTopRatedShowsUseCase(mockedRepository)(Unit)
+        GetHighlyRatedShowsUseCase(mockedRepository)()
 
         // Then
-        assertEquals(
-            listOf(FIRST_ID),
-            assertIs<Outcome.Success<List<Show>>>(result).value.map(Show::id)
-        )
         coVerify(exactly = 1) { mockedRepository.getIndex() }
         confirmVerified(mockedRepository)
     }
 
     @Test
-    fun `GIVEN a mocked repository failure WHEN ranking THEN the same failure is returned`() =
+    fun `GIVEN a repository failure WHEN ranking THEN the same failure is returned`() = runTest {
+        // Given
+        repository.indexResult = Outcome.Failure(DataError.Network)
+
+        // When
+        val result = getHighlyRated()
+
+        // Then
+        assertEquals(Outcome.Failure(DataError.Network), result)
+    }
+
+    @Test
+    fun `GIVEN a mocked repository failure WHEN ranking THEN the index is asked for once`() =
         runTest {
             // Given
             val mockedRepository = mockk<ShowRepository>()
             coEvery { mockedRepository.getIndex() } returns Outcome.Failure(DataError.Network)
 
             // When
-            val result = GetTopRatedShowsUseCase(mockedRepository)(Unit)
+            GetHighlyRatedShowsUseCase(mockedRepository)()
 
-            // Then
-            assertEquals(Outcome.Failure(DataError.Network), result)
+            // Then: a failure is not retried inside the use case
             coVerify(exactly = 1) { mockedRepository.getIndex() }
             confirmVerified(mockedRepository)
         }
 
-    private suspend fun topRated(): List<Show> =
-        assertIs<Outcome.Success<List<Show>>>(getTopRated(Unit)).value
+    private suspend fun highlyRated(): List<Show> =
+        assertIs<Outcome.Success<List<Show>>>(getHighlyRated()).value
 
     private companion object {
         const val FIRST_ID = 1

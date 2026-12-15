@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
-import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
 import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
@@ -14,12 +13,14 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 /**
  * Detail screen. [showId] comes from navigation at runtime, so it is assisted: typed, non-null and
@@ -41,8 +42,8 @@ internal class DetailViewModel @AssistedInject constructor(
      * Load attempts of [showId]: the first on [onInitialize], one more per Retry. The runner the
      * search planner uses: a Retry cancels the running load in the call (its request included) and
      * an answer of a replaced attempt is dropped even if already on its way, so only the last
-     * attempt can reach the screen. *Rejected:* a flow of attempt numbers with `flatMapLatest` only,
-     * whose replaced answer still landed after a Retry tapped while it was being delivered.
+     * attempt can reach the screen. *Rejected:* a flow of attempt numbers with `flatMapLatest`
+     * only, whose replaced answer still landed after a Retry tapped while it was being delivered.
      */
     private val attempts = LatestAttemptRunner(showId)
 
@@ -57,11 +58,13 @@ internal class DetailViewModel @AssistedInject constructor(
      * Retry as the button (as search does). Only while the screen is observed: nobody gets a
      * request they cannot see. `Starting` and `Loading` are the load in flight: its outcome alone
      * may use a reconnection's retry. One constant names it: a Retry only shows on an error, so no
-     * load here starts while another one runs.
+     * load here starts while another one runs. The state follows the connectivity, so the error
+     * promises a retry only while offline.
      */
-    override suspend fun whileObserved(isReturning: Boolean) =
+    override suspend fun whileObserved(isReturning: Boolean) = coroutineScope {
+        launch { followConnectivity() }
         networkMonitor.retryConnectivityErrors(
-            returning = isReturning,
+            isReturning = isReturning,
             visibleContent = reducedState.map { state -> state.content },
             errorOf = { content -> (content as? DetailContent.Error)?.cause },
             loadInFlight = { content ->
@@ -69,8 +72,20 @@ internal class DetailViewModel @AssistedInject constructor(
                     content == DetailContent.Starting || content == DetailContent.Loading
                 }
             },
-            retry = { onEvent(DetailEvent.Retry) }
+            retry = { attempts.replace(showId) }
         )
+    }
+
+    /**
+     * The monitor's value in the state while observed, so a network error says it retries by itself
+     * only while offline: the retry runs on a reconnection, and none is coming while online. Its
+     * own subscription, apart from the retry's: a repeated value only repeats a state, it never
+     * retries. A monitor that cannot follow the network reports online, so the note never promises
+     * a retry that nothing would run. *Rejected:* one more parameter of `retryConnectivityErrors`,
+     * which would mix the note into the retry rule shared by every screen.
+     */
+    private suspend fun followConnectivity() = networkMonitor.isOnline
+        .collect { isOnline -> dispatch(DetailResult.ConnectivityChanged(isOnline)) }
 
     /**
      * Every reduced state, for a test that must see each reduction in the call (the Retry race at
@@ -78,16 +93,15 @@ internal class DetailViewModel @AssistedInject constructor(
      * test reading it could miss a state that was replaced before that task ran. *Rejected:*
      * reflection on the base class's private state; widening `reducedState` for every screen.
      */
-    @VisibleForTesting
     internal val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {
-        DetailEvent.Retry -> attempts.replace(showId)
+        DetailEvent.RetryClicked -> attempts.replace(showId)
 
         // Also the recovery of NotFound: going back is the only thing that can help.
         DetailEvent.BackClicked -> sendEffect(DetailEffect.NavigateBack)
 
-        DetailEvent.LinkFailed -> sendEffect(linkFailedEffect(DetailEffect::ShowMessage))
+        DetailEvent.LinkFailed -> sendEffect(linkFailedEffect(DetailEffect::DisplayMessage))
     }
 
     override fun reduce(state: DetailState, result: DetailResult): DetailState = when (result) {
@@ -100,6 +114,8 @@ internal class DetailViewModel @AssistedInject constructor(
         is DetailResult.Failed -> state.copy(
             content = DetailContent.Error(result.error)
         )
+
+        is DetailResult.ConnectivityChanged -> state.copy(isOffline = !result.isOnline)
     }
 
     /**

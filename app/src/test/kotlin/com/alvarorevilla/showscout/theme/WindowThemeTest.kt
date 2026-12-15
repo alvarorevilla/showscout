@@ -40,7 +40,7 @@ class WindowThemeTest {
     @Test
     fun `GIVEN dark stored, light system WHEN applied THEN dark mode, light icons, graphite`() {
         // When
-        WindowTheme(activity).apply(AppSettings(ThemeMode.Dark))
+        WindowTheme(activity).applyTo(AppSettings(ThemeMode.Dark))
 
         // Then
         assertEquals(AppCompatDelegate.MODE_NIGHT_YES, activity.delegate.localNightMode)
@@ -52,7 +52,7 @@ class WindowThemeTest {
     @Test
     fun `GIVEN light stored WHEN applied THEN light mode, dark bar icons, off-white window`() {
         // When
-        WindowTheme(activity).apply(AppSettings(ThemeMode.Light))
+        WindowTheme(activity).applyTo(AppSettings(ThemeMode.Light))
 
         // Then
         assertEquals(AppCompatDelegate.MODE_NIGHT_NO, activity.delegate.localNightMode)
@@ -64,7 +64,7 @@ class WindowThemeTest {
     @Test
     fun `GIVEN nothing stored and a light system WHEN applied THEN follow the system, light`() {
         // When
-        WindowTheme(activity).apply(AppSettings(ThemeMode.System))
+        WindowTheme(activity).applyTo(AppSettings(ThemeMode.System))
 
         // Then
         assertEquals(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, activity.delegate.localNightMode)
@@ -76,11 +76,11 @@ class WindowThemeTest {
     fun `GIVEN dark applied WHEN the bars are restyled light THEN applying again restores them`() {
         // Given: what AppCompat did on a language change
         val window = WindowTheme(activity)
-        window.apply(AppSettings(ThemeMode.Dark))
+        window.applyTo(AppSettings(ThemeMode.Dark))
         bars.isAppearanceLightStatusBars = true
 
         // When: MainActivity re-applies after each configuration change
-        window.apply(AppSettings(ThemeMode.Dark))
+        window.applyTo(AppSettings(ThemeMode.Dark))
 
         // Then
         assertFalse(bars.isAppearanceLightStatusBars)

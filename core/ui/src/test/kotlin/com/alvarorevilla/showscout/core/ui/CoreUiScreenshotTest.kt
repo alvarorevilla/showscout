@@ -31,20 +31,42 @@ class CoreUiScreenshotTest(private val darkTheme: Boolean) {
     }
 
     @Test
-    fun `GIVEN a network error WHEN rendered THEN matches the reference`() =
+    fun `GIVEN a network error while offline WHEN rendered THEN matches the reference`() =
         capture(ERROR_NETWORK) {
-            ScoutError(error = DataError.Network.toErrorUi(), onRetry = {}, onBack = {})
+            ScoutError(
+                error = DataError.Network.toErrorUi(),
+                isOffline = true,
+                onRetry = {},
+                onBack = {}
+            )
+        }
+
+    @Test
+    fun `GIVEN a network error while online WHEN rendered THEN matches the reference`() =
+        capture(ERROR_NETWORK_ONLINE) {
+            ScoutError(
+                error = DataError.Network.toErrorUi(),
+                isOffline = false,
+                onRetry = {},
+                onBack = {}
+            )
         }
 
     @Test
     fun `GIVEN not found WHEN rendered THEN matches the reference`() = capture(ERROR_NOT_FOUND) {
-        ScoutError(error = DataError.NotFound.toErrorUi(), onRetry = {}, onBack = {})
+        ScoutError(
+            error = DataError.NotFound.toErrorUi(),
+            isOffline = false,
+            onRetry = {},
+            onBack = {}
+        )
     }
 
     @Test
     fun `GIVEN a server error WHEN rendered THEN matches the reference`() = capture(ERROR_SERVER) {
         ScoutError(
             error = DataError.Server(INTERNAL_SERVER_ERROR).toErrorUi(),
+            isOffline = false,
             onRetry = {},
             onBack = {}
         )
@@ -60,9 +82,10 @@ class CoreUiScreenshotTest(private val darkTheme: Boolean) {
 
         private const val EMPTY = "scout_empty"
         private const val ERROR_NETWORK = "scout_error_network"
+        private const val ERROR_NETWORK_ONLINE = "scout_error_network_online"
         private const val ERROR_NOT_FOUND = "scout_error_not_found"
         private const val ERROR_SERVER = "scout_error_server"
         private const val INTERNAL_SERVER_ERROR = 500
-        private const val NO_RESULTS = "No shows found for \"zzzz\""
+        private const val NO_RESULTS = "No shows found for “zzzz”."
     }
 }

@@ -8,5 +8,5 @@ internal sealed interface DetailEffect {
     data object NavigateBack : DetailEffect
 
     /** Transient message (snackbar), e.g. no app can open an external link. */
-    data class ShowMessage(@StringRes val messageRes: Int) : DetailEffect
+    data class DisplayMessage(@StringRes val messageRes: Int) : DetailEffect
 }

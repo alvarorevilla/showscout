@@ -19,7 +19,8 @@ the interface is the only description of the remote contract.
 - **Relative paths, no base URL here.** The base URL is a separate `@BaseUrl` binding in `:core:network`
   ([di-module](di-module.md)), so E2E tests point the same interface at a MockWebServer.
 - **Only the endpoints the app uses:** `search/shows` (up to 10 results, no paging), `shows?page=0` (the first page of
-  the index, for the start screen; the page is part of the path, since no other is read) and `shows/{id}`.
+  the index, for the start screen; the page is a `@Query("page")` with `0` as its default, so Retrofit encodes it like
+  any other parameter) and `shows/{id}`.
 - **Created by Hilt from the shared `Retrofit`** in `ShowDataModule`, reusing the single OkHttp client and `Json`.
 
 ## Rules
@@ -36,8 +37,11 @@ private const val ID_PARAM = "id"
 private const val SEARCH_PATH = "search/shows"
 private const val SHOW_PATH = "shows/{$ID_PARAM}"
 
+private const val INDEX_PATH = "shows"
+private const val PAGE_PARAM = "page"
+
 /** The start screen reads only the first page of the index. */
-private const val INDEX_PATH = "shows?page=0"
+private const val FIRST_PAGE = 0
 
 /**
  * TVMaze endpoints used by the app. Suspend functions: a cancelled search drops its HTTP request.
@@ -50,13 +54,14 @@ internal interface TvMazeApi {
     suspend fun searchShows(@Query(QUERY_PARAM) query: String): List<SearchResultDto>
 
     /**
-     * The first page of the index: up to 250 shows ordered by id, the same shape as the detail.
+     * One [page] of the index: up to 250 shows ordered by id, the same shape as the detail. A
+     * query parameter, not part of the path, so Retrofit encodes it like any other.
      */
     @GET(INDEX_PATH)
-    suspend fun getShowIndex(): List<ShowDto>
+    suspend fun getShowIndex(@Query(PAGE_PARAM) page: Int = FIRST_PAGE): List<ShowDto>
 
     @GET(SHOW_PATH)
-    suspend fun getShow(@Path(ID_PARAM) id: Int): ShowDto
+    suspend fun getShowById(@Path(ID_PARAM) id: Int): ShowDto
 }
 ```
 

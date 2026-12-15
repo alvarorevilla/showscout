@@ -38,7 +38,7 @@ class ScoutSearchFieldTest {
 
     private val clearDescription =
         ApplicationProvider.getApplicationContext<Context>()
-            .getString(R.string.scout_cd_clear_search)
+            .getString(R.string.scout_clear_search)
 
     private val field = TextFieldState()
     private var searches = 0

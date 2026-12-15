@@ -20,18 +20,18 @@ Renders a feature screen. `SearchRoute` connects the ViewModel to the UI (state,
   [navigation entries](navigation-entries.md) decide what a click means. The handler cannot suspend: a snackbar
   is shown in the Route's own scope (`rememberMessageShower`, `:core:ui`, shared by every Route), so a navigation
   sent after a message never waits for it.
-- **Edge-to-edge lists:** the Screen pads by `padding.withoutBottom()` and gives the bottom inset (navigation bar
+- **Edge-to-edge lists:** the Screen pads by `framePadding(padding)` and gives the bottom inset (navigation bar
   or keyboard) to the scrolling content as `contentPadding` (detail: bottom padding inside the scroll), so content
   scrolls under the navigation bar and the last item clears it. The other states pad by it, outside their own
   scroll.
 - **A single `onEvent: (SearchEvent) -> Unit`** instead of one lambda per action: the signature stays stable as
   events are added, and it mirrors the ViewModel's single entry point.
 - **Exhaustive `when (content)`** (the body takes the content, not the whole state) renders exactly one of
-  TopRated / TooShort / Loading / Empty / Error / Success ([ux](../../conventions/ux.md)).
+  HighlyRated / TooShort / Loading / Empty / Error / Success ([ux](../../conventions/ux.md)).
 - **`LazyColumn` items keyed by id, with a `contentType`** (heading, row, credit): Compose keeps item state and
   animations correct when results change, and reuses a row's composition only for another row. Both lists are one
-  `ShowList` with an optional header and footer (the top-rated heading and the TVMaze credit). *Rejected:* one list
-  composable per content (two copies of the lazy column) and an `isTopRated` switch (a boolean that changes the
+  `ShowList` with an optional header and footer (the highly rated heading and the TVMaze credit). *Rejected:* one list
+  composable per content (two copies of the lazy column) and an `isHighlyRated` switch (a boolean that changes the
   layout).
 - **The content is the field's text's, in every frame.** The body draws `SearchState.contentFor(field text)` through
   a `derivedStateOf`: the reducer's content when it belongs to the field's text, else the waiting content. The
@@ -61,7 +61,7 @@ private const val NO_TEXT = ""
 private const val PREVIEW_ONE_CHARACTER = "f"
 private val ScreenPadding = 16.dp
 private val HeadingPadding = 8.dp
-private const val HEADING_KEY = "top_rated_heading"
+private const val HEADING_KEY = "highly_rated_heading"
 private const val CREDIT_KEY = "tvmaze_credit"
 
 // Content types of the list items: the lazy list reuses an item's composition only for one of the
@@ -85,7 +85,7 @@ internal fun SearchRoute(
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name)
-            is SearchEffect.ShowMessage -> showMessage(effect.messageRes)
+            is SearchEffect.DisplayMessage -> showMessage(effect.messageRes)
         }
     }
     SearchScreen(
@@ -131,7 +131,7 @@ internal fun SearchScreen(
     ) { padding ->
         // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside
         // it.
-        Column(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
+        Column(Modifier.padding(framePadding(padding)).fillMaxSize()) {
             ScoutSearchField(
                 state = query,
                 onSearch = { onEvent(SearchEvent.Submitted) },
@@ -144,6 +144,7 @@ internal fun SearchScreen(
             )
             SearchBody(
                 content = content,
+                isOffline = state.isOffline,
                 onEvent = onEvent,
                 bottomInset = padding.calculateBottomPadding()
             )
@@ -156,17 +157,19 @@ internal fun SearchScreen(
  * padding; the other states (hint, empty, error) pad by it outside their own scroll, so they never
  * sit behind the bar or the keyboard.
  * The skeleton is decorative and may run under the bar, as the list it stands for does.
+ * [isOffline] decides whether a network error says it retries by itself.
  */
 @Composable
 private fun SearchBody(
     content: SearchContent,
+    isOffline: Boolean,
     onEvent: (SearchEvent) -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier
 ) {
     val clearOfBar = modifier.padding(bottom = bottomInset)
     when (content) {
-        is SearchContent.TopRated -> if (content.shows.isEmpty()) {
+        is SearchContent.HighlyRated -> if (content.shows.isEmpty()) {
             NoRatedShowsContent(
                 onLinkError = { onEvent(SearchEvent.LinkFailed) },
                 modifier = clearOfBar
@@ -177,7 +180,7 @@ private fun SearchBody(
                 onEvent = onEvent,
                 bottomInset = bottomInset,
                 modifier = modifier,
-                header = { TopRatedHeading() },
+                header = { HighlyRatedHeading() },
                 footer = { Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) }) }
             )
         }
@@ -200,7 +203,8 @@ private fun SearchBody(
 
         is SearchContent.Error -> ScoutError(
             error = content.errorUi,
-            onRetry = { onEvent(SearchEvent.Retry) },
+            isOffline = isOffline,
+            onRetry = { onEvent(SearchEvent.RetryClicked) },
             modifier = clearOfBar
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
@@ -212,7 +216,7 @@ private fun SearchBody(
 
 /**
  * The rows of [shows], filling the screen under the field, with an optional [header] above them
- * and [footer] after them (the top-rated list: its heading, and the TVMaze credit its license
+ * and [footer] after them (the highly rated list: its heading, and the TVMaze credit its license
  * asks for). The bottom inset is the content padding, so the last item scrolls clear of the bar.
  * *Rejected:* one list composable per content, two copies of the same lazy column.
  */
@@ -240,13 +244,13 @@ private fun ShowList(
     }
 }
 
-/** What the top-rated list is, above its rows. */
+/** What the highly rated list is, above its rows. */
 @Composable
-private fun TopRatedHeading(modifier: Modifier = Modifier) = ScoutSectionTitle(
-    text = stringResource(R.string.search_top_rated),
+private fun HighlyRatedHeading(modifier: Modifier = Modifier) = ScoutSectionTitle(
+    text = stringResource(R.string.search_highly_rated),
     modifier = modifier
         .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
-        .testTag(SearchTestTags.TOP_RATED_HEADING)
+        .testTag(SearchTestTags.HIGHLY_RATED_HEADING)
 )
 
 @Composable
@@ -292,8 +296,9 @@ private fun Hint(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Skeleton rows shaped like [ShowRow]; one "Loading results" node for TalkBack, a polite live region
- * as the hint is: it replaces the content as the user types, so it is said without moving focus.
+ * Skeleton rows shaped like [ShowRow]; one "Loading results" node for TalkBack, a polite live
+ * region as the hint is: it replaces the content as the user types, so it is said without moving
+ * focus.
  */
 @Composable
 private fun LoadingContent(modifier: Modifier = Modifier) {
@@ -325,12 +330,13 @@ private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) 
 
 @PreviewLightDark
 @Composable
-private fun SearchTopRatedPreview() = SearchPreview(SearchContent.TopRated(PreviewRows), NO_TEXT)
+private fun SearchHighlyRatedPreview() =
+    SearchPreview(SearchContent.HighlyRated(PreviewRows), NO_TEXT)
 
 @PreviewLightDark
 @Composable
 private fun SearchNoRatedShowsPreview() =
-    SearchPreview(SearchContent.TopRated(emptyList()), NO_TEXT)
+    SearchPreview(SearchContent.HighlyRated(emptyList()), NO_TEXT)
 
 @PreviewLightDark
 @Composable
@@ -365,6 +371,7 @@ the handler is `(F) -> Unit`; a message runs in the Route's own coroutine).
 UI and E2E tests find nodes through stable tags, never through display text that changes with the copy.
 One `object` per screen, next to it, public because the E2E tests in `:app` read them:
 ```kotlin
+// :feature:shows:presentation · SearchTestTags.kt
 /**
  * Stable identifiers for UI and E2E tests, independent of the copy. Public: the E2E tests in `:app`
  * read them.
@@ -372,13 +379,17 @@ One `object` per screen, next to it, public because the E2E tests in `:app` read
 object SearchTestTags {
     const val FIELD = "search_field"
     const val LIST = "search_list"
-    const val TOP_RATED_HEADING = "search_top_rated_heading"
+    const val HIGHLY_RATED_HEADING = "search_highly_rated_heading"
 }
 
+// :feature:shows:presentation · DetailTestTags.kt
+/**
+ * Stable identifiers for UI and E2E tests, independent of the copy. Public: the E2E tests in `:app`
+ * read them.
+ */
 object DetailTestTags {
-    const val TITLE = "detail_title"
+    const val NAME = "detail_name"
 }
-// usage: Modifier.testTag(SearchTestTags.FIELD)
 ```
 
 ## Errors and edge cases handled here
@@ -386,7 +397,7 @@ object DetailTestTags {
 - `ScoutError` shows Retry, or Back when the recovery is `GoBack`; network errors also say the app will retry when
   the connection returns.
 - External links: `ScoutLinkButton` turns `openUri` failures into a snackbar message, never a crash.
-- `DetailRoute` hosts a `ScoutSnackbarState` and shows `DetailEffect.ShowMessage` once, through `rememberMessageShower`.
+- `DetailRoute` hosts a `ScoutSnackbarState` and shows `DetailEffect.DisplayMessage` once, through `rememberMessageShower`.
 
 ## How to test it
 `SearchScreen` is exercised with previews and Compose UI tests by passing states directly; the full Route with Hilt

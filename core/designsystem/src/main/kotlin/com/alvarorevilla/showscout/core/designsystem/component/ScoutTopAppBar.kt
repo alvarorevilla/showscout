@@ -21,11 +21,11 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 private const val PREVIEW_TITLE = "ShowScout"
 
 /**
- * Top bar of every screen. The title is a heading for TalkBack; the back button (48 dp, labelled)
+ * Top bar of every screen. The title is a heading for TalkBack; the back button (48 dp, labeled)
  * appears only when [onBack] is given, so the start screen cannot show a dead back arrow. [actions]
  * sit at the top right (the search screen's theme switch).
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar and its colors are still experimental
 @Composable
 fun ScoutTopAppBar(
     title: String,
@@ -54,7 +54,7 @@ fun ScoutTopAppBar(
             if (onBack != null) {
                 ScoutIconButton(
                     icon = ScoutIcons.Back,
-                    contentDescription = stringResource(R.string.scout_cd_back),
+                    contentDescription = stringResource(R.string.scout_back),
                     onClick = onBack
                 )
             }

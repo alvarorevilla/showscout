@@ -34,7 +34,7 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
@@ -48,7 +48,7 @@ import org.robolectric.annotation.Config
 
 /**
  * Every user action becomes the right event; accessibility of rows and loading; effects never wait
- * for the snackbar; a row's click action is labelled.
+ * for the snackbar; a row's click action is labeled.
  */
 @RunWith(AndroidJUnit4::class)
 class SearchScreenTest {
@@ -57,6 +57,10 @@ class SearchScreenTest {
     val composeRule = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    /** The note that a network error retries by itself when the connection comes back. */
+    private val retryNote get() =
+        context.getString(CoreUiR.string.error_retry_when_connection_returns)
     private val events = mutableListOf<SearchEvent>()
     private val record: (SearchEvent) -> Unit = { events += it }
 
@@ -81,12 +85,12 @@ class SearchScreenTest {
     fun `GIVEN results of a query WHEN the field already shows another text THEN none of them`() {
         // Given: the route of a real ViewModel showing the rows of a restored query
         val repository = FakeShowRepository().apply {
-            searchResult = Outcome.Success(listOf(aShow(id = ROW.id, name = ROW.name)))
+            defaultSearchResult = Outcome.Success(listOf(aShow(id = ROW.id, name = ROW.name)))
         }
         val viewModel = SearchViewModel(
             SavedStateHandle(mapOf(KEY_QUERY to QUERY)),
             SearchShowsUseCase(repository),
-            GetTopRatedShowsUseCase(repository),
+            GetHighlyRatedShowsUseCase(repository),
             TestNetworkMonitor(),
             FakeImagePreloader()
         )
@@ -261,7 +265,7 @@ class SearchScreenTest {
         val viewModel = SearchViewModel(
             SavedStateHandle(),
             SearchShowsUseCase(repository),
-            GetTopRatedShowsUseCase(repository),
+            GetHighlyRatedShowsUseCase(repository),
             TestNetworkMonitor(),
             FakeImagePreloader()
         )
@@ -299,7 +303,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN a row with year and genres WHEN read by TalkBack THEN without the visual separator`() {
+    fun `GIVEN a row with year and genres WHEN read by TalkBack THEN no visual separator`() {
         // When
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
@@ -307,6 +311,38 @@ class SearchScreenTest {
         val row = composeRule.onNodeWithText(NAME).fetchSemanticsNode()
         val texts = row.config[SemanticsProperties.Text].map { it.text }
         assertEquals(listOf(NAME, SUBTITLE_SPOKEN), texts)
+    }
+
+    @Test
+    fun `GIVEN a network error while offline WHEN rendered THEN it says it retries by itself`() {
+        // When
+        render(
+            SearchState(
+                query = QUERY,
+                content = SearchContent.Error(DataError.Network),
+                isOffline = true
+            )
+        )
+
+        // Then
+        composeRule.onNodeWithText(retryNote)
+            .assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while online WHEN rendered THEN no promise to retry by itself`() {
+        // When: no reconnection is coming, so nothing would retry
+        render(
+            SearchState(
+                query = QUERY,
+                content = SearchContent.Error(DataError.Network),
+                isOffline = false
+            )
+        )
+
+        // Then
+        composeRule.onNodeWithText(retryNote)
+            .assertDoesNotExist()
     }
 
     @Test
@@ -320,7 +356,7 @@ class SearchScreenTest {
         composeRule.onNodeWithText(context.getString(CoreUiR.string.action_retry)).performClick()
 
         // Then
-        assertEquals(listOf<SearchEvent>(SearchEvent.Retry), events)
+        assertEquals(listOf<SearchEvent>(SearchEvent.RetryClicked), events)
     }
 
     @Test
@@ -335,7 +371,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN loading WHEN read by TalkBack THEN the Loading results node is a polite live region`() {
+    fun `GIVEN loading WHEN read by TalkBack THEN Loading results is a polite live region`() {
         // When
         render(SearchState(query = QUERY, content = SearchContent.Loading))
 
@@ -359,9 +395,9 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN the top-rated list WHEN shown THEN a polite live region says how many`() {
+    fun `GIVEN the highly rated list WHEN shown THEN a polite live region says how many`() {
         // When
-        render(TOP_RATED)
+        render(HIGHLY_RATED)
 
         // Then: one show, in the singular
         composeRule.onNodeWithContentDescription(ONE_SHOW_EN)
@@ -371,20 +407,20 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN the top-rated list WHEN rendered THEN heading, rows and the credit`() {
+    fun `GIVEN the highly rated list WHEN rendered THEN heading, rows and the credit`() {
         // When
-        render(TOP_RATED)
+        render(HIGHLY_RATED)
 
         // Then
-        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertTextEquals(HEADING_EN)
+        composeRule.onNodeWithTag(SearchTestTags.HIGHLY_RATED_HEADING).assertTextEquals(HEADING_EN)
         composeRule.onNodeWithText(ROW.name).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
     }
 
     @Test
-    fun `GIVEN the top-rated list WHEN a row is tapped THEN ShowClicked with its id and name`() {
+    fun `GIVEN the highly rated list WHEN a row is tapped THEN ShowClicked with its id and name`() {
         // Given
-        render(TOP_RATED)
+        render(HIGHLY_RATED)
 
         // When
         composeRule.onNodeWithText(ROW.name).performClick()
@@ -396,21 +432,21 @@ class SearchScreenTest {
     @Test
     fun `GIVEN no rated shows WHEN rendered THEN the hint and the credit, no heading`() {
         // When
-        render(SearchState(content = SearchContent.TopRated(emptyList())))
+        render(SearchState(content = SearchContent.HighlyRated(emptyList())))
 
         // Then
         composeRule.onNodeWithText(
             context.getString(R.string.search_no_rated_shows_hint)
         ).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
-        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertDoesNotExist()
+        composeRule.onNodeWithTag(SearchTestTags.HIGHLY_RATED_HEADING).assertDoesNotExist()
     }
 
     @Test
-    fun `GIVEN the top-rated list WHEN the credit is tapped THEN TVMaze opens`() {
+    fun `GIVEN the highly rated list WHEN the credit is tapped THEN TVMaze opens`() {
         // Given
         val uriHandler = RecordingUriHandler()
-        render(TOP_RATED, uriHandler)
+        render(HIGHLY_RATED, uriHandler)
 
         // When
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).performClick()
@@ -423,7 +459,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN no app for links WHEN the credit is tapped THEN LinkFailed, no crash`() {
         // Given
-        render(TOP_RATED, uriHandler = FailingUriHandler)
+        render(HIGHLY_RATED, uriHandler = FailingUriHandler)
 
         // When
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).performClick()
@@ -499,7 +535,7 @@ class SearchScreenTest {
         const val SPACED_QUERY = " from "
         const val MORE_TEXT = " and"
         const val ARABIC = "ar"
-        const val TOO_SHORT_EN = "Type at least 2 characters"
+        const val TOO_SHORT_EN = "Type at least 2 characters."
         const val HEADING_EN = "Highly rated"
         const val RATING_EN = "7.8"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
@@ -531,6 +567,6 @@ class SearchScreenTest {
                 rating = RATING,
                 posterUrl = null
             )
-        val TOP_RATED = SearchState(content = SearchContent.TopRated(listOf(ROW)))
+        val HIGHLY_RATED = SearchState(content = SearchContent.HighlyRated(listOf(ROW)))
     }
 }

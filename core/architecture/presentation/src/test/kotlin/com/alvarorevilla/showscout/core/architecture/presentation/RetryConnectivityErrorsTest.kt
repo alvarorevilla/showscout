@@ -2,7 +2,6 @@ package com.alvarorevilla.showscout.core.architecture.presentation
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.core.testing.reconnect
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -23,10 +22,10 @@ class RetryConnectivityErrorsTest {
     private val visibleContent = MutableStateFlow<Content>(Content.Loading(FIRST_REQUEST))
     private var retries = 0
 
-    private fun TestScope.observe(returning: Boolean = false) {
+    private fun TestScope.observe(isReturning: Boolean = false) {
         backgroundScope.launch {
             monitor.retryConnectivityErrors(
-                returning = returning,
+                isReturning = isReturning,
                 visibleContent = visibleContent,
                 errorOf = { content -> (content as? Content.Failed)?.error },
                 loadInFlight = { content -> (content as? Content.Loading)?.request },
@@ -48,7 +47,7 @@ class RetryConnectivityErrorsTest {
         observe()
 
         // When
-        reconnect(monitor)
+        monitor.reconnect(this)
         runCurrent()
 
         // Then
@@ -62,7 +61,7 @@ class RetryConnectivityErrorsTest {
         observe()
 
         // When
-        reconnect(monitor)
+        monitor.reconnect(this)
         runCurrent()
 
         // Then
@@ -76,7 +75,7 @@ class RetryConnectivityErrorsTest {
         observe()
 
         // When
-        reconnect(monitor)
+        monitor.reconnect(this)
         runCurrent()
 
         // Then
@@ -90,7 +89,7 @@ class RetryConnectivityErrorsTest {
             visibleContent.value = Content.Failed(DataError.Network)
 
             // When
-            observe(returning = true)
+            observe(isReturning = true)
 
             // Then
             assertEquals(1, retries)
@@ -101,7 +100,7 @@ class RetryConnectivityErrorsTest {
         runTest {
             // Given
             observe()
-            reconnect(monitor)
+            monitor.reconnect(this)
             runCurrent()
 
             // When
@@ -116,7 +115,7 @@ class RetryConnectivityErrorsTest {
         runTest {
             // Given
             observe()
-            reconnect(monitor)
+            monitor.reconnect(this)
             runCurrent()
 
             // When
@@ -131,7 +130,7 @@ class RetryConnectivityErrorsTest {
         runTest {
             // Given: a reconnection, then the content settles with results
             observe()
-            reconnect(monitor)
+            monitor.reconnect(this)
             runCurrent()
             show(Content.Results)
 
@@ -148,7 +147,7 @@ class RetryConnectivityErrorsTest {
         runTest {
             // Given
             visibleContent.value = Content.Results
-            observe(returning = true)
+            observe(isReturning = true)
 
             // When
             show(Content.Loading(SECOND_REQUEST))
@@ -163,7 +162,7 @@ class RetryConnectivityErrorsTest {
         runTest {
             // Given: a request in flight across a reconnection
             observe()
-            reconnect(monitor)
+            monitor.reconnect(this)
             runCurrent()
 
             // When: another request replaces it and fails with a connectivity error, still online

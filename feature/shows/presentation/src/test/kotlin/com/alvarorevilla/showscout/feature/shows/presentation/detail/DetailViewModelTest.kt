@@ -6,7 +6,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.core.testing.reconnect
+import com.alvarorevilla.showscout.core.testing.collectStates
 import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
@@ -56,12 +56,8 @@ class DetailViewModelTest {
     private val content get() = viewModel.state.value.content
 
     /** Starts the screen (it loads on first observation) and records every content. */
-    private fun TestScope.subscribe(): List<DetailContent> {
-        val contents = mutableListOf<DetailContent>()
-        backgroundScope.launch { viewModel.state.collect { contents += it.content } }
-        runCurrent()
-        return contents
-    }
+    private fun TestScope.subscribe(): List<DetailContent> =
+        collectStates(viewModel.state) { it.content }
 
     @Test
     fun `GIVEN an id WHEN the screen is observed THEN that show is loaded and shown`() = runTest {
@@ -110,7 +106,7 @@ class DetailViewModelTest {
         imagePreloader.delayMs = NO_DELAY
         repository.detailResult =
             Outcome.Success(aShow(id = SHOW_ID, name = OTHER_NAME, posterLargeUrl = POSTER))
-        viewModel.onEvent(DetailEvent.Retry)
+        viewModel.onEvent(DetailEvent.RetryClicked)
         advanceUntilIdle()
 
         // Then: the first load, still waiting for its poster, never reached the screen
@@ -153,7 +149,7 @@ class DetailViewModelTest {
                     delay(FIRST_ANSWER_MS)
                     repeat(tasksBehind) { yield() }
                     reducedBeforeRetry = reduced.size
-                    viewModel.onEvent(DetailEvent.Retry)
+                    viewModel.onEvent(DetailEvent.RetryClicked)
                 }
                 advanceTimeBy(FIRST_ANSWER_MS + SETTLED_MS)
                 screen.cancel()
@@ -264,7 +260,7 @@ class DetailViewModelTest {
         repository.detailResult = Outcome.Success(aShow())
 
         // When
-        viewModel.onEvent(DetailEvent.Retry)
+        viewModel.onEvent(DetailEvent.RetryClicked)
         advanceUntilIdle()
 
         // Then
@@ -281,11 +277,11 @@ class DetailViewModelTest {
             advanceUntilIdle()
             repository.detailDelayMs = SLOW_MS
             repository.detailResult = Outcome.Success(aShow())
-            viewModel.onEvent(DetailEvent.Retry)
+            viewModel.onEvent(DetailEvent.RetryClicked)
             advanceTimeBy(FAST_MS)
 
             // When
-            viewModel.onEvent(DetailEvent.Retry)
+            viewModel.onEvent(DetailEvent.RetryClicked)
             advanceTimeBy(SLOW_MS - 1)
             runCurrent()
             val whileSecondRuns = content
@@ -311,6 +307,61 @@ class DetailViewModelTest {
     }
 
     @Test
+    fun `GIVEN the device offline WHEN a network error shows THEN the state says offline`() =
+        runTest {
+            // Given
+            networkMonitor.setOnline(false)
+            repository.detailResult = Outcome.Failure(DataError.Network)
+
+            // When
+            subscribe()
+            advanceUntilIdle()
+
+            // Then: the reconnection will retry, so the screen may say so
+            assertIs<DetailContent.Error>(content)
+            assertTrue(viewModel.state.value.isOffline)
+        }
+
+    @Test
+    fun `GIVEN the device online WHEN a network error shows THEN the state says online`() =
+        runTest {
+            // Given: offline when the screen appears, online before the load fails
+            networkMonitor.setOnline(false)
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            repository.detailDelayMs = IN_FLIGHT_MS
+            subscribe()
+            runCurrent()
+            val whileOffline = viewModel.state.value.isOffline
+            networkMonitor.setOnline(true)
+
+            // When
+            advanceUntilIdle()
+
+            // Then: the state followed the monitor; no reconnection is coming now, so the screen
+            // must not promise a retry
+            assertTrue(whileOffline)
+            assertIs<DetailContent.Error>(content)
+            assertFalse(viewModel.state.value.isOffline)
+        }
+
+    @Test
+    fun `GIVEN a network error while offline WHEN back online THEN the state says online`() =
+        runTest {
+            // Given
+            networkMonitor.setOnline(false)
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            subscribe()
+            advanceUntilIdle()
+
+            // When
+            networkMonitor.setOnline(true)
+            advanceUntilIdle()
+
+            // Then
+            assertFalse(viewModel.state.value.isOffline)
+        }
+
+    @Test
     fun `GIVEN a network error WHEN back online THEN it reloads by itself`() = runTest {
         // Given
         repository.detailResult = Outcome.Failure(DataError.Network)
@@ -319,7 +370,7 @@ class DetailViewModelTest {
         repository.detailResult = Outcome.Success(aShow())
 
         // When
-        reconnect(networkMonitor)
+        networkMonitor.reconnect(this)
         advanceUntilIdle()
 
         // Then
@@ -339,7 +390,7 @@ class DetailViewModelTest {
             repository.detailResult = Outcome.Success(aShow())
 
             // When
-            reconnect(networkMonitor)
+            networkMonitor.reconnect(this)
             advanceUntilIdle()
 
             // Then
@@ -355,7 +406,7 @@ class DetailViewModelTest {
             advanceUntilIdle()
             screen.cancel()
             advanceTimeBy(UPSTREAM_STOPPED_MS)
-            reconnect(networkMonitor)
+            networkMonitor.reconnect(this)
             runCurrent()
             repository.detailResult = Outcome.Success(aShow())
 
@@ -382,7 +433,8 @@ class DetailViewModelTest {
             networkMonitor.setOnline(true)
             runCurrent()
 
-            // When: its network error lands after the reconnection, and the retry fails the same way
+            // When: its network error lands after the reconnection, and the retry fails the same
+            // way
             advanceUntilIdle()
 
             // Then: retried once, then it waits for the next reconnection (no loop while online)
@@ -391,26 +443,25 @@ class DetailViewModelTest {
         }
 
     @Test
-    fun `GIVEN a reconnection before the skeleton WHEN the error lands while Loading THEN one retry`() =
-        runTest {
-            // Given: the connection drops and returns while the detail is still Starting
-            repository.detailResult = Outcome.Failure(DataError.Network)
-            repository.detailDelayMs = IN_FLIGHT_MS
-            subscribe()
-            advanceTimeBy(STARTING_STEP_MS)
-            networkMonitor.setOnline(false)
-            runCurrent()
-            advanceTimeBy(STARTING_STEP_MS)
-            networkMonitor.setOnline(true)
-            runCurrent()
+    fun `GIVEN a reconnection before the skeleton WHEN its error lands THEN one retry`() = runTest {
+        // Given: the connection drops and returns while the detail is still Starting
+        repository.detailResult = Outcome.Failure(DataError.Network)
+        repository.detailDelayMs = IN_FLIGHT_MS
+        subscribe()
+        advanceTimeBy(STARTING_STEP_MS)
+        networkMonitor.setOnline(false)
+        runCurrent()
+        advanceTimeBy(STARTING_STEP_MS)
+        networkMonitor.setOnline(true)
+        runCurrent()
 
-            // When: the same load turns into the skeleton, then its network error lands
-            advanceUntilIdle()
+        // When: the same load turns into the skeleton, then its network error lands
+        advanceUntilIdle()
 
-            // Then: Starting and Loading are one load, so its error is retried once
-            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
-            assertEquals(DetailContent.Error(DataError.Network), content)
-        }
+        // Then: Starting and Loading are one load, so its error is retried once
+        assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+        assertEquals(DetailContent.Error(DataError.Network), content)
+    }
 
     @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
@@ -434,7 +485,7 @@ class DetailViewModelTest {
         advanceUntilIdle()
 
         // When
-        reconnect(networkMonitor)
+        networkMonitor.reconnect(this)
         advanceUntilIdle()
 
         // Then
@@ -460,7 +511,7 @@ class DetailViewModelTest {
             viewModel.onEvent(DetailEvent.LinkFailed)
 
             // Then
-            assertEquals(DetailEffect.ShowMessage(R.string.error_no_app_for_link), awaitItem())
+            assertEquals(DetailEffect.DisplayMessage(R.string.error_no_app_for_link), awaitItem())
         }
     }
 
@@ -481,7 +532,9 @@ class DetailViewModelTest {
         const val ACROSS_LOADING_DELAY_MS = 2L
         const val SLOW_MS = 2_000L
 
-        /** A request still running when the connection drops (at 100 ms) and returns (at 200 ms). */
+        /**
+         * A request still running when the connection drops (at 100 ms) and returns (at 200 ms).
+         */
         const val IN_FLIGHT_MS = 500L
 
         /** Drop at 40 ms and return at 80 ms: both before the 150 ms skeleton, while Starting. */

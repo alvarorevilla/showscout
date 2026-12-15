@@ -7,7 +7,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepositor
 import javax.inject.Inject
 
 /**
- * Loads one show by id. No business rule today; it exists so the ViewModel depends on the domain
+ * Loads one show by id. No business rule yet; it exists so the ViewModel depends on the domain
  * operation, not on the repository, and so a rule can be added without touching presentation.
  */
 class GetShowUseCase @Inject constructor(private val repository: ShowRepository) :

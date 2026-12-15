@@ -24,7 +24,7 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:feature:settings:domain` | kotlin-jvm | `AppSettings` (with the theme rule `isDark`), `SettingsRepository`, theme use cases |
 | `:feature:settings:testing` | kotlin-jvm | `FakeSettingsRepository` |
 | `:feature:settings:data` | android-library + hilt | Stored theme (DataStore), repository, DI |
-| `:feature:settings:presentation` | android feature | `SettingsViewModel`, `SettingsActions` (the theme switch) |
+| `:feature:settings:presentation` | android feature | `ThemeSettings` (public entry point), `SettingsViewModel` and `ThemeSwitch` (the theme switch) |
 | `:architecture-tests` | kotlin-jvm | Konsist tests that verify layer, naming, inheritance and visibility rules across all modules |
 
 ### Dependency graph
@@ -45,12 +45,12 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see [settings and conventions](../templates/modules/settings-and-conventions.md).
 
 ## Why
-- **Feature × layer split.** Each layer is its own module, so presentation cannot import a DTO and domain cannot import Retrofit: the compiler enforces the architecture. Rejected: one module per feature with layer packages (boundaries by convention only).
-- **Archetype split by layer** (`:core:architecture:{domain,data,presentation}`). Each layer sees only its own base classes, so domain stays free of Retrofit and `ViewModel`. Rejected: a single `:core:architecture` module that would leak Android and Retrofit into domain.
-- **`:feature:shows:data` is an android-library hosting its own Hilt module** (`ShowDataModule`). Bindings live next to the `internal` implementations, so `ShowRepositoryImpl`, `ShowRemoteDataSourceImpl` and `TvMazeApi` stay invisible to other modules. `:app` depends on data only to put that module in the graph. Rejected: bindings in `:app`, which would force those classes to be public.
-- **`:feature:shows:testing`** shares `FakeShowRepository` and `Show` fixtures between domain and presentation tests. Rejected: duplicating the fake in each `src/test`, which drifts.
-- **Every `domain` and `testing` module is pure Kotlin/JVM** (owner decision, #82). The compiler rejects an `android.*` import in the domain, and their tests run on the plain JVM. The testing modules follow because a JVM module cannot depend on an Android one, and they only hold fakes, fixtures and coroutine rules. Rejected: Android libraries for uniformity, with only the Konsist rule keeping Android out.
-- **`:architecture-tests`** turns the architecture rules into tests (Konsist scans the whole project from one JVM module, as recommended for multi-module builds). Rejected: rules only in documentation.
+- **Feature × layer split.** Each layer is its own module, so presentation cannot import a DTO and domain cannot import Retrofit: the compiler enforces the architecture. *Rejected:* one module per feature with layer packages (boundaries by convention only).
+- **Archetype split by layer** (`:core:architecture:{domain,data,presentation}`). Each layer sees only its own base classes, so domain stays free of Retrofit and `ViewModel`. *Rejected:* a single `:core:architecture` module that would leak Android and Retrofit into domain.
+- **`:feature:shows:data` is an android-library hosting its own Hilt module** (`ShowDataModule`). Bindings live next to the `internal` implementations, so `ShowRepositoryImpl`, `ShowRemoteDataSourceImpl` and `TvMazeApi` stay invisible to other modules. `:app` depends on data only to put that module in the graph. *Rejected:* bindings in `:app`, which would force those classes to be public.
+- **`:feature:shows:testing`** shares `FakeShowRepository` and `Show` fixtures between domain and presentation tests. *Rejected:* duplicating the fake in each `src/test`, which drifts.
+- **Every `domain` and `testing` module is pure Kotlin/JVM** (owner decision, #82). The compiler rejects an `android.*` import in the domain, and their tests run on the plain JVM. The testing modules follow because a JVM module cannot depend on an Android one, and they only hold fakes, fixtures and coroutine rules. *Rejected:* Android libraries for uniformity, with only the Konsist rule keeping Android out.
+- **`:architecture-tests`** turns the architecture rules into tests (Konsist scans the whole project from one JVM module, as recommended for multi-module builds). *Rejected:* rules only in documentation.
 - **Settings is a feature of its own** (#64): the theme affects the whole app, not the shows. Its switches
   reach the search top bar through a slot (`showsEntries(searchActions = …)`), so shows knows nothing about settings.
   Four modules, like shows: its fake lives in `:feature:settings:testing`.

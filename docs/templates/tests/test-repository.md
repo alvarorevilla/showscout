@@ -33,7 +33,7 @@ class ShowRepositoryImplTest {
     @Test
     fun `GIVEN cached query within ttl WHEN search THEN remote not called`() = runTest {
         // Given
-        remote.searchResult = Outcome.Success(listOf(aShow()))
+        remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
         repository.search(QUERY)
         timeSource += 4.minutes
         // When
@@ -46,10 +46,10 @@ class ShowRepositoryImplTest {
     @Test
     fun `GIVEN expired cache WHEN search THEN fetches again and stores new value`() = runTest {
         // Given
-        remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+        remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
         repository.search(QUERY)
         timeSource += 6.minutes
-        remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+        remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
         // When
         val refreshed = repository.search(QUERY)
         val cached = repository.search(QUERY)
@@ -62,9 +62,9 @@ class ShowRepositoryImplTest {
     @Test
     fun `GIVEN network failure WHEN search THEN failure is not cached`() = runTest {
         // Given
-        remote.searchResult = Outcome.Failure(DataError.Network)
+        remote.defaultSearchResult = Outcome.Failure(DataError.Network)
         val first = repository.search(QUERY)
-        remote.searchResult = Outcome.Success(listOf(aShow()))
+        remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
         // When
         val second = repository.search(QUERY)
         // Then
@@ -76,7 +76,7 @@ class ShowRepositoryImplTest {
     @Test
     fun `GIVEN queries differing in case and spaces WHEN search THEN they share one cache entry`() = runTest {
         // Given
-        remote.searchResult = Outcome.Success(listOf(aShow()))
+        remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
         // When
         repository.search(PADDED_MIXED_CASE_QUERY)
         repository.search(QUERY)
@@ -111,7 +111,7 @@ class ShowRepositoryImplTest {
     @Test
     fun `GIVEN search ongoing WHEN cancelled THEN nothing is cached and no failure is returned`() = runTest {
         // Given
-        remote.searchResult = Outcome.Success(listOf(aShow()))
+        remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
         remote.searchDelayMs = 1_000
         val job = launch { repository.search(QUERY) }
         advanceTimeBy(500)
@@ -138,7 +138,7 @@ class ShowRepositoryImplTest {
 - Search hit within TTL → cached value, remote not called.
 - Search after TTL → remote called again, new value returned and stored.
 - Search failure → returned as is, not cached; next call refetches.
-- Normalized key: different case/spaces share one entry; remote gets the trimmed query.
+- Normalized key: different case/spaces share one entry; remote gets the normalized query.
 - Detail hit within TTL → remote not called.
 - Detail failure → not cached.
 - Search and detail caches are independent (a search never fills the detail cache).

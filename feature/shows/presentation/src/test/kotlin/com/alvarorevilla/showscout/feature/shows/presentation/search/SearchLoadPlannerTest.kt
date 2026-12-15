@@ -114,7 +114,7 @@ class SearchLoadPlannerTest {
     }
 
     @Test
-    fun `GIVEN a running load WHEN a new text is typed THEN cancelled at once, before the debounce`() =
+    fun `GIVEN a running load WHEN a text is typed THEN cancelled at once, before the debounce`() =
         runTest {
             // Given
             fetchMs = SLOW_MS

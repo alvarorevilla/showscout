@@ -21,7 +21,7 @@ Why: data isolates infrastructure. DTOs never leave this module, so a change in 
 | `remote` | `TvMazeApi` (internal), `ShowRemoteDataSource` (+ internal impl extends `BaseDataSource`) |
 | `remote.dto` | `@Serializable` DTOs (all fields nullable, default `null`): `ShowDto`, `SearchResultDto`, … |
 | `mapper` | `ShowDto.toDomain(): Show?`; HTML stripped from the summary |
-| `cache` | `ShowSearchCacheDataSource`, `ShowDetailCacheDataSource`, `ShowIndexCacheDataSource` (`@Singleton`, over `InMemoryCache`), `CACHE_TTL` |
+| `cache` | `ShowSearchCacheDataSource`, `ShowDetailCacheDataSource`, `ShowIndexCacheDataSource` (`@Singleton`, over `InMemoryCache`), `cacheTtl` |
 | `repository` | `ShowRepositoryImpl` (internal, extends `BaseRepository`, uses `cacheFirst`) |
 | `di` | `ShowDataModule` (Hilt bindings, `TvMazeApi` from Retrofit) |
 
@@ -35,7 +35,7 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 - DTOs MUST have every field nullable with a `null` default and no logic; they MUST NOT leave this module.
 - Mappers MUST be `internal` extension functions; an invalid item (missing `id` or blank `name`) maps to `null` and is dropped with `mapNotNull`.
 - Every remote call MUST be wrapped in `safeCall` (IO dispatcher, exception mapping, cancellation rethrown).
-- The repository MUST use `cacheFirst`; search key `query.value.lowercase()` (the `SearchQuery` type already normalized it), detail key `id`, the index a single entry (key `Unit`); only `Success` is stored.
+- The repository MUST use `cacheFirst`; search key `query.value.lowercase()` (the `SearchQuery` type already normalized it), detail key `id`, the index a single entry (key `Unit`); only `Success` is stored, and for the index only a non-empty `Success` (an empty page would leave the start screen with only a hint for the whole TTL).
 - Cache data sources MUST be `@Singleton`, one per responsibility, delegating to `InMemoryCache`.
 - Implementations (`ShowRepositoryImpl`, `ShowRemoteDataSourceImpl`, `TvMazeApi`) MUST be `internal`.
 - `@Provides` / `@Binds` MUST contain no logic beyond construction.

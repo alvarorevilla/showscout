@@ -12,8 +12,8 @@ The generic engine behind every cache data source ([in-memory cache](../archetyp
 
 ## Why it is written this way
 - **`TestTimeSource` instead of real waits**: the cache receives a `TimeSource.WithComparableMarks`, so the test moves time with `timeSource += 4.minutes`. A five-minute TTL is tested in microseconds, deterministically, with no flaky `sleep`.
-- **Boundary values** (`4.minutes`, exactly `5.minutes`, `5.minutes + 1.seconds`) pin down the off-by-one behaviour of `<` instead of only "long before / long after".
-- **The engine is tested once, generically** (`InMemoryCache<String, Int>`); cache data sources only delegate, so their behaviour is covered through the repository test ([test-repository](test-repository.md)).
+- **Boundary values** (`4.minutes`, exactly `5.minutes`, `5.minutes + 1.seconds`) pin down the off-by-one behavior of `<` instead of only "long before / long after".
+- **The engine is tested once, generically** (`InMemoryCache<String, Int>`); cache data sources only delegate, so their behavior is covered through the repository test ([test-repository](test-repository.md)).
 - **Concurrency on `Dispatchers.Default`**: `runTest` runs on a single thread, which would never expose a race. The concurrent case switches to a real multi-threaded dispatcher so an unguarded `HashMap` would fail or lose entries.
 - **Names** follow `` `GIVEN … WHEN … THEN …` `` with `// Given // When // Then` blocks.
 

@@ -14,19 +14,19 @@ import javax.inject.Inject
  * Business rule: highest rating first (ties keep the index order), shows without a rating left out,
  * at most [MAX_SHOWS]. Failures from the repository are propagated untouched.
  */
-class GetTopRatedShowsUseCase @Inject constructor(private val repository: ShowRepository) :
+class GetHighlyRatedShowsUseCase @Inject constructor(private val repository: ShowRepository) :
     UseCase<Unit, ShowOutcome<List<Show>>> {
 
     companion object {
         /** Enough to browse; an index page has up to 250 shows. */
-        const val MAX_SHOWS = 50
+        internal const val MAX_SHOWS = 50
     }
 
     override suspend fun invoke(params: Unit): ShowOutcome<List<Show>> =
-        repository.getIndex().map { index -> index.topRated() }
+        repository.getIndex().map { index -> index.highlyRated() }
 
     // sortedByDescending is stable: equal ratings keep the index order.
-    private fun List<Show>.topRated(): List<Show> = filter { it.rating != null }
+    private fun List<Show>.highlyRated(): List<Show> = filter { it.rating != null }
         .sortedByDescending { it.rating }
         .take(MAX_SHOWS)
 }

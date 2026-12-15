@@ -24,7 +24,10 @@ internal sealed interface DetailContent {
      * render model the source of the retry rule.
      */
     data class Error(val cause: DataError) : DetailContent {
-        /** Message and recovery to draw. Mapped once, not on every read; derived, so not part of equality. */
+        /**
+         * Message and recovery to draw. Mapped once, not on every read; derived, so not part of
+         * equality.
+         */
         val errorUi: ErrorUi = cause.toErrorUi()
     }
 }

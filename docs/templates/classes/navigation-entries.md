@@ -34,23 +34,21 @@ entries in a `NavDisplay` with a back stack. Navigation 3 1.2.2 API names are ve
 
 ## Template
 ```kotlin
-// :feature:shows:presentation · presentation.navigation
-// SearchKey.kt
+// :feature:shows:presentation · SearchKey.kt
 /** Start destination. An object: it has no arguments. */
 @Serializable
 data object SearchKey : NavKey
 
-// DetailKey.kt
+// :feature:shows:presentation · DetailKey.kt
 /**
- * The id, which the detail loads the show by (from the detail cache if opened in the last 5 minutes,
- * else the network), and the [name] already known from the tapped row, so the top bar shows it from
- * the first frame. Small and serializable, so the saved back stack restores both after process
- * death.
+ * The id, which the detail loads the show by (from the detail cache while its entry is valid, else
+ * the network), and the [name] already known from the tapped row, so the top bar shows it from the
+ * first frame. Small and serializable, so the saved back stack restores both after process death.
  */
 @Serializable
-data class DetailKey(val showId: Int, val name: String) : NavKey
+internal data class DetailKey(val showId: Int, val name: String) : NavKey
 
-// ShowsNavigation.kt
+// :feature:shows:presentation · ShowsNavigation.kt
 /**
  * Entries owned by the shows feature: `:app` calls this inside its `entryProvider` and knows
  * nothing about the screens. The only place that changes the back stack for this feature.
@@ -65,7 +63,9 @@ fun EntryProviderScope<NavKey>.showsEntries(
         SearchRoute(onShowClick = backStack::navigateToDetail, actions = searchActions)
     }
     entry<DetailKey> { key ->
-        DetailRoute(showId = key.showId, title = key.name, onBack = { backStack.navigateBack() })
+        DetailRoute(showId = key.showId, knownName = key.name, onBack = {
+            backStack.navigateBack()
+        })
     }
 }
 
@@ -86,10 +86,11 @@ internal fun NavBackStack<NavKey>.navigateBack() {
     if (lastOrNull() is DetailKey) removeLastOrNull()
 }
 
-// :app — host only; no feature knowledge beyond the start key and the entries function.
+// :app · ShowScoutApp.kt
 /**
  * App shell: hosts the features' navigation entries and knows nothing about their screens. The
  * back stack is saved state (serializable keys), so it survives rotation and process death.
+ * [searchActions] (the theme switch) come from the activity, which owns the settings.
  */
 @Composable
 internal fun ShowScoutApp(searchActions: @Composable RowScope.() -> Unit) {
@@ -97,12 +98,19 @@ internal fun ShowScoutApp(searchActions: @Composable RowScope.() -> Unit) {
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.popUnlessRoot() },
+        // Screens slide side by side; the predictive back gesture follows the same path.
+        transitionSpec = { pushTransition() },
+        popTransitionSpec = { popTransition() },
+        predictivePopTransitionSpec = { popTransition() },
         // Per entry: its saveable UI state, and its own ViewModel store, cleared when it is popped.
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator()
         ),
-        entryProvider = entryProvider { showsEntries(backStack, searchActions = searchActions) }
+        entryProvider = entryProvider {
+            // The theme switch goes at the top right of the search screen.
+            showsEntries(backStack, searchActions = searchActions)
+        }
     )
 }
 ```

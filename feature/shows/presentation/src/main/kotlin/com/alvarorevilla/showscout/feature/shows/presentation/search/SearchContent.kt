@@ -10,10 +10,10 @@ import com.alvarorevilla.showscout.core.ui.error.toErrorUi
  */
 internal sealed interface SearchContent {
     /**
-     * Blank query: the top-rated shows, so the app shows what it does from the start. Empty only if
-     * no show has a rating: then the hint and the TVMaze credit.
+     * Blank query: the highly rated shows, so the app shows what it does from the start. Empty only
+     * if no show has a rating: then the hint and the TVMaze credit.
      */
-    data class TopRated(val shows: List<ShowUiModel>) : SearchContent
+    data class HighlyRated(val shows: List<ShowUiModel>) : SearchContent
 
     /** One character: tells the user why nothing is searched yet. */
     data object TooShort : SearchContent
@@ -26,7 +26,7 @@ internal sealed interface SearchContent {
      */
     data object Loading : SearchContent
 
-    /** The search for [query] (the trimmed text in the field) succeeded with no results. */
+    /** The search for [query] (the normalized text in the field) succeeded with no results. */
     data class Empty(val query: String) : SearchContent
 
     data class Success(val shows: List<ShowUiModel>) : SearchContent

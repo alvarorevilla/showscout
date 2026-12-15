@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.settings.presentation
 
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
+import com.alvarorevilla.showscout.core.testing.collectStates
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.ObserveSettingsUseCase
@@ -42,7 +43,7 @@ class SettingsViewModelTest {
     private val settings get() = viewModel.state.value.settings
 
     private fun TestScope.subscribe() {
-        backgroundScope.launch { viewModel.state.collect {} }
+        collectStates(viewModel.state)
         advanceUntilIdle()
     }
 
@@ -76,7 +77,20 @@ class SettingsViewModelTest {
 
             // Then: the screen switches on the next frame, not after the disk write
             assertEquals(ThemeMode.Dark, settings?.themeMode)
+        }
+
+    @Test
+    fun `GIVEN a slow store WHEN the theme is tapped THEN dark is stored once the write ends`() =
+        runTest {
+            // Given
+            repository.writeDelayMs = SLOW_WRITE_MS
+            subscribe()
+
+            // When
+            viewModel.onEvent(SettingsEvent.SetThemeMode(ThemeMode.Dark))
             advanceUntilIdle()
+
+            // Then
             assertEquals(ThemeMode.Dark, repository.stored.themeMode)
         }
 
@@ -126,10 +140,10 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `GIVEN a store that fails WHEN the theme is tapped THEN the choice stays for the session`() =
+    fun `GIVEN a failing store WHEN the theme is tapped THEN the choice stays for the session`() =
         runTest {
             // Given
-            repository.failWrites = true
+            repository.writesFail = true
             subscribe()
 
             // When

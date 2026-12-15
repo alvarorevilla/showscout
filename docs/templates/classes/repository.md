@@ -15,10 +15,11 @@ Single entry point for show data. It decides where data comes from (cache or net
   infrastructure.
 - **Extends `BaseRepository` and uses `cacheFirst`.** The read-cache → fetch → store-only-on-success policy is
   written and tested once in the [base](../archetype/base-repository.md). Every repository gets the same guarantee:
-  failures are never cached, so a retry always reaches the network.
+  failures are never cached, so a retry always reaches the network. The index stores only a non-empty page: an empty
+  one would leave the start screen with only a hint for the whole TTL, although the next request may fill it.
 - **Only the case is normalized here:** the port takes a `SearchQuery`, already trimmed and single-spaced by its type
   (a `String` "already normalized" was only a comment); `lowercase()` makes `"Lost"` and `"LOST"` share one cache
-  entry. The remote call still sends the trimmed (not lowercased) query, matching what the user typed.
+  entry. The remote call still sends the normalized (not lowercased) query, matching what the user typed.
 - **No try/catch.** Errors are already values (`Outcome`) produced by the remote data source; the repository only
   composes sources.
 - **Collaborators are injected interfaces or typed caches,** so the implementation is tested with fakes and a
@@ -33,7 +34,7 @@ Single entry point for show data. It decides where data comes from (cache or net
 
 ## Template
 ```kotlin
-// :feature:shows:domain · domain.repository
+// :feature:shows:domain · ShowRepository.kt
 /**
  * Port of the shows feature: what the domain needs, defined here and implemented by the data layer
  * (`ShowRepositoryImpl`). Callers never know whether the cache or the network answered.
@@ -50,11 +51,11 @@ interface ShowRepository {
     suspend fun getById(id: Int): ShowOutcome<Show>
 }
 
-// :feature:shows:data · data.repository
+// :feature:shows:data · ShowRepositoryImpl.kt
 /**
  * Cache-first [ShowRepository]: a valid cached entry is returned without network; otherwise the
  * remote result is returned and stored only when it is a success. The single entry point that
- * coordinates the sources, as the official architecture guide recommends.
+ * coordinates the sources, so no caller can read the network around the cache.
  */
 internal class ShowRepositoryImpl @Inject constructor(
     private val remote: ShowRemoteDataSource,
@@ -72,28 +73,32 @@ internal class ShowRepositoryImpl @Inject constructor(
         key = query.value.lowercase(),
         read = searchCache::get,
         write = searchCache::save,
-        fetch = { remote.search(query.value) }
+        fetch = { remote.searchShows(query.value) }
     )
 
+    /**
+     * An empty page is not stored: it leaves the start screen with only a hint, which would then
+     * stay for the whole TTL although the next request may fill it.
+     */
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(
         key = Unit,
         read = { indexCache.get() },
-        write = { _, shows -> indexCache.save(shows) },
-        fetch = { remote.getIndex() }
+        write = { _, shows -> if (shows.isNotEmpty()) indexCache.save(shows) },
+        fetch = { remote.getShowIndex() }
     )
 
     override suspend fun getById(id: Int): ShowOutcome<Show> = cacheFirst(
         key = id,
         read = detailCache::get,
         write = detailCache::save,
-        fetch = { remote.getById(id) }
+        fetch = { remote.getShowById(id) }
     )
 }
 ```
 
 ## How to test it
 Use `FakeShowRemoteDataSource`, real cache data sources and a `TestTimeSource`: assert a cache hit skips the
-remote, failures are not stored and entries expire. See [test-repository](../tests/test-repository.md) and
+remote, failures and an empty index page are not stored and entries expire. See [test-repository](../tests/test-repository.md) and
 [fake](../tests/fake.md).
 
 ## Common mistakes it prevents

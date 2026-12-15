@@ -29,11 +29,13 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN no rated shows WHEN rendered THEN matches the reference`() =
-        capture(TOP_RATED_EMPTY, SearchState(content = SearchContent.TopRated(emptyList())))
+        capture(HIGHLY_RATED_EMPTY, SearchState(content = SearchContent.HighlyRated(emptyList())))
 
     @Test
-    fun `GIVEN TopRated WHEN rendered THEN matches the reference`() =
-        capture(TOP_RATED, SearchState(content = SearchContent.TopRated(ScreenshotShows.TOP_RATED)))
+    fun `GIVEN HighlyRated WHEN rendered THEN matches the reference`() = capture(
+        HIGHLY_RATED,
+        SearchState(content = SearchContent.HighlyRated(ScreenshotShows.HIGHLY_RATED))
+    )
 
     @Test
     fun `GIVEN TooShort WHEN rendered THEN matches the reference`() =
@@ -50,9 +52,13 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     )
 
     @Test
-    fun `GIVEN Error WHEN rendered THEN matches the reference`() = capture(
+    fun `GIVEN a network error while offline WHEN rendered THEN matches the reference`() = capture(
         ERROR,
-        SearchState(query = QUERY, content = SearchContent.Error(DataError.Network))
+        SearchState(
+            query = QUERY,
+            content = SearchContent.Error(DataError.Network),
+            isOffline = true
+        )
     )
 
     @Test
@@ -78,8 +84,8 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
         fun themes() = ScoutScreenshots.THEMES
 
-        private const val TOP_RATED_EMPTY = "search_top_rated_empty"
-        private const val TOP_RATED = "search_top_rated"
+        private const val HIGHLY_RATED_EMPTY = "search_highly_rated_empty"
+        private const val HIGHLY_RATED = "search_highly_rated"
         private const val TOO_SHORT = "search_too_short"
         private const val LOADING = "search_loading"
         private const val EMPTY = "search_empty"

@@ -37,8 +37,8 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
+import com.alvarorevilla.showscout.core.designsystem.component.framePadding
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
-import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
@@ -55,7 +55,7 @@ private const val NO_TEXT = ""
 private const val PREVIEW_ONE_CHARACTER = "f"
 private val ScreenPadding = 16.dp
 private val HeadingPadding = 8.dp
-private const val HEADING_KEY = "top_rated_heading"
+private const val HEADING_KEY = "highly_rated_heading"
 private const val CREDIT_KEY = "tvmaze_credit"
 
 // Content types of the list items: the lazy list reuses an item's composition only for one of the
@@ -79,7 +79,7 @@ internal fun SearchRoute(
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name)
-            is SearchEffect.ShowMessage -> showMessage(effect.messageRes)
+            is SearchEffect.DisplayMessage -> showMessage(effect.messageRes)
         }
     }
     SearchScreen(
@@ -125,7 +125,7 @@ internal fun SearchScreen(
     ) { padding ->
         // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside
         // it.
-        Column(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
+        Column(Modifier.padding(framePadding(padding)).fillMaxSize()) {
             ScoutSearchField(
                 state = query,
                 onSearch = { onEvent(SearchEvent.Submitted) },
@@ -138,6 +138,7 @@ internal fun SearchScreen(
             )
             SearchBody(
                 content = content,
+                isOffline = state.isOffline,
                 onEvent = onEvent,
                 bottomInset = padding.calculateBottomPadding()
             )
@@ -150,17 +151,19 @@ internal fun SearchScreen(
  * padding; the other states (hint, empty, error) pad by it outside their own scroll, so they never
  * sit behind the bar or the keyboard.
  * The skeleton is decorative and may run under the bar, as the list it stands for does.
+ * [isOffline] decides whether a network error says it retries by itself.
  */
 @Composable
 private fun SearchBody(
     content: SearchContent,
+    isOffline: Boolean,
     onEvent: (SearchEvent) -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier
 ) {
     val clearOfBar = modifier.padding(bottom = bottomInset)
     when (content) {
-        is SearchContent.TopRated -> if (content.shows.isEmpty()) {
+        is SearchContent.HighlyRated -> if (content.shows.isEmpty()) {
             NoRatedShowsContent(
                 onLinkError = { onEvent(SearchEvent.LinkFailed) },
                 modifier = clearOfBar
@@ -171,7 +174,7 @@ private fun SearchBody(
                 onEvent = onEvent,
                 bottomInset = bottomInset,
                 modifier = modifier,
-                header = { TopRatedHeading() },
+                header = { HighlyRatedHeading() },
                 footer = { Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) }) }
             )
         }
@@ -194,7 +197,8 @@ private fun SearchBody(
 
         is SearchContent.Error -> ScoutError(
             error = content.errorUi,
-            onRetry = { onEvent(SearchEvent.Retry) },
+            isOffline = isOffline,
+            onRetry = { onEvent(SearchEvent.RetryClicked) },
             modifier = clearOfBar
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
@@ -206,7 +210,7 @@ private fun SearchBody(
 
 /**
  * The rows of [shows], filling the screen under the field, with an optional [header] above them
- * and [footer] after them (the top-rated list: its heading, and the TVMaze credit its license
+ * and [footer] after them (the highly rated list: its heading, and the TVMaze credit its license
  * asks for). The bottom inset is the content padding, so the last item scrolls clear of the bar.
  * *Rejected:* one list composable per content, two copies of the same lazy column.
  */
@@ -234,13 +238,13 @@ private fun ShowList(
     }
 }
 
-/** What the top-rated list is, above its rows. */
+/** What the highly rated list is, above its rows. */
 @Composable
-private fun TopRatedHeading(modifier: Modifier = Modifier) = ScoutSectionTitle(
-    text = stringResource(R.string.search_top_rated),
+private fun HighlyRatedHeading(modifier: Modifier = Modifier) = ScoutSectionTitle(
+    text = stringResource(R.string.search_highly_rated),
     modifier = modifier
         .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
-        .testTag(SearchTestTags.TOP_RATED_HEADING)
+        .testTag(SearchTestTags.HIGHLY_RATED_HEADING)
 )
 
 @Composable
@@ -286,8 +290,9 @@ private fun Hint(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Skeleton rows shaped like [ShowRow]; one "Loading results" node for TalkBack, a polite live region
- * as the hint is: it replaces the content as the user types, so it is said without moving focus.
+ * Skeleton rows shaped like [ShowRow]; one "Loading results" node for TalkBack, a polite live
+ * region as the hint is: it replaces the content as the user types, so it is said without moving
+ * focus.
  */
 @Composable
 private fun LoadingContent(modifier: Modifier = Modifier) {
@@ -319,12 +324,13 @@ private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) 
 
 @PreviewLightDark
 @Composable
-private fun SearchTopRatedPreview() = SearchPreview(SearchContent.TopRated(PreviewRows), NO_TEXT)
+private fun SearchHighlyRatedPreview() =
+    SearchPreview(SearchContent.HighlyRated(PreviewRows), NO_TEXT)
 
 @PreviewLightDark
 @Composable
 private fun SearchNoRatedShowsPreview() =
-    SearchPreview(SearchContent.TopRated(emptyList()), NO_TEXT)
+    SearchPreview(SearchContent.HighlyRated(emptyList()), NO_TEXT)
 
 @PreviewLightDark
 @Composable

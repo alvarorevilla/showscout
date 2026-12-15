@@ -24,11 +24,11 @@ SearchScreen ◄── state (collectAsStateWithLifecycle)
 Step by step:
 1. The field edits the ViewModel's `TextFieldState` directly, the only owner of the text. Every committed write (typing, paste, the clear button, undo, a programmatic text) reaches `followField` through one `snapshotFlow`; keyboard Search, Retry and each result call it first too. Nothing runs inside an edit: the input transformation only caps the length.
 2. `followField` saves the text in `SavedStateHandle` and normalizes it with `SearchQuery.normalize` (trimmed, single spaces), in the ViewModel. If the normalized query is the state's, nothing else happens (a trailing or a second inner space restarts nothing). Otherwise it reduces `QueryChanged` first (the normalized query becomes `state.query`, the query the content belongs to; the content becomes `TooShort` or the skeleton) and then calls `planner.type(query)`, which replaces the load. The state moves first so that an answer arriving inside `type` (cached list on an immediate dispatcher) already finds its query.
-3. `SearchLoadPlanner` runs the load through a `LatestAttemptRunner`: the new load cancels the running one in the call (its HTTP request included), and an answer of a replaced load is dropped even if already on its way. Only a typed load waits 350 ms of silence first; keyboard Search and Retry do not. Then a blank query loads the top-rated shows and a longer one searches: `TopRatedLoaded` / `Loaded` or `Failed`, each tied to its query (the blank field for the top-rated list); the reducer drops a stale one. The screen draws `SearchState.contentFor(field text)`, the waiting content in the frame before the state follows a write.
-4. The ViewModel parses the text once more with `SearchQuery.parse` (blank → top-rated, too short → nothing, valid → a `SearchQuery`: trimmed, single spaces, at most 100 characters); `SearchShowsUseCase` delegates that query to `ShowRepository`.
+3. `SearchLoadPlanner` runs the load through a `LatestAttemptRunner`: the new load cancels the running one in the call (its HTTP request included), and an answer of a replaced load is dropped even if already on its way. Only a typed load waits 350 ms of silence first; keyboard Search and Retry do not. Then a blank query loads the highly rated shows and a longer one searches: `HighlyRatedLoaded` / `Loaded` or `Failed`, each tied to its query (the blank field for the highly rated list); the reducer drops a stale one. The screen draws `SearchState.contentFor(field text)`, the waiting content in the frame before the state follows a write.
+4. The ViewModel parses the text once more with `SearchQuery.parse` (blank → highly rated, too short → nothing, valid → a `SearchQuery`: trimmed, single spaces, at most 100 characters); `SearchShowsUseCase` delegates that query to `ShowRepository`.
 5. `ShowRepositoryImpl.search` receives the `SearchQuery`, normalized by its type, and keys it `query.value.lowercase()`. A valid cache entry returns without network; otherwise `ShowRemoteDataSource.search` calls TVMaze, maps `SearchResultDto` → `Show` (invalid items dropped), and only a `Success` is saved.
 6. Each result goes through `dispatch` → `reduce`. `Loaded` with an empty list becomes `SearchContent.Empty`; a non-empty list is mapped to `ShowUiModel`; `Failed` becomes `SearchContent.Error(cause)`, which keeps the `DataError` and draws its `errorUi`.
-7. The screen collects `state` with `collectAsStateWithLifecycle` and renders one of `TopRated`, `TooShort`, `Loading`, `Empty`, `Error`, `Success`.
+7. The screen collects `state` with `collectAsStateWithLifecycle` and renders one of `HighlyRated`, `TooShort`, `Loading`, `Empty`, `Error`, `Success`.
 
 Tapping a row sends `ShowClicked(id, name)`, which becomes `SearchEffect.NavigateToDetail(id, name)`; the route pushes `DetailKey(id, name)` (the name fills the detail's top bar while it loads). See [navigation](navigation.md).
 
@@ -50,7 +50,7 @@ Tapping a row sends `ShowClicked(id, name)`, which becomes `SearchEffect.Navigat
 - The UI MUST only call `onEvent` (and the search field edits the ViewModel's `TextFieldState`); it MUST NOT call use cases or read the repository.
 - Every async result MUST re-enter the ViewModel as a result (the internal `XResult` type, which the UI cannot send) and go through `reduce`.
 - DTOs MUST be mapped to domain inside data; domain MUST be mapped to `ShowUiModel` inside presentation.
-- The repository MUST store only `Success` values.
+- The repository MUST store only `Success` values, and for the index only a non-empty `Success`.
 
 ## Pitfalls
 - Updating `state` inside `resultsFor` directly bypasses the reducer and breaks the single source of truth.

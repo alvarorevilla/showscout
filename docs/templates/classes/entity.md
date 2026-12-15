@@ -41,6 +41,7 @@ it and of how the UI displays it. Repositories, use cases and caches all speak i
 
 ## Template
 ```kotlin
+// :feature:shows:domain · Schedule.kt
 /**
  * When a show airs. Typed so presentation renders the days and time in English with the phone's
  * 12/24 h setting ("Sunday · 10:00 PM") instead of re-parsing English text from the API.
@@ -50,12 +51,13 @@ it and of how the UI displays it. Repositories, use cases and caches all speak i
  */
 data class Schedule(val days: List<DayOfWeek>, val time: LocalTime?)
 
+// :feature:shows:domain · Show.kt
 /**
  * A TV show as understood by the app.
  *
- * [id] and [name] are guaranteed valid by the data-layer mapper. Nullable fields mean the source did
- * not provide the information, and the UI hides them. Dates are typed (`java.time`), so an invalid
- * value never reaches the UI and presentation formats them in English.
+ * [id] and [name] are guaranteed valid by the data-layer mapper. Nullable fields mean the source
+ * did not provide the information, and the UI hides them. Dates are typed (`java.time`), so an
+ * invalid value never reaches the UI and presentation formats them in English.
  */
 data class Show(
     val id: Int,
@@ -72,14 +74,21 @@ data class Show(
     val network: String?,
     val schedule: Schedule?,
     val officialSite: String?,
-    /** The show's IMDb page, built by the data mapper from an id it validated. */
+    /**
+     * The show's IMDb page, built by the data mapper from an id it validated (`tt` and digits).
+     * *Rejected:* the bare id, which left the URL to presentation, away from the check that makes
+     * it safe to open.
+     */
     val imdbUrl: String?,
     val posterSmallUrl: String?,
     val posterLargeUrl: String?,
     /** Plain text; HTML was stripped by the mapper. Empty when absent. */
     val summary: String
 ) {
-    /** Whether new episodes are still airing: the detail shows "Since 2022" only then. */
+    /**
+     * Whether new episodes are still airing: the detail shows "Since 2022" only then. Decided from
+     * the type, so no layer compares TVMaze's spelling.
+     */
     val isRunning: Boolean get() = status == ShowStatus.Running
 }
 ```

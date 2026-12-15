@@ -11,5 +11,5 @@ internal sealed interface SearchEffect {
     data class NavigateToDetail(val showId: Int, val name: String) : SearchEffect
 
     /** Transient message (snackbar), shown once. */
-    data class ShowMessage(@StringRes val messageRes: Int) : SearchEffect
+    data class DisplayMessage(@StringRes val messageRes: Int) : SearchEffect
 }

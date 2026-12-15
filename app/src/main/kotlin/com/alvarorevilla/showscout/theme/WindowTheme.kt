@@ -22,7 +22,7 @@ import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 internal class WindowTheme(private val activity: AppCompatActivity) {
 
     /** Safe to call again after something restyles the window. */
-    fun apply(settings: AppSettings) {
+    fun applyTo(settings: AppSettings) {
         applyNightModes(settings.themeMode)
         val dark = settings.isDark(systemDark = isSystemDark())
         applySystemBars(dark)

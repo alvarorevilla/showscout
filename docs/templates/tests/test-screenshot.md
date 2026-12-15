@@ -6,11 +6,11 @@ Location: `src/test` of `:core:designsystem` and `:feature:shows:presentation` �
 That every design system component and every screen state looks as intended, in light and dark theme. A logic test can pass while the Error state shows white text on a white background; a screenshot test cannot.
 
 ## Why it is written this way
-- **On the JVM, no emulator.** Robolectric renders Compose natively (`GraphicsMode.NATIVE`), so the tests run inside `testDebugUnitTest` in seconds. Rejected: emulator screenshot tests (slow, need a device).
+- **On the JVM, no emulator.** Robolectric renders Compose natively (`GraphicsMode.NATIVE`), so the tests run inside `testDebugUnitTest` in seconds. *Rejected:* emulator screenshot tests (slow, need a device).
 - **Stateless screens.** `SearchScreen(state, onEvent)` receives a state, so each case is "build a state, capture". No ViewModel, no fakes.
 - **One test per state and theme.** A failure names exactly which state changed.
 - **References are committed.** The PR diff shows the image change; re-recording is a deliberate step.
-- **Real posters, never downloaded.** Put the posters in `src/test/resources/posters/`, use their paths as the image URLs of the test data and pass them to `captureScout(posters = …)`, which puts them in Coil's memory cache before the first frame (see `ScreenshotShows` in shows presentation). Keep one case without a poster so the placeholder stays covered. Rejected: placeholders everywhere (the references, and the README, show no image) and generated posters (do not look like the app).
+- **Real posters, never downloaded.** Put the posters in `src/test/resources/posters/`, use their paths as the image URLs of the test data and pass them to `captureScout(posters = …)`, which puts them in Coil's memory cache before the first frame (see `ScreenshotShows` in shows presentation). Keep one case without a poster so the placeholder stays covered. *Rejected:* placeholders everywhere (the references, and the README, show no image) and generated posters (do not look like the app).
 - **Same tool as Now in Android**, Google's reference app.
 
 ## Template
@@ -25,11 +25,11 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN no rated shows WHEN rendered THEN matches the reference`() =
-        capture(TOP_RATED_EMPTY, SearchState(content = SearchContent.TopRated(emptyList())))
+        capture(HIGHLY_RATED_EMPTY, SearchState(content = SearchContent.HighlyRated(emptyList())))
 
     @Test
-    fun `GIVEN TopRated WHEN rendered THEN matches the reference`() =
-        capture(TOP_RATED, SearchState(content = SearchContent.TopRated(ROWS)))
+    fun `GIVEN HighlyRated WHEN rendered THEN matches the reference`() =
+        capture(HIGHLY_RATED, SearchState(content = SearchContent.HighlyRated(ROWS)))
 
     @Test
     fun `GIVEN TooShort WHEN rendered THEN matches the reference`() =
@@ -65,8 +65,8 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
         fun themes() = ScoutScreenshots.THEMES
 
-        private const val TOP_RATED_EMPTY = "search_top_rated_empty"
-        private const val TOP_RATED = "search_top_rated"
+        private const val HIGHLY_RATED_EMPTY = "search_highly_rated_empty"
+        private const val HIGHLY_RATED = "search_highly_rated"
         private const val TOO_SHORT = "search_too_short"
         private const val LOADING = "search_loading"
         private const val EMPTY = "search_empty"
@@ -85,7 +85,7 @@ Shared setup lives in the design system's test fixtures (`testImplementation(tes
 themes. `Capture.Component` crops to the component on a padded surface; `Capture.Screen` captures the whole root.
 
 ## Checklist of cases
-- Search: TopRated (and its empty hint), TooShort, Loading (skeleton), Empty, Error, Success — light and dark.
+- Search: HighlyRated (and its empty hint), TooShort, Loading (skeleton), Empty, Error, Success — light and dark.
 - Detail: Loading, Error, Success with all fields — light and dark.
 - Each `Scout*` component: default and disabled/variant states — light and dark.
 

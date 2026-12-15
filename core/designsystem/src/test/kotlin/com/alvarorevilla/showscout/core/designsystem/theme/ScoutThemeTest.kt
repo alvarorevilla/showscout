@@ -52,7 +52,7 @@ class ScoutThemeTest {
     }
 
     @Test
-    fun `GIVEN light WHEN switched to dark THEN dark on the next frame, no grey in between`() {
+    fun `GIVEN light WHEN switched to dark THEN dark on the next frame, no gray in between`() {
         // Given
         var dark by mutableStateOf(false)
         composeRule.mainClock.autoAdvance = false
@@ -64,7 +64,7 @@ class ScoutThemeTest {
         Snapshot.sendApplyNotifications()
         composeRule.mainClock.advanceTimeByFrame()
 
-        // Then: no per-color fade, which would make background and text both mid-grey half-way
+        // Then: no per-color fade, which would make background and text both mid-gray half-way
         assertSameColors(ScoutDarkColorScheme, colors)
     }
 

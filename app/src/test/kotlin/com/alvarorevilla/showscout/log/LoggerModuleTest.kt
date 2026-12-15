@@ -10,7 +10,7 @@ class LoggerModuleTest {
     @Test
     fun `GIVEN a debug build WHEN choosing the logger THEN Logcat`() {
         // When
-        val logger = loggerFor(debug = true)
+        val logger = loggerFor(isDebug = true)
 
         // Then
         assertIs<LogcatLogger>(logger)
@@ -19,7 +19,7 @@ class LoggerModuleTest {
     @Test
     fun `GIVEN a release build WHEN choosing the logger THEN none`() {
         // When
-        val logger = loggerFor(debug = false)
+        val logger = loggerFor(isDebug = false)
 
         // Then
         assertSame(NoOpLogger, logger)

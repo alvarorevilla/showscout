@@ -6,7 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
@@ -30,7 +30,7 @@ class SearchImmediateMainTest {
     val mainDispatcherRule = MainDispatcherRule(UnconfinedTestDispatcher())
 
     private val repository = FakeShowRepository().apply {
-        searchResults = mapOf(
+        searchResultsByQuery = mapOf(
             QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
             NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
         )
@@ -41,14 +41,14 @@ class SearchImmediateMainTest {
         SearchViewModel(
             SavedStateHandle(),
             SearchShowsUseCase(repository),
-            GetTopRatedShowsUseCase(repository),
+            GetHighlyRatedShowsUseCase(repository),
             TestNetworkMonitor(),
             FakeImagePreloader()
         )
     }
 
     @Test
-    fun `GIVEN Search on a new text WHEN the old one is back before the next apply THEN it is searched`() =
+    fun `GIVEN Search on a new text WHEN the old one is back before the apply THEN searched`() =
         runTest {
             // Given: "from" searched and shown
             backgroundScope.launch { viewModel.state.collect {} }

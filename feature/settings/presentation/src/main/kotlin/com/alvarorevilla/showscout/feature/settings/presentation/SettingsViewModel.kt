@@ -2,23 +2,34 @@ package com.alvarorevilla.showscout.feature.settings.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
+import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.ObserveSettingsUseCase
 import com.alvarorevilla.showscout.feature.settings.domain.usecase.SetThemeModeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * The app's theme. Read by `MainActivity`, which applies it to the whole app (splash until read)
- * and hands it to [SettingsActions], the theme switch.
+ * The app's theme, reached through [ThemeSettings]: `MainActivity` applies it to the whole app
+ * (splash until read) and shows [ThemeSwitch]. No effects (`Nothing`): the
+ * app redraws with the new theme.
  */
 @HiltViewModel
-class SettingsViewModel @Inject constructor(
+internal class SettingsViewModel @Inject constructor(
     private val observeSettings: ObserveSettingsUseCase,
     private val setThemeMode: SetThemeModeUseCase
-) : BaseMviViewModel<SettingsState, SettingsEvent, SettingsResult, SettingsEffect>(
-    SettingsState()
-) {
+) : BaseMviViewModel<SettingsState, SettingsEvent, SettingsResult, Nothing>(SettingsState()) {
+
+    /**
+     * What the app shows ([SettingsState.settings]), kept while observed like [state], so it
+     * survives a rotation without a new read.
+     */
+    val settings: StateFlow<AppSettings?> = state
+        .map { it.settings }
+        .stateWhileObserved(initialValue = null)
+
     /** Taps counted so far; only the last tap's write may end the shown choice. */
     private var taps = 0
 

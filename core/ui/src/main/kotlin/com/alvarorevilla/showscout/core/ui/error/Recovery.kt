@@ -5,7 +5,10 @@ enum class Recovery {
     /** Show a Retry button. */
     Retry,
 
-    /** Show a Retry button and also retry automatically when the device is back online. */
+    /**
+     * Show a Retry button and also retry automatically when the device is back online; the screen
+     * says so only while it is offline.
+     */
     RetryWhenOnline,
 
     /** Retrying cannot help (the show no longer exists): offer Back instead. */

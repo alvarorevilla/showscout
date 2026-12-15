@@ -70,6 +70,23 @@ internal data class ShowDto(
  */
 @Serializable
 internal data class SearchResultDto(val show: ShowDto? = null)
+
+@Serializable
+internal data class RatingDto(val average: Double? = null)
+
+@Serializable
+internal data class NetworkDto(val name: String? = null)
+
+/** `time` may be an empty string; `days` are English names ("Sunday"). */
+@Serializable
+internal data class ScheduleDto(val time: String? = null, val days: List<String?>? = null)
+
+@Serializable
+internal data class ExternalsDto(val imdb: String? = null)
+
+/** `medium` for lists, `original` for the detail. */
+@Serializable
+internal data class ImageDto(val medium: String? = null, val original: String? = null)
 ```
 
 ## How to test it

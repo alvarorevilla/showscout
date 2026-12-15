@@ -35,7 +35,7 @@ class SearchQueryTest {
     }
 
     @Test
-    fun `GIVEN a padded two-character text WHEN parsed THEN Valid, trimmed`() {
+    fun `GIVEN a padded two-character text WHEN parsed THEN Valid, normalized`() {
         // When
         val query = validQuery(PADDED_TWO_CHARACTER_TEXT)
 
@@ -44,7 +44,7 @@ class SearchQueryTest {
     }
 
     @Test
-    fun `GIVEN repeated inner spaces WHEN parsed THEN one space, trimmed`() {
+    fun `GIVEN repeated inner spaces WHEN parsed THEN one space, normalized`() {
         // When
         val query = validQuery(SPACED_TEXT)
 
@@ -129,7 +129,7 @@ class SearchQueryTest {
 
     @Test
     fun `GIVEN the search limits WHEN read THEN 2 to 100 characters`() {
-        // Then: pinned here, so changing them is a visible change of behaviour
+        // Then: pinned here, so changing them is a visible change of behavior
         assertEquals(
             listOf(EXPECTED_MIN, EXPECTED_MAX),
             listOf(SearchQuery.MIN_LENGTH, SearchQuery.MAX_LENGTH)

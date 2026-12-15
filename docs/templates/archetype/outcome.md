@@ -19,7 +19,7 @@ throws for control flow (see [errors](../../architecture/errors.md)).
   `Outcome<Nothing, E>`, so both are assignable to any `Outcome<T, E>` without casts, and an operator can return the
   same `Failure` instance unchanged.
 - **Minimal operators, each with callers.** `fold` (both branches into one value), `map` (transform a success, pass
-  a failure through: `GetTopRatedShowsUseCase`) and `onSuccess` (act on a success and keep the outcome:
+  a failure through: `GetHighlyRatedShowsUseCase`) and `onSuccess` (act on a success and keep the outcome:
   `BaseRepository.cacheFirst` stores it, the ViewModels preload posters). They replace hand-written
   `is Outcome.Success` branches. `getOrNull` stays out: nothing needs to drop the error. Add an operator only when a
   caller needs it.

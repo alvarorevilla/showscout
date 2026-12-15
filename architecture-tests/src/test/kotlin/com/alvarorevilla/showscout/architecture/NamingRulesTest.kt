@@ -32,11 +32,11 @@ class NamingRulesTest {
     }
 
     @Test
-    fun `GIVEN MVI State, Event, Result, Effect and Content types WHEN inspected THEN one file each`() {
+    fun `GIVEN MVI State, Event, Result, Effect, Content WHEN inspected THEN one file each`() {
         // Given
         val mviTypes = productionScope.classesAndInterfacesAndObjects()
             .filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
-            .filter { type -> MVI_TYPE_SUFFIXES.any { type.name.endsWith(it) } }
+            .filter { type -> mviTypeSuffixes.any { type.name.endsWith(it) } }
             .filter { it.isTopLevel }
 
         // Then

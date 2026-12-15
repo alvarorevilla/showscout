@@ -41,7 +41,7 @@ abstract class BaseRepository {
      * result only when it is a success, so a transient failure is never served from cache.
      *
      * @param key already-normalized cache key.
-     * @param read returns the cached value, or `null` if missing or expired (TTL is the cache's concern).
+     * @param read the cached value, or `null` if missing or expired (TTL is the cache's concern).
      * @param write stores a fresh successful value.
      * @param fetch remote call, already wrapped in `safeCall`.
      */
@@ -49,7 +49,7 @@ abstract class BaseRepository {
         key: K,
         read: suspend (K) -> V?,
         write: suspend (K, V) -> Unit,
-        fetch: suspend () -> Outcome<V, DataError>,
+        fetch: suspend () -> Outcome<V, DataError>
     ): Outcome<V, DataError> {
         read(key)?.let { return Outcome.Success(it) }
         return fetch().onSuccess { fresh -> write(key, fresh) }

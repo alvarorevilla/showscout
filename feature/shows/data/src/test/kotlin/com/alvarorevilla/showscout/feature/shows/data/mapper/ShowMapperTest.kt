@@ -7,6 +7,7 @@ import com.alvarorevilla.showscout.feature.shows.data.fixture
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ExternalsDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ImageDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.NetworkDto
+import com.alvarorevilla.showscout.feature.shows.data.remote.dto.RatingDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ScheduleDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.SearchResultDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
@@ -79,7 +80,7 @@ class ShowMapperTest {
     }
 
     @Test
-    fun `GIVEN an impossible air time and end date WHEN mapping THEN both null, the show still maps`() {
+    fun `GIVEN an impossible air time and end date WHEN mapping THEN both null, the show maps`() {
         // Given
         val dto = ShowDto(
             id = ID,
@@ -319,6 +320,44 @@ class ShowMapperTest {
     }
 
     @Test
+    fun `GIVEN a negative rating WHEN mapping THEN no rating`() {
+        // When
+        val show = ShowDto(id = ID, name = NAME, rating = RatingDto(NEGATIVE_RATING)).toDomain()
+
+        // Then
+        assertNull(show?.rating)
+    }
+
+    @Test
+    fun `GIVEN a rating above 10 WHEN mapping THEN no rating`() {
+        // When
+        val show = ShowDto(id = ID, name = NAME, rating = RatingDto(RATING_ABOVE_MAX)).toDomain()
+
+        // Then
+        assertNull(show?.rating)
+    }
+
+    @Test
+    fun `GIVEN a NaN rating WHEN mapping THEN no rating`() {
+        // When: NetworkJson rejects NaN, but a RatingDto built in code can hold it
+        val show = ShowDto(id = ID, name = NAME, rating = RatingDto(Double.NaN)).toDomain()
+
+        // Then
+        assertNull(show?.rating)
+    }
+
+    @Test
+    fun `GIVEN a rating of 0 or 10 WHEN mapping THEN it is kept`() {
+        // When
+        val ratings = listOf(MIN_RATING, MAX_RATING).map { rating ->
+            ShowDto(id = ID, name = NAME, rating = RatingDto(rating)).toDomain()?.rating
+        }
+
+        // Then
+        assertEquals(listOf(MIN_RATING, MAX_RATING), ratings)
+    }
+
+    @Test
     fun `GIVEN no runtime but an average runtime WHEN mapping THEN the average is used`() {
         // When
         val show = ShowDto(id = ID, name = NAME, averageRuntime = AVERAGE_RUNTIME).toDomain()
@@ -347,6 +386,10 @@ class ShowMapperTest {
         const val FROM_ID = 54723
         const val FROM_RUNTIME = 51
         const val FROM_RATING = 7.8
+        const val NEGATIVE_RATING = -1.0
+        const val RATING_ABOVE_MAX = 10.5
+        const val MIN_RATING = 0.0
+        const val MAX_RATING = 10.0
         const val WITH_NULL_ENTRIES =
             """{"id":1,"name":"FROM","genres":["Drama",null],"schedule":{"days":[null,"Sunday"]}}"""
         const val WEB_CHANNEL = "MGM+"

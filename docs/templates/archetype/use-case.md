@@ -8,7 +8,7 @@ ViewModels a uniform way to call domain logic and gives business rules (e.g. "qu
 return an empty list without calling the repository") a home that is neither the UI nor the repository.
 
 ## Why it is designed this way
-- **Interface, not abstract class.** A use case has no shared state or behaviour to inherit; an interface only
+- **Interface, not abstract class.** A use case has no shared state or behavior to inherit; an interface only
   fixes the shape and keeps implementations free to be simple `class`es with constructor injection.
 - **`suspend operator fun invoke`.** Call sites read like a function (`searchShows(query)`), and suspension lets
   the caller's coroutine (and its cancellation) flow straight through to the network call.
@@ -26,7 +26,8 @@ return an empty list without calling the repository") a home that is neither the
 - Depend on repository interfaces from the feature domain, never on data implementations.
 - Apply business rules, then propagate the repository `Outcome` unchanged; do not catch or re-wrap.
 - Do not switch dispatchers (`withContext`) here.
-- Use `Unit` as `P` when there are no parameters.
+- Use `Unit` as `P` when there are no parameters, and call it without arguments (`getHighlyRatedShows()`, through the
+  `UseCase<Unit, R>.invoke()` extension), never `getHighlyRatedShows(Unit)`.
 - A use case that observes returns a cold `Flow` from a plain `operator fun invoke()` instead (`ObserveSettingsUseCase`,
   decision "Settings observation"), exempted by name in `InheritanceRulesTest`.
 
@@ -38,7 +39,7 @@ return an empty list without calling the repository") a home that is neither the
  * Implementations hold business rules only, depend on repository interfaces, and propagate the
  * repository `Outcome` without catching: errors are already values by the time they reach here.
  *
- * @param P input of the operation; `Unit` when there is none, a small data class when there are several.
+ * @param P input of the operation; `Unit` when there is none, a small data class for several.
  * @param R result, normally `Outcome<T, DataError>`.
  */
 interface UseCase<in P, out R> {
@@ -48,6 +49,13 @@ interface UseCase<in P, out R> {
      */
     suspend operator fun invoke(params: P): R
 }
+
+/**
+ * Runs an operation that takes no input: `getHighlyRatedShows()` instead of
+ * `getHighlyRatedShows(Unit)`. *Rejected:* a second interface for input-less use cases, which
+ * every rule about use cases would have to name too.
+ */
+suspend operator fun <R> UseCase<Unit, R>.invoke(): R = invoke(Unit)
 ```
 Implementations: [use case](../classes/use-case.md).
 

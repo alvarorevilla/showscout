@@ -16,3 +16,10 @@ interface UseCase<in P, out R> {
      */
     suspend operator fun invoke(params: P): R
 }
+
+/**
+ * Runs an operation that takes no input: `getHighlyRatedShows()` instead of
+ * `getHighlyRatedShows(Unit)`. *Rejected:* a second interface for input-less use cases, which
+ * every rule about use cases would have to name too.
+ */
+suspend operator fun <R> UseCase<Unit, R>.invoke(): R = invoke(Unit)

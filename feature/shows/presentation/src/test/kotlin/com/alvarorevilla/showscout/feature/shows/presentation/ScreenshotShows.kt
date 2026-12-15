@@ -62,7 +62,7 @@ internal object ScreenshotShows {
         ShowUiModel(id, name, year, genres, rating, poster(id))
 
     /** The start screen: the first rows of TVMaze's index, highest rating first. */
-    val TOP_RATED = listOf(
+    val HIGHLY_RATED = listOf(
         row(169, BREAKING_BAD, 2008, listOf(DRAMA, CRIME, THRILLER), 9.2),
         row(180, FIREFLY, 2002, listOf(DRAMA, ADVENTURE, SCIENCE_FICTION), 9.0),
         row(82, GAME_OF_THRONES, 2011, listOf(DRAMA, ADVENTURE, FANTASY), 8.9),
@@ -104,6 +104,6 @@ internal object ScreenshotShows {
 
     /** Every poster above, for `captureScout(posters = …)`. */
     val POSTERS: List<String> =
-        (TOP_RATED + DARK_RESULTS).mapNotNull(ShowUiModel::posterUrl) +
+        (HIGHLY_RATED + DARK_RESULTS).mapNotNull(ShowUiModel::posterUrl) +
             listOfNotNull(DARK_DETAIL.posterUrl)
 }

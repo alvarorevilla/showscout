@@ -9,4 +9,4 @@ import kotlinx.serialization.Serializable
  * first frame. Small and serializable, so the saved back stack restores both after process death.
  */
 @Serializable
-data class DetailKey(val showId: Int, val name: String) : NavKey
+internal data class DetailKey(val showId: Int, val name: String) : NavKey

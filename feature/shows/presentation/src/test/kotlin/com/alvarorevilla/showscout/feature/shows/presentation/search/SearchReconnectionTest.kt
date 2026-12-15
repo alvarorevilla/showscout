@@ -3,9 +3,10 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
-import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -26,14 +27,14 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
     fun `GIVEN results across a reconnection WHEN a later search fails online THEN no retry`() =
         runTest {
             // Given: results on screen, then the connection drops and returns
-            repository.searchResults = mapOf(
+            repository.searchResultsByQuery = mapOf(
                 QUERY to Outcome.Success(listOf(aShow())),
                 NEWER_QUERY to Outcome.Failure(DataError.Network)
             )
             subscribe()
             type(QUERY)
             advanceUntilIdle()
-            reconnect(networkMonitor)
+            networkMonitor.reconnect(this)
             advanceUntilIdle()
 
             // When: a later search fails with a network error, still online
@@ -49,11 +50,11 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
     fun `GIVEN a search succeeding across a reconnection WHEN a later one fails THEN no retry`() =
         runTest {
             // Given: the connection drops and returns while the search runs, and it succeeds
-            repository.searchResults = mapOf(
+            repository.searchResultsByQuery = mapOf(
                 QUERY to Outcome.Success(listOf(aShow())),
                 NEWER_QUERY to Outcome.Failure(DataError.Network)
             )
-            repository.searchDelayMs = mapOf(QUERY to IN_FLIGHT_MS)
+            repository.searchDelayMsByQuery = mapOf(QUERY to IN_FLIGHT_MS)
             viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
             subscribe()
             advanceTimeBy(FAST_MS)
@@ -75,7 +76,7 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
     fun `GIVEN a return to results online WHEN a later search fails online THEN no retry`() =
         runTest {
             // Given: results seen, the screen left past the 5 s timeout and back, never offline
-            repository.searchResults = mapOf(
+            repository.searchResultsByQuery = mapOf(
                 QUERY to Outcome.Success(listOf(aShow())),
                 NEWER_QUERY to Outcome.Failure(DataError.Network)
             )
@@ -100,11 +101,11 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
     fun `GIVEN a search across a reconnection WHEN a new one typed fails online THEN no retry`() =
         runTest {
             // Given: the connection drops and returns while the first search runs
-            repository.searchResults = mapOf(
+            repository.searchResultsByQuery = mapOf(
                 QUERY to Outcome.Success(listOf(aShow())),
                 NEWER_QUERY to Outcome.Failure(DataError.Network)
             )
-            repository.searchDelayMs = mapOf(QUERY to IN_FLIGHT_MS)
+            repository.searchDelayMsByQuery = mapOf(QUERY to IN_FLIGHT_MS)
             viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
             subscribe()
             reconnectDuringTheLoad()
@@ -122,8 +123,8 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
     fun `GIVEN a search across a reconnection WHEN the field is cleared and fails THEN no retry`() =
         runTest {
             // Given: the connection drops and returns while the search runs
-            repository.searchResults = mapOf(QUERY to Outcome.Success(listOf(aShow())))
-            repository.searchDelayMs = mapOf(QUERY to IN_FLIGHT_MS)
+            repository.searchResultsByQuery = mapOf(QUERY to Outcome.Success(listOf(aShow())))
+            repository.searchDelayMsByQuery = mapOf(QUERY to IN_FLIGHT_MS)
             repository.indexResult = Outcome.Failure(DataError.Network)
             viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
             subscribe()
@@ -134,9 +135,81 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the start list was loaded once; its error waits for a reconnection or a tap
-            assertEquals(1, repository.indexRequests)
+            assertEquals(1, repository.indexRequestCount)
             assertEquals(SearchContent.Error(DataError.Network), content)
         }
+
+    @Test
+    fun `GIVEN offline WHEN a search fails on the network THEN the state says offline`() = runTest {
+        // Given
+        networkMonitor.setOnline(false)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+        subscribe()
+
+        // When
+        type(QUERY)
+        advanceUntilIdle()
+
+        // Then: the reconnection will retry, so the screen may say so
+        assertEquals(SearchContent.Error(DataError.Network), content)
+        assertTrue(state.isOffline)
+    }
+
+    @Test
+    fun `GIVEN online WHEN a search fails on the network THEN the state says online`() = runTest {
+        // Given: offline when the screen appears, online before the search fails
+        networkMonitor.setOnline(false)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        runCurrent()
+        val whileOffline = state.isOffline
+        networkMonitor.setOnline(true)
+
+        // When
+        type(QUERY)
+        advanceUntilIdle()
+
+        // Then: the state followed the monitor; no reconnection is coming now, so the screen
+        // must not promise a retry
+        assertTrue(whileOffline)
+        assertEquals(SearchContent.Error(DataError.Network), content)
+        assertFalse(state.isOffline)
+    }
+
+    @Test
+    fun `GIVEN a network error while offline WHEN back online THEN the state says online`() =
+        runTest {
+            // Given
+            networkMonitor.setOnline(false)
+            repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+            subscribe()
+            type(QUERY)
+            advanceUntilIdle()
+            assertTrue(state.isOffline)
+
+            // When
+            networkMonitor.setOnline(true)
+            advanceUntilIdle()
+
+            // Then
+            assertFalse(state.isOffline)
+        }
+
+    @Test
+    fun `GIVEN offline WHEN a new search is typed THEN the state still says offline`() = runTest {
+        // Given
+        networkMonitor.setOnline(false)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        advanceUntilIdle()
+
+        // When: a new search replaces the state's query and content
+        type(QUERY)
+        advanceUntilIdle()
+
+        // Then
+        assertTrue(state.isOffline)
+    }
 
     /** The connection drops (at 100 ms) and returns (at 200 ms) while the first load runs. */
     private fun TestScope.reconnectDuringTheLoad() {

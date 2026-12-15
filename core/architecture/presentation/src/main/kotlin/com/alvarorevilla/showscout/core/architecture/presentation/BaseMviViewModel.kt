@@ -67,7 +67,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
             observedBefore = true
             whileObserved(isReturning)
         }
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState)
+    ).stateWhileObserved(initialState)
 
     /** Unlimited so sending never suspends or drops; effects are few and the route drains them. */
     private val _effect = Channel<F>(Channel.UNLIMITED)
@@ -101,10 +101,20 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
      * Work that only makes sense while someone looks at the screen (the reconnect watcher): starts
      * with the first observer, is cancelled 5 s after the last one leaves and starts again with the
      * next. [isReturning] is `false` on the first observation and `true` on every later one, when
-     * something may have happened while nobody watched. Suspend for as long as it should run; do
-     * not launch from here.
+     * something may have happened while nobody watched. Suspend for as long as it should run, and
+     * launch only inside a `coroutineScope`, so its work is cancelled with it.
      */
     protected open suspend fun whileObserved(isReturning: Boolean) = Unit
+
+    /**
+     * [this] as a `StateFlow` with [state]'s lifetime: started by the first collector, stopped
+     * 5 s after the last one leaves, so it survives a rotation without restarting. For a value a
+     * subclass derives from [state] for a caller that reads only that value (the theme the app
+     * shows). *Rejected:* each subclass with its own copy of the timeout, which could drift from
+     * [state]'s.
+     */
+    protected fun <T> Flow<T>.stateWhileObserved(initialValue: T): StateFlow<T> =
+        stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialValue)
 
     /** Applies [result] through [reduce] atomically. */
     protected fun dispatch(result: R) = _state.update { reduce(it, result) }

@@ -32,20 +32,24 @@ internal class ShowRepositoryImpl @Inject constructor(
         key = query.value.lowercase(),
         read = searchCache::get,
         write = searchCache::save,
-        fetch = { remote.search(query.value) }
+        fetch = { remote.searchShows(query.value) }
     )
 
+    /**
+     * An empty page is not stored: it leaves the start screen with only a hint, which would then
+     * stay for the whole TTL although the next request may fill it.
+     */
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(
         key = Unit,
         read = { indexCache.get() },
-        write = { _, shows -> indexCache.save(shows) },
-        fetch = { remote.getIndex() }
+        write = { _, shows -> if (shows.isNotEmpty()) indexCache.save(shows) },
+        fetch = { remote.getShowIndex() }
     )
 
     override suspend fun getById(id: Int): ShowOutcome<Show> = cacheFirst(
         key = id,
         read = detailCache::get,
         write = detailCache::save,
-        fetch = { remote.getById(id) }
+        fetch = { remote.getShowById(id) }
     )
 }

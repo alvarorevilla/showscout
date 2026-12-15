@@ -42,7 +42,7 @@ the screen's package. The composables format those values in English (`AppLocale
 ## Template
 ```kotlin
 /**
- * One row of the search or top-rated list, with raw values the row formats. Nullable fields mean
+ * One row of the search or highly rated list, with raw values the row formats. Nullable fields mean
  * "do not show this element", never a placeholder value.
  */
 internal data class ShowUiModel(
@@ -71,6 +71,115 @@ internal fun Show.toUiModel() = ShowUiModel(
 
 The row formats in composition, with no dangling separator when the year or the genres are missing:
 ```kotlin
+// Shared by ShowRow and ShowRowSkeleton, so the skeleton always has the row's shape.
+private val PosterWidth = 56.dp
+private val PosterHeight = 80.dp
+private val PosterShape = RoundedCornerShape(4.dp)
+private val HorizontalPadding = 16.dp
+private val VerticalPadding = 8.dp
+private val PosterToText = 16.dp
+private val LineSpacing = 4.dp
+private val TitleBarHeight = 18.dp
+private val LineBarHeight = 14.dp
+private val RatingWidth = 40.dp
+private const val TITLE_MAX_LINES = 2
+private const val TITLE_WIDTH = 0.7f
+private const val SUBTITLE_WIDTH = 0.5f
+
+/** Content type of the rows: a row is only recycled into another row, never a heading. */
+private const val ROW_TYPE = "row"
+
+/**
+ * One row of the search or highly rated list: poster, name, "year · genres" and rating. `clickable`
+ * makes it one merged node for TalkBack (name, subtitle, "Rating 7.8"), announced as "double-tap to
+ * open details"; the poster is decorative because the name says it all.
+ */
+@Composable
+internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(
+                onClickLabel = stringResource(R.string.search_open_details),
+                onClick = onClick
+            )
+            .padding(horizontal = HorizontalPadding, vertical = VerticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(PosterToText),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ScoutAsyncImage(
+            url = show.posterUrl,
+            contentDescription = null,
+            modifier = Modifier
+                .size(width = PosterWidth, height = PosterHeight)
+                .clip(PosterShape)
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
+            ScoutText(
+                text = show.name,
+                style = ScoutTheme.typography.titleMedium,
+                maxLines = TITLE_MAX_LINES,
+                overflow = TextOverflow.Ellipsis
+            )
+            val subtitle = subtitleParts(show)
+            if (subtitle.isNotEmpty()) {
+                ScoutText(
+                    text = subtitle.joinToString(PART_SEPARATOR),
+                    modifier = Modifier.readAsParts(subtitle),
+                    style = ScoutTheme.typography.bodyMedium,
+                    color = ScoutTheme.colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            show.rating?.let { ScoutRating(it) }
+        }
+    }
+}
+
+/** One [ShowRow] per show, keyed by id (search and highly rated lists); a tap opens its detail. */
+internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit) =
+    items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
+        ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
+    }
+
+/**
+ * Loading version of [ShowRow]: a gray block where each element of the row goes, with the same
+ * sizes and paddings; each bar sits in a box as tall as the line it stands for (title, subtitle,
+ * rating), read from the theme's type scale. Accessibility is set by the list that repeats it (one
+ * "Loading results" node).
+ */
+@Composable
+internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
+    val typography = ScoutTheme.typography
+    val titleWidth = Modifier.fillMaxWidth(TITLE_WIDTH)
+    val subtitleWidth = Modifier.fillMaxWidth(SUBTITLE_WIDTH)
+    val ratingWidth = Modifier.width(RatingWidth)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = HorizontalPadding, vertical = VerticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(PosterToText),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
+        Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
+            SkeletonLine(lineHeightOf(typography.titleMedium), TitleBarHeight, titleWidth)
+            SkeletonLine(lineHeightOf(typography.bodyMedium), LineBarHeight, subtitleWidth)
+            SkeletonLine(lineHeightOf(typography.bodySmall), LineBarHeight, ratingWidth)
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ShowRowPreview() = ScoutTheme {
+    Column {
+        ShowRow(show = PreviewRows.first(), onClick = {})
+        ShowRowSkeleton()
+    }
+}
+
 /**
  * "2022" and "Drama, Horror", shown as "2022 · Drama, Horror"; empty when there is neither year nor
  * genre, so the line is hidden.

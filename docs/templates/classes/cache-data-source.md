@@ -33,16 +33,18 @@ network. There is one cache data source per responsibility: `ShowSearchCacheData
 
 ## Template
 ```kotlin
-// CacheTtl.kt
+// :feature:shows:data · CacheTtl.kt
 /**
- * How long search results and show details stay valid. The statement asks for 2–5 minutes; the
- * maximum keeps the most cache hits. One value for the three caches (search, detail, index).
+ * How long search results, show details and the index page stay valid: one value for the three
+ * caches. Five minutes keeps the most cache hits while a show's data rarely changes in that time.
+ * *Rejected:* a shorter TTL (more requests for the same data); a TTL per cache (three values to
+ * keep apart with no difference in how fast the data changes).
  */
-internal val CACHE_TTL = 5.minutes
+internal val cacheTtl = 5.minutes
 
-// ShowSearchCacheDataSource.kt
+// :feature:shows:data · ShowSearchCacheDataSource.kt
 /**
- * Search results by normalized query, kept for [CACHE_TTL]. App-scoped (`@Singleton`) so results
+ * Search results by normalized query, kept for [cacheTtl]. App-scoped (`@Singleton`) so results
  * survive screen recreation. Thread safety and expiry belong to [InMemoryCache]; this class only
  * fixes the key/value types and the TTL, so search and detail entries can never collide.
  */
@@ -50,7 +52,7 @@ internal val CACHE_TTL = 5.minutes
 internal class ShowSearchCacheDataSource @Inject constructor(
     timeSource: TimeSource.WithComparableMarks
 ) {
-    private val cache = InMemoryCache<String, List<Show>>(ttl = CACHE_TTL, timeSource = timeSource)
+    private val cache = InMemoryCache<String, List<Show>>(ttl = cacheTtl, timeSource = timeSource)
 
     /** `null` when absent or expired; the repository then fetches from the network. */
     suspend fun get(query: String): List<Show>? = cache.get(query)
@@ -60,7 +62,7 @@ internal class ShowSearchCacheDataSource @Inject constructor(
 }
 ```
 `ShowDetailCacheDataSource` is identical with `InMemoryCache<Int, Show>` and `get(id: Int)` / `save(id: Int, show: Show)`;
-`ShowIndexCacheDataSource` with `InMemoryCache<Unit, List<Show>>`: a single entry (the first index page), `get()` / `save(shows)`. All three share `CACHE_TTL`.
+`ShowIndexCacheDataSource` with `InMemoryCache<Unit, List<Show>>`: a single entry (the first index page), `get()` / `save(shows)`. All three share `cacheTtl`.
 
 ## How to test it
 Create the data source with a `TestTimeSource`, save a value, advance time past the TTL and assert `get` returns

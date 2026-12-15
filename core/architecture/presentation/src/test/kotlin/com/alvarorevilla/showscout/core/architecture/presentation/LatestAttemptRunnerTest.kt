@@ -52,7 +52,7 @@ class LatestAttemptRunnerTest {
     }
 
     @Test
-    fun `GIVEN an answer on its way WHEN replaced any number of tasks later THEN never delivered`() =
+    fun `GIVEN an answer on its way WHEN replaced any tasks later THEN never delivered`() =
         runTest {
             // Given: for each interleaving, the first answer is released and the replacement is
             // that many tasks behind it (a tap arriving while the answer is being delivered)

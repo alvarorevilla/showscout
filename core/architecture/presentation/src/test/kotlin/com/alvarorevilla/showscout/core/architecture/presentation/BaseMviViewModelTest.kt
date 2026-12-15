@@ -83,24 +83,45 @@ class BaseMviViewModelTest {
         }
 
     @Test
-    fun `GIVEN observed work WHEN unobserved over 5 s THEN it stops until the next collector`() =
+    fun `GIVEN observed work WHEN unobserved for less than 5 s THEN it keeps running`() =
         runTest(mainDispatcherRule.testDispatcher) {
             // Given
             val first = subscribe()
-            val whileCollected = observing
 
             // When
             first.cancel()
             advanceTimeBy(UPSTREAM_ALIVE_MS)
-            val withinTimeout = observing
-            advanceTimeBy(UPSTREAM_STOPPED_MS - UPSTREAM_ALIVE_MS)
-            val afterTimeout = observing
+
+            // Then
+            assertEquals(1, observing)
+        }
+
+    @Test
+    fun `GIVEN observed work WHEN unobserved over 5 s THEN it stops`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given
+            val first = subscribe()
+
+            // When
+            first.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+
+            // Then
+            assertEquals(0, observing)
+        }
+
+    @Test
+    fun `GIVEN observed work stopped WHEN collected again THEN it runs again, as a return`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            // Given
+            val first = subscribe()
+            first.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+
+            // When
             subscribe()
 
             // Then
-            assertEquals(1, whileCollected)
-            assertEquals(1, withinTimeout)
-            assertEquals(0, afterTimeout)
             assertEquals(1, observing)
             assertEquals(listOf(false, true), observedRuns)
         }

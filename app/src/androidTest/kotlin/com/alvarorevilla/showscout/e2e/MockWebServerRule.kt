@@ -25,6 +25,7 @@ class MockWebServerRule : ExternalResource() {
     companion object {
         /** Read by [TestBaseUrlModule] when Hilt builds the graph for the running test. */
         var current: MockWebServerRule? = null
+            private set
     }
 }
 

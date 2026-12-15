@@ -40,6 +40,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,6 +57,10 @@ class DetailScreenTest {
     val composeRule = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    /** The note that a network error retries by itself when the connection comes back. */
+    private val retryNote get() =
+        context.getString(CoreUiR.string.error_retry_when_connection_returns)
     private val events = mutableListOf<DetailEvent>()
     private val record: (DetailEvent) -> Unit = { events += it }
     private val show = aShow(
@@ -75,12 +80,18 @@ class DetailScreenTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
-                    DetailScreen(title = KNOWN_TITLE, state = state, onEvent = record)
+                    DetailScreen(knownName = KNOWN_NAME, state = state, onEvent = record)
                 }
             }
         }
 
     private fun success() = DetailState(DetailContent.Success(show))
+
+    /** A test may set the phone's 12/24 h setting; the next one starts from the default again. */
+    @After
+    fun tearDown() {
+        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, null)
+    }
 
     /** From Darkness, real data: ended, and aired Sundays at 21:00. */
     private val endedShow = aShow(
@@ -96,7 +107,7 @@ class DetailScreenTest {
         render(DetailState(DetailContent.Starting))
 
         // Then
-        composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
+        composeRule.onNodeWithText(KNOWN_NAME).assertIsDisplayed()
     }
 
     @Test
@@ -105,7 +116,7 @@ class DetailScreenTest {
         render(DetailState(DetailContent.Loading))
 
         // Then: the name from the tapped row, before the data arrives
-        composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
+        composeRule.onNodeWithText(KNOWN_NAME).assertIsDisplayed()
     }
 
     @Test
@@ -114,22 +125,52 @@ class DetailScreenTest {
         render(DetailState(DetailContent.Error(DataError.Network)))
 
         // Then
-        composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
+        composeRule.onNodeWithText(KNOWN_NAME).assertIsDisplayed()
     }
 
     @Test
-    fun `GIVEN the detail loaded WHEN rendered THEN the loaded name replaces the known one`() {
+    fun `GIVEN a network error while offline WHEN rendered THEN it says it retries by itself`() {
+        // When
+        render(DetailState(DetailContent.Error(DataError.Network), isOffline = true))
+
+        // Then
+        composeRule.onNodeWithText(retryNote)
+            .assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while online WHEN rendered THEN no promise to retry by itself`() {
+        // When: no reconnection is coming, so nothing would retry
+        render(DetailState(DetailContent.Error(DataError.Network), isOffline = false))
+
+        // Then
+        composeRule.onNodeWithText(retryNote)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN the detail loaded WHEN rendered THEN the known name is gone`() {
         // When
         render(success())
 
-        // Then: the bar and the header both say the loaded name
-        composeRule.onNodeWithText(KNOWN_TITLE).assertDoesNotExist()
-        assertEquals(2, composeRule.onAllNodesWithText(NAME).fetchSemanticsNodes().size)
+        // Then
+        composeRule.onNodeWithText(KNOWN_NAME).assertDoesNotExist()
     }
 
     @Test
-    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation at once`() {
-        // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
+    fun `GIVEN the detail loaded WHEN rendered THEN the bar and the header say the loaded name`() {
+        // When
+        render(success())
+
+        // Then
+        assertEquals(2, composeRule.onAllNodesWithText(NAME).fetchSemanticsNodes().size)
+    }
+
+    /**
+     * The route of a real ViewModel with the clock stopped, so the snackbar never times out; a
+     * link failure and then Back are sent. Returns the backs counted before any frame was drawn.
+     */
+    private fun sendMessageThenBack(): Int {
         val viewModel = DetailViewModel(
             SHOW_ID,
             GetShowUseCase(FakeShowRepository()),
@@ -141,7 +182,7 @@ class DetailScreenTest {
             ScoutTheme {
                 DetailRoute(
                     showId = SHOW_ID,
-                    title = KNOWN_TITLE,
+                    knownName = KNOWN_NAME,
                     onBack = { backs++ },
                     viewModel = viewModel
                 )
@@ -149,18 +190,32 @@ class DetailScreenTest {
         }
         composeRule.waitForIdle()
         composeRule.mainClock.autoAdvance = false
-
-        // When
         composeRule.runOnIdle {
             viewModel.onEvent(DetailEvent.LinkFailed)
             viewModel.onEvent(DetailEvent.BackClicked)
         }
         composeRule.waitForIdle()
-        val backsBeforeAnyFrame = backs
-        composeRule.mainClock.advanceTimeBy(SNACKBAR_SHOWN_MS)
+        return backs
+    }
+
+    @Test
+    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation at once`() {
+        // When
+        val backsBeforeAnyFrame = sendMessageThenBack()
 
         // Then
         assertEquals(1, backsBeforeAnyFrame)
+    }
+
+    @Test
+    fun `GIVEN a message effect then a navigation effect WHEN delivered THEN the message shows`() {
+        // Given
+        sendMessageThenBack()
+
+        // When
+        composeRule.mainClock.advanceTimeBy(SNACKBAR_SHOWN_MS)
+
+        // Then
         composeRule.onNodeWithText(context.getString(R.string.error_no_app_for_link))
             .assertExists()
     }
@@ -172,7 +227,7 @@ class DetailScreenTest {
 
         // When
         composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_cd_back)
+            context.getString(DesignSystemR.string.scout_back)
         ).performClick()
 
         // Then
@@ -180,16 +235,24 @@ class DetailScreenTest {
     }
 
     @Test
-    fun `GIVEN the detail WHEN read by TalkBack THEN the name is a heading once, in the top bar`() {
+    fun `GIVEN the detail WHEN read by TalkBack THEN the name is a heading once`() {
         // When
         render(success())
 
-        // Then: the header repeats the name as plain text, so TalkBack's heading list has it once
+        // Then
         val headings = composeRule.onAllNodes(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasText(NAME)
         ).fetchSemanticsNodes()
         assertEquals(1, headings.size)
-        composeRule.onNodeWithTag(DetailTestTags.TITLE)
+    }
+
+    @Test
+    fun `GIVEN the detail WHEN read by TalkBack THEN the header name is not a heading`() {
+        // When
+        render(success())
+
+        // Then: the top bar's title is the heading, so TalkBack's heading list has the name once
+        composeRule.onNodeWithTag(DetailTestTags.NAME)
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Heading))
     }
 
@@ -205,7 +268,6 @@ class DetailScreenTest {
             .getUnclippedBoundsInRoot()
         listOf(R.string.detail_official_site, R.string.detail_imdb).forEach { label ->
             val link = composeRule.onNodeWithText(context.getString(label))
-                .assertTouchTargetIsAtLeast(composeRule.density)
                 .getUnclippedBoundsInRoot()
             assertTrue(link.top >= genres.bottom, LINK_NOT_UNDER_GENRES)
             assertTrue(link.bottom <= summary.top, LINK_NOT_IN_HEADER)
@@ -214,6 +276,18 @@ class DetailScreenTest {
             .onNodeWithText(context.getString(R.string.detail_official_site))
             .getUnclippedBoundsInRoot()
         assertEquals(genres.left, firstLink.left)
+    }
+
+    @Test
+    fun `GIVEN a show with links WHEN rendered THEN each has a 48 dp touch target`() {
+        // When
+        render(success())
+
+        // Then
+        listOf(R.string.detail_official_site, R.string.detail_imdb).forEach { label ->
+            composeRule.onNodeWithText(context.getString(label))
+                .assertTouchTargetIsAtLeast(composeRule.density)
+        }
     }
 
     @Test
@@ -272,7 +346,7 @@ class DetailScreenTest {
         composeRule.onNodeWithText(context.getString(CoreUiR.string.action_retry)).performClick()
 
         // Then
-        assertEquals(listOf<DetailEvent>(DetailEvent.Retry), events)
+        assertEquals(listOf<DetailEvent>(DetailEvent.RetryClicked), events)
     }
 
     @Test
@@ -287,6 +361,13 @@ class DetailScreenTest {
         assertEquals(listOf<DetailEvent>(DetailEvent.BackClicked), events)
     }
 
+    /** Taps the official site and then IMDb. */
+    private fun tapBothLinks() {
+        listOf(R.string.detail_official_site, R.string.detail_imdb).forEach { label ->
+            composeRule.onNodeWithText(context.getString(label)).performScrollTo().performClick()
+        }
+    }
+
     @Test
     fun `GIVEN the links WHEN tapped THEN the official site and IMDb open`() {
         // Given
@@ -294,16 +375,36 @@ class DetailScreenTest {
         render(success(), uriHandler)
 
         // When
-        composeRule.onNodeWithText(
-            context.getString(R.string.detail_official_site)
-        ).performScrollTo().performClick()
-        composeRule.onNodeWithText(
-            context.getString(R.string.detail_imdb)
-        ).performScrollTo().performClick()
+        tapBothLinks()
 
         // Then
         assertEquals(listOf(OFFICIAL_SITE, IMDB_URL), uriHandler.opened)
+    }
+
+    @Test
+    fun `GIVEN the links WHEN they open THEN no event is sent`() {
+        // Given
+        render(success())
+
+        // When
+        tapBothLinks()
+
+        // Then
         assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `GIVEN a show without official site or IMDb WHEN shown THEN no link buttons`() {
+        // Given
+        val withoutLinks = aShow(officialSite = null, imdbUrl = null).toDetailUiModel()
+
+        // When
+        render(DetailState(DetailContent.Success(withoutLinks)))
+
+        // Then
+        listOf(R.string.detail_official_site, R.string.detail_imdb).forEach { label ->
+            composeRule.onNodeWithText(context.getString(label)).assertDoesNotExist()
+        }
     }
 
     @Test
@@ -332,46 +433,93 @@ class DetailScreenTest {
     }
 
     @Test
-    fun `GIVEN an ended show with an air time WHEN shown THEN end date and time`() {
+    fun `GIVEN an ended show WHEN shown THEN its end date`() {
         // When
         render(DetailState(DetailContent.Success(endedShow)))
 
         // Then
         composeRule.onNodeWithText(ENDED_EN).performScrollTo().assertExists()
+    }
+
+    @Test
+    fun `GIVEN a show with an air time WHEN shown THEN the time`() {
+        // When
+        render(DetailState(DetailContent.Success(endedShow)))
+
+        // Then
         composeRule.onNodeWithText(TIME_EN, substring = true).performScrollTo().assertExists()
     }
 
     @Test
-    fun `GIVEN a show WHEN shown THEN dates, schedule and rating formatted`() {
+    fun `GIVEN a show WHEN shown THEN the premiere date formatted`() {
         // When
         render(success())
 
         // Then
         composeRule.onNodeWithText(PREMIERED_EN).performScrollTo().assertExists()
-        composeRule.onNodeWithText(GENRES_EN, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithText(SCHEDULE_EN, substring = true).performScrollTo().assertExists()
-        composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_rating, RATING_EN)
-        )
-            .assertExists()
     }
 
     @Test
-    fun `GIVEN TVMaze values WHEN shown THEN as received, title-case spellings in sentence case`() {
-        // Given
-        val tbd = aShow(
-            genres = listOf(SCIENCE_FICTION, UNKNOWN_GENRE),
-            status = ShowStatus.ToBeDetermined,
-            language = UNKNOWN_LANGUAGE
-        ).toDetailUiModel()
-
+    fun `GIVEN a show WHEN shown THEN the genres joined`() {
         // When
-        render(DetailState(DetailContent.Success(tbd)))
+        render(success())
+
+        // Then
+        composeRule.onNodeWithText(GENRES_EN, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a show WHEN shown THEN the schedule's days`() {
+        // When
+        render(success())
+
+        // Then
+        composeRule.onNodeWithText(SCHEDULE_EN, substring = true).performScrollTo().assertExists()
+    }
+
+    @Test
+    fun `GIVEN a show WHEN shown THEN the rating formatted`() {
+        // When
+        render(success())
+
+        // Then
+        composeRule.onNodeWithContentDescription(
+            context.getString(DesignSystemR.string.scout_rating, RATING_EN)
+        ).assertExists()
+    }
+
+    /** Genres with a title-case spelling and an unknown one, status TBD, an unusual language. */
+    private val tbdShow = aShow(
+        genres = listOf(SCIENCE_FICTION, UNKNOWN_GENRE),
+        status = ShowStatus.ToBeDetermined,
+        language = UNKNOWN_LANGUAGE
+    ).toDetailUiModel()
+
+    @Test
+    fun `GIVEN TVMaze genres WHEN shown THEN title-case spellings in sentence case`() {
+        // When
+        render(DetailState(DetailContent.Success(tbdShow)))
 
         // Then
         composeRule.onNodeWithText(GENRES_SENTENCE_CASE, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a show to be determined WHEN shown THEN the status in sentence case`() {
+        // When
+        render(DetailState(DetailContent.Success(tbdShow)))
+
+        // Then
         composeRule.onNodeWithText(TBD_SENTENCE_CASE, useUnmergedTree = true)
             .performScrollTo().assertExists()
+    }
+
+    @Test
+    fun `GIVEN a language the app does not know WHEN shown THEN as received`() {
+        // When
+        render(DetailState(DetailContent.Success(tbdShow)))
+
+        // Then
         composeRule.onNodeWithText(UNKNOWN_LANGUAGE, useUnmergedTree = true)
             .performScrollTo().assertExists()
     }
@@ -498,7 +646,7 @@ class DetailScreenTest {
 
         /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
         const val SNACKBAR_SHOWN_MS = 500L
-        const val KNOWN_TITLE = "FROM (from the list)"
+        const val KNOWN_NAME = "FROM (from the list)"
         const val YEARS = "Since 2022"
         const val NETWORK = "MGM+"
         const val DRAMA = "Drama"

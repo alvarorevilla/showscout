@@ -49,7 +49,7 @@ class ScoutColorsTest {
     }
 
     @Test
-    fun `GIVEN both schemes WHEN reading the neutral roles THEN pure greys, no tint`() {
+    fun `GIVEN both schemes WHEN reading the neutral roles THEN pure grays, no tint`() {
         // When
         val tinted = schemes.associate { (theme, pair) ->
             theme to NEUTRAL_ROLES.indices.filter { i -> !NEUTRAL_ROLES[i](pair.first).isGrey() }
@@ -60,7 +60,7 @@ class ScoutColorsTest {
     }
 
     @Test
-    fun `GIVEN both schemes WHEN measuring contrast THEN text 4,5 to 1 and UI parts 3 to 1`() {
+    fun `GIVEN both schemes WHEN measuring contrast THEN text 4½ to 1 and UI parts 3 to 1`() {
         // When: the pairs below the minimum, per theme
         val failures = schemes.flatMap { (theme, pair) ->
             val scheme = pair.first
@@ -127,7 +127,7 @@ class ScoutColorsTest {
 
         /**
          * The accent roles; error and scrim keep Material's values on purpose, and the neutral
-         * roles are checked to be pure greys on their own. A role equal to the baseline only fails
+         * roles are checked to be pure grays on their own. A role equal to the baseline only fails
          * if tinted: enough because Material's neutrals are all lilac.
          */
         val ACCENT_ROLES: List<(ColorScheme) -> Color> = listOf(

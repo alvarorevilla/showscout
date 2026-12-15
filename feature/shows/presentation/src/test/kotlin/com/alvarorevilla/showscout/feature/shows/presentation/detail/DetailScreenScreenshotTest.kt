@@ -32,8 +32,8 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
         capture(LOADING, DetailState(DetailContent.Loading))
 
     @Test
-    fun `GIVEN a network error WHEN rendered THEN matches the reference`() =
-        capture(ERROR, DetailState(DetailContent.Error(DataError.Network)))
+    fun `GIVEN a network error while offline WHEN rendered THEN matches the reference`() =
+        capture(ERROR, DetailState(DetailContent.Error(DataError.Network), isOffline = true))
 
     @Test
     fun `GIVEN not found WHEN rendered THEN matches the reference`() =
@@ -56,7 +56,7 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
         composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
             // The name known from the tapped row, as on the phone: shown while loading or on an
             // error.
-            DetailScreen(title = NAME, state = state, onEvent = {})
+            DetailScreen(knownName = NAME, state = state, onEvent = {})
         }
 
     companion object {

@@ -29,6 +29,7 @@ constructor instead of referencing `Dispatchers.IO` directly, so tests can run t
 
 ## Template
 ```kotlin
+// :core:common · AppDispatchers.kt
 /**
  * Dispatchers used by the app, injected so tests can replace them with a `TestDispatcher`.
  * Production implementation: [DefaultAppDispatchers], bound with Hilt in `:core:architecture:data`.
@@ -36,19 +37,30 @@ constructor instead of referencing `Dispatchers.IO` directly, so tests can run t
 interface AppDispatchers {
     /** Blocking I/O (network, disk). Used by `BaseDataSource.safeCall`. */
     val io: CoroutineDispatcher
+
+    /** CPU work and app-wide coroutines (the shared network monitor's upstream). */
+    val default: CoroutineDispatcher
 }
 
-/** The only place allowed to reference `Dispatchers.*` directly. */
+// :core:common · DefaultAppDispatchers.kt
+/**
+ * The production [AppDispatchers]. With `ObserveEffects` (UI, main thread), the only production
+ * code allowed to reference `Dispatchers.*` directly.
+ */
 class DefaultAppDispatchers @Inject constructor() : AppDispatchers {
     override val io: CoroutineDispatcher = Dispatchers.IO
+    override val default: CoroutineDispatcher = Dispatchers.Default
 }
 
+// :core:testing · TestAppDispatchers.kt
 /**
- * [AppDispatchers] for tests: every dispatcher is [testDispatcher], so work moved to `io` (e.g. by
- * `BaseDataSource.safeCall`) runs on the test scheduler and virtual time controls it.
+ * [AppDispatchers] for tests: every dispatcher is [testDispatcher], so work moved to `io` or
+ * `default` (e.g. by `BaseDataSource.safeCall`) runs on the test scheduler and virtual time
+ * controls it.
  */
 class TestAppDispatchers(testDispatcher: TestDispatcher) : AppDispatchers {
     override val io: CoroutineDispatcher = testDispatcher
+    override val default: CoroutineDispatcher = testDispatcher
 }
 ```
 Bound in `CoreDataModule` (`:core:architecture:data`). Tests pass a `TestDispatcher` for `io`.

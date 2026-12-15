@@ -6,12 +6,11 @@ import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.core.testing.reconnect
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
@@ -51,8 +50,8 @@ import org.junit.Test
  * - every state's content belongs to its own query; with the eager dispatcher, also to the field's
  *   text at the moment the screen receives it;
  * - no superseded request completes: a newer search or a Retry cancelled it;
- * - once idle, the content is the field's: the top-rated list, the hint, or the answer to the last
- *   request, which was for the field's text.
+ * - once idle, the content is the field's: the highly rated list, the hint, or the answer to the
+ *   last request, which was for the field's text.
  */
 class SearchFuzzTest {
 
@@ -79,7 +78,7 @@ class SearchFuzzTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun `GIVEN random typing, Retry, Search, reconnections, failures WHEN run THEN the field's content`() {
+    fun `GIVEN random edits, retries, reconnections, failures WHEN run THEN the field's content`() {
         // Given
         val failedRuns = mutableMapOf<String, String>()
 
@@ -117,7 +116,7 @@ class SearchFuzzTest {
         viewModel = SearchViewModel(
             SavedStateHandle(),
             SearchShowsUseCase(repository),
-            GetTopRatedShowsUseCase(repository),
+            GetHighlyRatedShowsUseCase(repository),
             networkMonitor,
             FakeImagePreloader(delayMs = random.nextLong(0, MAX_PRELOAD_MS))
         )
@@ -165,12 +164,12 @@ class SearchFuzzTest {
 
             RETRY -> {
                 nextEpoch()
-                viewModel.onEvent(SearchEvent.Retry)
+                viewModel.onEvent(SearchEvent.RetryClicked)
             }
 
             SUBMIT -> viewModel.onEvent(SearchEvent.Submitted)
 
-            else -> reconnect(networkMonitor)
+            else -> networkMonitor.reconnect(this)
         }
         if (applyDue) sendPendingApply()
     }
@@ -186,7 +185,7 @@ class SearchFuzzTest {
         val belongs = when (content) {
             is SearchContent.Success -> content.shows.single().name == RESULT_PREFIX + query
             is SearchContent.Empty -> content.query == query
-            is SearchContent.TopRated -> query.isEmpty()
+            is SearchContent.HighlyRated -> query.isEmpty()
             SearchContent.TooShort -> SearchQuery.parse(query) == SearchQuery.Parsed.TooShort
             SearchContent.Loading -> SearchQuery.parse(query) != SearchQuery.Parsed.TooShort
             is SearchContent.Error -> true
@@ -200,7 +199,7 @@ class SearchFuzzTest {
         val content = viewModel.state.value.content
         check(FINAL, query, content)
         when (SearchQuery.parse(query)) {
-            SearchQuery.Parsed.Blank -> assertIs<SearchContent.TopRated>(content, run)
+            SearchQuery.Parsed.Blank -> assertIs<SearchContent.HighlyRated>(content, run)
 
             SearchQuery.Parsed.TooShort -> assertEquals(SearchContent.TooShort, content, run)
 
@@ -254,7 +253,7 @@ class SearchFuzzTest {
 
         override suspend fun getIndex(): ShowOutcome<List<Show>> {
             delay(random.nextLong(0, MAX_INDEX_MS))
-            return Outcome.Success(listOf(aShow(name = TOP_RATED_NAME)))
+            return Outcome.Success(listOf(aShow(name = HIGHLY_RATED_NAME)))
         }
 
         override suspend fun getById(id: Int): ShowOutcome<Show> =
@@ -281,7 +280,7 @@ class SearchFuzzTest {
         const val DEFERRED_APPLY_ODDS = 3
         const val EMPTY_QUERY = ""
         const val RESULT_PREFIX = "R:"
-        const val TOP_RATED_NAME = "TOP"
+        const val HIGHLY_RATED_NAME = "TOP"
         const val EMITTED = "emitted"
         const val OWN_QUERY = "own query"
         const val FINAL = "final"

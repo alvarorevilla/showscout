@@ -35,8 +35,8 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
+import com.alvarorevilla.showscout.core.designsystem.component.framePadding
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
-import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.effect.rememberMessageShower
@@ -45,7 +45,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
 import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
-import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightDp
+import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightOf
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
 private val ScreenPadding = 16.dp
@@ -74,7 +74,7 @@ private val ParagraphLineWidth = Modifier.fillMaxWidth(SKELETON_WIDE_LINE)
 @Composable
 internal fun DetailRoute(
     showId: Int,
-    title: String,
+    knownName: String,
     onBack: () -> Unit,
     viewModel: DetailViewModel = hiltViewModel<DetailViewModel, DetailViewModel.Factory>(
         creationCallback = { factory -> factory.create(showId) }
@@ -86,11 +86,11 @@ internal fun DetailRoute(
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             DetailEffect.NavigateBack -> onBack()
-            is DetailEffect.ShowMessage -> showMessage(effect.messageRes)
+            is DetailEffect.DisplayMessage -> showMessage(effect.messageRes)
         }
     }
     DetailScreen(
-        title = title,
+        knownName = knownName,
         state = state,
         onEvent = viewModel::onEvent,
         snackbarState = snackbar
@@ -98,13 +98,13 @@ internal fun DetailRoute(
 }
 
 /**
- * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title]
- * is the name known from the tapped row: the top bar shows it until the loaded show's name is
- * there.
+ * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent].
+ * [knownName] is the name known from the tapped row: the top bar shows it until the loaded show's
+ * name is there.
  */
 @Composable
 internal fun DetailScreen(
-    title: String,
+    knownName: String,
     state: DetailState,
     onEvent: (DetailEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -115,7 +115,7 @@ internal fun DetailScreen(
         modifier = modifier,
         topBar = {
             ScoutTopAppBar(
-                title = (content as? DetailContent.Success)?.show?.name ?: title,
+                title = (content as? DetailContent.Success)?.show?.name ?: knownName,
                 onBack = { onEvent(DetailEvent.BackClicked) }
             )
         },
@@ -124,7 +124,7 @@ internal fun DetailScreen(
         // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes
         // inside the scroll; the error pads by it outside its own scroll.
         val bottomInset = padding.calculateBottomPadding()
-        Box(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
+        Box(Modifier.padding(framePadding(padding)).fillMaxSize()) {
             when (content) {
                 // The loading delay: nothing, so a cached show appears without a skeleton flash.
                 DetailContent.Starting -> Unit
@@ -133,7 +133,8 @@ internal fun DetailScreen(
 
                 is DetailContent.Error -> ScoutError(
                     error = content.errorUi,
-                    onRetry = { onEvent(DetailEvent.Retry) },
+                    isOffline = state.isOffline,
+                    onRetry = { onEvent(DetailEvent.RetryClicked) },
                     modifier = Modifier.padding(bottom = bottomInset),
                     onBack = { onEvent(DetailEvent.BackClicked) }
                 )
@@ -183,7 +184,7 @@ private fun SummarySection(summary: String, modifier: Modifier = Modifier) =
 /**
  * Poster beside name, years, rating · network, genres and the links: the important data fits on
  * the first screen, also in landscape and at 200 % font. The links start where the text above
- * them starts. Rejected: the links at the end of the screen, below the details, where they were
+ * them starts. *Rejected:* the links at the end of the screen, below the details, where they were
  * found only by scrolling.
  */
 @Composable
@@ -206,7 +207,7 @@ private fun Header(
             // have the name twice.
             ScoutText(
                 text = show.name,
-                modifier = Modifier.testTag(DetailTestTags.TITLE),
+                modifier = Modifier.testTag(DetailTestTags.NAME),
                 style = ScoutTheme.typography.headlineSmall
             )
             // Years, rating · network and genres: one TalkBack item; the name stays its own item.
@@ -257,9 +258,9 @@ private fun RatingAndNetwork(show: ShowDetailUiModel, modifier: Modifier = Modif
 private fun DetailSkeleton(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.detail_loading)
     val typography = ScoutTheme.typography
-    val titleLine = typography.headlineSmall.lineHeightDp()
-    val sectionLine = typography.titleMedium.lineHeightDp()
-    val bodyLine = typography.bodyMedium.lineHeightDp()
+    val titleLine = lineHeightOf(typography.headlineSmall)
+    val sectionLine = lineHeightOf(typography.titleMedium)
+    val bodyLine = lineHeightOf(typography.bodyMedium)
     Column(
         modifier = modifier
             .fillMaxSize()

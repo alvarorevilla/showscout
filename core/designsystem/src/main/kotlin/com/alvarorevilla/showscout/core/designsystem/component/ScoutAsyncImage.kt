@@ -80,7 +80,7 @@ fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifie
 @Composable
 private fun rememberInMemory(url: String?): Boolean {
     val context = LocalContext.current
-    return remember(url) {
+    return remember(url, context) {
         url != null && context.imageLoader.memoryCache?.get(MemoryCache.Key(url)) != null
     }
 }

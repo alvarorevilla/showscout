@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.map
  * outcome may use the retry) from settled content (which drops it); a separate `isLoading` and load
  * key, one more parameter for what one nullable identity already says.
  *
- * @param returning `whileObserved`'s `isReturning`: a connectivity error on screen when the user
+ * @param isReturning `whileObserved`'s `isReturning`: a connectivity error on screen when the user
  *   comes back online is retried once (a reconnection while nobody observed may have been missed).
  * @param errorOf the error [visibleContent] shows, or `null`.
  * @param loadInFlight the identity of the load in flight in [visibleContent], or `null` if none
@@ -31,13 +31,13 @@ import kotlinx.coroutines.flow.map
  *   by another one while it runs.
  */
 suspend fun <C> NetworkMonitor.retryConnectivityErrors(
-    returning: Boolean,
+    isReturning: Boolean,
     visibleContent: Flow<C>,
     errorOf: (C) -> DataError?,
     loadInFlight: (C) -> Any?,
     retry: () -> Unit
 ) = retryWhenOnline(
-    returning = returning,
+    isReturning = isReturning,
     content = visibleContent.map { content ->
         val load = loadInFlight(content)
         when {

@@ -10,7 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import com.alvarorevilla.showscout.MainActivity
-import com.alvarorevilla.showscout.feature.settings.presentation.R as SettingsR
+import com.alvarorevilla.showscout.feature.settings.presentation.testing.themeSwitchLabel
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchTestTags
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -50,8 +50,8 @@ class ThemeSwitchTest {
     @Test
     fun GIVEN_a_query_WHEN_the_theme_is_switched_twice_THEN_same_activity_and_query() {
         // Given: whichever theme is shown
-        val lightLabel = themeLabel(shown = SettingsR.string.settings_theme_light)
-        val darkLabel = themeLabel(shown = SettingsR.string.settings_theme_dark)
+        val lightLabel = themeSwitchLabel(composeRule.activity, darkTheme = false)
+        val darkLabel = themeSwitchLabel(composeRule.activity, darkTheme = true)
         composeRule.waitUntilAtLeastOneExists(
             hasContentDescription(lightLabel) or hasContentDescription(darkLabel),
             TIMEOUT_MS
@@ -72,21 +72,6 @@ class ThemeSwitchTest {
         composeRule.waitUntilExactlyOneExists(hasContentDescription(current), TIMEOUT_MS)
         composeRule.waitUntilExactlyOneExists(hasText(QUERY), TIMEOUT_MS)
         assertSame(before, composeRule.activity)
-    }
-
-    /** The switch's label while [shown] is the theme on screen, read from the app's strings. */
-    private fun themeLabel(shown: Int): String {
-        val activity = composeRule.activity
-        val other = if (shown == SettingsR.string.settings_theme_light) {
-            SettingsR.string.settings_theme_dark
-        } else {
-            SettingsR.string.settings_theme_light
-        }
-        return activity.getString(
-            SettingsR.string.settings_cd_theme,
-            activity.getString(shown),
-            activity.getString(other)
-        )
     }
 
     private companion object {

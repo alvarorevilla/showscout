@@ -11,12 +11,12 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 
 /**
- * The theme switch, for the top bar of the main screen. The icon shows the theme applied
+ * The theme switch, for the top bar of the search screen. The icon shows the theme applied
  * ([darkTheme], worked out once by `MainActivity`); the label says the state and what a tap does.
  * A tap asks for the opposite mode, so the switch never offers System: the first tap leaves it.
  */
 @Composable
-fun SettingsActions(
+internal fun ThemeSwitch(
     darkTheme: Boolean,
     onEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier
@@ -31,7 +31,7 @@ fun SettingsActions(
         )
     ScoutIconButton(
         icon = if (darkTheme) ScoutIcons.DarkMode else ScoutIcons.LightMode,
-        contentDescription = stringResource(R.string.settings_cd_theme, shownTheme, otherTheme),
+        contentDescription = stringResource(R.string.settings_theme_switch, shownTheme, otherTheme),
         onClick = {
             onEvent(SettingsEvent.SetThemeMode(if (darkTheme) ThemeMode.Light else ThemeMode.Dark))
         },
@@ -42,7 +42,7 @@ fun SettingsActions(
 /** Light and dark: the switch shows the theme on screen (sun in light, moon in dark). */
 @PreviewLightDark
 @Composable
-private fun SettingsActionsPreview() {
+private fun ThemeSwitchPreview() {
     val dark = isSystemInDarkTheme()
-    ScoutTheme(darkTheme = dark) { SettingsActions(darkTheme = dark, onEvent = {}) }
+    ScoutTheme(darkTheme = dark) { ThemeSwitch(darkTheme = dark, onEvent = {}) }
 }

@@ -26,7 +26,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
@@ -54,7 +54,7 @@ class SearchFieldWritesTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val repository = FakeShowRepository().apply {
-        searchResults = mapOf(
+        searchResultsByQuery = mapOf(
             QUERY to Outcome.Success(listOf(aShow(id = FIRST_ID, name = QUERY_ROW))),
             LONGER_QUERY to Outcome.Success(listOf(aShow(id = SECOND_ID, name = LONGER_ROW))),
             NEWER_QUERY to Outcome.Success(listOf(aShow(id = THIRD_ID, name = NEWER_ROW)))
@@ -65,7 +65,7 @@ class SearchFieldWritesTest {
     private val viewModel = SearchViewModel(
         handle,
         SearchShowsUseCase(repository),
-        GetTopRatedShowsUseCase(repository),
+        GetHighlyRatedShowsUseCase(repository),
         TestNetworkMonitor(),
         FakeImagePreloader()
     )
@@ -103,7 +103,7 @@ class SearchFieldWritesTest {
 
         // When
         composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_cd_clear_search)
+            context.getString(DesignSystemR.string.scout_clear_search)
         ).performClick()
 
         // Then: the field is blank and the rows are gone in the same frame
@@ -111,13 +111,13 @@ class SearchFieldWritesTest {
     }
 
     @Test
-    fun `GIVEN rows WHEN the clear button is tapped THEN the top-rated list, requested once`() {
+    fun `GIVEN rows WHEN the clear button is tapped THEN the highly rated list, requested once`() {
         // Given
         startOnRows()
 
         // When
         composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_cd_clear_search)
+            context.getString(DesignSystemR.string.scout_clear_search)
         ).performClick()
         settle()
 
@@ -125,7 +125,7 @@ class SearchFieldWritesTest {
         assertEquals(EMPTY_QUERY, viewModel.state.value.query)
         assertEquals(EMPTY_QUERY, handle[KEY_QUERY])
         composeRule.onNodeWithText(TOP_ROW).assertExists()
-        assertEquals(1, repository.indexRequests)
+        assertEquals(1, repository.indexRequestCount)
     }
 
     @Test
@@ -188,7 +188,7 @@ class SearchFieldWritesTest {
     }
 
     @Test
-    fun `GIVEN rows WHEN cleared and searched before the next frame THEN the top-rated list`() {
+    fun `GIVEN rows WHEN cleared and searched before the next frame THEN the highly rated list`() {
         // Given
         startOnRows()
 
