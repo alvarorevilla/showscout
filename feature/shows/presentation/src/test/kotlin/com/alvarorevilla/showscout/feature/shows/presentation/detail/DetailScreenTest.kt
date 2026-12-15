@@ -172,7 +172,7 @@ class DetailScreenTest {
 
         // When
         composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_cd_back)
+            context.getString(DesignSystemR.string.scout_back)
         ).performClick()
 
         // Then

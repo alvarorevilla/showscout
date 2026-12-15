@@ -63,6 +63,6 @@ class CoreUiScreenshotTest(private val darkTheme: Boolean) {
         private const val ERROR_NOT_FOUND = "scout_error_not_found"
         private const val ERROR_SERVER = "scout_error_server"
         private const val INTERNAL_SERVER_ERROR = 500
-        private const val NO_RESULTS = "No shows found for \"zzzz\""
+        private const val NO_RESULTS = "No shows found for “zzzz”."
     }
 }

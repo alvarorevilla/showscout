@@ -31,7 +31,7 @@ fun SettingsActions(
         )
     ScoutIconButton(
         icon = if (darkTheme) ScoutIcons.DarkMode else ScoutIcons.LightMode,
-        contentDescription = stringResource(R.string.settings_cd_theme, shownTheme, otherTheme),
+        contentDescription = stringResource(R.string.settings_theme_switch, shownTheme, otherTheme),
         onClick = {
             onEvent(SettingsEvent.SetThemeMode(if (darkTheme) ThemeMode.Light else ThemeMode.Dark))
         },

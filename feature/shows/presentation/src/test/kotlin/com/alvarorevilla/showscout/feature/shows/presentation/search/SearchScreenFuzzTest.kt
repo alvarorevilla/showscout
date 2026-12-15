@@ -85,7 +85,7 @@ class SearchScreenFuzzTest(private val seed: Int) {
     private val field get() = composeRule.onNodeWithTag(SearchTestTags.FIELD)
     private val fieldQuery get() = SearchQuery.normalize(viewModel.query.text.toString())
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val clearLabel = context.getString(DesignSystemR.string.scout_cd_clear_search)
+    private val clearLabel = context.getString(DesignSystemR.string.scout_clear_search)
     private val networkError = context.getString(UiR.string.error_network)
     private val violations = mutableListOf<String>()
 

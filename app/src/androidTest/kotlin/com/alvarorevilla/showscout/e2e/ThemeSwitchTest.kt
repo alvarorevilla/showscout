@@ -83,7 +83,7 @@ class ThemeSwitchTest {
             SettingsR.string.settings_theme_light
         }
         return activity.getString(
-            SettingsR.string.settings_cd_theme,
+            SettingsR.string.settings_theme_switch,
             activity.getString(shown),
             activity.getString(other)
         )

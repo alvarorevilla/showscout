@@ -66,7 +66,7 @@ fun ScoutSearchField(
             {
                 ScoutIconButton(
                     icon = ScoutIcons.Clear,
-                    contentDescription = stringResource(R.string.scout_cd_clear_search),
+                    contentDescription = stringResource(R.string.scout_clear_search),
                     onClick = {
                         state.clearText()
                         focusRequester.requestFocus()

@@ -43,7 +43,7 @@ class ScoutTopAppBarTest {
     val composeRule = createComposeRule()
 
     private val backDescription =
-        ApplicationProvider.getApplicationContext<Context>().getString(R.string.scout_cd_back)
+        ApplicationProvider.getApplicationContext<Context>().getString(R.string.scout_back)
 
     @Test
     fun `GIVEN light WHEN switched to dark THEN the bar is dark on the next frame, not fading`() {

@@ -54,7 +54,7 @@ fun ScoutTopAppBar(
             if (onBack != null) {
                 ScoutIconButton(
                     icon = ScoutIcons.Back,
-                    contentDescription = stringResource(R.string.scout_cd_back),
+                    contentDescription = stringResource(R.string.scout_back),
                     onClick = onBack
                 )
             }

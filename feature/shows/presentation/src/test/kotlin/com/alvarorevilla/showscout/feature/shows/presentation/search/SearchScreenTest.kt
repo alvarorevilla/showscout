@@ -499,7 +499,7 @@ class SearchScreenTest {
         const val SPACED_QUERY = " from "
         const val MORE_TEXT = " and"
         const val ARABIC = "ar"
-        const val TOO_SHORT_EN = "Type at least 2 characters"
+        const val TOO_SHORT_EN = "Type at least 2 characters."
         const val HEADING_EN = "Highly rated"
         const val RATING_EN = "7.8"
         const val TVMAZE_URL = "https://www.tvmaze.com/"

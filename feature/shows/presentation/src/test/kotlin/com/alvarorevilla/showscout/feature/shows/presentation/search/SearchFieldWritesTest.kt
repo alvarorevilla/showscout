@@ -103,7 +103,7 @@ class SearchFieldWritesTest {
 
         // When
         composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_cd_clear_search)
+            context.getString(DesignSystemR.string.scout_clear_search)
         ).performClick()
 
         // Then: the field is blank and the rows are gone in the same frame
@@ -117,7 +117,7 @@ class SearchFieldWritesTest {
 
         // When
         composeRule.onNodeWithContentDescription(
-            context.getString(DesignSystemR.string.scout_cd_clear_search)
+            context.getString(DesignSystemR.string.scout_clear_search)
         ).performClick()
         settle()
 

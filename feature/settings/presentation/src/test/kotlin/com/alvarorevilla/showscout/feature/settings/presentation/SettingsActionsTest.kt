@@ -31,7 +31,7 @@ class SettingsActionsTest {
     }
 
     private fun themeLabel(current: Int, other: Int) = context.getString(
-        R.string.settings_cd_theme,
+        R.string.settings_theme_switch,
         context.getString(current),
         context.getString(other)
     )
