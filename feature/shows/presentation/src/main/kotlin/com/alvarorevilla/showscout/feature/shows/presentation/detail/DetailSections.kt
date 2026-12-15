@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButton
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButtonDefaults
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
@@ -28,10 +29,13 @@ import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARA
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
 import com.alvarorevilla.showscout.feature.shows.presentation.common.statusText
 
-// The sections below the header: summary, details and links. The header and its skeleton live in
-// DetailScreen.kt because they share sizes.
+// The sections below the header (summary, details) and the header's links. The header and its
+// skeleton live in DetailScreen.kt because they share sizes.
 private val SectionLineSpacing = 4.dp
 private val LabelWidth = 112.dp
+
+/** Between two links: with the end padding of the first, the gap a pair of text buttons has. */
+private val LinkSpacing = 12.dp
 
 /** From this font scale the label column no longer fits its words. */
 private const val LARGE_FONT_SCALE = 1.5f
@@ -64,6 +68,10 @@ internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifi
     }
 }
 
+/**
+ * The official site and IMDb, in the header under the genres. The first link has no padding before
+ * its text, so it starts where the header's text starts; each keeps a 48 dp touch target.
+ */
 @Composable
 internal fun Links(
     show: ShowDetailUiModel,
@@ -76,9 +84,14 @@ internal fun Links(
     )
     if (links.isEmpty()) return
     // Wraps to a second line when the labels do not fit (large text, narrow screens).
-    FlowRow(modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(LinkSpacing)) {
         links.forEach { (label, url) ->
-            ScoutLinkButton(text = label, url = url, onLinkError = onLinkError)
+            ScoutLinkButton(
+                text = label,
+                url = url,
+                onLinkError = onLinkError,
+                contentPadding = ScoutLinkButtonDefaults.StartAlignedContentPadding
+            )
         }
     }
 }

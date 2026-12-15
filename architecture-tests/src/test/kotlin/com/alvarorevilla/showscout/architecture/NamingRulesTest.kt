@@ -15,7 +15,7 @@ class NamingRulesTest {
         val caches = productionScope.classes().withNameEndingWith(CACHE_DATA_SOURCE_SUFFIX)
 
         // Then
-        caches.assertTrue(strict = false) { it.resideInPackage(CACHE_PACKAGE_PATTERN) }
+        caches.assertTrue(strict = true) { it.resideInPackage(CACHE_PACKAGE_PATTERN) }
     }
 
     /**
@@ -40,6 +40,6 @@ class NamingRulesTest {
             .filter { it.isTopLevel }
 
         // Then
-        mviTypes.assertTrue(strict = false) { it.containingFile.name == it.name }
+        mviTypes.assertTrue(strict = true) { it.containingFile.name == it.name }
     }
 }

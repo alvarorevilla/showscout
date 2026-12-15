@@ -13,7 +13,7 @@ class LayerRulesTest {
         val domainFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DOMAIN_LAYER) }
 
         // Then
-        domainFiles.assertFalse(strict = false) { file ->
+        domainFiles.assertFalse(strict = true) { file ->
             file.imports.any { import ->
                 val name = import.name
                 name.isOwnLayerImport(DATA_LAYER) ||
@@ -31,7 +31,7 @@ class LayerRulesTest {
             productionScope.files.filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
 
         // Then
-        presentationFiles.assertFalse(strict = false) { file ->
+        presentationFiles.assertFalse(strict = true) { file ->
             file.imports.any { it.name.isOwnLayerImport(DATA_LAYER) }
         }
     }

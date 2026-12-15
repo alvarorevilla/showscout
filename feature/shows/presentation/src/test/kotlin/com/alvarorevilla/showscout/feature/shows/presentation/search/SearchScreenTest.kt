@@ -275,6 +275,42 @@ class SearchScreenTest {
     }
 
     @Test
+    fun `GIVEN loading WHEN read by TalkBack THEN the Loading results node is a polite live region`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Loading))
+
+        // Then: it replaces the content as the user types, so TalkBack says it without moving focus
+        composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
+    }
+
+    @Test
+    fun `GIVEN results WHEN shown THEN a polite live region says how many`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW, OTHER_ROW))))
+
+        // Then
+        composeRule.onNodeWithContentDescription(TWO_SHOWS_EN)
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
+    }
+
+    @Test
+    fun `GIVEN the top-rated list WHEN shown THEN a polite live region says how many`() {
+        // When
+        render(TOP_RATED)
+
+        // Then: one show, in the singular
+        composeRule.onNodeWithContentDescription(ONE_SHOW_EN)
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
+    }
+
+    @Test
     fun `GIVEN the top-rated list WHEN rendered THEN heading, rows and the credit`() {
         // When
         render(TOP_RATED)
@@ -413,6 +449,18 @@ class SearchScreenTest {
         const val UNKNOWN_GENRE = "Telenovela"
         const val SUBTITLE_SPOKEN = "2022, Drama, Horror, Telenovela"
         const val RATING = 7.8
+        const val ONE_SHOW_EN = "1 show"
+        const val TWO_SHOWS_EN = "2 shows"
+        const val OTHER_ID = 4771
+        const val OTHER_NAME = "From Darkness"
+        val OTHER_ROW = ShowUiModel(
+            id = OTHER_ID,
+            name = OTHER_NAME,
+            year = null,
+            genres = emptyList(),
+            rating = null,
+            posterUrl = null
+        )
         val ROW =
             ShowUiModel(
                 id = 54723,

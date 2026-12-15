@@ -16,8 +16,8 @@ It calls the endpoint, maps DTOs to `Show`, and converts every failure into a va
   module.
 - **Mapping happens here, not in the repository.** DTOs stop at this class; the repository and the caches work with
   `Show` only.
-- **`mapNotNull` on search, `requireNotNull` on detail.** In a list, an invalid item is dropped and the rest is
-  shown. For a single show there is nothing to fall back to, so an invalid record becomes an exception inside
+- **`toValidShows` on lists, `requireNotNull` on detail.** In a list, an invalid item is dropped and the rest is
+  shown; how many were dropped is logged, so a schema change that empties every list shows in the log. For a single show there is nothing to fall back to, so an invalid record becomes an exception inside
   `safeCall` and therefore `DataError.Unknown` — never a crash.
 - **Dispatchers are injected** (`AppDispatchers`), so tests run on a `TestDispatcher`.
 
@@ -44,6 +44,9 @@ internal interface ShowRemoteDataSource {
 
 // ShowRemoteDataSourceImpl.kt
 private const val INVALID_SHOW = "The API returned a show without id or name"
+private const val TAG = "ShowRemoteDataSource"
+private const val ITEMS_DROPPED = "Invalid TVMaze items dropped: "
+private const val OF = " of "
 
 /**
  * TVMaze-backed [ShowRemoteDataSource]. Every call runs inside `safeCall` (io dispatcher, errors
@@ -57,25 +60,37 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
 ) : BaseDataSource(dispatchers, logger),
     ShowRemoteDataSource {
 
-    /** Invalid items are dropped; the rest of the list is still shown. */
+    /** Invalid items are dropped and logged; the rest of the list is still shown. */
     override suspend fun search(query: String): ShowOutcome<List<Show>> = safeCall {
-        api.searchShows(query).mapNotNull { it.show?.toDomain() }
+        api.searchShows(query).toValidShows { it.show?.toDomain() }
     }
 
-    /** Invalid items are dropped, as in [search]. */
+    /** Invalid items are dropped and logged, as in [search]. */
     override suspend fun getIndex(): ShowOutcome<List<Show>> = safeCall {
-        api.getShowIndex().mapNotNull { it.toDomain() }
+        api.getShowIndex().toValidShows { it.toDomain() }
     }
 
     /** A single invalid show has nothing to fall back to: it becomes `DataError.Unknown`. */
     override suspend fun getById(id: Int): ShowOutcome<Show> = safeCall {
         requireNotNull(api.getShow(id).toDomain()) { INVALID_SHOW }
     }
+
+    /**
+     * Maps every item and keeps the valid ones. The dropped count is logged, so a change in the
+     * TVMaze schema that empties every list shows up in the log instead of only as "no results".
+     */
+    private fun <T> List<T>.toValidShows(toShow: (T) -> Show?): List<Show> {
+        val shows = mapNotNull(toShow)
+        val dropped = size - shows.size
+        if (dropped > 0) logger.warn(TAG, "$ITEMS_DROPPED$dropped$OF$size")
+        return shows
+    }
 }
 ```
 
 ## How to test it
-With MockWebServer: 404 → `NotFound`; a query with special characters (`"law & order"`, emoji) arrives URL-encoded.
+With MockWebServer: 404 → `NotFound`; a malformed JSON body → `Unknown`; a server that never answers → `Timeout`
+(a client with a short read timeout); invalid items dropped with one warning; a query with special characters (`"law & order"`, emoji) arrives URL-encoded.
 The repository is tested against `FakeShowRemoteDataSource` ([test-repository](../tests/test-repository.md)).
 The real impl is covered end to end with MockWebServer ([test-e2e](../tests/test-e2e.md)), including error codes.
 

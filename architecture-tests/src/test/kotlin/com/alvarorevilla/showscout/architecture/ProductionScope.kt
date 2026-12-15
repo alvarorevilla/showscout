@@ -10,6 +10,9 @@ internal const val ROOT_PACKAGE = "com.alvarorevilla.showscout"
 /** Package of every feature module. */
 internal const val FEATURE_PACKAGE = "$ROOT_PACKAGE.feature"
 
+/** Package of every core module (`core.common`, `core.architecture.data`…). */
+internal const val CORE_PACKAGE = "$ROOT_PACKAGE.core"
+
 /**
  * Layer names as they appear as package segments (`feature.shows.domain`,
  * `core.architecture.data`).
@@ -21,10 +24,6 @@ internal const val PRESENTATION_LAYER = "presentation"
 /** Android framework and Compose UI packages, forbidden in domain. */
 internal const val ANDROID_PACKAGE = "android."
 internal const val COMPOSE_PACKAGE = "androidx.compose"
-
-/** UI libraries features never import: they use the `Scout*` components instead. */
-internal const val MATERIAL3_PACKAGE = "androidx.compose.material3"
-internal const val COIL_PACKAGE = "coil3"
 
 /** Name suffixes and base types of the archetype. */
 internal const val REPOSITORY_SUFFIX = "Repository"

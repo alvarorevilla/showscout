@@ -62,7 +62,11 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Theme switch: toggle, stored theme, ViewModel, label and event; one-frame switch; quick taps (two, or dark, light, dark) never show an earlier choice after the last tap, and a failed write keeps the choice; splash colors and night mode | `SettingsUseCasesTest`, `DataStoreThemeSourceTest`, `SettingsViewModelTest`, `SettingsActionsTest`, `ScoutThemeTest`, `ScoutTopAppBarTest`, `SplashThemeTest`, `NightModeTest`, `ThemeSwitchTest` (E2E) | settings |
 | Reconnections: only a return to online counts; on a return to the screen, one retry only if online and the error waits for the network; the monitor follows the current default network (a switch from Wi-Fi to mobile data, then its loss, reads offline) | `NetworkMonitorTest`, `ConnectivityManagerNetworkMonitorTest` | core common, core network |
 | Loading only after 150 ms, once, never after the work ends | `DelayedLoadingTest` | core presentation |
-| A link opens its URL or reports the failure, never crashes | `ScoutLinkButtonTest` | design system |
+| A link opens its URL or reports the failure, never crashes; it is read as a link (its URL as a link annotation, not the button role), with a 48 dp touch target | `ScoutLinkButtonTest` | design system |
+| The search field keeps its name with text (hint text) and the focus after Clear | `ScoutSearchFieldTest` | design system |
+| Loading and the lists are polite live regions; the lists say how many shows ("1 show", "2 shows") | `SearchScreenTest` | presentation |
+| The detail name is a heading once (top bar); the links sit in the header under the genres, at their start edge | `DetailScreenTest`, `DetailScreenScreenshotTest` | presentation |
+| Keyboard Search on a new text, then the field back to the old one within one snapshot apply: the old one is searched | `SearchCancellationTest` | presentation |
 | Genres, status and language as TVMaze gives them (three title-case spellings in sentence case); unknown ones as received | `SearchScreenTest`, `DetailScreenTest` | presentation |
 | 200 % font: no broken words; header, schedule and row subtitle read without "·"; section headings | `DetailScreenScreenshotTest`, `DetailScreenTest`, `SearchScreenTest` | presentation |
 | Exception → `DataError`; cancellation and JVM `Error`s rethrown, not logged; cause logged | `BaseDataSourceTest` | core data |
@@ -71,7 +75,9 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | No skeleton flash on fast answers; TooShort hint; 100-char cap; keyboard Search at once and only once; query restored | `SearchViewModelTest` | presentation |
 | Double tap opens one detail; two quick backs never empty the stack | `ShowsNavigationTest`, `BackStackTest` | presentation, app |
 | Back stack survives rotation and process death | `BackStackRestorationTest` (real saver) + device check | presentation |
-| Invalid items dropped, HTML stripped, blank strings (status, language, network, site, IMDb id, posters, dates; blank genres dropped) as `null` | `ShowMapperTest` | data |
+| Invalid items dropped, HTML stripped, blank strings (status, language, network, site, IMDb id, posters, dates; blank genres dropped) as `null`; an official site only if http(s), an IMDb id only if `tt` and digits | `ShowMapperTest` | data |
+| A malformed JSON body → `Unknown`; a server that never answers → `Timeout` through OkHttp's real read timeout | `ShowRemoteDataSourceImplTest` (MockWebServer) | data |
+| Two identical searches at once: two requests (no request sharing), both succeed, one cache entry | `ShowRepositoryImplTest` | data |
 | A message effect never delays a navigation effect (snackbar in its own coroutine) | `SearchScreenTest`, `DetailScreenTest` "message effect then a navigation effect" | presentation |
 | Observed-only work stops 5 s after the last observer and restarts with the next; no automatic retry with no observer | `BaseMviViewModelTest` "observed work", `SearchViewModelTest`, `DetailViewModelTest` "no observer" | core presentation, presentation |
 | A row's TalkBack action reads "open details"; the air time follows the 12/24 h setting; English day names | `SearchScreenTest` "click action", `DetailFormattingTest` (Robolectric) | presentation |
@@ -120,13 +126,16 @@ Kover aggregates the logic modules (`:core:{common, network, ui}`, `:core:archit
 ## Architecture tests
 The architecture rules are executable. `:architecture-tests` (pure JVM) uses **Konsist** to scan every module and fails the unit-test run when a rule is broken:
 - Layers: domain imports nothing from data, presentation or Android UI; presentation never imports data.
+- Modules: `core` never references a feature package; a feature never references another feature's (`ModuleRulesTest`).
 - Ports and adapters: every `*RepositoryImpl` is `internal` and implements an interface declared in a domain package.
 - Inheritance: use cases implement `UseCase` (except `ObserveSettingsUseCase`, which returns a `Flow`); ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`.
 - Naming and packages: cache data sources live in a `cache` package and are `@Singleton`; each MVI `State`, `Event`, `Result` and `Effect` lives in its own file.
-- Design system: features never import `androidx.compose.material3` or Coil; they use `Scout*` components.
-- Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`, by import, member import or qualified name; use cases never catch; no `!!` anywhere.
+- Design system: features never use `androidx.compose.material3` or Coil, imported or fully qualified; they use `Scout*` components.
+- Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`, by import, member import or qualified name; use cases never catch; no `runCatching` in production code (`CancellationRulesTest`); no `!!` anywhere.
 - Strings: no string literal outside a `const val`, in production, tests and build-logic.
 - Locale: only `:core:designsystem`'s `locale` package chooses or reads a locale (`AppLocale`, `appResources`): `java.util.Locale` imported or qualified, Compose's `Locale.current`, `Locale.getDefault`, a configuration's `locales`.
+- Every Konsist assertion is `strict = true`, so a rule fails instead of passing on an empty scope.
+- Each text-scanning rule has self-tests on samples (a use is found in each form, never in strings or comments).
 - Docs: every relative link in the README and the docs points to a file that exists; the README links the screenshots page, and that page links the screenshot-test references, so it shows the verified UI.
 
 They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces them. Template: [test-architecture](../templates/tests/test-architecture.md).
@@ -137,7 +146,7 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - Assertions come from `kotlin.test` (`assertEquals`, `assertIs<T>` with smart cast, `assertNull`, `assertSame`); never `org.junit.Assert`.
 - **TDD:** write the failing test first; commit `test(...)` before `feat(...)`.
 - Test bodies are split with `// Given`, `// When`, `// Then` comments, matching the test name.
-- **Coroutines:** `runTest` everywhere; `MainDispatcherRule(StandardTestDispatcher())` from `:core:testing` for ViewModels; advance with `advanceTimeBy` / `advanceUntilIdle`.
+- **Coroutines:** `runTest` everywhere, except where real Coil threads do the work (`ImageLoaderTest`, `CoilImagePreloaderTest`, `ScoutAsyncImageTest`): there `runBlocking` waits in real time, since virtual time cannot advance threads it does not own; the same holds for the read-timeout test in `ShowRemoteDataSourceImplTest` (OkHttp's socket timeout runs on its own threads, 200 ms, and the server never answers, so the result is always `Timeout`); `MainDispatcherRule(StandardTestDispatcher())` from `:core:testing` for ViewModels; advance with `advanceTimeBy` / `advanceUntilIdle`.
 - **Clock:** `TestTimeSource` for TTL tests (`timeSource += 5.minutes`); MUST NOT use `Thread.sleep` or real `delay`.
 - **Fakes over mocks** for stateful collaborators; MockK only to verify interactions.
 - **Where fakes live:** generic helpers in `:core:testing`; `FakeShowRepository` and `Show` fixtures (`aShow(...)`) in `:feature:shows:testing`; `FakeShowRemoteDataSource` in the data module's `src/test`. Shared Compose assertions and screenshot helpers (`assertTouchTargetIsAtLeast`, `captureScout`) live in `:core:designsystem` test fixtures.

@@ -13,6 +13,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -276,6 +277,26 @@ class ShowRepositoryImplTest {
             repository.search(QUERY)
 
             // Then: nothing was cached by the cancelled request
+            assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
+        }
+
+    @Test
+    fun `GIVEN two identical searches at once WHEN both run THEN two requests, both succeed, one entry`() =
+        runTest {
+            // Given: no request sharing; the cache Mutex guards the map, not the fetch, so two
+            // misses at the same moment both go to the network (TVMaze answers both the same)
+            remote.searchResult = Outcome.Success(listOf(aShow()))
+            remote.searchDelayMs = SLOW_MS
+
+            // When
+            val first = async { repository.search(QUERY) }
+            val second = async { repository.search(QUERY) }
+            val results = listOf(first.await(), second.await())
+
+            // Then: a third search is served by the one entry both stored
+            assertEquals(listOf(Outcome.Success(listOf(aShow()))), results.distinct())
+            assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
+            assertEquals(Outcome.Success(listOf(aShow())), repository.search(QUERY))
             assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
         }
 

@@ -1,5 +1,7 @@
 # Spec — ISSUE-60 Top-rated shows on the start screen
 
+> Superseded in part: page 0 of the index holds up to 250 shows (its count changes as TVMaze adds shows), not a fixed 240.
+
 | | |
 |---|---|
 | Issue | [#60](https://github.com/alvarorevilla/showscout/issues/60) |

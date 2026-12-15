@@ -22,7 +22,7 @@ class InheritanceRulesTest {
             .filterNot { it.name == OBSERVE_SETTINGS_USE_CASE }
 
         // Then
-        classes.assertTrue(strict = false) { it.hasParentNamed(USE_CASE) }
+        classes.assertTrue(strict = true) { it.hasParentNamed(USE_CASE) }
     }
 
     @Test
@@ -32,7 +32,7 @@ class InheritanceRulesTest {
             .filterNot { it.name == BASE_MVI_VIEW_MODEL }
 
         // Then
-        classes.assertTrue(strict = false) { it.hasParentNamed(BASE_MVI_VIEW_MODEL) }
+        classes.assertTrue(strict = true) { it.hasParentNamed(BASE_MVI_VIEW_MODEL) }
     }
 
     @Test
@@ -41,6 +41,6 @@ class InheritanceRulesTest {
         val classes = productionScope.classes().withNameEndingWith(REMOTE_DATA_SOURCE_IMPL_SUFFIX)
 
         // Then
-        classes.assertTrue(strict = false) { it.hasParentNamed(BASE_DATA_SOURCE) }
+        classes.assertTrue(strict = true) { it.hasParentNamed(BASE_DATA_SOURCE) }
     }
 }

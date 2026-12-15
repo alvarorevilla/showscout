@@ -10,6 +10,11 @@
     </plurals>
     <string name="search_empty">No shows found for \"%1$s\"</string>
     <string name="search_loading">Loading results</string>
+    <!-- TalkBack: said when a list of shows appears, "10 shows". -->
+    <plurals name="search_results_count">
+        <item quantity="one">%d show</item>
+        <item quantity="other">%d shows</item>
+    </plurals>
     <string name="search_top_rated">Highly rated</string>
     <string name="search_credit">Show data from TVMaze</string>
     <!-- TalkBack: "Double-tap to open details". -->

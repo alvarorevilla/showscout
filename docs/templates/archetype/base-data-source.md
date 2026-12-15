@@ -96,8 +96,9 @@ Implementations: [remote data source](../classes/remote-data-source.md).
 Expose `safeCall` through a small test subclass and use `TestAppDispatchers` + `RecordingLogger`. Read the
 dispatcher with `currentCoroutineContext()[ContinuationInterceptor]` (stable API). For cancellation, compare the
 exception **message**, not the instance: kotlinx.coroutines may copy exceptions to recover stack traces.
-`catch (e: Exception)` is intentional here; detekt's `TooGenericExceptionCaught` is disabled for this file only
-(`config/detekt/detekt.yml`).
+`catch (e: Exception)` is intentional here; detekt's `TooGenericExceptionCaught` is disabled in
+`config/detekt/detekt.yml` for this file and `ConnectivityManagerNetworkMonitor.kt` only (Android's refusal to register a
+network callback is a hidden `RuntimeException` subclass).
 Test the table through `safeCall`, one case per row, and check that a `CancellationException` thrown in
 `block` propagates instead of producing `Failure`, and that a JVM `Error` is thrown, not mapped. With a `RecordingLogger`, assert that a failure is logged with its
 cause and that cancellation is not logged. Repositories are tested against a fake remote data source

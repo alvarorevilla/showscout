@@ -171,20 +171,39 @@ private fun TopRatedList(
     shows: List<ShowUiModel>,
     onEvent: (SearchEvent) -> Unit,
     bottomInset: Dp
-) = LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
-    item(key = HEADING_KEY, contentType = HEADING_TYPE) {
-        ScoutSectionTitle(text = stringResource(R.string.search_top_rated))
+) = AnnouncedList(shows.size) {
+    LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
+        item(key = HEADING_KEY, contentType = HEADING_TYPE) {
+            ScoutSectionTitle(text = stringResource(R.string.search_top_rated))
+        }
+        showRows(shows, onEvent)
+        // The TVMaze credit (a ScoutLinkButton reporting LinkFailed), keyed, with its content type.
     }
-    showRows(shows, onEvent)
-    // The TVMaze credit (a ScoutLinkButton reporting LinkFailed), keyed, with its content type.
 }
 
 /** The results of a search: only the rows. */
 @Composable
 private fun ResultList(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) =
-    LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
-        showRows(shows, onEvent)
+    AnnouncedList(shows.size) {
+        LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
+            showRows(shows, onEvent)
+        }
     }
+
+// AnnouncedList.kt (own file, internal: both lists of the screen use it)
+/** "10 shows" as a polite live region, on a box around the list (the list changes on every scroll). */
+@Composable
+internal fun AnnouncedList(count: Int, content: @Composable () -> Unit) {
+    val description = appPluralStringResource(R.plurals.search_results_count, count, count)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = description
+            }
+    ) { content() }
+}
 
 // ShowRow.kt: rows keyed by id, with a content type, so a row is never recycled into a heading.
 internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit) =
@@ -205,7 +224,9 @@ private fun SearchSuccessPreview() = ScoutTheme {
 ```
 The detail follows the same shape: `DetailRoute(showId, title, onBack)` gets its ViewModel with assisted injection
 (`hiltViewModel<DetailViewModel, DetailViewModel.Factory>(creationCallback = { it.create(showId) })`), and its links
-are `ScoutLinkButton`s that report `DetailEvent.LinkFailed` (a snackbar) instead of crashing.
+are `ScoutLinkButton`s that report `DetailEvent.LinkFailed` (a snackbar) instead of crashing. They sit in the header
+under the genres with `ScoutLinkButtonDefaults.StartAlignedContentPadding`, so they start where the header text starts;
+the name is a heading only in the top bar.
 
 `ObserveEffects` lives in `:core:ui` (collects with `repeatOnLifecycle(STARTED)`; the handler is `(F) -> Unit`).
 

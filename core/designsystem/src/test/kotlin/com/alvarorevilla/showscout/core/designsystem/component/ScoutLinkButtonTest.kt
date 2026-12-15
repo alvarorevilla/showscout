@@ -3,14 +3,20 @@ package com.alvarorevilla.showscout.core.designsystem.component
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
+import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,6 +62,28 @@ class ScoutLinkButtonTest {
 
         // Then
         assertEquals(1, failures)
+    }
+
+    @Test
+    fun `GIVEN a link WHEN read by TalkBack THEN a link to its URL, not a button`() {
+        // When
+        render(recording)
+
+        // Then: the text carries the URL as a link (an accessibility service reads it as a link)
+        val node = composeRule.onNodeWithText(LABEL).fetchSemanticsNode()
+        val text = node.config[SemanticsProperties.Text].single()
+        val links = text.getLinkAnnotations(0, text.length).map { it.item }
+        assertEquals(listOf(URL), links.filterIsInstance<LinkAnnotation.Url>().map { it.url })
+        assertNotEquals(Role.Button, node.config.getOrNull(SemanticsProperties.Role))
+    }
+
+    @Test
+    fun `GIVEN a link WHEN measured THEN its touch target is at least 48 dp`() {
+        // When
+        render(recording)
+
+        // Then
+        composeRule.onNodeWithText(LABEL).assertTouchTargetIsAtLeast(composeRule.density)
     }
 
     private companion object {

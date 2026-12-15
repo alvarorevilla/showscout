@@ -194,20 +194,22 @@ private fun TopRatedList(
     shows: List<ShowUiModel>,
     onEvent: (SearchEvent) -> Unit,
     bottomInset: Dp
-) = LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
-    item(key = HEADING_KEY, contentType = HEADING_TYPE) {
-        ScoutSectionTitle(
-            text = stringResource(R.string.search_top_rated),
-            modifier = Modifier
-                .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
-                .testTag(SearchTestTags.TOP_RATED_HEADING)
-        )
-    }
-    showRows(shows, onEvent)
-    item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
-        val creditModifier = Modifier.fillMaxWidth().padding(ScreenPadding)
-        Box(creditModifier, contentAlignment = Alignment.Center) {
-            Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+) = AnnouncedList(shows.size) {
+    LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
+        item(key = HEADING_KEY, contentType = HEADING_TYPE) {
+            ScoutSectionTitle(
+                text = stringResource(R.string.search_top_rated),
+                modifier = Modifier
+                    .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
+                    .testTag(SearchTestTags.TOP_RATED_HEADING)
+            )
+        }
+        showRows(shows, onEvent)
+        item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
+            val creditModifier = Modifier.fillMaxWidth().padding(ScreenPadding)
+            Box(creditModifier, contentAlignment = Alignment.Center) {
+                Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) })
+            }
         }
     }
 }
@@ -215,8 +217,10 @@ private fun TopRatedList(
 /** The results of a search: only the rows. */
 @Composable
 private fun ResultList(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit, bottomInset: Dp) =
-    LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
-        showRows(shows, onEvent)
+    AnnouncedList(shows.size) {
+        LazyColumn(listModifier, contentPadding = PaddingValues(bottom = bottomInset)) {
+            showRows(shows, onEvent)
+        }
     }
 
 /** Both lists fill the screen under the field; their content padding is the bottom inset. */
@@ -264,14 +268,20 @@ private fun Hint(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Skeleton rows shaped like [ShowRow]; one "Loading results" node for TalkBack. */
+/**
+ * Skeleton rows shaped like [ShowRow]; one "Loading results" node for TalkBack, a polite live region
+ * as the hint is: it replaces the content as the user types, so it is said without moving focus.
+ */
 @Composable
 private fun LoadingContent() {
     val description = stringResource(R.string.search_loading)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .clearAndSetSemantics { contentDescription = description }
+            .clearAndSetSemantics {
+                contentDescription = description
+                liveRegion = LiveRegionMode.Polite
+            }
     ) {
         // No spacing of its own: the real list has none, so rows land where the skeleton was.
         repeat(VISIBLE_ROWS) { ShowRowSkeleton() }

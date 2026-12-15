@@ -37,12 +37,12 @@ Screen: ScoutError(message, Retry | Back); Network errors also retry when the de
 
 | `DataError` | Message | Recovery |
 |---|---|---|
-| `Network` | No connection | Retry button **and automatic retry when the device is back online** (`NetworkMonitor`) |
-| `Timeout` | The service is having problems (the phone is online, so no wait for a reconnection) | Retry |
-| `RateLimited` | Too many searches, try again in a moment | Retry |
-| `Server(code)` | The service is having problems | Retry |
-| `NotFound` | This show is no longer available | **Back** (retrying cannot succeed) |
-| `Unknown` | Something went wrong | Retry |
+| `Network` | "You're offline. Check your connection." | Retry button **and automatic retry when the device is back online** (`NetworkMonitor`) |
+| `Timeout` | "TVMaze isn't responding right now. Try again in a moment." (the server message: the phone is online, so no wait for a reconnection) | Retry |
+| `RateLimited` | "Too many requests in a short time. Wait a moment and try again." | Retry |
+| `Server(code)` | "TVMaze isn't responding right now. Try again in a moment." | Retry |
+| `NotFound` | "This show is no longer available." | **Back** (retrying cannot succeed) |
+| `Unknown` | "Something went wrong. Try again." | Retry |
 
 ## Why
 - **`Outcome` vs exceptions.** Exceptions are invisible in signatures, so callers forget to handle them and a crash replaces an error state. `Outcome` makes failure part of the type and forces exhaustive handling.

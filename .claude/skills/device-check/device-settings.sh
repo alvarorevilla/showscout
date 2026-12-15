@@ -33,6 +33,8 @@ case "$1" in
   save) require_device; show > "$STATE_FILE"; echo "saved:"; cat "$STATE_FILE" ;;
   show) show ;;
   restore)
+    # Without a saved file there is nothing to restore to: never write empty values to the phone.
+    if [ ! -f "$STATE_FILE" ]; then echo "nothing saved: run save first"; exit 1; fi
     require_device
     . "$STATE_FILE"
     "$ADB" shell cmd uimode night "$night" >/dev/null

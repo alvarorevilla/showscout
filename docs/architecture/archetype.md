@@ -8,7 +8,7 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 | Base | Module | Purpose |
 |---|---|---|
 | `Outcome<T, E>` | `:core:architecture:domain` | Result as a value: `Success` / `Failure`, with `fold` |
-| `DataError` | `:core:architecture:domain` | Common error: `Network`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown` |
+| `DataError` | `:core:architecture:domain` | Common error: `Network`, `Timeout`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown` |
 | `UseCase<P, R>` | `:core:architecture:domain` | `suspend operator fun invoke(params: P): R` |
 | `BaseDataSource` | `:core:architecture:data` | `safeCall { }`: IO dispatcher, rethrows cancellation, maps exceptions → `DataError` |
 | `BaseRepository` | `:core:architecture:data` | `cacheFirst(...)`: read cache → fetch → store only `Success` |

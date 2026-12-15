@@ -40,7 +40,7 @@ class LocaleRulesTest {
         val files = productionScope.files.filterNot { it.packagee?.name == LOCALE_PACKAGE }
 
         // Then
-        files.assertFalse(strict = false) { file -> usesLocale(file.text) }
+        files.assertFalse(strict = true) { file -> usesLocale(file.text) }
     }
 
     @Test

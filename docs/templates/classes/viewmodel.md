@@ -22,6 +22,10 @@ a cancellable flow; `DetailViewModel` loads one show whose id it receives throug
     Whether a text is a new search is decided once, in `onQueryChanged`, and carried by `QueryChanged.isNewSearch`,
     so the reducer stays pure and does not repeat the rule.
   - The restored query, keyboard Search and Retry are immediate loads; every load gets the next `generation`, so a repeat is a new value.
+  - Search and Retry read the field ahead of `snapshotFlow` (`syncFieldText`) and bump a snapshot counter it also
+    reads (`fieldSyncs`), so it always reports the text after a sync: "lost" sent by Search and the field back to
+    "from" within one snapshot apply still searches "from". *Rejected:* `snapshotFlow` without the counter (it drops
+    the repeat and "lost" stays requested); dropping the repeat check (a search restarted on every apply).
   - Strict while waiting: the reducer replaces the content at once (`TooShort` or the skeleton).
   - Results carry their query; the reducer drops any that is not the field's (safety net).
   - *Rejected:* `launch` per query or `flatMapConcat` / `flatMapMerge` — they either race or wait for obsolete requests.
@@ -141,9 +145,19 @@ internal class SearchViewModel @Inject constructor(
      */
     private var started: Load? = null
 
+    /**
+     * How many times keyboard Search or Retry read the field ahead of `snapshotFlow`. Read by it
+     * together with the text, so a sync always makes it emit again. Without it, a field that goes
+     * "from" → "lost" (synced by Search) → "from" within one snapshot apply would look unchanged to
+     * `snapshotFlow`, which drops repeats: "lost" would stay requested under "from". Rejected:
+     * dropping the repeat check, which would restart a search on every apply.
+     */
+    private var fieldSyncs by mutableIntStateOf(0)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onInitialize() {
-        snapshotFlow { query.text.toString() }
+        snapshotFlow { query.text.toString() to fieldSyncs }
+            .map { (text, _) -> text }
             .onEach(::onQueryChanged)
             .launchIn(viewModelScope)
 
@@ -226,9 +240,13 @@ internal class SearchViewModel @Inject constructor(
     /**
      * Reads the field and handles its text as a change, before `snapshotFlow` sees it: keyboard
      * Search and Retry act on what the field shows, and a text typed just before is still a new
-     * search that replaces the content.
+     * search that replaces the content. Counted in [fieldSyncs], so `snapshotFlow` reports the
+     * field's text after it even if that text looks unchanged to it.
      */
-    private fun syncFieldText(): String = query.text.toString().also(::onQueryChanged)
+    private fun syncFieldText(): String {
+        fieldSyncs++
+        return query.text.toString().also(::onQueryChanged)
+    }
 
     /**
      * The next [Load] for [text], normalized; always a new value (its generation), so a repeat still

@@ -16,13 +16,13 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 |---|---|---|
 | `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with the brand palette and type scale, light/dark |
 | `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
-| `ScoutSearchField` | `:core:designsystem` | State-based `OutlinedTextField(TextFieldState)` configured for search (single line, IME search, clear button, optional `InputTransformation`: search passes the 100-character cap); width and test tag come from the caller's modifier |
+| `ScoutSearchField` | `:core:designsystem` | State-based `OutlinedTextField(TextFieldState)` configured for search (single line, IME search, clear button that leaves the focus on the field, the placeholder also as accessibility hint text, optional `InputTransformation`: search passes the 100-character cap); width and test tag come from the caller's modifier |
 | `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |
 | `ScoutAsyncImage` | `:core:designsystem` | Coil's `rememberAsyncImagePainter` in an `Image`, with a poster placeholder (loading or no URL), a broken-image icon on error, and an optional content description |
 | `ScoutIcons` / `ScoutIcon` | `:core:designsystem` | The icon set used by the app, and the icon composable |
 | `ScoutText` / `ScoutTheme.typography` / `ScoutTheme.colors` | `:core:designsystem` | Text and the theme's text styles and color roles, without importing Material |
 | `ScoutTextButton` | `:core:designsystem` | `TextButton`: low-emphasis action with a 48 dp target |
-| `ScoutLinkButton` | `:core:designsystem` | A `ScoutTextButton` that opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb) |
+| `ScoutLinkButton` | `:core:designsystem` | Drawn like a text button, read as a link (its accessibility text carries the URL as a `LinkAnnotation.Url`); opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb); `ScoutLinkButtonDefaults.StartAlignedContentPadding` lines its text up with the text above |
 | `ScoutIconButton` | `:core:designsystem` | `IconButton` for top-bar actions (the theme switch), 48 dp target |
 | `AppLocale` / `appResources()` / `appPluralStringResource` | `:core:designsystem` | Not a component: the one formatting locale (`Locale.US`) and the app's resources resolved with it, for every string with a number |
 | `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
@@ -42,7 +42,7 @@ happens in one frame.
 ### Search (`SearchContent`)
 | State | When | UI |
 |---|---|---|
-| `TopRated` | Query empty (first launch, cleared field) | "Highly rated" heading, the top-rated shows of the first page of the TVMaze index, TVMaze credit at the end; the hint "Find any TV show by its name" if none has a rating |
+| `TopRated` | Query empty (first launch, cleared field) | "Highly rated" heading, the top-rated shows of the first page of the TVMaze index, TVMaze credit at the end; the hint "Find any TV show by its name." if none has a rating |
 | `TooShort` | 1 character | Hint "Type at least 2 characters" |
 | `Loading` | Request (and the posters on screen, at most 3 s) ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
@@ -57,7 +57,8 @@ show is not running, or it ended the year it started) and full dates in English 
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.
-- **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links.
+- **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links. The links sit in the header, under the genres, starting where the header text starts.
+- Links come only from valid data: an official site only if it is http(s), the IMDb link only if the id is `tt` and digits (the mapper drops anything else).
 - Missing optional fields are hidden, not shown as "null" or empty labels; a blank string from TVMaze counts as missing (the mapper turns it into `null`).
 - Posters use `ScoutAsyncImage` with placeholder and error images; a missing poster shows the placeholder.
 - TVMaze is credited in the app (data licensed CC BY-SA): a "Show data from TVMaze" link at the end of the
@@ -82,17 +83,22 @@ show is not running, or it ended the year it started) and full dates in English 
 | List row | Double tap / two rows quickly | Only one detail is opened |
 | Poster | Missing or fails to load | Placeholder / error image, never an empty box |
 | Detail link | No app can open it | Snackbar "No app can open this link"; no crash |
+| Detail link | Official site not http(s), or IMDb id not `tt` and digits | That link is not shown |
 | Any | Unexpected bug outside the data layer | Not caught on purpose: a crash shows the bug; catching it would hide it |
 
 ## Accessibility checklist
 - [ ] `contentDescription` on meaningful images; `null` on decorative ones (row posters next to the name are decorative).
 - [ ] Touch targets ≥ 48 dp (rows, Retry, links, back), measured on the touch bounds: Material draws icon buttons at
   40 dp and extends their touch area.
-- [ ] Headings marked with `semantics { heading() }` (detail title, section titles).
+- [ ] Headings marked with `semantics { heading() }` (top bar title, section titles), each once: the detail header repeats
+  the name as plain text, so TalkBack's heading list does not have it twice.
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
 - [ ] Messages that replace the content without moving focus are polite live regions too: "No results"
   (`ScoutEmpty`) and the search hints ("type at least 2 characters", no rated shows), so TalkBack reads them after
-  the typed letter.
+  the typed letter. So are "Loading results" and the lists, which say how many shows they hold ("10 shows",
+  `search_results_count`) from a box around the list: the list itself changes on every scroll.
+- [ ] The search field keeps a name with text in it (the placeholder is its hint text) and keeps the focus after Clear.
+- [ ] Links are read as links, not buttons (`ScoutLinkButton`).
 - [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping or broken words (detail rows put the
   label above the value from 1.5×; checked by a 200 % screenshot).
 - [ ] Visual separators ("·") are hidden from TalkBack: the header's mark is cleared, and a line of parts (the row's
