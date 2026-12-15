@@ -7,7 +7,7 @@ import org.junit.Test
 class DataErrorTest {
 
     @Test
-    fun `GIVEN each error WHEN asked whether it waits for the network THEN only Network does`() {
+    fun `GIVEN each error WHEN asked whether it is a connectivity error THEN only Network is`() {
         // Given: a timeout is not one: the phone is online, so a reconnection never comes
         val errors = listOf(
             DataError.Network,
@@ -19,10 +19,10 @@ class DataErrorTest {
         )
 
         // When
-        val waits = errors.map(DataError::isConnectivity)
+        val connectivity = errors.map(DataError::isConnectivity)
 
         // Then
-        assertEquals(listOf(true, false, false, false, false, false), waits)
+        assertEquals(listOf(true, false, false, false, false, false), connectivity)
     }
 
     private companion object {

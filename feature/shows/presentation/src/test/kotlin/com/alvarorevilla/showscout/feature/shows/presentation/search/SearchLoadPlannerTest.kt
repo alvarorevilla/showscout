@@ -204,7 +204,7 @@ class SearchLoadPlannerTest {
 
         // Then
         assertEquals(listOf(QUERY, NEWER_QUERY), started)
-        assertTrue(QUERY in cancelled)
+        assertEquals(listOf(QUERY), cancelled)
     }
 
     @Test

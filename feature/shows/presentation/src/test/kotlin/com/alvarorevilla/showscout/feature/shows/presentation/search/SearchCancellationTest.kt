@@ -42,6 +42,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
         // Then: the old search started, was cancelled, and its result never reached the screen
         assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
+        assertEquals(listOf(QUERY), repository.cancelledQueries)
         assertEquals(NEWER_SHOW_NAME, assertIs<SearchContent.Success>(content).shows.single().name)
         val successes = contents.filterIsInstance<SearchContent.Success>()
         val shownNames = successes.map { it.shows.single().name }

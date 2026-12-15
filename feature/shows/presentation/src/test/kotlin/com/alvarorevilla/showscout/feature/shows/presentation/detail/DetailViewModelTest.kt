@@ -244,7 +244,7 @@ class DetailViewModelTest {
         }
 
     @Test
-    fun `GIVEN a failure WHEN loading THEN Error with message and recovery`() = runTest {
+    fun `GIVEN a failure WHEN loading THEN Error with that failure`() = runTest {
         // Given
         repository.detailResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
 
@@ -517,6 +517,7 @@ class DetailViewModelTest {
 
             // Then
             assertEquals(DetailEffect.DisplayMessage(R.string.error_no_app_for_link), awaitItem())
+            expectNoEvents()
         }
     }
 

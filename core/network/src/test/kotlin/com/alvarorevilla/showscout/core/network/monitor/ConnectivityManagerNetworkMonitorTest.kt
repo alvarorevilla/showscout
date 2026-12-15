@@ -240,7 +240,7 @@ class ConnectivityManagerNetworkMonitorTest {
     }
 
     @Test
-    fun `GIVEN no ConnectivityManager WHEN collecting THEN online, unknown, then the flow ends`() =
+    fun `GIVEN no ConnectivityManager WHEN collecting THEN online, then the flow ends`() =
         runTest {
             // Given
             val contextWithoutConnectivity = object : ContextWrapper(context) {

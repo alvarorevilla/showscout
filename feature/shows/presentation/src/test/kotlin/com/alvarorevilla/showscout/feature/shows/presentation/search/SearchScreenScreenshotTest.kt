@@ -72,7 +72,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS, fontScale = LARGE_FONT)
-    fun `GIVEN Success at 200 percent font WHEN rendered THEN each subtitle wraps, not cut`() =
+    fun `GIVEN Success at 200 percent font WHEN rendered THEN matches the reference`() =
         capture(
             SUCCESS_LARGE_FONT,
             SearchState(

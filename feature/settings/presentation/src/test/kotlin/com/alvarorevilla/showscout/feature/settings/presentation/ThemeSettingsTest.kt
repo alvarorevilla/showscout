@@ -72,7 +72,7 @@ class ThemeSettingsTest {
     }
 
     @Test
-    fun `GIVEN a slow write WHEN the theme is tapped THEN the choice is shown before it ends`() =
+    fun `GIVEN a slow write WHEN a theme mode is set THEN the choice is shown before it ends`() =
         runTest {
             // Given
             repository.writeDelayMs = SLOW_WRITE_MS
