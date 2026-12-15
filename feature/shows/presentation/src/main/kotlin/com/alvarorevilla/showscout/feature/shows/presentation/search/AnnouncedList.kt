@@ -20,10 +20,14 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
  * spoken even over other speech).
  */
 @Composable
-internal fun AnnouncedList(count: Int, content: @Composable () -> Unit) {
+internal fun AnnouncedList(
+    count: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
     val description = appPluralStringResource(R.plurals.search_results_count, count, count)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .semantics {
                 liveRegion = LiveRegionMode.Polite

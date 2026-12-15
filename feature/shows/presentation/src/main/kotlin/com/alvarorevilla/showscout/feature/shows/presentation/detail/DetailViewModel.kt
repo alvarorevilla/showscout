@@ -1,23 +1,25 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.viewModelScope
-import com.alvarorevilla.showscout.core.architecture.domain.result.fold
-import com.alvarorevilla.showscout.core.architecture.domain.result.onSuccess
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
 import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
-import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
-import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
+import com.alvarorevilla.showscout.core.architecture.presentation.LatestAttemptRunner
+import com.alvarorevilla.showscout.core.architecture.presentation.loadWithSkeleton
+import com.alvarorevilla.showscout.core.architecture.presentation.retryConnectivityErrors
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
-import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.common.linkFailedEffect
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 /**
  * Detail screen. [showId] comes from navigation at runtime, so it is assisted: typed, non-null and
@@ -36,39 +38,56 @@ internal class DetailViewModel @AssistedInject constructor(
 ) {
 
     /**
-     * The load in flight; a Retry cancels it, so only the last attempt can update the screen. A
-     * plain `Job`, not the search's flow of loads: there is one id and nothing to debounce.
+     * Load attempts of [showId]: the first on [onInitialize], one more per Retry. The runner the
+     * search planner uses: a Retry cancels the running load in the call (its request included) and
+     * an answer of a replaced attempt is dropped even if already on its way, so only the last
+     * attempt can reach the screen. *Rejected:* a flow of attempt numbers with `flatMapLatest` only,
+     * whose replaced answer still landed after a Retry tapped while it was being delivered.
      */
-    private var loadJob: Job? = null
+    private val attempts = LatestAttemptRunner(showId)
 
-    override fun onInitialize() = load()
-
-    /**
-     * Automatic recovery: back online after a network error → reload once, through the same Retry
-     * as the button (as search does). Only while the screen is observed: nobody gets a request they
-     * cannot see.
-     */
-    override suspend fun whileObserved(isReturning: Boolean) {
-        networkMonitor.retryWhenOnline(
-            returning = isReturning,
-            shouldRetry = ::errorWaitsForNetwork,
-            retry = { onEvent(DetailEvent.Retry) }
-        )
+    override fun onInitialize() {
+        attempts.results(::loadShow)
+            .onEach(::dispatch)
+            .launchIn(viewModelScope)
     }
 
-    /** Whether the visible error is one a reconnection can fix (the domain's rule). */
-    private fun errorWaitsForNetwork(): Boolean =
-        (currentState.content as? DetailContent.Error)?.cause?.isConnectivity == true
+    /**
+     * Automatic recovery: back online after a connectivity error → reload once, through the same
+     * Retry as the button (as search does). Only while the screen is observed: nobody gets a
+     * request they cannot see. `Starting` and `Loading` are the load in flight: its outcome alone
+     * may use a reconnection's retry. One constant names it: a Retry only shows on an error, so no
+     * load here starts while another one runs.
+     */
+    override suspend fun whileObserved(isReturning: Boolean) =
+        networkMonitor.retryConnectivityErrors(
+            returning = isReturning,
+            visibleContent = reducedState.map { state -> state.content },
+            errorOf = { content -> (content as? DetailContent.Error)?.cause },
+            loadInFlight = { content ->
+                Unit.takeIf {
+                    content == DetailContent.Starting || content == DetailContent.Loading
+                }
+            },
+            retry = { onEvent(DetailEvent.Retry) }
+        )
+
+    /**
+     * Every reduced state, for a test that must see each reduction in the call (the Retry race at
+     * every interleaving): [state] passes through `stateIn` on the main thread, a task later, so a
+     * test reading it could miss a state that was replaced before that task ran. *Rejected:*
+     * reflection on the base class's private state; widening `reducedState` for every screen.
+     */
+    @VisibleForTesting
+    internal val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {
-        DetailEvent.Retry -> load()
+        DetailEvent.Retry -> attempts.replace(showId)
 
         // Also the recovery of NotFound: going back is the only thing that can help.
         DetailEvent.BackClicked -> sendEffect(DetailEffect.NavigateBack)
 
-        DetailEvent.LinkFailed -> sendEffect(
-            DetailEffect.ShowMessage(R.string.error_no_app_for_link)
-        )
+        DetailEvent.LinkFailed -> sendEffect(linkFailedEffect(DetailEffect::ShowMessage))
     }
 
     override fun reduce(state: DetailState, result: DetailResult): DetailState = when (result) {
@@ -84,28 +103,19 @@ internal class DetailViewModel @AssistedInject constructor(
     }
 
     /**
-     * Cancels the previous load and starts a new one. Loading is shown only if the answer and the
-     * poster take longer than [LOADING_DELAY_MS]. Errors arrive as `Outcome.Failure`: nothing is
-     * caught here.
+     * One load of [id] as a cold flow, so the runner can cancel it. The skeleton stays until the
+     * poster is ready too (the preloader caps the wait), and shows only if both take longer than
+     * the loading delay. Errors arrive as `Outcome.Failure`: nothing is caught here.
      */
-    private fun load() {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
-            // Internal results go straight to the reducer, as in search; `onEvent` is the UI's
-            // door.
-            val result = withDelayedLoading(onLoading = { dispatch(DetailResult.Loading) }) {
-                // The skeleton stays until the poster is ready too (the preloader caps the wait).
-                getShow(showId).onSuccess { show ->
-                    show.posterLargeUrl?.let { poster -> imagePreloader.preload(listOf(poster)) }
-                }
-            }
-            // Second guard: a cancelled load (a newer Retry) already stops at its last suspension; this
-            // keeps it from reaching the screen even if that code changes.
-            ensureActive()
-            dispatch(
-                result.fold(onSuccess = DetailResult::Loaded, onFailure = DetailResult::Failed)
-            )
-        }
+    private fun loadShow(id: Int): Flow<DetailResult> = channelFlow {
+        val result = imagePreloader.loadWithSkeleton(
+            request = { getShow(id) },
+            imagesOf = { show -> listOfNotNull(show.posterLargeUrl) },
+            onLoading = { send(DetailResult.Loading) },
+            onSuccess = DetailResult::Loaded,
+            onFailure = DetailResult::Failed
+        )
+        send(result)
     }
 
     /** Used by the navigation entry through `hiltViewModel(creationCallback = …)`. */

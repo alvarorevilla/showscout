@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,11 +20,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
@@ -36,6 +39,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCa
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
+import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -75,16 +79,72 @@ class SearchScreenTest {
 
     @Test
     fun `GIVEN results of a query WHEN the field already shows another text THEN none of them`() {
-        // Given: the field changed at once; the state still holds the answer to the previous text
+        // Given: the route of a real ViewModel showing the rows of a restored query
+        val repository = FakeShowRepository().apply {
+            searchResult = Outcome.Success(listOf(aShow(id = ROW.id, name = ROW.name)))
+        }
+        val viewModel = SearchViewModel(
+            SavedStateHandle(mapOf(KEY_QUERY to QUERY)),
+            SearchShowsUseCase(repository),
+            GetTopRatedShowsUseCase(repository),
+            TestNetworkMonitor(),
+            FakeImagePreloader()
+        )
+        composeRule.setContent {
+            ScoutTheme { SearchRoute(onShowClick = { _, _ -> }, viewModel = viewModel) }
+        }
+        composeRule.onNodeWithText(ROW.name).assertExists()
+        composeRule.mainClock.autoAdvance = false
+
+        // When: another text, and one frame
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(NEWER_TEXT)
+        composeRule.mainClock.advanceTimeByFrame()
+
+        // Then: the frame that shows the new text shows what a new search shows, never the
+        // previous text's rows
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).assert(hasText(NEWER_TEXT))
+        composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
+            .assertExists()
+    }
+
+    @Test
+    fun `GIVEN rows of a query WHEN the field shows another text THEN the skeleton, no row`() {
+        // Given: the state not yet following the field (it does at the snapshot apply)
         field = TextFieldState(NEWER_TEXT)
 
         // When
         renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
-        // Then: what a new search shows, never the previous text's rows
+        // Then: what a new search of the field's text shows while it waits
         composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
             .assertExists()
+    }
+
+    @Test
+    fun `GIVEN rows of a query WHEN the field shows one character THEN the hint, no row`() {
+        // Given
+        field = TextFieldState(LETTER)
+
+        // When
+        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
+        composeRule.onNodeWithText(TOO_SHORT_EN).assertExists()
+    }
+
+    @Test
+    fun `GIVEN rows of a query WHEN the field shows it with other spaces THEN the rows`() {
+        // Given: the same search, so nothing is withheld
+        field = TextFieldState(SPACED_QUERY)
+
+        // When
+        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithText(ROW.name).assertExists()
     }
 
     @Test
@@ -436,6 +496,7 @@ class SearchScreenTest {
         const val LETTERS = 90
         const val QUERY = "from"
         const val NEWER_TEXT = "lost"
+        const val SPACED_QUERY = " from "
         const val MORE_TEXT = " and"
         const val ARABIC = "ar"
         const val TOO_SHORT_EN = "Type at least 2 characters"

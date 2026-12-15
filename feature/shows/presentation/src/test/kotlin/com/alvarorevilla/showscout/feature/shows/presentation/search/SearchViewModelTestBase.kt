@@ -120,6 +120,9 @@ abstract class SearchViewModelTestBase {
          * An answer that takes longer than a typing pause: still running when the user types again.
          */
         const val RUNNING_MS = 200L
+
+        /** A request still running when the connection drops (at 100 ms) and returns (at 200 ms). */
+        const val IN_FLIGHT_MS = 500L
         const val SPACE = " "
 
         /** Past the 5 s `WhileSubscribed` timeout: the state is no longer shared. */

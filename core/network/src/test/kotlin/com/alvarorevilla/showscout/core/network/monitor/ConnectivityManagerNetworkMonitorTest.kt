@@ -8,12 +8,21 @@ import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import com.alvarorevilla.showscout.core.common.network.ContentStatus.WaitingForNetwork
+import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
 import com.alvarorevilla.showscout.core.testing.RecordingLogger
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +41,17 @@ class ConnectivityManagerNetworkMonitorTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
     private val logger = RecordingLogger()
-    private val monitor = ConnectivityManagerNetworkMonitor(context, logger)
+
+    /**
+     * The monitor on an app scope that ends with the test. Unconfined on the test scheduler, so a
+     * callback fired by the test reaches collectors before the next line, as with a cold flow.
+     */
+    private val TestScope.monitor: ConnectivityManagerNetworkMonitor
+        get() = ConnectivityManagerNetworkMonitor(
+            context,
+            logger,
+            backgroundScope + UnconfinedTestDispatcher(testScheduler)
+        )
     private val wifi: Network = ShadowNetwork.newInstance(WIFI_ID)
     private val mobile: Network = ShadowNetwork.newInstance(MOBILE_ID)
 
@@ -204,8 +223,8 @@ class ConnectivityManagerNetworkMonitorTest {
                     if (name == Context.CONNECTIVITY_SERVICE) null else super.getSystemService(name)
             }
 
-            // When
-            ConnectivityManagerNetworkMonitor(contextWithoutConnectivity, logger).isOnline.test {
+            // When: the source the monitor shares
+            validatedDefaultNetwork(contextWithoutConnectivity, logger).test {
                 // Then
                 assertFalse(awaitItem())
                 awaitComplete()
@@ -232,8 +251,8 @@ class ConnectivityManagerNetworkMonitorTest {
                     }
             }
 
-            // When
-            ConnectivityManagerNetworkMonitor(refusingContext, logger).isOnline.test {
+            // When: the source the monitor shares
+            validatedDefaultNetwork(refusingContext, logger).test {
                 // Then
                 assertFalse(awaitItem())
                 awaitComplete()
@@ -255,6 +274,108 @@ class ConnectivityManagerNetworkMonitorTest {
         // Then
         assertTrue(callbacks().isEmpty())
     }
+
+    @Test
+    fun `GIVEN two collectors WHEN both collect THEN one system callback`() = runTest {
+        // Given: two screens observing the one monitor of the app
+        val shared = monitor
+        shared.isOnline.test {
+            awaitItem()
+
+            // When
+            shared.isOnline.test {
+                awaitItem()
+
+                // Then
+                assertEquals(1, callbacks().size)
+                cancelAndIgnoreRemainingEvents()
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `GIVEN a refused callback WHEN collecting the monitor THEN offline, no crash`() = runTest {
+        // Given
+        val refusingManager = mockk<ConnectivityManager>(relaxed = true) {
+            every { activeNetwork } returns null
+            every {
+                registerDefaultNetworkCallback(any<ConnectivityManager.NetworkCallback>())
+            } throws SecurityException(REGISTRATION_DENIED)
+        }
+        val refusingContext = object : ContextWrapper(context) {
+            override fun getSystemService(name: String): Any? =
+                if (name == Context.CONNECTIVITY_SERVICE) {
+                    refusingManager
+                } else {
+                    super.getSystemService(name)
+                }
+        }
+        val refusing = ConnectivityManagerNetworkMonitor(
+            refusingContext,
+            logger,
+            backgroundScope + UnconfinedTestDispatcher(testScheduler)
+        )
+
+        // When
+        refusing.isOnline.test {
+            // Then: the shared flow keeps the seeded value; the monitor never throws
+            assertFalse(awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `GIVEN a screen leaving WHEN another subscribes while sharing stops THEN no repeated value`() =
+        runTest {
+            // Given: the app scope on a queued dispatcher, so sharing stops a step later
+            setActiveNetworkValidated(true)
+            val shared = ConnectivityManagerNetworkMonitor(
+                context,
+                logger,
+                backgroundScope + StandardTestDispatcher(testScheduler)
+            )
+            val first = backgroundScope.launch { shared.isOnline.collect {} }
+            runCurrent()
+
+            // When: the first collector leaves and the next arrives in the same instant
+            first.cancel()
+            val values = mutableListOf<Boolean>()
+            backgroundScope.launch { shared.isOnline.collect { values += it } }
+            runCurrent()
+
+            // Then: one value; a repeated `true` would read as a reconnection
+            assertEquals(listOf(true), values)
+        }
+
+    @Test
+    fun `GIVEN a returning screen WHEN it subscribes while sharing stops THEN one retry`() =
+        runTest {
+            // Given: online, a screen observing, the app scope on a queued dispatcher
+            setActiveNetworkValidated(true)
+            val shared = ConnectivityManagerNetworkMonitor(
+                context,
+                logger,
+                backgroundScope + StandardTestDispatcher(testScheduler)
+            )
+            val first = backgroundScope.launch {
+                shared.retryWhenOnline(returning = false, content = flowOf(WaitingForNetwork)) {}
+            }
+            runCurrent()
+            var retries = 0
+
+            // When: it leaves and comes back at once, with an error to retry
+            first.cancel()
+            backgroundScope.launch {
+                shared.retryWhenOnline(returning = true, content = flowOf(WaitingForNetwork)) {
+                    retries++
+                }
+            }
+            runCurrent()
+
+            // Then: the one catch-up retry, not a second one from a restarted upstream's seed
+            assertEquals(1, retries)
+        }
 
     private fun callbacks() = shadowOf(connectivityManager).networkCallbacks
 

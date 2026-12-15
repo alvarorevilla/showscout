@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout
 
 import com.alvarorevilla.showscout.core.common.log.Logger
+import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import com.alvarorevilla.showscout.log.loggerFor
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -8,6 +9,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import javax.inject.Inject
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -35,6 +37,12 @@ class AppGraphTest {
     @Inject
     lateinit var logger: Logger
 
+    @Inject
+    lateinit var networkMonitor: NetworkMonitor
+
+    @Inject
+    lateinit var otherNetworkMonitor: NetworkMonitor
+
     @Before
     fun setUp() = hiltRule.inject()
 
@@ -50,6 +58,12 @@ class AppGraphTest {
     fun `GIVEN the app graph WHEN injecting the Logger THEN it resolves to the build type's`() {
         // Then: the choice itself is tested in LoggerModuleTest
         assertEquals(loggerFor(BuildConfig.DEBUG)::class, logger::class)
+    }
+
+    @Test
+    fun `GIVEN the app graph WHEN two screens inject the NetworkMonitor THEN the same one`() {
+        // Then: one monitor, so one shared system callback for every screen
+        assertSame(networkMonitor, otherNetworkMonitor)
     }
 }
 

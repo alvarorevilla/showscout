@@ -125,7 +125,7 @@ show is not running, or it ended the year it started) and full dates in English 
 - Names, summaries, genres, statuses and languages from TVMaze are shown as received. Only three title-case spellings
   go through strings in sentence case ("Science-Fiction" → "Science fiction", "To Be Determined" → "To be determined",
   "In Development" → "In development"); any other value, known or not, is shown as received. Statuses are typed in
-  the domain (`ShowStatus`), so each known one has its string ("Running", "Ended" as before) and an unknown one is
+  the domain (`ShowStatus`), so each known one has its string ("Running", "Ended") and an unknown one is
   `Other`, shown as TVMaze sends it.
 - Dates, day names, times and numbers are formatted by the UI with one constant locale, `AppLocale` (`Locale.US`,
   `:core:designsystem`), whatever the phone's language: "Feb 20, 2022", "Sunday", rating "7.8". UI models keep the raw
@@ -158,9 +158,12 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 
 ## Known limits
 - **Automatic retry** reacts only to the device *going* back online (the monitor's first value, the current state, is
-  ignored: it would repeat a request that just failed while online). If connectivity returns before the failed request
-  answers, the error stays until the user retries (keyboard Search or Retry); retrying on every error while online
-  could loop.
+  ignored: it would repeat a request that just failed while online). If connectivity returns while a request is in
+  flight and that request then fails with a connectivity error, it is retried once at once; if it settles any other
+  way, or another request starts before its answer (a new text, a cleared field), the retry is dropped, so a
+  network error that happens later while online is never repeated by itself. Each
+  reconnection allows one automatic retry only: a retry that fails the same way while the connection looks online
+  waits for the next reconnection (or a tap), since retrying on every error while online could loop.
 - **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centred on screen (an
   error's Retry) stays above the keyboard. Found on the device check of #12.
 - **Edge-to-edge lists** (owner decision, #86): the search list and the detail content scroll under the navigation
@@ -169,7 +172,8 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   (gesture and 3-button navigation, keyboard open).
 - **Automatic retry only while the screen is observed** (#86): a reconnection while the app is in the background
   (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it
-  retries once at once (`NetworkMonitor.retryWhenOnline`), so "we'll try again when you're back online" holds.
+  retries once at once (`retryConnectivityErrors`, over `NetworkMonitor.retryWhenOnline`), so "we'll try again when you're back online" holds.
+  A return keeps no retry for later: an error that happens after it while online waits for a reconnection or a tap.
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.

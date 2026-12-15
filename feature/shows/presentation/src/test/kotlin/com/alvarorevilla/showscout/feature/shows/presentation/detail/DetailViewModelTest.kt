@@ -17,13 +17,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -114,6 +117,56 @@ class DetailViewModelTest {
         assertEquals(OTHER_NAME, assertIs<DetailContent.Success>(content).show.name)
         assertTrue(contents.filterIsInstance<DetailContent.Success>().none { it.show.name == NAME })
     }
+
+    @Test
+    fun `GIVEN an answer on its way WHEN Retry any number of tasks later THEN it never lands`() =
+        runTest {
+            // Given: for each interleaving, the first answer is released and the Retry is that
+            // many main-thread tasks behind it (a tap arriving while the answer is delivered)
+            val lateInterleavings = (0..INTERLEAVINGS).filter { tasksBehind ->
+                val repository = FakeShowRepository()
+                val imagePreloader = FakeImagePreloader(delayMs = FIRST_ANSWER_MS)
+                val viewModel = DetailViewModel(
+                    SHOW_ID,
+                    GetShowUseCase(repository),
+                    networkMonitor,
+                    imagePreloader
+                )
+                repository.detailResult =
+                    Outcome.Success(aShow(id = SHOW_ID, name = NAME, posterLargeUrl = POSTER))
+                val reduced = mutableListOf<DetailContent>()
+                var reducedBeforeRetry = 0
+                val screen = launch {
+                    launch { viewModel.state.collect {} }
+                    // Every reduction, in the call: `state` passes through `stateIn` a task later
+                    launch(UnconfinedTestDispatcher(testScheduler)) {
+                        viewModel.reducedStates.collect { reduced += it.content }
+                    }
+                }
+                runCurrent()
+                repository.detailResult =
+                    Outcome.Success(aShow(id = SHOW_ID, name = OTHER_NAME, posterLargeUrl = POSTER))
+                imagePreloader.delayMs = NO_DELAY
+
+                // When
+                launch {
+                    delay(FIRST_ANSWER_MS)
+                    repeat(tasksBehind) { yield() }
+                    reducedBeforeRetry = reduced.size
+                    viewModel.onEvent(DetailEvent.Retry)
+                }
+                advanceTimeBy(FIRST_ANSWER_MS + SETTLED_MS)
+                screen.cancel()
+
+                // Then (below): after the Retry, only its own answer reaches the reducer
+                reduced.drop(reducedBeforeRetry)
+                    .filterIsInstance<DetailContent.Success>()
+                    .map { it.show.name } != listOf(OTHER_NAME)
+            }
+
+            // Then
+            assertEquals(emptyList(), lateInterleavings)
+        }
 
     @Test
     fun `GIVEN a show without a poster WHEN loaded THEN nothing is preloaded`() = runTest {
@@ -316,6 +369,50 @@ class DetailViewModelTest {
         }
 
     @Test
+    fun `GIVEN a request in flight WHEN reconnected before its network error THEN one retry`() =
+        runTest {
+            // Given: the connection drops and returns while the request runs
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            repository.detailDelayMs = IN_FLIGHT_MS
+            subscribe()
+            advanceTimeBy(FAST_MS)
+            networkMonitor.setOnline(false)
+            runCurrent()
+            advanceTimeBy(FAST_MS)
+            networkMonitor.setOnline(true)
+            runCurrent()
+
+            // When: its network error lands after the reconnection, and the retry fails the same way
+            advanceUntilIdle()
+
+            // Then: retried once, then it waits for the next reconnection (no loop while online)
+            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+            assertEquals(DetailContent.Error(DataError.Network), content)
+        }
+
+    @Test
+    fun `GIVEN a reconnection before the skeleton WHEN the error lands while Loading THEN one retry`() =
+        runTest {
+            // Given: the connection drops and returns while the detail is still Starting
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            repository.detailDelayMs = IN_FLIGHT_MS
+            subscribe()
+            advanceTimeBy(STARTING_STEP_MS)
+            networkMonitor.setOnline(false)
+            runCurrent()
+            advanceTimeBy(STARTING_STEP_MS)
+            networkMonitor.setOnline(true)
+            runCurrent()
+
+            // When: the same load turns into the skeleton, then its network error lands
+            advanceUntilIdle()
+
+            // Then: Starting and Loading are one load, so its error is retried once
+            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+            assertEquals(DetailContent.Error(DataError.Network), content)
+        }
+
+    @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
         runTest {
             // Given
@@ -383,5 +480,20 @@ class DetailViewModelTest {
         /** From 1 ms before the loading delay to 1 ms after it. */
         const val ACROSS_LOADING_DELAY_MS = 2L
         const val SLOW_MS = 2_000L
+
+        /** A request still running when the connection drops (at 100 ms) and returns (at 200 ms). */
+        const val IN_FLIGHT_MS = 500L
+
+        /** Drop at 40 ms and return at 80 ms: both before the 150 ms skeleton, while Starting. */
+        const val STARTING_STEP_MS = 40L
+
+        /** The poster of the first load is ready at 100 ms: its answer is released then. */
+        const val FIRST_ANSWER_MS = 100L
+
+        /** Long enough for the Retry's answer, well within the 5 s sharing timeout. */
+        const val SETTLED_MS = 1_000L
+
+        /** How many main-thread tasks behind the released answer the Retry is tried at. */
+        const val INTERLEAVINGS = 12
     }
 }

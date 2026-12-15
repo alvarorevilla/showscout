@@ -58,6 +58,29 @@ class SearchViewModelTest : SearchViewModelTestBase() {
     }
 
     @Test
+    fun `GIVEN results WHEN a keystroke keeps the same search THEN no state is emitted`() =
+        runTest {
+            // Given
+            val handle = SavedStateHandle()
+            viewModel = createViewModel(handle)
+            repository.searchResult = Outcome.Success(listOf(aShow()))
+            val states = subscribeStates()
+            type(QUERY)
+            advanceUntilIdle()
+            val before = states.size
+
+            // When: a trailing space, then a second one; the field changes, the search does not
+            type(QUERY + SPACE)
+            runCurrent()
+            type(QUERY + SPACE + SPACE)
+            advanceUntilIdle()
+
+            // Then: nothing for the screen to draw again; the saved copy still follows the field
+            assertEquals(before, states.size)
+            assertEquals(QUERY + SPACE + SPACE, handle.get<String>(KEY_QUERY))
+        }
+
+    @Test
     fun `GIVEN a blank query WHEN searched THEN the top-rated list and no search`() = runTest {
         // Given
         repository.searchResult = Outcome.Success(listOf(aShow()))
@@ -278,6 +301,52 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             // Then: the screen's promise ("we'll try again when you're back online") is kept
             assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
             assertIs<SearchContent.Success>(content)
+        }
+
+    @Test
+    fun `GIVEN a network error and the device always online WHEN observed again THEN one retry`() =
+        runTest {
+            // Given: the error seen and the screen left past the 5 s timeout, never offline
+            repository.searchResult = Outcome.Failure(DataError.Network)
+            val screen = launch { viewModel.state.collect {} }
+            runCurrent()
+            type(QUERY)
+            advanceUntilIdle()
+            screen.cancel()
+            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            runCurrent()
+            repository.searchResult = Outcome.Success(listOf(aShow()))
+
+            // When: the user comes back
+            subscribe()
+            advanceUntilIdle()
+
+            // Then: the one catch-up retry (a missed reconnection is indistinguishable), no second
+            assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
+            assertIs<SearchContent.Success>(content)
+        }
+
+    @Test
+    fun `GIVEN a search in flight WHEN reconnected before its network error THEN one retry`() =
+        runTest {
+            // Given: the connection drops and returns while the search runs
+            repository.searchResult = Outcome.Failure(DataError.Network)
+            repository.searchDelayMs = mapOf(QUERY to IN_FLIGHT_MS)
+            viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
+            subscribe()
+            advanceTimeBy(FAST_MS)
+            networkMonitor.setOnline(false)
+            runCurrent()
+            advanceTimeBy(FAST_MS)
+            networkMonitor.setOnline(true)
+            runCurrent()
+
+            // When: its network error lands after the reconnection, and the retry fails the same way
+            advanceUntilIdle()
+
+            // Then: retried once, then it waits for the next reconnection (no loop while online)
+            assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
+            assertEquals(SearchContent.Error(DataError.Network), content)
         }
 
     @Test

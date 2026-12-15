@@ -18,4 +18,16 @@ class DefaultAppDispatchersTest {
         // Then
         assertSame(Dispatchers.IO, io)
     }
+
+    @Test
+    fun `GIVEN default dispatchers WHEN read THEN default is Dispatchers Default`() {
+        // Given
+        val dispatchers = DefaultAppDispatchers()
+
+        // When
+        val default = dispatchers.default
+
+        // Then
+        assertSame(Dispatchers.Default, default)
+    }
 }

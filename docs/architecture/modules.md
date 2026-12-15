@@ -9,11 +9,11 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | Module | Type | Contents |
 |---|---|---|
 | `:app` | android application | `ShowScoutApplication` (Hilt root, Coil image loader), `MainActivity` and `WindowTheme` (apply the stored theme), `ShowScoutApp` (`NavDisplay` host, screen transitions), `Logger` and `ImagePreloader` adapters |
-| `:core:common` | kotlin-jvm | `AppDispatchers` (+ `DefaultAppDispatchers`), `NetworkMonitor` (+ `retryWhenOnline`) and `Logger` interfaces |
+| `:core:common` | kotlin-jvm | `AppDispatchers` (+ `DefaultAppDispatchers`), `NetworkMonitor` (+ `retryWhenOnline`, `ContentStatus`) and `Logger` interfaces; the `@ApplicationScope` qualifier |
 | `:core:architecture:domain` | kotlin-jvm | `Outcome`, `DataError`, `UseCase` |
 | `:core:architecture:data` | android-library + hilt | `BaseDataSource`, `BaseRepository`, `InMemoryCache`, core bindings (dispatchers, clock) |
-| `:core:architecture:presentation` | android-library | `BaseMviViewModel`, `withDelayedLoading` (skeleton only after 150 ms), the `ImagePreloader` port and `preloadImages` |
-| `:core:network` | android-library + hilt | OkHttp, Json, Retrofit, base URL, `ConnectivityManagerNetworkMonitor` |
+| `:core:architecture:presentation` | android-library | `BaseMviViewModel`, `withDelayedLoading` (skeleton only after 150 ms) and `loadWithSkeleton`, `retryConnectivityErrors`, `LatestAttemptRunner`, the `ImagePreloader` port and `preloadImages` |
+| `:core:network` | android-library + hilt | OkHttp, Json, Retrofit, base URL, `ConnectivityManagerNetworkMonitor` (one shared system callback) |
 | `:core:designsystem` | android-library + compose | `ScoutTheme`, `ScoutSystemColors` and the `Scout*` component wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`, …); test fixtures for screenshots and touch targets |
 | `:core:ui` | android-library + compose | Reusable screen states (`ScoutEmpty`, `ScoutError` with Retry), `ObserveEffects`, `DataError` → message |
 | `:core:testing` | kotlin-jvm | `MainDispatcherRule`, `TestAppDispatchers`, `TestNetworkMonitor`, `RecordingLogger` (the cache clock in tests is the standard library's `TestTimeSource`) |
@@ -37,7 +37,7 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 :feature:settings:data ──────► domain, :core:common (DataStore)
 :feature:settings:domain ────► :core:architecture:domain
 :core:architecture:data ─────► :core:architecture:domain, :core:common
-:core:architecture:presentation ► lifecycle-viewmodel only
+:core:architecture:presentation ► lifecycle-viewmodel, :core:architecture:domain (Outcome, DataError), :core:common (NetworkMonitor)
 :core:ui ────────────────────► :core:designsystem, :core:architecture:domain
 :core:network ───────────────► :core:common
 *:testing ───────────────────► consumed only from test source sets

@@ -15,8 +15,13 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
   Empty / Success / Error. *Rejected:* flags such as `isLoading`, `error`, `shows` side by side — they allow impossible
   combinations (loading and error at once) and every composable would need to reconcile them. An exhaustive `when`
   over `SearchContent` forces each UX state to be handled ([ux](../../conventions/ux.md)).
-- **`query` lives outside `content`.** The text field must keep showing what the user typed while the content
-  switches between loading, results and errors.
+- **The field's text is not in the state.** The field's `TextFieldState` owns it, so typing never waits for a state.
+  `query` is the normalized query `content` belongs to, set only by the reducer: results of any other query are
+  dropped. The state follows the field at the snapshot apply, which can be a frame after the field shows a write, so
+  the screen draws `contentFor(field text)`: `content` when it belongs to the field's text, else the waiting content
+  (`waitingContent`), for every kind of write. It only withholds a content, it never makes one of its own.
+  *Rejected:* `query` as a copy of the field's text kept in step by a counter; drawing `content` as is, which showed
+  another text's rows in that frame.
 - **UI models, resource ids and, in `Error`, the `DataError`; never entities.** `Success` carries `ShowUiModel`
   ([ui-model](ui-model.md)); `Error` carries the `DataError` (`cause`, an archetype error value, not a domain entity:
   `LayerRulesTest` keeps `domain.model` types out of UI models) and draws its `errorUi` from `DataError.toErrorUi()`
@@ -41,15 +46,37 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 internal const val EMPTY_QUERY = ""
 
 /**
- * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is separate
- * from [content] so the text field never flickers while results load. [query] mirrors the field's
- * `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it, and
- * for the screen, which shows [content] only while it matches the field (`contentFor`).
+ * Render model of the search screen, produced only by `SearchViewModel.reduce`. The field's text is
+ * not in it: the field's `TextFieldState` owns the text, so typing never waits for a state.
+ *
+ * @property query the normalized query [content] belongs to (blank for the top-rated list); the
+ *   reducer drops every result of another query.
  */
 internal data class SearchState(
     val query: String = EMPTY_QUERY,
     val content: SearchContent = SearchContent.Loading
 )
+
+/**
+ * What the screen draws under a field showing [fieldText]: [SearchState.content] when it belongs
+ * to that text, else what a new search of it shows while waiting ([waitingContent]). The state
+ * follows the field at the snapshot apply, after the field already shows a write; this closes
+ * that frame for every kind of write (typing, paste, the clear button, undo, a programmatic text),
+ * so the screen never draws another text's content. The reducer still owns the content: this only
+ * withholds it, it never makes one of its own beyond the waiting one.
+ */
+internal fun SearchState.contentFor(fieldText: CharSequence): SearchContent {
+    val fieldQuery = SearchQuery.normalize(fieldText.toString())
+    return if (fieldQuery == query) content else waitingContent(fieldQuery)
+}
+
+/** The content while [query]'s answer is pending: why nothing is searched, or the skeleton. */
+internal fun waitingContent(query: String): SearchContent =
+    if (SearchQuery.parse(query) == SearchQuery.Parsed.TooShort) {
+        SearchContent.TooShort
+    } else {
+        SearchContent.Loading
+    }
 
 /**
  * The single visible body of the search screen. Exactly one case at a time, so contradictory

@@ -1,15 +1,39 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
+
 /** The blank field: the start screen, which shows the top-rated list. */
 internal const val EMPTY_QUERY = ""
 
 /**
- * Render model of the search screen, produced only by `SearchViewModel.reduce`. [query] is separate
- * from [content] so the text field never flickers while results load. [query] mirrors the field's
- * `TextFieldState` (owned by the ViewModel) for the reducer, which drops stale results by it, and
- * for the screen, which shows [content] only while it matches the field (`contentFor`).
+ * Render model of the search screen, produced only by `SearchViewModel.reduce`. The field's text is
+ * not in it: the field's `TextFieldState` owns the text, so typing never waits for a state.
+ *
+ * @property query the normalized query [content] belongs to (blank for the top-rated list); the
+ *   reducer drops every result of another query.
  */
 internal data class SearchState(
     val query: String = EMPTY_QUERY,
     val content: SearchContent = SearchContent.Loading
 )
+
+/**
+ * What the screen draws under a field showing [fieldText]: [SearchState.content] when it belongs
+ * to that text, else what a new search of it shows while waiting ([waitingContent]). The state
+ * follows the field at the snapshot apply, after the field already shows a write; this closes
+ * that frame for every kind of write (typing, paste, the clear button, undo, a programmatic text),
+ * so the screen never draws another text's content. The reducer still owns the content: this only
+ * withholds it, it never makes one of its own beyond the waiting one.
+ */
+internal fun SearchState.contentFor(fieldText: CharSequence): SearchContent {
+    val fieldQuery = SearchQuery.normalize(fieldText.toString())
+    return if (fieldQuery == query) content else waitingContent(fieldQuery)
+}
+
+/** The content while [query]'s answer is pending: why nothing is searched, or the skeleton. */
+internal fun waitingContent(query: String): SearchContent =
+    if (SearchQuery.parse(query) == SearchQuery.Parsed.TooShort) {
+        SearchContent.TooShort
+    } else {
+        SearchContent.Loading
+    }

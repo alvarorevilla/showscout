@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
@@ -37,6 +38,13 @@ private const val STOP_TIMEOUT_MS = 5_000L
 abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
 
     private val _state = MutableStateFlow(initialState)
+
+    /**
+     * The reduced state as a stream, for work in [whileObserved] that reacts to it (the automatic
+     * retry watches the visible error). Not [state]: collecting it from [whileObserved] would count
+     * as an observer and keep the screen started for good.
+     */
+    protected val reducedState: StateFlow<S> = _state.asStateFlow()
     private var initialized = false
 
     /** Whether [whileObserved] ran before: the next run is a return to the screen. */
