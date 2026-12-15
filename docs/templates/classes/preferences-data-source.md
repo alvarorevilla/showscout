@@ -39,12 +39,10 @@ private const val READ_FAILED = "Theme preference unreadable; following the syst
 private const val WRITE_FAILED = "Theme preference not stored; kept for this session"
 
 /**
- * The stored theme mode in Preferences DataStore, under its boolean key, the format already on
- * users' devices: absent is [ThemeMode.System], `true` [ThemeMode.Dark], `false`
- * [ThemeMode.Light]. The three modes map one to one onto it, so an update keeps the user's choice
- * with no migration and a downgrade still reads what this version wrote. *Rejected:* a new string
- * key with a migration, which adds a second key to keep in sync and a one-off code path for no new
- * state.
+ * The stored theme mode in Preferences DataStore, under one boolean key: absent is
+ * [ThemeMode.System], `true` [ThemeMode.Dark], `false` [ThemeMode.Light]. The three modes map one
+ * to one onto it, so the format needs no migration. *Rejected:* a string key with a migration,
+ * which adds a second key to keep in sync and a one-off code path for no new state.
  */
 internal class DataStoreThemeSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,

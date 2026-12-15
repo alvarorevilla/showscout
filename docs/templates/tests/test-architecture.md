@@ -435,7 +435,7 @@ private const val KOTLIN_DIR = ".kotlin"
 private const val GIT_DIR = ".git"
 private const val IDEA_DIR = ".idea"
 
-/** Claude Code creates agent worktrees here: other branches' code. */
+/** Tool state and local worktrees: not this branch's code. */
 private const val CLAUDE_DIR = ".claude"
 private val skippedDirectories =
     setOf(BUILD_DIR, GRADLE_DIR, KOTLIN_DIR, GIT_DIR, IDEA_DIR, CLAUDE_DIR)
@@ -475,11 +475,7 @@ private const val TOKEN_PATTERN = "\"\"\"[\\s\\S]*?\"\"\"" +
     "|/\\*[\\s\\S]*?\\*/" +
     "|//[^\\n]*"
 
-/**
- * Shared by every rule that reads Kotlin text, directly (string literals, `!!`) or through
- * [codeOnly] (dispatchers, design system, locale, module, cancellation and use-case rules), so all
- * agree on what is code.
- */
+/** Shared by every rule that reads Kotlin text, so all agree on what is code. */
 internal val kotlinToken = Regex(TOKEN_PATTERN)
 
 /**

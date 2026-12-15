@@ -14,7 +14,7 @@ internal const val DEBOUNCE_MS = 350L
  * Decides which search load runs; a [LatestAttemptRunner] runs it, so every new load cancels the
  * previous one and nothing of a replaced load reaches the screen.
  *
- * - [type]: a new search replaces the load at once, cancelling the one in flight, its HTTP request
+ * - [type]: a new search replaces the load at once, canceling the one in flight, its HTTP request
  *   included; only a long-enough text then waits [DEBOUNCE_MS], so fast typing sends one request.
  * - [submit] (keyboard Search): runs the requested search now if its debounce is still pending or
  *   it failed; a search that already ran and succeeded is not sent again.

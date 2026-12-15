@@ -117,7 +117,7 @@ internal class SearchViewModel @Inject constructor(
                 planner.submit(failed = currentState.content is SearchContent.Error)
             }
 
-            // The field's text again, now, cancelling whatever is in flight.
+            // The field's text again, now, canceling whatever is in flight.
             SearchEvent.RetryClicked -> retry()
 
             is SearchEvent.ShowClicked -> sendEffect(
@@ -157,7 +157,7 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * The field's text again, now, cancelling whatever is in flight: the Retry button and the
+     * The field's text again, now, canceling whatever is in flight: the Retry button and the
      * automatic retry when the connection comes back. *Rejected:* sending `RetryClicked` from the
      * automatic retry, an event that says the user tapped.
      */

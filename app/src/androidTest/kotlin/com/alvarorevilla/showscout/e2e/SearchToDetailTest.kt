@@ -215,7 +215,7 @@ internal class SearchToDetailTest {
 
         /**
          * Must stay well below OkHttp's 10 s read timeout: a held "from" request that is not
-         * cancelled fails at 10 s and frees the queue, so waiting longer would let a non-cancelling
+         * cancelled fails at 10 s and frees the queue, so waiting longer would let a non-canceling
          * pipeline pass.
          */
         const val NEW_RESULTS_TIMEOUT_MS = 5_000L

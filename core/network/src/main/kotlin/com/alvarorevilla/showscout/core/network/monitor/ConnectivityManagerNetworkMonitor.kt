@@ -24,21 +24,12 @@ private const val TAG = "ConnectivityManagerNetworkMonitor"
 private const val REGISTRATION_FAILED = "Default-network callback refused; automatic retry is off"
 
 /**
- * [NetworkMonitor] backed by `ConnectivityManager`'s default-network callback, one for the whole
- * app: a `@Singleton` whose flow shares a single upstream ([validatedDefaultNetwork]) on the
- * [ApplicationScope] scope. Every screen collecting it adds a subscriber, not a system callback;
- * Android caps callbacks per app, so one per screen could reach the cap (the registration guard
- * below). *Rejected:* a cold flow per collector, one system callback per screen.
- *
- * `WhileSubscribed` with no stop timeout and no replay expiry: the callback is registered while
- * someone collects and unregistered as soon as nobody does. That does not rule out a repeat: a
- * collector arriving while sharing is stopping (the stop runs on the scope's dispatcher, later)
- * gets the replayed value, and then the seed of the restarted upstream; `shareIn` does not compare
- * values across restarts. `distinctUntilChanged` after sharing, per collector, drops that repeat,
- * which [NetworkMonitor.isOnline] promises never to send (a repeated `true` read as a reconnection
- * retries twice). *Rejected:* relying on the sharing window alone, which does not exclude that
- * repeat; `stateIn` (needs an initial value the monitor does not have before the
- * callback is registered).
+ * [NetworkMonitor] backed by one `ConnectivityManager` default-network callback for the whole app:
+ * a `@Singleton` sharing [validatedDefaultNetwork] on the [ApplicationScope], so each screen adds a
+ * subscriber, not a system callback (Android caps callbacks per app). `WhileSubscribed` registers
+ * the callback only while someone collects; `distinctUntilChanged` after sharing drops the repeat a
+ * restarted upstream can send, which [NetworkMonitor.isOnline] promises never to send.
+ * *Rejected:* a cold flow per collector, one system callback per screen.
  */
 @Singleton
 internal class ConnectivityManagerNetworkMonitor @Inject constructor(
@@ -56,19 +47,13 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
 
 /**
  * Whether the default network is validated, as a cold flow: the seeded value, then every change.
- *
- * - Only a *validated* connection counts as online (a captive portal does not).
- * - State comes from the callback arguments ([DefaultNetworkCallback]).
- * - The callback is registered while the flow is collected and unregistered when it stops. If
- *   Android refuses it (too many callbacks, a denied permission on some OEM builds), the failure is
- *   logged and the flow ends with `true`, as with no `ConnectivityManager`: a network nobody can
- *   follow is reported online (unknown), so no screen shows the offline icon or promises an
- *   automatic retry that cannot come; Retry still works, and the app never crashes. The monitor
- *   shares this flow, so its last value is replayed for good: the end must be a value, not the
- *   completion, which a shared flow never shows. After a refusal the seed can be `false`; the
- *   following `true` then reads as one reconnection, at most one harmless retry. *Rejected:*
- *   ending after the seed (a shared flow replays that `false` forever, so every network error
- *   would promise a retry); each screen reading the completion (a shared flow never completes).
+ * Only a *validated* connection counts (a captive portal does not), read from the callback
+ * arguments ([DefaultNetworkCallback]). The callback is registered while the flow is collected. If
+ * Android refuses it (too many callbacks, a denied permission on some OEM builds), the failure is
+ * logged and the flow ends with `true`, as with no `ConnectivityManager`: a network nobody can
+ * follow is reported online, so no screen promises an automatic retry that cannot come, and the
+ * shared flow replays that last value for good. *Rejected:* ending after the seed, whose `false`
+ * the shared flow would replay forever.
  */
 internal fun validatedDefaultNetwork(context: Context, logger: Logger): Flow<Boolean> =
     callbackFlow {

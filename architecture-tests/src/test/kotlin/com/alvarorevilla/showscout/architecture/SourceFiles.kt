@@ -17,7 +17,7 @@ private const val KOTLIN_DIR = ".kotlin"
 private const val GIT_DIR = ".git"
 private const val IDEA_DIR = ".idea"
 
-/** Claude Code creates agent worktrees here: other branches' code. */
+/** Tool state and local worktrees: not this branch's code. */
 private const val CLAUDE_DIR = ".claude"
 private val skippedDirectories =
     setOf(BUILD_DIR, GRADLE_DIR, KOTLIN_DIR, GIT_DIR, IDEA_DIR, CLAUDE_DIR)

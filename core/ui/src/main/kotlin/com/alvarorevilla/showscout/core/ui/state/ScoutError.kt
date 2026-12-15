@@ -45,13 +45,9 @@ internal object ScoutErrorTestTags {
  * announces it when it appears. The action follows [ErrorUi.recovery]: Back when retrying cannot
  * help (if [onBack] is given; a start screen has nowhere to go and offers Retry), Retry otherwise.
  *
- * A network error says it will retry by itself only while [isOffline]: the automatic retry runs on
- * a reconnection, so after a connection that failed while the device reports online none is coming,
- * and the screen shows the message and Retry only. The message is the same in both cases, true in
- * both. The offline icon follows the same condition: while online it would say the device is
- * offline, so the generic error icon shows. *Rejected:* the note on every network error, a promise
- * nothing kept while online; a second message for the online case, which the user could not act on
- * differently; the offline icon for every network error, untrue while online.
+ * A network error promises an automatic retry, and shows the offline icon, only while
+ * [isOffline]: the retry runs on a reconnection, so while online none is coming. *Rejected:* the
+ * note and the icon on every network error, a promise nothing keeps while online.
  */
 @Composable
 fun ScoutError(

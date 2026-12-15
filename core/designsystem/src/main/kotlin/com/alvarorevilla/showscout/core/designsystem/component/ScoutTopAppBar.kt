@@ -45,7 +45,7 @@ fun ScoutTopAppBar(
         modifier = modifier,
         actions = actions,
         // Transparent: the screen's background shows through and switches theme in one frame.
-        // Material's own container color is animated, so the bar lagged behind the screen.
+        // Material's own container color is animated, so the bar would lag behind the screen.
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             scrolledContainerColor = Color.Transparent

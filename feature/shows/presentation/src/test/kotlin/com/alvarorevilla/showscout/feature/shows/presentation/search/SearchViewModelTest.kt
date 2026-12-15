@@ -297,7 +297,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             subscribe()
             advanceUntilIdle()
 
-            // Then: the screen's promise ("we'll try again when you're back online") is kept
+            // Then: the screen's promise is kept ("We’ll try again automatically when the
+            // connection comes back.")
             assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
             assertIs<SearchContent.Success>(content)
         }

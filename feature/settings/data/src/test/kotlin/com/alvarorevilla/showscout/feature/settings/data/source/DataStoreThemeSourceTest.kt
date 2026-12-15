@@ -23,8 +23,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * No stored theme means "follow the system"; a stored one survives a new instance, and the file an
- * earlier version wrote (one boolean) keeps its meaning both ways.
+ * No stored theme means "follow the system"; a stored one survives a new instance, and the stored
+ * format is one boolean under the key, read and written the same way.
  */
 class DataStoreThemeSourceTest {
 
@@ -89,21 +89,21 @@ class DataStoreThemeSourceTest {
     }
 
     @Test
-    fun `GIVEN the boolean an earlier version stored WHEN read THEN true is Dark, false Light`() =
+    fun `GIVEN a boolean under the key WHEN read THEN true is Dark, false Light`() =
         runTest {
-            // When: a file written before the theme had three modes
+            // When: each boolean written straight to the file
             val modes = listOf(true, false).map { dark ->
                 writeRaw(dark)
                 val scope = CoroutineScope(coroutineContext + Job())
                 source(scope).themeMode.first().also { scope.coroutineContext[Job]?.cancel() }
             }
 
-            // Then: an update keeps the user's choice
+            // Then
             assertEquals(listOf(ThemeMode.Dark, ThemeMode.Light), modes)
         }
 
     @Test
-    fun `GIVEN each mode WHEN stored THEN the same key and value an earlier version reads`() =
+    fun `GIVEN each mode WHEN stored THEN true, false or no key`() =
         runTest {
             // When
             val stored = listOf(ThemeMode.Dark, ThemeMode.Light, ThemeMode.System).map { mode ->
@@ -113,7 +113,7 @@ class DataStoreThemeSourceTest {
                 readRaw()
             }
 
-            // Then: System removes the key, so a downgrade follows the system too
+            // Then: System removes the key
             assertEquals(listOf(true, false, null), stored)
         }
 
@@ -164,12 +164,12 @@ class DataStoreThemeSourceTest {
             )
         }
 
-    /** Writes [dark] under the key as an earlier version did, through a store that then closes. */
+    /** Writes [dark] under the key straight to the file, through a store that then closes. */
     private suspend fun TestScope.writeRaw(dark: Boolean) = withRawStore { store ->
         store.edit { preferences -> preferences[rawKey] = dark }
     }
 
-    /** The boolean under the key, read as an earlier version would, through a store that closes. */
+    /** The boolean under the key, read straight from the file, through a store that closes. */
     private suspend fun TestScope.readRaw(): Boolean? =
         withRawStore { store -> store.data.first()[rawKey] }
 

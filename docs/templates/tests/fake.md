@@ -44,7 +44,7 @@ class FakeShowRepository : ShowRepository {
     var indexRequestCount: Int = 0
         private set
 
-    /** How many [getIndex] calls were cancelled before answering (asserted, not inferred). */
+    /** How many [getIndex] calls were cancelled before answering */
     var cancelledIndexRequestCount: Int = 0
         private set
 
@@ -59,7 +59,7 @@ class FakeShowRepository : ShowRepository {
         get() = recordedSearchedQueries.toList()
     private val recordedSearchedQueries = mutableListOf<String>()
 
-    /** Queries whose [search] was cancelled before answering, in order (asserted, not inferred). */
+    /** Queries whose [search] was cancelled before answering, in order */
     val cancelledQueries: List<String>
         get() = recordedCancelledQueries.toList()
     private val recordedCancelledQueries = mutableListOf<String>()
@@ -69,7 +69,7 @@ class FakeShowRepository : ShowRepository {
         get() = recordedRequestedIds.toList()
     private val recordedRequestedIds = mutableListOf<Int>()
 
-    /** Ids whose [getById] was cancelled before answering, in order (asserted, not inferred). */
+    /** Ids whose [getById] was cancelled before answering, in order */
     val cancelledIds: List<Int>
         get() = recordedCancelledIds.toList()
     private val recordedCancelledIds = mutableListOf<Int>()
@@ -219,7 +219,7 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
  * delays and cancellation are deterministic. Pass the same dispatcher to `runTest` to share its
  * scheduler.
  *
- * `setMain`/`resetMain` are still marked experimental in kotlinx-coroutines-test, but they are the
+ * `setMain`/`resetMain` are marked experimental in kotlinx-coroutines-test, but they are the
  * official way to replace `Dispatchers.Main` in tests (the Android testing guide uses them).
  */
 @OptIn(ExperimentalCoroutinesApi::class)

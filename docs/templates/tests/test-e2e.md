@@ -25,7 +25,7 @@ The whole app, wired by Hilt exactly as in production, behaves correctly end to 
   results are on screen, then releases it, and `assertFailsWith<ComposeTimeoutException>` checks that its results
   never appear. A final-screen check alone would also pass with a pipeline that waits for the old search
   (`flatMapConcat`), and a sleep would depend on the phone's speed. The wait for the new results (5 s) stays below
-  OkHttp's 10 s read timeout, so a held request cannot time out and free a non-cancelling pipeline in time. That the
+  OkHttp's 10 s read timeout, so a held request cannot time out and free a non-canceling pipeline in time. That the
   request itself is cancelled is proven on the JVM (`SearchCancellationTest`, `ShowRemoteDataSourceImplTest`).
 - **Fixtures without posters:** real TVMaze responses with `image` removed, so the test never reaches the internet.
 - **Cleartext to localhost only, debug builds only** (`src/debug` network security config): MockWebServer speaks
@@ -300,7 +300,7 @@ class SearchToDetailTest {
 
         /**
          * Must stay well below OkHttp's 10 s read timeout: a held "from" request that is not
-         * cancelled fails at 10 s and frees the queue, so waiting longer would let a non-cancelling
+         * cancelled fails at 10 s and frees the queue, so waiting longer would let a non-canceling
          * pipeline pass.
          */
         const val NEW_RESULTS_TIMEOUT_MS = 5_000L

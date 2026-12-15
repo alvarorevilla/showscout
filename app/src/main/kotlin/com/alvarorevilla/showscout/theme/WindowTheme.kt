@@ -17,7 +17,7 @@ import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 /**
  * Applies the app's theme to what Android draws outside Compose: the activity's day/night mode, the
  * system bars and the window background. The app's theme can differ from the system's, and without
- * this the bars showed dark icons on graphite or a light navigation bar on a dark app.
+ * this the bars would show dark icons on graphite or a light navigation bar on a dark app.
  */
 internal class WindowTheme(private val activity: AppCompatActivity) {
 

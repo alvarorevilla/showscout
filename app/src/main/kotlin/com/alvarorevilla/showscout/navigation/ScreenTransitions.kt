@@ -12,7 +12,7 @@ private const val SLIDE_MS = 300
 /**
  * Opening a screen: it comes in from the right and pushes the current one out to the left. Both
  * move a full width, so they sit side by side and never overlap (Navigation 3's default crossfade
- * showed the list through the detail).
+ * shows the list through the detail).
  */
 internal fun pushTransition(): ContentTransform =
     slideInHorizontally(tween(SLIDE_MS)) { fullWidth -> fullWidth } togetherWith

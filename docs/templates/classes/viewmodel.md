@@ -196,7 +196,7 @@ internal class SearchViewModel @Inject constructor(
                 planner.submit(failed = currentState.content is SearchContent.Error)
             }
 
-            // The field's text again, now, cancelling whatever is in flight.
+            // The field's text again, now, canceling whatever is in flight.
             SearchEvent.RetryClicked -> retry()
 
             is SearchEvent.ShowClicked -> sendEffect(
@@ -236,7 +236,7 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * The field's text again, now, cancelling whatever is in flight: the Retry button and the
+     * The field's text again, now, canceling whatever is in flight: the Retry button and the
      * automatic retry when the connection comes back. *Rejected:* sending `RetryClicked` from the
      * automatic retry, an event that says the user tapped.
      */
@@ -347,7 +347,7 @@ internal const val DEBOUNCE_MS = 350L
  * Decides which search load runs; a [LatestAttemptRunner] runs it, so every new load cancels the
  * previous one and nothing of a replaced load reaches the screen.
  *
- * - [type]: a new search replaces the load at once, cancelling the one in flight, its HTTP request
+ * - [type]: a new search replaces the load at once, canceling the one in flight, its HTTP request
  *   included; only a long-enough text then waits [DEBOUNCE_MS], so fast typing sends one request.
  * - [submit] (keyboard Search): runs the requested search now if its debounce is still pending or
  *   it failed; a search that already ran and succeeded is not sent again.
