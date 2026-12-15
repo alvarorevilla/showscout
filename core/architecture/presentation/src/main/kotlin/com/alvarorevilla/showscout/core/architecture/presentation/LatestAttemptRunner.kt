@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.core.architecture.presentation
 
+import androidx.annotation.MainThread
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -26,10 +27,11 @@ import kotlinx.coroutines.job
  *   the requested one, so an answer already buffered in `flatMapLatest` when the user tapped Retry
  *   never reaches the screen. Dropping by request could not tell two attempts of one request apart.
  *
- * Plain state, no lock: every call comes from the main thread (`viewModelScope`, no `flowOn`).
- * *Rejected:* a flow of attempt numbers with `flatMapLatest` only (the detail's previous design:
- * an answer delivered a few main-thread tasks after the tap still landed after the Retry); a copy
- * of these two protections in each screen.
+ * Plain state, no lock: [replace] and [results] are `@MainThread` (`viewModelScope`, no `flowOn`),
+ * so `running` is only touched there; lint flags a call from a worker thread. *Rejected:* a flow
+ * of attempt numbers with `flatMapLatest` only (an answer delivered a few main-thread tasks after
+ * the tap still landed after the Retry); a copy of these two protections in each screen; a lock or
+ * an atomic for `running` (it would hide a call off the main thread instead of flagging it).
  *
  * @param first the request the first attempt runs, as soon as [results] is collected.
  */
@@ -44,6 +46,7 @@ class LatestAttemptRunner<T>(first: T) {
     val requested: T get() = attempts.value.request
 
     /** A new attempt running [request]; the running one is cancelled now. */
+    @MainThread
     fun replace(request: T) {
         running?.cancel()
         attempts.update { last -> Attempt(request, last.number + 1) }
@@ -54,6 +57,7 @@ class LatestAttemptRunner<T>(first: T) {
      * (the ViewModel's): the runner records the running attempt here, so a second collector would
      * run every attempt twice.
      */
+    @MainThread
     @OptIn(ExperimentalCoroutinesApi::class)
     fun <R> results(run: (request: T) -> Flow<R>): Flow<R> = attempts
         .flatMapLatest { attempt ->

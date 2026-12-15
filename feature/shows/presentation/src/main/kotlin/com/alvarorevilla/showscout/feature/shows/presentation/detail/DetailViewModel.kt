@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
 import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
@@ -14,6 +15,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -53,16 +55,28 @@ internal class DetailViewModel @AssistedInject constructor(
     /**
      * Automatic recovery: back online after a connectivity error → reload once, through the same
      * Retry as the button (as search does). Only while the screen is observed: nobody gets a
-     * request they cannot see.
+     * request they cannot see. `Starting` and `Loading` are the load in flight: its outcome alone
+     * may use a reconnection's retry.
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
-            visibleError = reducedState.map { state ->
-                (state.content as? DetailContent.Error)?.cause
+            visibleContent = reducedState.map { state -> state.content },
+            errorOf = { content -> (content as? DetailContent.Error)?.cause },
+            isLoading = { content ->
+                content == DetailContent.Starting || content == DetailContent.Loading
             },
             retry = { onEvent(DetailEvent.Retry) }
         )
+
+    /**
+     * Every reduced state, for a test that must see each reduction in the call (the Retry race at
+     * every interleaving): [state] passes through `stateIn` on the main thread, a task later, so a
+     * test reading it could miss a state that was replaced before that task ran. *Rejected:*
+     * reflection on the base class's private state; widening `reducedState` for every screen.
+     */
+    @VisibleForTesting
+    internal val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.Retry -> attempts.replace(showId)

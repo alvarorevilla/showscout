@@ -91,14 +91,15 @@ internal class SearchViewModel @Inject constructor(
     /**
      * Automatic recovery: back online after a connectivity error → the same Retry as the button,
      * so it runs the field's text. Only while the screen is observed: nobody gets a request they
-     * cannot see.
+     * cannot see. The skeleton is the load in flight: its outcome alone may use a reconnection's
+     * retry.
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
-            visibleError = reducedState.map { state ->
-                (state.content as? SearchContent.Error)?.cause
-            },
+            visibleContent = reducedState.map { state -> state.content },
+            errorOf = { content -> (content as? SearchContent.Error)?.cause },
+            isLoading = { content -> content == SearchContent.Loading },
             retry = { onEvent(SearchEvent.Retry) }
         )
 

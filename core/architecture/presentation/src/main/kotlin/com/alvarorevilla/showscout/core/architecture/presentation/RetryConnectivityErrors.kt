@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.core.architecture.presentation
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.common.network.ContentStatus
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
 import kotlinx.coroutines.flow.Flow
@@ -10,21 +11,34 @@ import kotlinx.coroutines.flow.map
  * The automatic retry of every screen, for `BaseMviViewModel.whileObserved`: an error a
  * reconnection can fix ([DataError.isConnectivity], the domain's rule) is retried once per
  * reconnection, through the same path as the Retry button: at the reconnection if it is on screen
- * then, else when it lands while still online (its request was in flight across the
- * reconnection). [visibleError] is the error the screen shows, or `null`, as a stream with the
- * current value first, so an error already replaced by new content is never retried and one that
- * lands later is seen. *Rejected:* each ViewModel wiring `retryWhenOnline` with its own copy of the
- * rule.
+ * then, or when it is the outcome of the load in flight across the reconnection. Any other outcome
+ * of that load drops the retry, so an error that happens later while online is never repeated.
  *
- * @param returning `whileObserved`'s `isReturning`: a reconnection missed while nobody observed
- *   the screen is caught up once.
+ * [visibleContent] is what the screen shows, as a stream with the current value first, so an
+ * error already replaced by new content is never retried and one that lands later is seen;
+ * [errorOf] and [isLoading] read it. *Rejected:* each ViewModel wiring `retryWhenOnline` with its
+ * own copy of the rule; the visible error alone, which could not tell a load in flight (whose
+ * outcome may use the retry) from settled content (which drops it).
+ *
+ * @param returning `whileObserved`'s `isReturning`: a connectivity error on screen when the user
+ *   comes back online is retried once (a reconnection while nobody observed may have been missed).
+ * @param errorOf the error [visibleContent] shows, or `null`.
+ * @param isLoading whether [visibleContent] is a load in flight.
  */
-suspend fun NetworkMonitor.retryConnectivityErrors(
+suspend fun <C> NetworkMonitor.retryConnectivityErrors(
     returning: Boolean,
-    visibleError: Flow<DataError?>,
+    visibleContent: Flow<C>,
+    errorOf: (C) -> DataError?,
+    isLoading: (C) -> Boolean,
     retry: () -> Unit
 ) = retryWhenOnline(
     returning = returning,
-    waitsForNetwork = visibleError.map { error -> error?.isConnectivity == true },
+    content = visibleContent.map { content ->
+        when {
+            errorOf(content)?.isConnectivity == true -> ContentStatus.WaitingForNetwork
+            isLoading(content) -> ContentStatus.Loading
+            else -> ContentStatus.Settled
+        }
+    },
     retry = retry
 )
