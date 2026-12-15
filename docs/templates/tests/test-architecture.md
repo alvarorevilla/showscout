@@ -16,7 +16,7 @@ That the architecture described in the docs is the architecture in the code: dep
   files in `src/test/resources/samples` (`sampleFile`), parsed by Konsist like the code and never compiled: one
   sample it must report and one it must not. *Rejected:* writing samples at run time (Konsist lists the project's
   files once, so a file written later is not found).
-- **Text rules share one walk.** `DocsLinksTest` and `NotNullAssertionRulesTest` read files through `SourceFiles.kt`
+- **Text rules share one walk.** `DocsLinksTest`, `NotNullAssertionRulesTest` and `PublicModifierRulesTest` read files through `SourceFiles.kt`
   (`repoRoot`, `sourceFiles(extensions)`), so they skip the same folders; `StringLiteralRulesTest` reads Konsist's
   files and shares only the text helpers (`blanked`, `lineAt`). The Kotlin token scan is `KotlinTokens.kt`
   (`kotlinToken`, `codeOnly`), so the `!!` and string rules agree on what is code.
@@ -273,9 +273,14 @@ private const val OBSERVE_SETTINGS_USE_CASE = "ObserveSettingsUseCase"
  */
 private const val SETTINGS_REPOSITORY_IMPL = "SettingsRepositoryImpl"
 
+/** The exempt class by its full name, so a class with the same name elsewhere is still covered. */
+private const val SETTINGS_REPOSITORY_IMPL_FQN =
+    "com.alvarorevilla.showscout.feature.settings.data.repository.$SETTINGS_REPOSITORY_IMPL"
+
 /** Sample: one repository implementation extends the base, the other only its port. */
 private const val REPOSITORIES = "Repositories"
 private const val WITH_BASE = "WithBaseRepositoryImpl"
+private const val WITHOUT_BASE = "WithoutBaseRepositoryImpl"
 
 /**
  * Every class of a kind extends its archetype base, so all of them behave the same way. Two
@@ -327,6 +332,18 @@ class InheritanceRulesTest {
     }
 
     @Test
+    fun `GIVEN a lookalike of the settings repository elsewhere WHEN listed THEN it is covered`() {
+        // Given
+        val repositories = sampleFile(REPOSITORIES).classes().repositoryImplementations()
+
+        // When
+        val covered = repositories.map { it.name }
+
+        // Then: only the real settings repository is exempt, not every class with its name
+        assertEquals(listOf(WITH_BASE, WITHOUT_BASE, SETTINGS_REPOSITORY_IMPL), covered)
+    }
+
+    @Test
     fun `GIVEN a repository with and one without the base WHEN checked THEN only the first`() {
         // Given
         val repositories = sampleFile(REPOSITORIES).classes().repositoryImplementations()
@@ -339,13 +356,14 @@ class InheritanceRulesTest {
     }
 
     /**
-     * The repositories the rule covers, every `*RepositoryImpl` but [SETTINGS_REPOSITORY_IMPL].
+     * The repositories the rule covers, every `*RepositoryImpl` but [SETTINGS_REPOSITORY_IMPL_FQN].
      * Shared, with [extendsBaseRepository], by the production test and its sample test so both
      * run the same code. *Rejected:* each test with its own copy (a change to one would leave the
      * self-test proving a rule that no longer runs).
      */
     private fun List<KoClassDeclaration>.repositoryImplementations(): List<KoClassDeclaration> =
-        withNameEndingWith(REPOSITORY_IMPL_SUFFIX).filterNot { it.name == SETTINGS_REPOSITORY_IMPL }
+        withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
+            .filterNot { it.fullyQualifiedName == SETTINGS_REPOSITORY_IMPL_FQN }
 
     /** The rule's one check, shared like [repositoryImplementations]. */
     private fun KoClassDeclaration.extendsBaseRepository(): Boolean =
@@ -384,6 +402,7 @@ class InheritanceRulesTest {
   left out), with samples that prove each form is caught (`DispatchersRulesTest`). A wildcard
   `kotlinx.coroutines.*` import cannot hide a use: ktlint's `no-wildcard-imports` already fails the build.
 - No `!!` in any `.kt` or `.kts` file, outside strings and comments (`NotNullAssertionRulesTest`).
+- No `public` modifier in any `.kt` or `.kts` file, outside strings, comments and backticked names (`PublicModifierRulesTest`).
 - Only `:core:designsystem`'s `locale` package (`AppLocale`, `appResources`) uses `java.util.Locale` (imported or
   fully qualified), Compose's `Locale` / `LocaleList` (imported or `.current`), `Locale.getDefault` or the
   configuration's `locales`, with samples for each form (`LocaleRulesTest`).

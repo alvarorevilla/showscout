@@ -58,7 +58,8 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 
 ## Visibility
 - **`public` is never written** (owner decision): it is Kotlin's default, so a declaration is public by leaving the
-  modifier out; detekt `RedundantVisibilityModifier` fails on a redundant one. A declaration no other module uses is
+  modifier out; `PublicModifierRulesTest` fails on a written one (detekt's `RedundantVisibilityModifier` reports nothing
+  in the detekt version the project runs). A declaration no other module uses is
   `internal` or `private`. *Rejected:* explicit API mode, which requires `public` on every public declaration of a library
   module (about 190 modifiers that say nothing in an app).
 - Implementations, mappers, DTO-facing APIs and stateless screens are `internal` unless another module needs them.
@@ -83,6 +84,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 | Pattern | Why | Use instead |
 |---|---|---|
 | `!!` (anywhere, tests and scripts included; `NotNullAssertionRulesTest`) | Crashes on unexpected null; in tests, an NPE instead of a failure message | `?:`, `requireNotNull` inside `safeCall`, nullable types; in tests `checkNotNull` / `assertNotNull` / `assertIs` |
+| `public` (anywhere, tests and scripts included; `PublicModifierRulesTest`) | Kotlin's default: it repeats what the code already says | Leave the modifier out, or narrow to `internal` / `private` |
 | `GlobalScope` | Unstructured, never cancelled | `viewModelScope` |
 | `runBlocking` on main | Freezes the UI | `suspend` + coroutines |
 | Hardcoded dispatchers in tested classes | Breaks virtual time | `AppDispatchers` |

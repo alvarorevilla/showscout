@@ -45,10 +45,7 @@ enum class Recovery {
  * (internal constructor and copy), so no screen pairs a message with another recovery.
  */
 @ConsistentCopyVisibility
-data class ErrorUi internal constructor(
-    @StringRes val messageRes: Int,
-    val recovery: Recovery
-)
+data class ErrorUi internal constructor(@StringRes val messageRes: Int, val recovery: Recovery)
 
 /**
  * The single `DataError` → UI mapping. Exhaustive on purpose: a new error does not compile until

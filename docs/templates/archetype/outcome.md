@@ -52,11 +52,10 @@ sealed interface Outcome<out T, out E> {
  * Collapses both branches into one value (typically a UI event or state).
  * Inline so lambdas may `return` from the caller and add no allocation.
  */
-inline fun <T, E, R> Outcome<T, E>.fold(onSuccess: (T) -> R, onFailure: (E) -> R): R =
-    when (this) {
-        is Outcome.Success -> onSuccess(value)
-        is Outcome.Failure -> onFailure(error)
-    }
+inline fun <T, E, R> Outcome<T, E>.fold(onSuccess: (T) -> R, onFailure: (E) -> R): R = when (this) {
+    is Outcome.Success -> onSuccess(value)
+    is Outcome.Failure -> onFailure(error)
+}
 
 /**
  * Transforms the value of a success and passes a failure through untouched, so a rule on the value
