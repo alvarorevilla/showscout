@@ -10,3 +10,6 @@ build/
 *.hprof
 # Kotlin 2.x compiler session data
 .kotlin
+
+# Claude Code agent worktrees: other branches checked out inside this one.
+.claude/worktrees/
