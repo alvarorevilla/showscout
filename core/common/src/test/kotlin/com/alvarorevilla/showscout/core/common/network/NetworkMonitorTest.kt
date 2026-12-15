@@ -10,11 +10,13 @@ import org.junit.Test
 
 /**
  * Only a return to online retries; the current state when observation starts does not, except
- * once for a screen the user returns to.
+ * once for a screen the user returns to. Each reconnection allows one retry: at once if the visible
+ * content waits for the network, else for the first such content that shows while still online.
  */
 class NetworkMonitorTest {
 
     private val online = MutableStateFlow(true)
+    private val waiting = MutableStateFlow(true)
     private val monitor = object : NetworkMonitor {
         override val isOnline: Flow<Boolean> = online
     }
@@ -24,7 +26,7 @@ class NetworkMonitorTest {
         // When
         var retries = 0
         backgroundScope.launch {
-            monitor.retryWhenOnline(returning = false, shouldRetry = { true }) { retries++ }
+            monitor.retryWhenOnline(returning = false, waitsForNetwork = waiting) { retries++ }
         }
         runCurrent()
 
@@ -37,7 +39,7 @@ class NetworkMonitorTest {
         // Given
         var retries = 0
         backgroundScope.launch {
-            monitor.retryWhenOnline(returning = false, shouldRetry = { true }) { retries++ }
+            monitor.retryWhenOnline(returning = false, waitsForNetwork = waiting) { retries++ }
         }
         runCurrent()
 
@@ -57,7 +59,7 @@ class NetworkMonitorTest {
         online.value = false
         var retries = 0
         backgroundScope.launch {
-            monitor.retryWhenOnline(returning = false, shouldRetry = { true }) { retries++ }
+            monitor.retryWhenOnline(returning = false, waitsForNetwork = waiting) { retries++ }
         }
         runCurrent()
 
@@ -78,7 +80,7 @@ class NetworkMonitorTest {
 
             // When
             backgroundScope.launch {
-                monitor.retryWhenOnline(returning = true, shouldRetry = { true }) { retries++ }
+                monitor.retryWhenOnline(returning = true, waitsForNetwork = waiting) { retries++ }
             }
             runCurrent()
             val retriesWhileOffline = retries
@@ -93,11 +95,12 @@ class NetworkMonitorTest {
     @Test
     fun `GIVEN a return online with nothing to retry WHEN observed THEN no retry`() = runTest {
         // Given
+        waiting.value = false
         var retries = 0
 
         // When
         backgroundScope.launch {
-            monitor.retryWhenOnline(returning = true, shouldRetry = { false }) { retries++ }
+            monitor.retryWhenOnline(returning = true, waitsForNetwork = waiting) { retries++ }
         }
         runCurrent()
 
@@ -112,7 +115,7 @@ class NetworkMonitorTest {
 
         // When
         backgroundScope.launch {
-            monitor.retryWhenOnline(returning = false, shouldRetry = { true }) { retries++ }
+            monitor.retryWhenOnline(returning = false, waitsForNetwork = waiting) { retries++ }
         }
         runCurrent()
 
@@ -127,7 +130,7 @@ class NetworkMonitorTest {
 
         // When
         backgroundScope.launch {
-            monitor.retryWhenOnline(returning = true, shouldRetry = { true }) { retries++ }
+            monitor.retryWhenOnline(returning = true, waitsForNetwork = waiting) { retries++ }
         }
         runCurrent()
 
@@ -138,9 +141,10 @@ class NetworkMonitorTest {
     @Test
     fun `GIVEN nothing to retry WHEN the device reconnects THEN no retry`() = runTest {
         // Given: observed, and the visible content is not an error that waits for the network
+        waiting.value = false
         var retries = 0
         backgroundScope.launch {
-            monitor.retryWhenOnline(returning = false, shouldRetry = { false }) { retries++ }
+            monitor.retryWhenOnline(returning = false, waitsForNetwork = waiting) { retries++ }
         }
         runCurrent()
 
@@ -153,4 +157,82 @@ class NetworkMonitorTest {
         // Then
         assertEquals(0, retries)
     }
+
+    @Test
+    fun `GIVEN a reconnection with nothing waiting WHEN an error that waits shows THEN one retry`() =
+        runTest {
+            // Given: a request in flight (nothing waits yet) across a reconnection
+            waiting.value = false
+            var retries = 0
+            backgroundScope.launch {
+                monitor.retryWhenOnline(returning = false, waitsForNetwork = waiting) { retries++ }
+            }
+            runCurrent()
+            online.value = false
+            runCurrent()
+            online.value = true
+            runCurrent()
+
+            // When: its error lands, still online
+            waiting.value = true
+            runCurrent()
+
+            // Then
+            assertEquals(1, retries)
+        }
+
+    @Test
+    fun `GIVEN a retry failing again online WHEN its error shows THEN none until reconnected`() =
+        runTest {
+            // Given: one reconnection, used by the error that waits
+            var retries = 0
+            backgroundScope.launch {
+                monitor.retryWhenOnline(returning = false, waitsForNetwork = waiting) { retries++ }
+            }
+            runCurrent()
+            online.value = false
+            runCurrent()
+            online.value = true
+            runCurrent()
+
+            // When: the retry runs (nothing waits) and fails the same way, still online
+            waiting.value = false
+            runCurrent()
+            waiting.value = true
+            runCurrent()
+            val retriesWhileOnline = retries
+            online.value = false
+            runCurrent()
+            online.value = true
+            runCurrent()
+
+            // Then: no loop while online; the next reconnection retries again
+            assertEquals(1, retriesWhileOnline)
+            assertEquals(2, retries)
+        }
+
+    @Test
+    fun `GIVEN a reconnection then offline again WHEN an error that waits shows THEN no retry`() =
+        runTest {
+            // Given
+            waiting.value = false
+            var retries = 0
+            backgroundScope.launch {
+                monitor.retryWhenOnline(returning = false, waitsForNetwork = waiting) { retries++ }
+            }
+            runCurrent()
+            online.value = false
+            runCurrent()
+            online.value = true
+            runCurrent()
+            online.value = false
+            runCurrent()
+
+            // When: the error lands while offline
+            waiting.value = true
+            runCurrent()
+
+            // Then: it waits for the coming reconnection
+            assertEquals(0, retries)
+        }
 }

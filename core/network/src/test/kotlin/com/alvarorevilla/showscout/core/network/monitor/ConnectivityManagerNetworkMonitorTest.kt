@@ -15,6 +15,7 @@ import io.mockk.mockk
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -357,7 +358,7 @@ class ConnectivityManagerNetworkMonitorTest {
                 backgroundScope + StandardTestDispatcher(testScheduler)
             )
             val first = backgroundScope.launch {
-                shared.retryWhenOnline(returning = false, shouldRetry = { true }) {}
+                shared.retryWhenOnline(returning = false, waitsForNetwork = flowOf(true)) {}
             }
             runCurrent()
             var retries = 0
@@ -365,7 +366,9 @@ class ConnectivityManagerNetworkMonitorTest {
             // When: it leaves and comes back at once, with an error to retry
             first.cancel()
             backgroundScope.launch {
-                shared.retryWhenOnline(returning = true, shouldRetry = { true }) { retries++ }
+                shared.retryWhenOnline(returning = true, waitsForNetwork = flowOf(true)) {
+                    retries++
+                }
             }
             runCurrent()
 

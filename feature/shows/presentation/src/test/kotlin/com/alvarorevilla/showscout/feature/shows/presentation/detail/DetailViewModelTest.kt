@@ -316,6 +316,28 @@ class DetailViewModelTest {
         }
 
     @Test
+    fun `GIVEN a request in flight WHEN reconnected before its network error THEN one retry`() =
+        runTest {
+            // Given: the connection drops and returns while the request runs
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            repository.detailDelayMs = IN_FLIGHT_MS
+            subscribe()
+            advanceTimeBy(FAST_MS)
+            networkMonitor.setOnline(false)
+            runCurrent()
+            advanceTimeBy(FAST_MS)
+            networkMonitor.setOnline(true)
+            runCurrent()
+
+            // When: its network error lands after the reconnection, and the retry fails the same way
+            advanceUntilIdle()
+
+            // Then: retried once, then it waits for the next reconnection (no loop while online)
+            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+            assertEquals(DetailContent.Error(DataError.Network), content)
+        }
+
+    @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
         runTest {
             // Given
@@ -383,5 +405,8 @@ class DetailViewModelTest {
         /** From 1 ms before the loading delay to 1 ms after it. */
         const val ACROSS_LOADING_DELAY_MS = 2L
         const val SLOW_MS = 2_000L
+
+        /** A request still running when the connection drops (at 100 ms) and returns (at 200 ms). */
+        const val IN_FLIGHT_MS = 500L
     }
 }

@@ -327,6 +327,29 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         }
 
     @Test
+    fun `GIVEN a search in flight WHEN reconnected before its network error THEN one retry`() =
+        runTest {
+            // Given: the connection drops and returns while the search runs
+            repository.searchResult = Outcome.Failure(DataError.Network)
+            repository.searchDelayMs = mapOf(QUERY to IN_FLIGHT_MS)
+            viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
+            subscribe()
+            advanceTimeBy(FAST_MS)
+            networkMonitor.setOnline(false)
+            runCurrent()
+            advanceTimeBy(FAST_MS)
+            networkMonitor.setOnline(true)
+            runCurrent()
+
+            // When: its network error lands after the reconnection, and the retry fails the same way
+            advanceUntilIdle()
+
+            // Then: retried once, then it waits for the next reconnection (no loop while online)
+            assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
+            assertEquals(SearchContent.Error(DataError.Network), content)
+        }
+
+    @Test
     fun `GIVEN a network error while online WHEN nothing changes THEN no extra request`() =
         runTest {
             // Given: the error happens before the monitor's first value (the current state) arrives
