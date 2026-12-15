@@ -12,7 +12,7 @@ private const val TEMPLATE_EXPRESSION_PATTERN = "(?<!\\\\)\\$\\{[^}]*\\}"
 private const val VIOLATIONS_MESSAGE =
     "`!!` is forbidden (use ?:, a nullable type, checkNotNull or assertNotNull):\n"
 private const val VIOLATION_SEPARATOR = "\n"
-private const val LOCATION_FORMAT = "%s:%d"
+private const val LOCATION_SEPARATOR = ":"
 
 private val assertion = Regex(Regex.escape(NOT_NULL_ASSERTION))
 private val templateExpression = Regex(TEMPLATE_EXPRESSION_PATTERN)
@@ -34,7 +34,7 @@ class NotNullAssertionRulesTest {
         // When
         val violations = files.flatMap { file ->
             notNullAssertionLines(file.readText()).map {
-                LOCATION_FORMAT.format(file.relativeTo(repoRoot), it)
+                "${file.relativeTo(repoRoot)}$LOCATION_SEPARATOR$it"
             }
         }
 

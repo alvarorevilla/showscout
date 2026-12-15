@@ -57,7 +57,7 @@ import org.robolectric.Shadows.shadowOf
  * only under a blank field. Once settled: the field's own content.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
-class SearchScreenFuzzTest(private val seed: Int) {
+class SearchScreenFuzzTest(seed: Int) {
 
     @get:Rule
     val composeRule = createComposeRule()

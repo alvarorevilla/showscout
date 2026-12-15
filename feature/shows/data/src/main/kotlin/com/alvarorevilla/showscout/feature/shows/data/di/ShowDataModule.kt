@@ -19,16 +19,16 @@ import retrofit2.create
  */
 @Module
 @InstallIn(SingletonComponent::class)
-internal abstract class ShowDataModule {
+internal interface ShowDataModule {
 
     /**
      * Stateless (its caches are the app-scoped singletons), so not scoped.
      */
     @Binds
-    abstract fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
+    fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
 
     @Binds
-    abstract fun bindRemoteDataSource(impl: ShowRemoteDataSourceImpl): ShowRemoteDataSource
+    fun bindRemoteDataSource(impl: ShowRemoteDataSourceImpl): ShowRemoteDataSource
 
     companion object {
         /**

@@ -36,7 +36,7 @@ class SearchFollowOrderTest {
     private lateinit var repository: FakeShowRepository
     private lateinit var handle: SavedStateHandle
     private lateinit var viewModel: SearchViewModel
-    private lateinit var states: MutableList<SearchState>
+    private val states = mutableListOf<SearchState>()
 
     @After
     fun tearDown() = Dispatchers.resetMain()
@@ -84,7 +84,7 @@ class SearchFollowOrderTest {
             TestNetworkMonitor(),
             FakeImagePreloader()
         )
-        states = mutableListOf()
+        states.clear()
         // Unconfined: records each state as the screen gets it, none conflated away.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.state.collect { states += it }
