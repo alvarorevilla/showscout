@@ -18,13 +18,16 @@ throws for control flow (see [errors](../../architecture/errors.md)).
 - **Covariant `out T, out E` with `Nothing`.** `Success` is an `Outcome<T, Nothing>` and `Failure` an
   `Outcome<Nothing, E>`, so both are assignable to any `Outcome<T, E>` without casts, and an operator can return the
   same `Failure` instance unchanged.
-- **Minimal operators.** Only `fold`, the one the app uses. `map` and `getOrNull` existed and were removed in #57
-  because no production code called them; add an operator when a caller needs it.
+- **Minimal operators, each with callers.** `fold` (both branches into one value), `map` (transform a success, pass
+  a failure through: `GetTopRatedShowsUseCase`) and `onSuccess` (act on a success and keep the outcome:
+  `BaseRepository.cacheFirst` stores it, the ViewModels preload posters). They replace hand-written
+  `is Outcome.Success` branches. `getOrNull` stays out: nothing needs to drop the error. Add an operator only when a
+  caller needs it.
 - **Pure Kotlin.** It lives in a JVM module so every layer, including domain, can use it without Android.
 
 ## Rules
 - Repositories and use cases return `Outcome<T, DataError>` (features alias it, e.g. `ShowOutcome<T>`).
-- Consume it with an exhaustive `when` or `fold`; never add an `else` branch.
+- Consume it with `fold`, `map`, `onSuccess` or an exhaustive `when`; never add an `else` branch.
 - Do not throw from code that returns `Outcome`; the only exception allowed to escape is `CancellationException`.
 
 ## Template
@@ -53,11 +56,31 @@ inline fun <T, E, R> Outcome<T, E>.fold(onSuccess: (T) -> R, onFailure: (E) -> R
     is Outcome.Success -> onSuccess(value)
     is Outcome.Failure -> onFailure(error)
 }
+
+/**
+ * Transforms the value of a success and passes a failure through untouched, so a rule on the value
+ * (a ranking, a filter) is written without restating the failure branch. Inline, like [fold].
+ */
+inline fun <T, E, R> Outcome<T, E>.map(transform: (T) -> R): Outcome<R, E> = when (this) {
+    is Outcome.Success -> Outcome.Success(transform(value))
+    is Outcome.Failure -> this
+}
+
+/**
+ * Runs [action] on the value of a success (store it, preload its images) and returns the same
+ * outcome, so the caller keeps handling both branches afterwards. *Rejected:* an `is Success`
+ * check at each call site, which repeats the branch and the cast. Inline, so [action] may suspend
+ * when the caller does.
+ */
+inline fun <T, E> Outcome<T, E>.onSuccess(action: (T) -> Unit): Outcome<T, E> {
+    if (this is Outcome.Success) action(value)
+    return this
+}
 ```
 
 ## How to test it
 Assert on whole values: `assertEquals(Outcome.Success(listOf(aShow())), result)`; data classes give structural
-equality for free. See [test-use-case](../tests/test-use-case.md) and [test-repository](../tests/test-repository.md).
+equality for free. `OutcomeTest` proves each operator on both branches (the lambda never runs on the other one). See [test-use-case](../tests/test-use-case.md) and [test-repository](../tests/test-repository.md).
 
 ## Common mistakes it prevents
 - Forgetting to handle a network failure because the function signature did not reveal it could throw.

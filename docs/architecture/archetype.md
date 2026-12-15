@@ -7,8 +7,8 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 ## How it works
 | Base | Module | Purpose |
 |---|---|---|
-| `Outcome<T, E>` | `:core:architecture:domain` | Result as a value: `Success` / `Failure`, with `fold` |
-| `DataError` | `:core:architecture:domain` | Common error: `Network`, `Timeout`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown` |
+| `Outcome<T, E>` | `:core:architecture:domain` | Result as a value: `Success` / `Failure`, with `fold`, `map` and `onSuccess` |
+| `DataError` | `:core:architecture:domain` | Common error: `Network`, `Timeout`, `RateLimited`, `Server(code)`, `NotFound`, `Unknown`; `isConnectivity` (only `Network`) decides the retry when online |
 | `UseCase<P, R>` | `:core:architecture:domain` | `suspend operator fun invoke(params: P): R` |
 | `BaseDataSource` | `:core:architecture:data` | `safeCall { }`: IO dispatcher, rethrows cancellation, maps exceptions → `DataError` |
 | `BaseRepository` | `:core:architecture:data` | `cacheFirst(...)`: read cache → fetch → store only `Success` |
@@ -18,12 +18,12 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 | `AppDispatchers` | `:core:common` | Injectable dispatchers: only `io` (the one `safeCall` needs; `Dispatchers.Main` is replaced by `MainDispatcherRule` in tests) |
 | `NetworkMonitor` | `:core:common` (impl. `:core:network`) | `isOnline: Flow<Boolean>`, triggers automatic retry |
 | `Logger` | `:core:common` (impl. `:app`) | Logs the original exception in debug builds |
-| `ErrorUi` / `Recovery` | `:core:ui` | `DataError.toErrorUi()`: message resource + Retry / RetryWhenOnline / GoBack |
+| `ErrorUi` / `Recovery` | `:core:ui` | `DataError.toErrorUi()`: message resource + Retry / RetryWhenOnline / GoBack; renders only, the retry rule is `DataError.isConnectivity` |
 
 Who uses what:
 ```
 SearchShowsUseCase, GetTopRatedShowsUseCase, GetShowUseCase,
-SetDarkThemeUseCase ──────────────────────────────── implements ─► UseCase<P, R>
+SetThemeModeUseCase ──────────────────────────────── implements ─► UseCase<P, R>
 ObserveSettingsUseCase ───────────────────────────── plain operator fun invoke(): Flow (decision "Settings observation")
 ShowRemoteDataSourceImpl ────────────────────────── extends ───► BaseDataSource
 ShowRepositoryImpl ──────────────────────────────── extends ───► BaseRepository

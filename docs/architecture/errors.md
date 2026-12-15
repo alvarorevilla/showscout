@@ -13,9 +13,9 @@ use case (no catch, propagates) ◄─────────────┘
                                               │
 ViewModel: fold(onFailure = SearchResult::Failed)
                                               │
-reduce: SearchContent.Error(error.toErrorUi())   // message + recovery, from :core:ui
+reduce: SearchContent.Error(error)   // keeps the DataError; draws error.toErrorUi() (:core:ui)
                                               │
-Screen: ScoutError(message, Retry | Back); Network errors also retry when the device is back online
+Screen: ScoutError(message, Retry | Back); errors with isConnectivity (Network) also retry when back online
 ```
 | Exception | `DataError` |
 |---|---|
@@ -33,7 +33,8 @@ Screen: ScoutError(message, Retry | Back); Network errors also retry when the de
 - TVMaze items that cannot be mapped (no id or name) are dropped from a list and their count is logged, so a schema change that empties every list shows in the log, not only as "no results". A single show that cannot be mapped is `Unknown`.
 - If Android refuses the default-network callback, `ConnectivityManagerNetworkMonitor` logs it and its flow ends after the seeded value: automatic retry is off, Retry still works, the app does not crash.
 - Use cases do not catch; they apply business rules and propagate the `Outcome`.
-- The ViewModel turns `Failure` into an internal result (`Failed`); the reducer stores the `ErrorUi` from `DataError.toErrorUi()` (`:core:ui`): a message resource plus the **recovery** the screen offers.
+- The ViewModel turns `Failure` into an internal result (`Failed`); the reducer stores the `DataError`, and the screen draws its `ErrorUi` from `DataError.toErrorUi()` (`:core:ui`): a message resource plus the **recovery** the screen offers.
+- Whether an error waits for the network is the domain's rule, `DataError.isConnectivity` (only `Network`; a `Timeout` happens online, so no reconnection would come): the ViewModels retry by it when back online; `RetryWhenOnline` only draws it.
 
 | `DataError` | Message | Recovery |
 |---|---|---|

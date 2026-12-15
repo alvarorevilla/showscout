@@ -18,8 +18,9 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 - **`query` lives outside `content`.** The text field must keep showing what the user typed while the content
   switches between loading, results and errors.
 - **UI models and resource ids, never domain types or raw errors.** `Success` carries `ShowUiModel`
-  ([ui-model](ui-model.md)); `Error` carries an `ErrorUi` from `DataError.toErrorUi()` (message `@StringRes` + recovery), so
-  the screen does not map errors or format data, and text stays localizable ([error-ui](../archetype/error-ui.md)).
+  ([ui-model](ui-model.md)); `Error` carries the `DataError` (`cause`) and draws its `errorUi` from `DataError.toErrorUi()`
+  (message `@StringRes` + recovery): the ViewModel decides the automatic retry from the domain error
+  (`isConnectivity`), and the screen does not map errors or format data, and text stays localizable ([error-ui](../archetype/error-ui.md)).
 - **`query` is restored after process death.** The ViewModel builds the initial state from `SavedStateHandle`, so
   the text the user typed survives Android killing the app in the background.
 - **One public type per file** (`SearchState.kt`, `SearchContent.kt`): files stay small, diffs are focused and the
@@ -29,7 +30,8 @@ of it; it is produced only by the ViewModel's reducer and exposed as `StateFlow<
 ## Rules
 - `data class XState` with a default for every property; only `val`s.
 - Model alternatives as a `sealed interface XContent` with `data object` / `data class` cases.
-- Hold UI models, primitives, `@StringRes` ids and `ErrorUi` only; no `Show`, `DataError`, `Context` or lambdas.
+- Hold UI models, primitives, `@StringRes` ids and, in `Error`, the `DataError` behind it; no `Show`, `Context` or
+  lambdas.
 - One type per file; never mutate state outside `reduce`.
 
 ## Template
@@ -74,8 +76,16 @@ internal sealed interface SearchContent {
 
     data class Success(val shows: List<ShowUiModel>) : SearchContent
 
-    /** Message and recovery (Retry, retry when online) resolved from the `DataError`. */
-    data class Error(val error: ErrorUi) : SearchContent
+    /**
+     * The search failed with [cause]. The state keeps the domain error, so the ViewModel decides
+     * the automatic retry from it ([DataError.isConnectivity]); [errorUi] is only what the screen
+     * draws. *Rejected:* keeping only the [ErrorUi], which made the render model the source of the
+     * retry rule.
+     */
+    data class Error(val cause: DataError) : SearchContent {
+        /** Message and recovery (Retry, retry when online) to draw. */
+        val errorUi: ErrorUi get() = cause.toErrorUi()
+    }
 }
 ```
 

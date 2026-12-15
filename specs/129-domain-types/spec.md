@@ -60,9 +60,10 @@ type, with no visible change.
 | A12 | Everything else: no behaviour or visible change | `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport compileDebugAndroidTestKotlin` |
 
 ## Decisions
-- [Show status](../../docs/architecture/decisions.md) (new).
-- [Search query](../../docs/architecture/decisions.md) (new; "Search query limits" updated).
+- [Show status](../../docs/architecture/decisions.md) (new; "Years of a running show" and "TVMaze values in the UI" updated).
+- [Search query type](../../docs/architecture/decisions.md) (new; "Minimum query length" and "Search query limits" updated).
 - [Theme mode](../../docs/architecture/decisions.md) (new; "Theme switch" and "Preference errors" updated).
+- [Outcome combinators](../../docs/architecture/decisions.md) (new).
 - [Retry when online](../../docs/architecture/decisions.md) (new).
 - [Link validation](../../docs/architecture/decisions.md) (updated: the mapper builds the IMDb URL).
 - [Unused API](../../docs/architecture/decisions.md) (updated: `Outcome.map` is used again).

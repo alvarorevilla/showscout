@@ -14,14 +14,14 @@ ShowRepositoryImpl (extends BaseRepository)
                                   InMemoryCache<K, V>(ttl = CACHE_TTL, timeSource), at most 50 entries
                                   Mutex · Entry(value, storedAt: ComparableTimeMark)
 ```
-- `ShowSearchCacheDataSource`: query normalized by the use case (trimmed, single spaces), lowercased → `List<Show>`.
+- `ShowSearchCacheDataSource`: query normalized by its type, `SearchQuery` (trimmed, single spaces), lowercased → `List<Show>`.
 - `ShowDetailCacheDataSource`: show id → `Show`.
 - `ShowIndexCacheDataSource`: the first index page (the start screen) → `List<Show>`, a single entry.
 - All three live in `:feature:shows:data` (pkg `data.cache`), are `@Singleton` (app scope, so the cache survives screen recreation) and expose `get` / `save`.
 - `InMemoryCache` (`:core:architecture:data`): a `Mutex` guards every read and write; expiry is checked on read (`storedAt.elapsedNow() < ttl`) and expired entries are removed.
 - `TimeSource.WithComparableMarks` is bound to `ElapsedRealtimeTimeSource` (`SystemClock.elapsedRealtimeNanos()`, counts deep sleep) in `CoreDataModule`; tests use `TestTimeSource`.
 - Each cache holds at most 50 entries (`InMemoryCache.DEFAULT_MAX_ENTRIES`); when full, the least recently used goes first.
-- The search key is the query as normalized once by `SearchShowsUseCase` (trimmed, single spaces), lowercased.
+- The search key is the `SearchQuery` text (normalized once, by `SearchQuery.parse`: trimmed, single spaces), lowercased.
 - `BaseRepository.cacheFirst`: `read(key)` hit → `Success` without network; miss → `fetch()` → `write` only if `Success`.
 
 ## Why
@@ -35,7 +35,7 @@ ShowRepositoryImpl (extends BaseRepository)
 ## Rules
 - A new cached resource MUST get its own `XCacheDataSource` delegating to `InMemoryCache`; MUST NOT reuse another data source's cache.
 - Cache data sources MUST be `@Singleton` (Konsist) and receive `TimeSource.WithComparableMarks` by injection.
-- The query MUST be normalized once, by `SearchShowsUseCase.normalize` (also used by the search screen); the repository only lowercases the key and sends the query as received.
+- The query MUST be normalized once, by `SearchQuery.parse` (the port takes a `SearchQuery`, so nothing else can reach it); the repository only lowercases the key and sends the query as received.
 - Repositories MUST go through `cacheFirst`; MUST NOT write a `Failure` to a cache.
 - TTL MUST be a named constant (`CACHE_TTL = 5.minutes`).
 

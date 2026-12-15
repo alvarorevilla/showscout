@@ -3,15 +3,18 @@
 Location: `:feature:shows:domain/src/test` · tools: JUnit4, coroutines-test (`runTest`), MockK (interaction tests), `FakeShowRepository`
 
 ## What it proves
-`SearchShowsUseCase` holds the business rules of a search and nothing else ([use case](../classes/use-case.md)):
-- A valid query returns exactly what the repository returns, **success and failure alike** (use cases do not catch or rewrite errors, see [errors](../../architecture/errors.md)).
-- A query shorter than two characters after trimming returns an empty success **without calling the repository** (no network for "f").
-- The query handed to the repository is **trimmed** and **capped** at 100 characters (a 101-character query reaches it as its first 100), and never ends in a space after the cut.
+`SearchShowsUseCase` searches a `SearchQuery` and nothing else ([use case](../classes/use-case.md)):
+- A query returns exactly what the repository returns, **success and failure alike** (use cases do not catch or rewrite errors, see [errors](../../architecture/errors.md)).
+- The repository receives the query unchanged (normalized by its type).
 - A `CancellationException` coming from below is propagated, never turned into an `Outcome.Failure`.
+
+`SearchQueryTest` proves the text rules: a blank text is `Blank`, one character is `TooShort` (so "f" never becomes a
+request), and a valid text is **trimmed**, single-spaced and **capped** at 100 characters (a 101-character text keeps
+its first 100), never ending in a space after the cut and never splitting an emoji.
 
 ## Why it is written this way
 - **Fake first**: `FakeShowRepository` gives a configurable `Outcome` and records `searchedQueries`, so most cases assert on returned values and recorded state, not on interactions. These tests survive refactors that do not change behaviour.
-- **MockK tests** verify the interaction itself (`coVerify` that `search("from")` is called exactly once with the trimmed value). Every use-case test has them (`GetShowUseCaseTest`, `GetTopRatedShowsUseCaseTest` too: delegation once with the right argument, the repository's failure returned unchanged), so the domain is proven against a mocked repository, not only a fake. This is the convention: MockK only where the interaction *is* the requirement ([testing conventions](../../conventions/testing.md)).
+- **MockK tests** verify the interaction itself (`coVerify` that `search(aSearchQuery("from"))` is called exactly once with that query). Every use-case test has them (`GetShowUseCaseTest`, `GetTopRatedShowsUseCaseTest` too: delegation once with the right argument, the repository's failure returned unchanged), so the domain is proven against a mocked repository, not only a fake. This is the convention: MockK only where the interaction *is* the requirement ([testing conventions](../../conventions/testing.md)).
 - **`runTest`** because `invoke` is `suspend`; no dispatcher rule is needed, the use case does not launch coroutines.
 - **Failures are asserted by equality** on `Outcome.Failure(DataError.X)`, so a use case that swallowed or re-mapped an error would fail the test.
 - **Cancellation**: the repository mock throws `CancellationException`; `assertFailsWith` proves the use case contains no `try/catch` or `runCatching` that would convert it.
@@ -21,80 +24,77 @@ Location: `:feature:shows:domain/src/test` · tools: JUnit4, coroutines-test (`r
 ```kotlin
 class SearchShowsUseCaseTest {
     private val repository = FakeShowRepository()
-    private val useCase = SearchShowsUseCase(repository)
+    private val searchShows = SearchShowsUseCase(repository)
 
     @Test
-    fun `GIVEN repository returns shows WHEN invoke THEN returns them`() = runTest {
+    fun `GIVEN the repository returns shows WHEN searching THEN they are returned`() = runTest {
         // Given
-        repository.searchResult = Outcome.Success(listOf(aShow()))
+        val shows = listOf(aShow())
+        repository.searchResult = Outcome.Success(shows)
+
         // When
-        val result = useCase(QUERY)
+        val result = searchShows(aSearchQuery(QUERY))
+
         // Then
-        assertEquals(Outcome.Success(listOf(aShow())), result)
+        assertEquals(Outcome.Success(shows), result)
     }
 
     @Test
-    fun `GIVEN repository fails WHEN invoke THEN propagates the same failure`() = runTest {
+    fun `GIVEN a repository failure WHEN searching THEN the same failure is returned`() = runTest {
         // Given
-        repository.searchResult = Outcome.Failure(DataError.RateLimited)
+        repository.searchResult = Outcome.Failure(DataError.Network)
+
         // When
-        val result = useCase(QUERY)
+        val result = searchShows(aSearchQuery(QUERY))
+
         // Then
-        assertEquals(Outcome.Failure(DataError.RateLimited), result)
+        assertEquals(Outcome.Failure(DataError.Network), result)
     }
 
     @Test
-    fun `GIVEN query shorter than two chars WHEN invoke THEN empty without calling repository`() = runTest {
-        // When
-        val result = useCase(ONE_CHAR_QUERY)
-        // Then
-        assertEquals(Outcome.Success(emptyList<Show>()), result)
-        assertTrue(repository.searchedQueries.isEmpty())
-    }
+    fun `GIVEN a valid query WHEN invoked THEN the mock is called once with that query`() =
+        runTest {
+            // Given
+            val query = aSearchQuery(PADDED_QUERY)
+            val mockedRepository = mockk<ShowRepository>()
+            coEvery { mockedRepository.search(query) } returns Outcome.Success(emptyList())
+
+            // When
+            SearchShowsUseCase(mockedRepository)(query)
+
+            // Then
+            coVerify(exactly = 1) { mockedRepository.search(aSearchQuery(QUERY)) }
+            confirmVerified(mockedRepository)
+        }
 
     @Test
-    fun `GIVEN padded query WHEN invoke THEN repository receives it trimmed`() = runTest {
-        // When
-        useCase(PADDED_QUERY)
-        // Then
-        assertEquals(listOf(QUERY), repository.searchedQueries)
-    }
-
-    @Test
-    fun `GIVEN valid query WHEN invoke THEN repository search is called once with trimmed query`() = runTest {
+    fun `GIVEN the search is cancelled WHEN invoked THEN the cancellation propagates`() = runTest {
         // Given
-        val repository = mockk<ShowRepository>()
-        coEvery { repository.search(any()) } returns Outcome.Success(emptyList())
-        // When
-        SearchShowsUseCase(repository)(PADDED_QUERY)
-        // Then
-        coVerify(exactly = 1) { repository.search(QUERY) }
-        confirmVerified(repository)
-    }
+        val query = aSearchQuery(QUERY)
+        val mockedRepository = mockk<ShowRepository>()
+        coEvery { mockedRepository.search(query) } throws CancellationException(CANCELLED)
 
-    @Test
-    fun `GIVEN repository is cancelled WHEN invoke THEN CancellationException propagates`() = runTest {
-        // Given
-        val repository = mockk<ShowRepository>()
-        coEvery { repository.search(any()) } throws CancellationException(CANCELLED_MESSAGE)
-        // When / Then
-        assertFailsWith<CancellationException> { SearchShowsUseCase(repository)(QUERY) }
+        // When
+        val thrown = assertFailsWith<CancellationException> {
+            SearchShowsUseCase(mockedRepository)(query)
+        }
+
+        // Then
+        assertEquals(CANCELLED, thrown.message)
     }
 
     private companion object {
         const val QUERY = "from"
-        const val PADDED_QUERY = "  $QUERY  "
-        const val ONE_CHAR_QUERY = " f "
-        const val CANCELLED_MESSAGE = "cancelled"
+        const val PADDED_QUERY = "  from  "
+        const val CANCELLED = "superseded by a newer query"
     }
 }
 ```
 
 ## Checklist of cases
-- Valid query → repository success is returned unchanged.
-- Valid query → repository failure (`Network`, `RateLimited`, `Server`, `Unknown`) is returned unchanged.
-- Blank or one-character query (after trim) → `Outcome.Success(emptyList())`, repository not called.
-- Exactly two characters → repository is called (boundary of `MIN_QUERY_LENGTH`).
-- Padded query → repository receives the trimmed value.
+- Query → repository success is returned unchanged.
+- Query → repository failure (`Network`, `RateLimited`, `Server`, `Unknown`) is returned unchanged.
+- `SearchQueryTest`: blank → `Blank`; one character (after trim) → `TooShort`; exactly two → `Valid` (boundary of
+  `SearchQuery.MIN_LENGTH`); padded, Unicode-spaced and over-long texts → normalized and capped.
 - MockK tests: `coVerify(exactly = 1)` on the interaction, `confirmVerified` for no extra calls.
 - `CancellationException` is propagated, never wrapped in `Outcome.Failure`.

@@ -30,7 +30,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 ## MVI contract
 | Piece | Role |
 |---|---|
-| `XState` | Immutable `data class`; `SearchContent` = `TopRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(ErrorUi)` |
+| `XState` | Immutable `data class`; `SearchContent` = `TopRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(cause: DataError)`, which draws its `errorUi` |
 | `XEvent` | Public sealed type of user events only, what the screen sends (search: `Submitted`, `Retry`, `ShowClicked`, `LinkFailed`; detail: `Retry`, `BackClicked`, `LinkFailed`) |
 | `XResult` | `internal` sealed type of what changes the state, dispatched only by the ViewModel (search: `QueryChanged`, read from the field's `TextFieldState`; `TopRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the top-rated list; detail: `Loading`, `Loaded`, `Failed`). The UI cannot send one, and no public signature carries domain types (decision "Internal results") |
 | `XEffect` | One-off actions through a `Channel`: navigation (`NavigateToDetail(showId, name)`, `NavigateBack`) and snackbar messages (`ShowMessage(messageRes)`) |
@@ -69,7 +69,7 @@ The settings feature has one package: `SettingsState`, `SettingsEvent`, `Setting
 → [cancellation](../architecture/cancellation.md) · [data flow](../architecture/data-flow.md)
 
 ## Errors
-Presentation **renders** errors: the reducer stores `DataError.toErrorUi()` in state (a `@StringRes` message, plus the recovery), and the screen shows `ScoutError` with Retry, or Back for `NotFound`. Network errors are also retried automatically when `NetworkMonitor` reports the device back online. Edge cases per element: [ux](../conventions/ux.md#errors-and-edge-cases-by-element). → [errors](../architecture/errors.md)
+Presentation **renders** errors: the reducer stores the `DataError` in state and the screen draws its `errorUi` (`DataError.toErrorUi()`: a `@StringRes` message, plus the recovery) with `ScoutError`: Retry, or Back for `NotFound`. Errors whose `DataError.isConnectivity` is true (`Network`) are also retried automatically when `NetworkMonitor` reports the device back online; the ViewModel decides that from the domain error, never from `ErrorUi`. Edge cases per element: [ux](../conventions/ux.md#errors-and-edge-cases-by-element). → [errors](../architecture/errors.md)
 
 ## Enforced by architecture tests
 Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:

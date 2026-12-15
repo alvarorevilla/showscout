@@ -69,7 +69,7 @@ show is not running, or it ended the year it started) and full dates in English 
 |---|---|---|
 | Search field | Empty / 1 character | Top-rated list (cache-first) / "Type at least 2 characters", no request |
 | Search field | Only spaces | Trimmed → treated as empty |
-| Search field | More than 100 characters | Capped at 100 while typing (`SearchQueryCap`, the domain's limit) and in every request (`SearchShowsUseCase.cap`): a surrogate pair (most emoji) across the limit is dropped whole, never cut in half; an emoji of several code points (flags, skin tones) may lose its last ones |
+| Search field | More than 100 characters | Capped at 100 while typing (`SearchQueryCap`, the domain's limit) and in every request (`SearchQuery.parse`): a surrogate pair (most emoji) across the limit is dropped whole, never cut in half; an emoji of several code points (flags, skin tones) may lose its last ones |
 | Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
 | Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
 | Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the top-rated list over a typed query |
@@ -124,7 +124,9 @@ show is not running, or it ended the year it started) and full dates in English 
 - State stores `@StringRes`, not resolved strings: the reducer stays free of `Context`.
 - Names, summaries, genres, statuses and languages from TVMaze are shown as received. Only three title-case spellings
   go through strings in sentence case ("Science-Fiction" → "Science fiction", "To Be Determined" → "To be determined",
-  "In Development" → "In development"); any other value, known or not, is shown as received.
+  "In Development" → "In development"); any other value, known or not, is shown as received. Statuses are typed in
+  the domain (`ShowStatus`), so each known one has its string ("Running", "Ended" as before) and an unknown one is
+  `Other`, shown as TVMaze sends it.
 - Dates, day names, times and numbers are formatted by the UI with one constant locale, `AppLocale` (`Locale.US`,
   `:core:designsystem`), whatever the phone's language: "Feb 20, 2022", "Sunday", rating "7.8". UI models keep the raw
   value; the detail's years ("2008–2013", "Since 2022") are written with `Int.toString`, never `String.format` (the phone's locale).
