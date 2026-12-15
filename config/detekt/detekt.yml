@@ -49,10 +49,10 @@ style:
     # extended, never used alone (a bare BaseRepository() is a repository of nothing). Test bases likewise.
     excludes: ['**/test/**', '**/BaseRepository.kt', '**/BaseDataSource.kt']
   StringShouldBeRawString:
-    # The only escaped strings are the architecture tests' Kotlin samples and regex patterns: a sample holds line
-    # breaks and quotes that a constant raw string cannot (ktlint wants a multi-line raw string trimmed, which is no
-    # longer constant), and a pattern reads next to its sample in the same escaped form.
-    active: false
+    # Active for production code. Test sources hold escaped Kotlin samples and regex patterns on purpose: a sample
+    # holds line breaks and quotes that a constant raw string cannot (ktlint wants a multi-line raw string trimmed,
+    # which is no longer constant), and a pattern reads next to its sample in the same escaped form.
+    excludes: ['**/architecture-tests/**', '**/test/**']
   MagicNumber:
     # Color tokens are data, not magic numbers; tests use literal fixtures.
     excludes: ['**/test/**', '**/androidTest/**', '**/testing/src/main/**', '**/designsystem/theme/**']
