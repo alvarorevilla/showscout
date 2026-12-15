@@ -355,7 +355,7 @@ private fun SearchErrorPreview() = SearchPreview(SearchContent.Error(DataError.N
 @Composable
 private fun SearchSuccessPreview() = SearchPreview(SearchContent.Success(PreviewRows))
 ```
-The detail follows the same shape: `DetailRoute(showId, title, onBack)` gets its ViewModel with assisted injection
+The detail follows the same shape: `DetailRoute(showId, knownName, onBack)` gets its ViewModel with assisted injection
 (`hiltViewModel<DetailViewModel, DetailViewModel.Factory>(creationCallback = { it.create(showId) })`), and its links
 are `ScoutLinkButton`s that report `DetailEvent.LinkFailed` (a snackbar) instead of crashing. They sit in the header
 under the genres with `ScoutLinkButtonDefaults.StartAlignedContentPadding`, so they start where the header text starts;

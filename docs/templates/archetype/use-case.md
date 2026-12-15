@@ -4,8 +4,8 @@
 
 ## Purpose
 A single contract for every business operation: one input, one output, one suspending entry point. It gives
-ViewModels a uniform way to call domain logic and gives business rules (e.g. "queries shorter than 2 characters
-return an empty list without calling the repository") a home that is neither the UI nor the repository.
+ViewModels a uniform way to call domain logic and gives business rules (e.g. ranking the highly rated shows) a home
+that is neither the UI nor the repository.
 
 ## Why it is designed this way
 - **Interface, not abstract class.** A use case has no shared state or behavior to inherit; an interface only

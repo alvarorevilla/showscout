@@ -10,7 +10,7 @@ thread safety and clock handling are written and tested once (see [cache](../../
 - **Generic engine, separate cache data sources.** `InMemoryCache<K, V>` knows nothing about shows; each feature
   wraps it in a small class per responsibility (search results by query, detail by id). Separate instances keep
   key spaces and types apart and let each be injected where needed.
-- **`Mutex` guards both reads and writes.** The backing `mutableMapOf` is not thread-safe, and `get` is not
+- **`Mutex` guards both reads and writes.** The backing access-ordered `LinkedHashMap` is not thread-safe, and `get` is not
   read-only: it removes an expired entry. Concurrent searches on the IO pool could otherwise corrupt the map.
   A coroutine `Mutex` suspends instead of blocking a thread, unlike `synchronized`.
 - **Expiry checked on read (lazy).** No timers or background jobs: an entry is evicted the first time it is read

@@ -93,7 +93,8 @@ show is not running, or it ended the year it started) and full dates in English 
 - [ ] Headings marked with `semantics { heading() }` (top bar title, section titles), each once: the detail header repeats
   the name as plain text, so TalkBack's heading list does not have it twice.
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
-- [ ] Messages that replace the content without moving focus are polite live regions too: "No shows found for “…”."
+- [ ] Messages that replace the content without moving focus are polite live regions too: "No shows found for “…”.",
+  "Loading results" and the detail's "Loading show".
   (`ScoutEmpty`) and the search hints ("type at least 2 characters", no rated shows), so TalkBack reads them after
   the typed letter. So are "Loading results" and the lists, which say how many shows they hold ("10 shows",
   `search_results_count`) from a box around the list: the list itself changes on every scroll.
@@ -110,7 +111,7 @@ show is not running, or it ended the year it started) and full dates in English 
   open details" (`onClickLabel`, `search_open_details`).
 
 ## i18n
-- English only (owner decision, #103): `values/` alone, and the APK keeps only English resources
+- English only (owner decision): `values/` alone, and the APK keeps only English resources
   (`androidResources.localeFilters += "en"`), so library strings (Material, Compose, TalkBack labels) are English too.
   Why: the API has no Spanish (TVMaze has no language parameter; summaries and most titles come in English), so a
   Spanish interface read half translated. If the API served Spanish, the app would ship both languages with a
@@ -166,11 +167,11 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   waits for the next reconnection (or a tap), since retrying on every error while online could loop.
 - **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centered on screen (an
   error's Retry) stays above the keyboard.
-- **Edge-to-edge lists** (owner decision, #86): the search list and the detail content scroll under the navigation
+- **Edge-to-edge lists** (owner decision): the search list and the detail content scroll under the navigation
   bar; the bottom inset (bar or keyboard) is their content padding, so the last item clears it. Empty, error and
   hint states pad by it outside their own scroll. The JVM screenshots have no system bars, so this is checked on the phone
   (gesture and 3-button navigation, keyboard open).
-- **Automatic retry only while the screen is observed** (#86): a reconnection while the app is in the background
+- **Automatic retry only while the screen is observed**: a reconnection while the app is in the background
   (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it
   retries once at once (`retryConnectivityErrors`, over `NetworkMonitor.retryWhenOnline`). The note "We’ll try again
   automatically when the connection comes back." shows only while the device is offline, when a reconnection is the

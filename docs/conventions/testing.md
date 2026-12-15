@@ -42,7 +42,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | App graph provides the repository (shared) and the Logger per build type; the app starts without the live API | `AppGraphTest`, `LoggerModuleTest`, `LogcatLoggerTest`, `MainActivityTest` (Robolectric, Hilt, local server) | app |
 | Each `DataError` → one message and the only recovery that works (Back for `NotFound`, auto-retry for `Network`); only `Network` waits for the network (`isConnectivity`), and the UI's `RetryWhenOnline` follows it | `DataErrorTest`, `ErrorUiTest`, `ScoutErrorTest` | core domain, core ui |
 | Search field: keyboard Search, clear button; 100-character cap while typing (`SearchQueryCap`) | `ScoutSearchFieldTest`, `SearchScreenTest` | design system, presentation |
-| Touch targets ≥ 48 dp, headings, live regions (errors, no results, search hint), loading description | `ScoutButtonTest`, `ScoutSearchFieldTest` (clear button), `ScoutTopAppBarTest`, `ScoutErrorTest`, `SearchScreenTest` "polite live region", `ThemeSwitchTest` (one assertion: `assertTouchTargetIsAtLeast`) | design system, core ui |
+| Touch targets ≥ 48 dp, headings, live regions (errors, no results, search hint), loading description | `ScoutButtonTest`, `ScoutSearchFieldTest` (clear button), `ScoutTopAppBarTest`, `ScoutErrorTest`, `SearchScreenTest` and `DetailScreenTest` "polite live region", `ThemeSwitchTest` (one assertion: `assertTouchTargetIsAtLeast`) | design system, core ui |
 | Effects handled only while visible, once and in order | `ObserveEffectsTest` | core ui |
 | Every component and screen state in light and dark | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` (Roborazzi) | design system, core ui |
 | README and docs never link to a missing file; the screenshots page, linked from the README, shows the screenshot references (search, detail, error; light and dark) | `DocsLinksTest` | architecture tests |
@@ -64,7 +64,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Loading only after 150 ms, once, never after the work ends | `DelayedLoadingTest` | core presentation |
 | A link opens its URL or reports the failure, never crashes; it is read as a link (its URL as a link annotation, not the button role), with a 48 dp touch target | `ScoutLinkButtonTest` | design system |
 | The search field keeps its name with text (hint text) and the focus after Clear | `ScoutSearchFieldTest` | design system |
-| Loading and the lists are polite live regions; the lists say how many shows ("1 show", "2 shows") | `SearchScreenTest` | presentation |
+| Loading and the lists are polite live regions; the lists say how many shows ("1 show", "2 shows") | `SearchScreenTest`, `DetailScreenTest` (the detail's loading) | presentation |
 | The detail name is a heading once (top bar); the links sit in the header under the genres, at their start edge | `DetailScreenTest`, `DetailScreenScreenshotTest` | presentation |
 | Keyboard Search on a new text, then the field back to the old one within one snapshot apply: the old one is searched | `SearchCancellationTest` | presentation |
 | Genres, status and language as TVMaze gives them (three title-case spellings in sentence case); unknown ones as received; each status typed by the mapper (`ShowStatus`, `Other` for an unknown one) | `ShowMapperTest`, `ShowDetailUiModelTest`, `SearchScreenTest`, `DetailScreenTest` | data, presentation |
@@ -113,7 +113,7 @@ candidate installed (`./gradlew installDebug`), and the result is written in the
 | Cache | Repeat a query within 5 min: instant, no skeleton; after 5 min: loads again |
 | Offline | Airplane mode → error with Retry; disable airplane mode → retries by itself |
 | Edge to edge | Search list and detail scroll under the navigation bar; the last item clears it (gesture and 3-button navigation); with the keyboard open the error's Retry stays above it |
-| Errors | Detail of a removed show (MockWebServer 404 in E2E) → Back; link with no browser → message, no crash |
+| Errors | Detail of a removed show (404) → Back; link with no browser → message, no crash |
 | Navigation | Double tap on a row opens one detail; back returns to the same scroll position and query |
 | Lifecycle | Rotation keeps state; "Don't keep activities" (developer options) restores the query |
 | Appearance | Light and dark, font scale 200 %, small and large screen |
@@ -138,7 +138,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Forbidden calls: no `GlobalScope`, `runBlocking` (outside the tests listed by path) or `collectAsState`, read in code only (`ForbiddenCallsRulesTest`).
 - Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`, by import, member import or qualified name; use cases never catch (`try`/`catch` with or without a space, the Flow `.catch` operator, any `*Catching` (`runCatching`, `mapCatching`, `recoverCatching`), the Flow `retry` / `retryWhen`, read in code only); no `runCatching` in production code (`CancellationRulesTest`); no `!!` anywhere.
 - Strings: no string literal outside a `const val`, in production, tests and build-logic.
-- Locale: only `:core:designsystem`'s `locale` package chooses or reads a locale (`AppLocale`, `appResources`): `java.util.Locale` imported or qualified, Compose's `Locale.current`, `Locale.getDefault`, a configuration's `locales`.
+- Locale: only `:core:designsystem`'s `locale` package chooses or reads a locale (`AppLocale`, `appPluralStringResource`): `java.util.Locale` imported or qualified, Compose's `Locale.current`, `Locale.getDefault`, a configuration's `locales`.
 - Every Konsist assertion is `strict = true`, so a rule fails instead of passing on an empty scope.
 - Each text-scanning rule has self-tests on samples (a use is found in each form, never in strings or comments); each
   rule on imports, parents or visibility is self-tested on sample files in `src/test/resources/samples`, parsed by
@@ -153,13 +153,14 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - Assertions come from `kotlin.test` (`assertEquals`, `assertIs<T>` with smart cast, `assertNull`, `assertSame`); never `org.junit.Assert`.
 - **TDD:** write the failing test first; commit `test(...)` before `feat(...)`.
 - Test bodies are split with `// Given`, `// When`, `// Then` comments, matching the test name.
-- **Coroutines:** `runTest` everywhere, except where real Coil threads do the work (`ImageLoaderTest`, `CoilImagePreloaderTest`, `ScoutAsyncImageTest`): there `runBlocking` waits in real time, since virtual time cannot advance threads it does not own (the only `runBlocking` allowed: `ForbiddenCallsRulesTest` lists them by path); `MainDispatcherRule(StandardTestDispatcher())` from `:core:testing` for ViewModels; advance with `advanceTimeBy` / `advanceUntilIdle`.
+- **Coroutines:** `runTest` everywhere, except where real Coil threads do the work (`ImageLoaderTest`, `CoilImagePreloaderTest`, `ScoutAsyncImageTest`): there `runBlocking` waits in real time, since virtual time cannot advance threads it does not own (the only `runBlocking` allowed: `ForbiddenCallsRulesTest` lists them by path); `MainDispatcherRule(StandardTestDispatcher())` from `:core:testing` for ViewModels; advance with `advanceTimeBy` / `advanceUntilIdle`. `SearchFuzzTest` and `SearchFollowOrderTest` call `Dispatchers.setMain` themselves, once per main dispatcher they compare (queued and eager), since one rule fixes one dispatcher for the whole test.
 - **Real-time exceptions**, each bounded and deterministic in its result:
   - `ShowRemoteDataSourceImplTest` read timeout: OkHttp's socket timeout runs on its own threads (200 ms), and the server never answers, so the result is always `Timeout`.
   - `ShowRemoteDataSourceImplTest` held response: the request is awaited on a real thread (`takeRequest`), since OkHttp sends it from its own threads; a latch holds the answer.
   - `InMemoryCacheTest` concurrent writers and readers: on `Dispatchers.Default`, so the `Mutex` is proven under real contention, which one virtual thread never creates.
   - `MainActivityTest`: `waitUntil` in real time while the real DataStore reads the settings on its own threads.
   - `ScoutAsyncImageTest`: `waitUntil` in real time while Coil decodes on its own threads.
+  - `DeviceFrame` (`SearchScreenFuzzTest`, `SearchFieldWritesTest`): the snapshot apply is sent from a real thread, joined before the frame, so the ViewModel resumes as a posted main-thread task, as on a device.
   - `NetworkModuleTest`: one real OkHttp call to a `MockWebServer`, read back with `takeRequest`; the response is queued first, so it returns at once.
 - **Clock:** `TestTimeSource` for TTL tests (`timeSource += 5.minutes`); MUST NOT use `Thread.sleep` or real `delay`.
 - **Fakes over mocks** for stateful collaborators. MockK only to verify interactions: in the use-case tests (the brief asks for mocked repositories), every behavior (the result, the ranking, a failure returned unchanged) runs on `FakeShowRepository`, and each MockK test verifies the calls with `coVerify(exactly = 1)` and `confirmVerified` (asked once, with that argument, nothing else; once also on failure and on cancellation, whose throw only a mock can stub).
