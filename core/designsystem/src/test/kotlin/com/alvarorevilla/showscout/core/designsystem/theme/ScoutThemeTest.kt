@@ -64,7 +64,7 @@ class ScoutThemeTest {
         Snapshot.sendApplyNotifications()
         composeRule.mainClock.advanceTimeByFrame()
 
-        // Then: no per-color fade, which would make background and text both mid-gray half-way
+        // Then: no per-color fade, which would make background and text both mid-gray halfway
         assertSameColors(ScoutDarkColorScheme, colors)
     }
 

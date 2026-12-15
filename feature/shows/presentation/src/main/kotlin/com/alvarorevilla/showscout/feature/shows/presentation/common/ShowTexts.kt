@@ -11,7 +11,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 /*
  * TVMaze sends genres and languages in English, and the app is English, so they are shown as
  * received. The only genre exception is "Science-Fiction", whose spelling reads oddly next to the
- * app's sentence-case text; a full table of every genre was rejected, since all the others would
+ * app's sentence-case text. *Rejected:* a full table of every genre, where all the others would
  * map to themselves.
  */
 
@@ -24,6 +24,12 @@ internal const val PART_SEPARATOR = " · "
 
 /** The same mark on its own, between two separate texts ("★ 7.8 · MGM+"). */
 internal const val PART_MARK = "·"
+
+/**
+ * From this font scale a fixed layout no longer fits its words: the detail's label column moves
+ * above its value and a row's subtitle wraps instead of being cut.
+ */
+internal const val LARGE_FONT_SCALE = 1.5f
 
 /** Between the items of a list: "Drama, Comedy". */
 internal const val LIST_SEPARATOR = ", "

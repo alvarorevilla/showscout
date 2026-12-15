@@ -41,8 +41,8 @@ internal suspend fun <T> withDelayedLoading(
  * [onLoading] runs only if both take longer than [LOADING_DELAY_MS]. The outcome is folded into the
  * screen's result: [onSuccess] or [onFailure]. Errors arrive as `Outcome.Failure`: nothing is
  * caught, so a cancellation (a newer load) stops it at once. *Rejected:* each ViewModel writing the
- * same delayed loading, preload and fold, which drifted (one preloaded before the fold, the other
- * after a guard).
+ * same delayed loading, preload and fold, copies that would drift apart (one preloading before the
+ * fold, the other after a guard).
  */
 suspend fun <T, E, R> ImagePreloader.loadWithSkeleton(
     request: suspend () -> Outcome<T, E>,

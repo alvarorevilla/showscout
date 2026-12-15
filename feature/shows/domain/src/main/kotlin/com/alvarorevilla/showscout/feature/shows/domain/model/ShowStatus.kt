@@ -3,7 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.domain.model
 /**
  * Where a show is in its life, as TVMaze reports it. Typed so the rules that depend on it ("Since
  * 2022" only while running) are decided here, and presentation maps each case to its text instead
- * of comparing TVMaze's spellings. *Rejected:* a plain `String`, which spread the spelling
+ * of comparing TVMaze's spellings. *Rejected:* a plain `String`, which would spread the spelling
  * `"Running"` into the UI; an enum without [Other], which would hide a status TVMaze adds later.
  */
 sealed interface ShowStatus {

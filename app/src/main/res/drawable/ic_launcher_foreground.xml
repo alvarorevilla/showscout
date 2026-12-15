@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   ShowScout mark: a TV with a magnifying glass on its screen ("scouting shows").
-  Adaptive icon foreground (108dp canvas, artwork inside the 66dp safe zone), amber on the graphite background.
+  Adaptive icon foreground (108dp canvas, artwork inside the 66dp safe zone), amber on the graphite
+  background.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"

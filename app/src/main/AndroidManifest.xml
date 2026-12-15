@@ -13,10 +13,11 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.ShowScout.Starting">
 
-        <!-- configChanges: a change of light/dark, or of the phone's language (the app stays English and
-             left to right), only redraws what changes (Compose reads the new configuration); the screen is
-             not recreated, so nothing flickers and it keeps its state. A language change also reports
-             layoutDirection and screenLayout, so they are handled too. -->
+        <!-- configChanges: a change of light/dark, or of the phone's language (the app stays
+             English and left to right), only redraws what changes (Compose reads the new
+             configuration); the screen is not recreated, so nothing flickers and it keeps its
+             state. A language change also reports layoutDirection and screenLayout, so they are
+             handled too. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="locale|layoutDirection|screenLayout|uiMode"

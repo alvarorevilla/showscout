@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.height
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -41,10 +43,12 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Every user action becomes the right event; accessibility of rows and loading; effects never wait
@@ -314,6 +318,27 @@ class SearchScreenTest {
     }
 
     @Test
+    @Config(fontScale = LARGE_FONT)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `GIVEN 200 percent font WHEN a row is shown THEN its subtitle wraps, not cut`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        assertTrue(subtitleToNameHeight() > 1)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `GIVEN normal font WHEN a row is shown THEN its subtitle on one line`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        assertTrue(subtitleToNameHeight() < 1)
+    }
+
+    @Test
     fun `GIVEN a network error while offline WHEN rendered THEN it says it retries by itself`() {
         // When
         render(
@@ -516,6 +541,16 @@ class SearchScreenTest {
         composeRule.onNodeWithText(TOO_SHORT_EN).assertExists()
     }
 
+    /**
+     * The row's subtitle height over its one-line name's: the subtitle's line is shorter than the
+     * name's, so above 1 only when it wraps.
+     */
+    private fun subtitleToNameHeight(): Float {
+        fun height(text: String) = composeRule.onNodeWithText(text, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().height.value
+        return height(SUBTITLE_SPOKEN) / height(NAME)
+    }
+
     private companion object {
         /** The 100-character cap the test names state, pinned: changing it must fail them. */
         const val MAX_LENGTH = 100
@@ -535,6 +570,7 @@ class SearchScreenTest {
         const val SPACED_QUERY = " from "
         const val MORE_TEXT = " and"
         const val ARABIC = "ar"
+        const val LARGE_FONT = 2.0f
         const val TOO_SHORT_EN = "Type at least 2 characters."
         const val HEADING_EN = "Highly rated"
         const val RATING_EN = "7.8"

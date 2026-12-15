@@ -67,7 +67,7 @@ class LayerRulesTest {
     }
 
     @Test
-    fun `GIVEN a domain repository import and a use case import WHEN checked THEN only the first`() {
+    fun `GIVEN a repository import and a use case import WHEN checked THEN only the first`() {
         // When
         val found = listOf(
             sampleFile(REPOSITORY_IMPORT),
@@ -85,7 +85,7 @@ class LayerRulesTest {
      * intent if someone adds the dependency.
      */
     @Test
-    fun `GIVEN data files WHEN inspecting imports THEN nothing from presentation, core ui or design system`() {
+    fun `GIVEN data files WHEN inspecting imports THEN no presentation, ui or design system`() {
         // Given
         val dataFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DATA_LAYER) }
 
@@ -94,7 +94,7 @@ class LayerRulesTest {
     }
 
     @Test
-    fun `GIVEN presentation, core ui, design system, lookalike imports WHEN checked THEN all but last`() {
+    fun `GIVEN UI and lookalike imports WHEN checked THEN all but the lookalike`() {
         // When
         val found = listOf(
             sampleFile(PRESENTATION_IMPORT),
@@ -139,7 +139,9 @@ class LayerRulesTest {
         import.name.isOwnLayerImport(DOMAIN_LAYER) && import.name.isInLayer(REPOSITORY_PACKAGE)
     }
 
-    /** Whether the file imports presentation code of any module, `:core:ui` or `:core:designsystem`. */
+    /**
+     * Whether the file imports presentation code of any module, `:core:ui` or `:core:designsystem`.
+     */
     private fun KoFileDeclaration.importsUi(): Boolean = imports.any { import ->
         import.name.isOwnLayerImport(PRESENTATION_LAYER) ||
             import.name.isInPackage(CORE_UI_PACKAGE) ||

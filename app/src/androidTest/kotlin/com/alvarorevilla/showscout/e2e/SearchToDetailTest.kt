@@ -203,13 +203,13 @@ class SearchToDetailTest {
         const val HIGHLY_RATED_DETAIL_TARGET = "/shows/169"
 
         /**
-         * First "from" result, titled in capitals: on screen whatever its size, and only in those
-         * results (not on the start screen nor in the "lost" results; the other "from" titles, such
+         * First "from" result, named in capitals: on screen whatever its size, and only in those
+         * results (not on the start screen nor in the "lost" results; the other "from" names, such
          * as "From Darkness", differ as a whole text).
          */
         const val FROM = "FROM"
 
-        /** Title of the first "lost" result (three shows share it). */
+        /** Name of the first "lost" result (three shows share it). */
         const val LOST = "Lost"
         const val TIMEOUT_MS = 10_000L
 

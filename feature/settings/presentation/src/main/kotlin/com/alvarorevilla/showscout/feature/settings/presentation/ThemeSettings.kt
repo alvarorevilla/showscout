@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * The one entry point of settings for `:app`: the settings the app shows and the theme switch.
  * The ViewModel, its state, events and results stay internal, so the app cannot send a result or
- * read the pending choice. *Rejected:* a public ViewModel, which made its state, event and result
- * types public too (they are its supertype's arguments).
+ * read the pending choice. *Rejected:* a public ViewModel, which would make its state, event and
+ * result types public too (they are its supertype's arguments).
  */
 class ThemeSettings internal constructor(private val viewModel: SettingsViewModel) {
 

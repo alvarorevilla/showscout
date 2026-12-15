@@ -57,7 +57,7 @@ class PublicModifierRulesTest {
     }
 
     @Test
-    fun `GIVEN the word only in strings, comments and backticked names WHEN scanned THEN nothing`() {
+    fun `GIVEN the word only in strings, comments, backticked names WHEN scanned THEN nothing`() {
         // When
         val lines = publicModifierLines(CODE_WITHOUT_PUBLIC)
 
@@ -65,7 +65,9 @@ class PublicModifierRulesTest {
         assertEquals(emptyList(), lines)
     }
 
-    /** 1-based lines with `public` in code: outside strings, chars, comments and backticked names. */
+    /**
+     * 1-based lines with `public` in code: outside strings, chars, comments and backticked names.
+     */
     private fun publicModifierLines(text: String): List<Int> {
         val code = text.codeOnly().replace(backtickedName) { BLANK.repeat(it.value.length) }
         return publicModifier.findAll(code)

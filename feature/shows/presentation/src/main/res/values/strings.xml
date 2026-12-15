@@ -41,7 +41,8 @@
     <string name="detail_imdb">IMDb</string>
     <string name="detail_loading">Loading show</string>
 
-    <!-- TVMaze values whose spelling reads oddly in sentence-case text; every other genre is shown as received. -->
+    <!-- TVMaze values whose spelling reads oddly in sentence-case text; every other genre is
+         shown as received. -->
     <string name="genre_science_fiction">Science fiction</string>
     <!-- The statuses the app knows; an unknown one is shown as TVMaze sends it. -->
     <string name="status_running">Running</string>

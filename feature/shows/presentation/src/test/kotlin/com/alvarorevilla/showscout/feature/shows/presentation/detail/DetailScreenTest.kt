@@ -664,7 +664,7 @@ class DetailScreenTest {
         const val UNKNOWN_LANGUAGE = "Scottish Gaelic"
         const val RATING = 7.8
         const val RATING_EN = "7.8"
-        const val RATING_LABEL_EN = "Rating 7.8"
+        const val RATING_LABEL_EN = "Rating 7.8 out of 10"
         const val OFFICIAL_SITE = "https://www.mgmplus.com/series/from"
         const val IMDB_URL = "https://www.imdb.com/title/tt9813792/"
         const val PREMIERED_EN = "Feb 20, 2022"

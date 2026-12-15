@@ -79,30 +79,15 @@ interface NetworkMonitor {
  * - A reconnection (a change to online after the first value) retries at once if the [content]
  *   is [ContentStatus.WaitingForNetwork]. If a load is in flight then ([ContentStatus.Loading]),
  *   the retry belongs to that exact load's outcome: the first content after it that is not that
- *   load uses it if it waits for the network, else drops it, so another load started before the
- *   outcome (a new search typed, a cleared field) drops it too.
+ *   load uses it if it waits for the network, else drops it.
  * - A return to the screen ([isReturning]) while online is caught up once, but only for content
- *   that already waits for the network: a reconnection nobody observed may have been missed. It
- *   never keeps a retry for later content.
+ *   that already waits for the network. It never keeps a retry for later content.
  * - Going offline drops any retry: the coming reconnection brings a new one.
  *
- * Not on the first observation: the first value is the current state, not a reconnection, and an
- * error that happened while online must not be repeated just because the screen appeared or a
- * reconnection happened earlier. At most one retry per reconnection: a retry that fails the same
- * way while online waits for the next reconnection, so a network error under a connection that
- * looks online never loops. A Retry tapped just before a reconnection, while its error still shows
- * (the skeleton waits 150 ms), can start a second request: `LatestAttemptRunner.replace()` cancels
- * the first in the same call, so only one answer is delivered, and no retry is kept for later
- * since the content was an error, not a load, at the reconnection.
- *
- * One subscription: index 0 is the current state, every later index a change, also when two
- * values reach `combine` at once and only the last is seen. *Rejected:* reading the current state
- * with `first()` and then subscribing again for the reconnections (on a shared monitor the second
- * subscription could land while sharing was stopping, and a restarted upstream's seed looked like
- * a reconnection: a second retry); reading the visible content only at each reconnection (an error
- * of a request in flight across it, landing just after, was never retried, though the screen
- * promised to try again); a retry kept from a reconnection or a return until any error used it (an
- * error minutes later, while online, was repeated).
+ * Not on the first observation: the first value is the current state, not a reconnection. A retry
+ * that fails the same way while online waits for the next reconnection, so nothing loops. One
+ * subscription: index 0 is the current state, every later index a change, also when two values
+ * reach `combine` at once. *Rejected:* see decision "Back-online retry".
  *
  * @param content what the visible content means for the retry, current value first.
  */
@@ -141,9 +126,8 @@ private const val NOT_SEEN = -1
 /**
  * What a screen's visible content means for the automatic retry ([retryWhenOnline]). Three states,
  * because a reconnection must tell an error to retry now from a load whose outcome is still to
- * come: only that outcome may use the reconnection's retry. *Rejected:* a `Boolean` "waits for the
- * network", which could not see a load in flight, so the retry was kept until any later error used
- * it, also one that happened minutes later while online.
+ * come: only that outcome may use the reconnection's retry. *Rejected:* a `Boolean` (decision
+ * "Back-online retry").
  */
 sealed interface ContentStatus {
     /** A connectivity error is on screen: a reconnection can fix it. */
@@ -155,8 +139,7 @@ sealed interface ContentStatus {
      * @property load which load, compared with `equals` (so it needs a stable one): a
      *   reconnection's retry follows the load in flight then and ends when another one starts (a
      *   new search typed before the answer). Search uses the query, so a reload of the same text
-     *   keeps it. *Rejected:* a load without identity, whose retry was used by whichever
-     *   load ended next, also one started after the reconnection while online.
+     *   keeps it.
      */
     data class Loading(val load: Any) : ContentStatus
 

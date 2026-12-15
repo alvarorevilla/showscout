@@ -7,7 +7,7 @@ Screens are stateless functions of `State`, so each state below has a preview an
 ## Theme
 - Material 3 with the brand palette on every Android version (no dynamic color), Manrope titles; light and dark (`ScoutTheme`, `:core:designsystem`).
 - Colors and typography come only from `ScoutTheme.colors` / `ScoutTheme.typography` (the `MaterialTheme` roles, read without importing Material); no hardcoded colors or text sizes in features.
-- Light and dark switch in one frame, as the system's own switch does: a per-color fade turned the whole screen gray half-way.
+- Light and dark switch in one frame, as the system's own switch does: a per-color fade would turn the whole screen gray halfway.
 
 ## Design system
 Every visual building block comes from the design system, prefixed `Scout` (as Now in Android prefixes its components with `Nia`). **A component used in two places moves to the design system** (owner rule):
@@ -25,7 +25,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutIconButton` | `:core:designsystem` | `IconButton` for top-bar actions (the theme switch), 48 dp target |
 | `AppLocale` / `appResources()` / `appPluralStringResource` | `:core:designsystem` | Not a component: the one formatting locale (`Locale.US`) and the app's resources resolved with it, for every string with a number |
 | `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
-| `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0" (search row and detail) |
+| `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0 out of 10" (search row and detail) |
 | `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
 | `ScoutSkeleton` | `:core:designsystem` | Gray block with shimmer: the building block of every loading skeleton |
 | `ScoutEmpty` / `ScoutError` | `:core:ui` | Empty and error-with-Retry screen states |
@@ -35,7 +35,7 @@ Why: one place for look and behavior, own components distinguishable from Materi
 ## States
 ### Top bar of the search screen
 One action at the top right (the theme switch, `ThemeSettings.ThemeSwitch`): the icon of the current theme (sun/moon, light ↔ dark). There is
-no language switch: the app is English only, like TVMaze's content. Its label says the state and what a tap does ("Theme: light. Switch to dark."); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
+no language switch: the app is English only, like TVMaze's content. Its label says the state and what a tap does ("Theme: light. Switch to dark."), and TalkBack reads it as a switch with its state ("Dark theme off", `Role.Switch`); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
 happens in one frame.
 
 ### Search (`SearchContent`)
@@ -100,7 +100,7 @@ show is not running, or it ended the year it started) and full dates in English 
 - [ ] The search field keeps a name with text in it (the placeholder is its hint text) and keeps the focus after Clear.
 - [ ] Links are read as links, not buttons (`ScoutLinkButton`).
 - [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping or broken words (detail rows put the
-  label above the value from 1.5×; checked by a 200 % screenshot).
+  label above the value and the row subtitle wraps from 1.5×, `LARGE_FONT_SCALE`; checked by 200 % screenshots).
 - [ ] Visual separators ("·") are hidden from TalkBack: the header's mark is cleared, and a line of parts (the row's
   "2022 · Drama", the schedule's "Sunday · 22:00") is read with a pause instead (`readAsParts`); related lines are one
   merged item.
@@ -145,7 +145,7 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - A skeleton line is as tall as the text it stands for: the height comes from the theme's type scale
   (`lineHeight` of the style, in dp at the current font scale), not from a copied number. The row and the detail
   skeletons share one helper (`SkeletonLine` + `lineHeightOf`, the presentation module's `common` package): a bar
-  centered in a box of that height, so the row skeleton's title, subtitle and rating bars sit where those lines do.
+  centered in a box of that height, so the row skeleton's name, subtitle and rating bars sit where those lines do.
 - The screen's loading state repeats the row skeleton (lists) or composes section skeletons (detail).
 - The whole skeleton is one accessibility node with a "Loading" description (`clearAndSetSemantics`).
 - Every skeleton has a screenshot test next to its real counterpart's.

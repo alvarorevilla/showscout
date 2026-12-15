@@ -25,9 +25,9 @@ private val Spacing = 4.dp
 
 /**
  * A show's rating: star + value with one decimal in [AppLocale] ("8.0" on any phone), read by
- * TalkBack as "Rating 8.0" instead of a bare number. Used by the result row and the detail, so it
- * lives here: a component used in two places belongs to the design system, so it has one look and
- * one accessibility label everywhere.
+ * TalkBack as "Rating 8.0 out of 10" instead of a bare number. Used by the result row and the
+ * detail, so it lives here: a component used in two places belongs to the design system, so it has
+ * one look and one accessibility label everywhere.
  */
 @Composable
 fun ScoutRating(

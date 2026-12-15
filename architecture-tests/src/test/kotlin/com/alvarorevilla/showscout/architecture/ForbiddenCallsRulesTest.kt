@@ -14,7 +14,9 @@ private const val VIOLATIONS_MESSAGE =
 private const val VIOLATION_SEPARATOR = "\n"
 private const val LOCATION_SEPARATOR = ":"
 
-/** The tests where real Coil threads do the work (testing.md): virtual time cannot wait for them. */
+/**
+ * The tests where real Coil threads do the work (testing.md): virtual time cannot wait for them.
+ */
 private const val IMAGE_LOADER_TEST =
     "app/src/test/kotlin/com/alvarorevilla/showscout/ImageLoaderTest.kt"
 private const val COIL_IMAGE_PRELOADER_TEST =
@@ -30,9 +32,9 @@ private val runBlockingTests =
 
 /**
  * The forbidden calls of code-style.md fail the build: `GlobalScope` (never cancelled),
- * `runBlocking` (freezes the thread it runs on; allowed only in the tests listed above, by path) and
- * `collectAsState` (keeps collecting in the background). Every `.kt` and `.kts` file is scanned,
- * ignoring strings, chars and comments. *Rejected:* detekt, whose coroutine rules cover
+ * `runBlocking` (freezes the thread it runs on; allowed only in the tests listed above, by path)
+ * and `collectAsState` (keeps collecting in the background). Every `.kt` and `.kts` file
+ * is scanned, ignoring strings, chars and comments. *Rejected:* detekt, whose coroutine rules cover
  * `GlobalScope` only, so the other two would need a second mechanism.
  */
 class ForbiddenCallsRulesTest {
@@ -95,7 +97,9 @@ class ForbiddenCallsRulesTest {
         assertEquals(emptyList(), lines)
     }
 
-    /** 1-based lines with a forbidden call in code; `runBlocking` skipped if [runBlockingAllowed]. */
+    /**
+     * 1-based lines with a forbidden call in code; `runBlocking` skipped if [runBlockingAllowed].
+     */
     private fun forbiddenCallLines(text: String, runBlockingAllowed: Boolean): List<Int> {
         val code = text.codeOnly()
         val rules = if (runBlockingAllowed) {

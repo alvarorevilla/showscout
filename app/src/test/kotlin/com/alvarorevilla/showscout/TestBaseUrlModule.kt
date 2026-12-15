@@ -20,7 +20,7 @@ private const val EMPTY_LIST = "[]"
  */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [BaseUrlModule::class])
-object TestBaseUrlModule {
+internal object TestBaseUrlModule {
 
     /** Started on first use and shared by the test JVM; a test that needs answers uses its own. */
     private val server by lazy {

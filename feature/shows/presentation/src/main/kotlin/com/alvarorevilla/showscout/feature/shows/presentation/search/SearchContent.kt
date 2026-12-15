@@ -34,8 +34,8 @@ internal sealed interface SearchContent {
     /**
      * The search failed with [cause]. The state keeps the domain error, so the ViewModel decides
      * the automatic retry from it ([DataError.isConnectivity]); [errorUi] is only what the screen
-     * draws. *Rejected:* keeping only the [ErrorUi], which made the render model the source of the
-     * retry rule.
+     * draws. *Rejected:* keeping only the [ErrorUi], which would make the render model the source
+     * of the retry rule.
      */
     data class Error(val cause: DataError) : SearchContent {
         /**

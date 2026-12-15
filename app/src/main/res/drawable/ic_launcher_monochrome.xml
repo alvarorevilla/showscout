@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  ShowScout mark, monochrome layer (Android 13+ themed icons): the same artwork in white; the system tints it.
+  ShowScout mark, monochrome layer (Android 13+ themed icons): the same artwork in white; the system
+  tints it.
   Same geometry as ic_launcher_foreground.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

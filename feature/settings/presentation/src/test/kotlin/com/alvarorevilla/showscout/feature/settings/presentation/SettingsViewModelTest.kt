@@ -162,7 +162,7 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `GIVEN a confirmed choice WHEN the store changes from outside THEN the screen follows it`() =
+    fun `GIVEN a confirmed choice WHEN the store changes from outside THEN the screen follows`() =
         runTest {
             // Given: Dark tapped, written and read back
             subscribe()

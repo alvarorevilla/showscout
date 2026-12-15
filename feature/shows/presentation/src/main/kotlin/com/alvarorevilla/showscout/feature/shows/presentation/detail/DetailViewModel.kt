@@ -42,8 +42,7 @@ internal class DetailViewModel @AssistedInject constructor(
      * Load attempts of [showId]: the first on [onInitialize], one more per Retry. The runner the
      * search planner uses: a Retry cancels the running load in the call (its request included) and
      * an answer of a replaced attempt is dropped even if already on its way, so only the last
-     * attempt can reach the screen. *Rejected:* a flow of attempt numbers with `flatMapLatest`
-     * only, whose replaced answer still landed after a Retry tapped while it was being delivered.
+     * attempt can reach the screen. See decision "Detail retry trigger".
      */
     private val attempts = LatestAttemptRunner(showId)
 
@@ -78,11 +77,8 @@ internal class DetailViewModel @AssistedInject constructor(
 
     /**
      * The monitor's value in the state while observed, so a network error says it retries by itself
-     * only while offline: the retry runs on a reconnection, and none is coming while online. Its
-     * own subscription, apart from the retry's: a repeated value only repeats a state, it never
-     * retries. A monitor that cannot follow the network reports online, so the note never promises
-     * a retry that nothing would run. *Rejected:* one more parameter of `retryConnectivityErrors`,
-     * which would mix the note into the retry rule shared by every screen.
+     * only while offline. Its own subscription, apart from the retry's. See decision
+     * "Automatic-retry note".
      */
     private suspend fun followConnectivity() = networkMonitor.isOnline
         .collect { isOnline -> dispatch(DetailResult.ConnectivityChanged(isOnline)) }
@@ -90,10 +86,10 @@ internal class DetailViewModel @AssistedInject constructor(
     /**
      * Every reduced state, for a test that must see each reduction in the call (the Retry race at
      * every interleaving): [state] passes through `stateIn` on the main thread, a task later, so a
-     * test reading it could miss a state that was replaced before that task ran. *Rejected:*
-     * reflection on the base class's private state; widening `reducedState` for every screen.
+     * test reading it could miss a state that was replaced before that task ran. See decision
+     * "Visibility for tests".
      */
-    internal val reducedStates: StateFlow<DetailState> get() = reducedState
+    val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.RetryClicked -> attempts.replace(showId)

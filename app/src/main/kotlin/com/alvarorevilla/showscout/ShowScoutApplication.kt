@@ -21,7 +21,7 @@ internal class ShowScoutApplication :
 
     /** Lazy: the client is created on the first image request, not at app start. */
     @Inject
-    internal lateinit var okHttpClient: Lazy<OkHttpClient>
+    lateinit var okHttpClient: Lazy<OkHttpClient>
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)

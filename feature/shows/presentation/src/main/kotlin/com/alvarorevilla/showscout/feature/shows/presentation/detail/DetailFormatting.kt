@@ -18,7 +18,7 @@ import java.time.format.TextStyle
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
-// Formatting in [AppLocale], whatever the phone's language; the UI model keeps raw values, so
+// Formatting in `AppLocale`, whatever the phone's language; the UI model keeps raw values, so
 // what is shown and what is tested come from one place.
 
 /**

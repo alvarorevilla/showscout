@@ -90,7 +90,7 @@ class ShowRepositoryImplTest {
     @Test
     fun `GIVEN FROM cached WHEN searching from THEN cache hit, the request kept as received`() =
         runTest {
-            // Given: the query arrives normalized by the use case; only the casing differs
+            // Given: the query arrives normalized by `SearchQuery`; only the casing differs
             remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
             repository.search(aSearchQuery(QUERY))
 

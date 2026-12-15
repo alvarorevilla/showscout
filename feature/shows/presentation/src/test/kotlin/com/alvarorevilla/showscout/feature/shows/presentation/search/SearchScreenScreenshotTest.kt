@@ -17,7 +17,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * One reference per search state, light and dark. The start screen and the results use real TVMaze
  * data and posters ([ScreenshotShows], as in the README); the rows' edge cases (no rating, genres
- * or poster, a name too long) have their own reference.
+ * or poster, a name too long) and the results at 200 % font have their own reference.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -71,6 +71,17 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     )
 
     @Test
+    @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS, fontScale = LARGE_FONT)
+    fun `GIVEN Success at 200 percent font WHEN rendered THEN each subtitle wraps, not cut`() =
+        capture(
+            SUCCESS_LARGE_FONT,
+            SearchState(
+                query = QUERY,
+                content = SearchContent.Success(ScreenshotShows.DARK_RESULTS)
+            )
+        )
+
+    @Test
     fun `GIVEN rows missing optional fields WHEN rendered THEN matches the reference`() =
         capture(EDGE_CASES, SearchState(query = FROM_QUERY, content = SearchContent.Success(ROWS)))
 
@@ -91,6 +102,8 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val EMPTY = "search_empty"
         private const val ERROR = "search_error"
         private const val SUCCESS = "search_success"
+        private const val SUCCESS_LARGE_FONT = "search_success_font_200"
+        private const val LARGE_FONT = 2.0f
         private const val QUERY = ScreenshotShows.DARK_QUERY
         private const val FROM_QUERY = "from"
         private const val EDGE_CASES = "search_rows_edge_cases"
