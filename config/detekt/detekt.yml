@@ -25,6 +25,11 @@ complexity:
     excludes: []
 
 coroutines:
+  SuspendFunSwallowedCancellation:
+    # The project's cancellation rule (CLAUDE.md rule 4): no runCatching around a suspend call, and a caught
+    # CancellationException is rethrown first. Fakes and tests count cancellations with core:testing's
+    # recordingCancellation (a finally), never by catching.
+    active: true
   InjectDispatcher:
     # DefaultAppDispatchers is the one production class that names Dispatchers.IO and Default: it is what
     # AppDispatchers injects (DispatchersRulesTest keeps it the only one). Tests may use real dispatchers on purpose
