@@ -145,7 +145,7 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - A skeleton line is as tall as the text it stands for: the height comes from the theme's type scale
   (`lineHeight` of the style, in dp at the current font scale), not from a copied number. The row and the detail
   skeletons share one helper (`SkeletonLine` + `lineHeightOf`, the presentation module's `common` package): a bar
-  centered in a box of that height, so the row skeleton's title, subtitle and rating bars sit where those lines do.
+  centered in a box of that height, so the row skeleton's name, subtitle and rating bars sit where those lines do.
 - The screen's loading state repeats the row skeleton (lists) or composes section skeletons (detail).
 - The whole skeleton is one accessibility node with a "Loading" description (`clearAndSetSemantics`).
 - Every skeleton has a screenshot test next to its real counterpart's.

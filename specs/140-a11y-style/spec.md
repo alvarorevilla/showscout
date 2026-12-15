@@ -39,7 +39,7 @@ on simplicity). TalkBack focus after Clear and the doubled placeholder are check
 ## Acceptance scenarios
 | Id | Scenario | Proven by |
 |---|---|---|
-| A1 | **GIVEN** font scale 2 **WHEN** a row with a long subtitle is shown **THEN** the subtitle wraps, not cut | `ShowRowTest`, `SearchScreenScreenshotTest` (`search_success_font_200`) |
+| A1 | **GIVEN** font scale 2 **WHEN** a row with a long subtitle is shown **THEN** the subtitle wraps, not cut | `SearchScreenTest`, `SearchScreenScreenshotTest` (`search_success_font_200`) |
 | A2 | **GIVEN** normal font **WHEN** the search screen is rendered **THEN** every existing reference is unchanged | `SearchScreenScreenshotTest` |
 | A3 | **GIVEN** the theme on screen **WHEN** the switch is read **THEN** role Switch and "Dark theme on" / "Dark theme off" | `ThemeSwitchTest` |
 | A4 | **GIVEN** a rating **WHEN** read by TalkBack **THEN** "Rating 8.5 out of 10" | `ScoutRatingTest`, `DetailScreenTest` |
