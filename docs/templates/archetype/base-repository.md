@@ -25,8 +25,8 @@ write and fetch; `cacheFirst` decides the order, so every cached read in the app
   requests would add complexity with no visible benefit for this app.
 
 ## Rules
-- Repository implementations extend `BaseRepository`, implement the domain interface and use `cacheFirst` for
-  every cached read.
+- Repository implementations that return `Outcome` extend `BaseRepository`, implement the domain interface and use
+  `cacheFirst` for every cached read. The settings repository (no cache, no `Outcome`) implements its port only.
 - Keys of equivalent requests must be equal: the search query arrives normalized by its type (`SearchQuery`), the repository only lowercases it (`query.value.lowercase()`).
 - `fetch` must return the result of `safeCall`; never throw from it.
 - Non-cached operations call the remote data source directly.

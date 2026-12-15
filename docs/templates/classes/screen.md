@@ -230,7 +230,7 @@ private fun ShowList(
     footer: (@Composable () -> Unit)? = null
 ) = AnnouncedList(shows.size, modifier) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag(SearchTestTags.LIST),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = bottomInset)
     ) {
         header?.let { item(key = HEADING_KEY, contentType = HEADING_TYPE) { it() } }
@@ -369,16 +369,17 @@ the handler is `(F) -> Unit`; a message runs in the Route's own coroutine).
 
 ### Test tags
 UI and E2E tests find nodes through stable tags, never through display text that changes with the copy.
-One `object` per screen, next to it, public because the E2E tests in `:app` read them:
+One `object` per screen, next to it, public because the E2E tests in `:app` read them; a node gets a tag only when a
+test reads it:
 ```kotlin
 // :feature:shows:presentation · SearchTestTags.kt
 /**
- * Stable identifiers for UI and E2E tests, independent of the copy. Public: the E2E tests in `:app`
- * read them.
+ * Stable identifiers for the nodes tests find, independent of the copy: only nodes a test reads get
+ * one. Public: the JVM UI tests of this module and the E2E tests in `:app` read both. *Rejected:*
+ * finding nodes by their text (a copy change would break the tests).
  */
 public object SearchTestTags {
     public const val FIELD: String = "search_field"
-    internal const val LIST = "search_list"
     public const val HIGHLY_RATED_HEADING: String = "search_highly_rated_heading"
 }
 

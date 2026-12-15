@@ -94,7 +94,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 | Hardcoded user-facing text | Scattered, untestable copy; no plurals or placeholders | String resources |
 
 ## Compose
-- Compose stability: rely on strong skipping and on `compose-stability.conf` (root; `List`, `LocalDate`, `LocalTime`,
+- Compose stability: rely on strong skipping and on `compose-stability.conf` (root; `List<_>`, stable when its elements are, `LocalDate`, `LocalTime`,
   `DataError`: types from modules the Compose compiler does not compile, never mutated here). Add `@Immutable` only when
   the compiler reports an unstable type that reaches a composable (`-PcomposeReports`); a new foreign type that is
   immutable goes in the file instead.

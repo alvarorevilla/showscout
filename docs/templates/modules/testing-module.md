@@ -2,8 +2,8 @@
 
 ## When to use
 Used by:
-- `:core:testing`: generic helpers (`MainDispatcherRule`, `TestAppDispatchers`, fakes of core contracts); time uses
-  `kotlin.time.TestTimeSource` directly.
+- `:core:testing`: generic helpers (`MainDispatcherRule`, `TestAppDispatchers`, `recordingCancellation`, fakes of
+  core contracts); time uses `kotlin.time.TestTimeSource` directly.
 - `:feature:shows:testing`: feature fakes (`FakeShowRepository`, `Show` fixtures).
 - `:feature:settings:testing`: `FakeSettingsRepository`.
 
@@ -24,15 +24,16 @@ dependencies {
     api(projects.core.common)  // NetworkMonitor and Logger, implemented by the fakes
     api(libs.junit); api(libs.kotlin.test); api(libs.kotlinx.coroutines.test); api(libs.turbine); api(libs.mockk)
     // feature testing: api(projects.feature.shows.domain)  // the fakes implement domain interfaces
-    //   plus only the libraries the fakes use (e.g. implementation(libs.kotlinx.coroutines.core));
-    //   its consumers add testImplementation(projects.core.testing) themselves for the test stack
+    //   plus only what the fakes use (e.g. implementation(libs.kotlinx.coroutines.core), and
+    //   implementation(projects.core.testing) for recordingCancellation); its consumers add
+    //   testImplementation(projects.core.testing) themselves for the test stack
 }
 ```
 
 ## Notes
 - Consume these modules only with `testImplementation` / `androidTestImplementation`; never from `main`, or test
   code would ship in the APK.
-- A feature testing module depends on the feature `domain` only, because fakes implement domain interfaces; it
-  never depends on `data` or `presentation`.
+- A feature testing module depends on the feature `domain`, because fakes implement domain interfaces, and on
+  `:core:testing` when a fake uses its helpers; it never depends on `data` or `presentation`.
 - Prefer fakes over mocks for stateful collaborators; MockK is available for interaction checks.
 - See [fake](../tests/fake.md) and [testing conventions](../../conventions/testing.md).

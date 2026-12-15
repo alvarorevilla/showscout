@@ -37,6 +37,9 @@ internal const val CORE_PACKAGE = "$ROOT_PACKAGE.core"
 /** Package of `:core:ui` (screen states, error texts): UI, so data never imports it. */
 internal const val CORE_UI_PACKAGE = "$CORE_PACKAGE.ui"
 
+/** Package of `:core:designsystem` (theme, components, `AppLocale`): UI, so data never imports it. */
+internal const val CORE_DESIGN_SYSTEM_PACKAGE = "$CORE_PACKAGE.designsystem"
+
 /**
  * Layer names as they appear as package segments (`feature.shows.domain`,
  * `core.architecture.data`).
@@ -261,13 +264,23 @@ class PortAndAdapterRulesTest {
  */
 private const val OBSERVE_SETTINGS_USE_CASE = "ObserveSettingsUseCase"
 
+/**
+ * The settings repository: [BASE_REPOSITORY] holds one policy, `cacheFirst`, which reads a cache
+ * before a source and returns an `Outcome`. Settings has no cache (DataStore keeps the value in
+ * memory) and returns no `Outcome` (decision "Preference errors"), so the base would change
+ * nothing; it stays the archetype of the cached repositories that return `Outcome`. *Rejected:*
+ * extending the base anyway (a parent that does nothing, only to satisfy this rule).
+ */
+private const val SETTINGS_REPOSITORY_IMPL = "SettingsRepositoryImpl"
+
 /** Sample: one repository implementation extends the base, the other only its port. */
 private const val REPOSITORIES = "Repositories"
 private const val WITH_BASE = "WithBaseRepositoryImpl"
 
 /**
- * Every class of a kind extends its archetype base, so all of them behave the same way. One
- * exception: [OBSERVE_SETTINGS_USE_CASE], which returns a `Flow` instead of one result.
+ * Every class of a kind extends its archetype base, so all of them behave the same way. Two
+ * exceptions, both in settings: [OBSERVE_SETTINGS_USE_CASE], which returns a `Flow` instead of one
+ * result, and [SETTINGS_REPOSITORY_IMPL], which has no cache and no `Outcome`.
  */
 class InheritanceRulesTest {
 
@@ -301,29 +314,42 @@ class InheritanceRulesTest {
     }
 
     /**
-     * One base for every repository: a policy added to it (as `cacheFirst` is) reaches all of
-     * them, and a repository is recognizable by its type.
+     * One base for every repository that returns `Outcome`: a policy added to it (as `cacheFirst`
+     * is) reaches all of them, and a repository is recognizable by its type.
      */
     @Test
     fun `GIVEN repository implementations WHEN inspected THEN they extend BaseRepository`() {
         // Given
-        val classes = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
+        val classes = productionScope.classes().repositoryImplementations()
 
         // Then
-        classes.assertTrue(strict = true) { it.hasParentNamed(BASE_REPOSITORY) }
+        classes.assertTrue(strict = true) { it.extendsBaseRepository() }
     }
 
     @Test
     fun `GIVEN a repository with and one without the base WHEN checked THEN only the first`() {
         // Given
-        val repositories = sampleFile(REPOSITORIES).classes()
+        val repositories = sampleFile(REPOSITORIES).classes().repositoryImplementations()
 
         // When
-        val extending = repositories.filter { it.hasParentNamed(BASE_REPOSITORY) }.map { it.name }
+        val extending = repositories.filter { it.extendsBaseRepository() }.map { it.name }
 
         // Then
         assertEquals(listOf(WITH_BASE), extending)
     }
+
+    /**
+     * The repositories the rule covers, every `*RepositoryImpl` but [SETTINGS_REPOSITORY_IMPL].
+     * Shared, with [extendsBaseRepository], by the production test and its sample test so both
+     * run the same code. *Rejected:* each test with its own copy (a change to one would leave the
+     * self-test proving a rule that no longer runs).
+     */
+    private fun List<KoClassDeclaration>.repositoryImplementations(): List<KoClassDeclaration> =
+        withNameEndingWith(REPOSITORY_IMPL_SUFFIX).filterNot { it.name == SETTINGS_REPOSITORY_IMPL }
+
+    /** The rule's one check, shared like [repositoryImplementations]. */
+    private fun KoClassDeclaration.extendsBaseRepository(): Boolean =
+        hasParentNamed(BASE_REPOSITORY)
 }
 ```
 `NamingRulesTest` and `DesignSystemRulesTest` follow the same shape, with their constants in `ProductionScope.kt`.
@@ -332,15 +358,17 @@ class InheritanceRulesTest {
 - No string literal outside a `const val` (`StringLiteralRulesTest`, all Kotlin sources including tests).
 - Domain does not import data, presentation or Android UI.
 - Presentation does not import data, nor a domain `repository` package: it goes through use cases.
-- Data does not import presentation or `core.ui` (`core.uikit` is not `core.ui`).
+- Data does not import presentation, `core.ui` or `core.designsystem` (`core.uikit` is not `core.ui`).
 - `*RepositoryImpl` is `internal` and implements a `*Repository` interface from domain.
 - Use cases implement `UseCase`; ViewModels extend `BaseMviViewModel`; remote data sources extend `BaseDataSource`;
-  repository implementations extend `BaseRepository`.
-- Top-level presentation `*Result` types are `internal` (`VisibilityRulesTest`).
-- Use cases never catch: `try`/`catch` with or without a space, the Flow `.catch` operator or `runCatching`, read in
-  code only with samples for each form (`UseCaseRulesTest`).
+  repository implementations extend `BaseRepository`, except `SettingsRepositoryImpl` (no cache, no `Outcome`).
+- Top-level presentation `*Result` types are `internal` or `private` (`VisibilityRulesTest`).
+- Use cases never catch: `try`/`catch` with or without a space, the Flow `.catch` operator, any stdlib `*Catching`
+  (`runCatching`, `mapCatching`, `recoverCatching`) or the Flow `retry` / `retryWhen`, read in code only with samples
+  for each form (`UseCaseRulesTest`).
 - Each rule on imports, parents or visibility has a self-test on a sample file in `src/test/resources/samples`
-  (parsed by Konsist, never compiled): one sample it must report, one it must not.
+  (parsed by Konsist, never compiled): one sample it must report, one it must not. The production test and its
+  sample test call the same check function, so the self-test proves the rule that runs.
 - Cache data sources end with `CacheDataSource`, live in a `cache` package and are `@Singleton` (strict: the rule fails
   if no cache exists, so it never passes by checking nothing).
 - Feature modules do not use `androidx.compose.material3` or Coil, imported or fully qualified (read in code only,

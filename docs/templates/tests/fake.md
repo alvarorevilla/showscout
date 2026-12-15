@@ -11,6 +11,7 @@ A fake proves nothing by itself; it is the controllable collaborator that lets t
 ## Why it is written this way
 - **Fakes over mocks** for stateful collaborators ([testing conventions](../../conventions/testing.md)): a fake implements the real interface, so a signature change breaks it at compile time, and tests read as behavior ("the remote was called once") instead of stubbing scripts. MockK is kept for the use-case tests that verify an interaction ([test-use-case](test-use-case.md)).
 - **Results keyed by query** (`searchResultsByQuery`) with a default (`defaultSearchResult`): a cancellation test needs the old and the new query to answer differently, otherwise "a stale result overwrote the new one" would be invisible.
+- **Cancellations counted in a `finally`** (`recordingCancellation`, `:core:testing`): the fake records a call that ends without returning and never catches `CancellationException`, so the cancellation always reaches the caller. *Rejected:* catch, record and rethrow (detekt `SuspendFunSwallowedCancellation` wants the rethrow first, and production code must never learn that shape).
 - **`delay()` instead of `Thread.sleep`**: under `runTest` the delay is virtual, so a 2-second response costs nothing and is cancellable, exactly like a Retrofit suspend call.
 - **Where each fake lives**: `FakeShowRepository` is shared by domain and presentation tests, so it sits in `:feature:shows:testing`; `FakeShowRemoteDataSource` is only used by the repository test, so it stays in the data module `src/test`. The testing modules are consumed only with `testImplementation` / `androidTestImplementation` ([testing module](../modules/testing-module.md)).
 - **Fixtures with defaults** (`aShow(id = 1, name = "FROM")`): each test overrides only the field it cares about, which keeps the intent visible.
@@ -76,34 +77,23 @@ public class FakeShowRepository : ShowRepository {
     override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> {
         val text = query.value
         recordedSearchedQueries += text
-        try {
+        recordingCancellation(onCancelled = { recordedCancelledQueries += text }) {
             delay(searchDelayMsByQuery[text] ?: NO_DELAY)
-        } catch (cancelled: CancellationException) {
-            recordedCancelledQueries += text
-            throw cancelled
         }
         return searchResultsByQuery[text] ?: defaultSearchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
         recordedRequestedIds += id
-        try {
-            delay(detailDelayMs)
-        } catch (cancelled: CancellationException) {
-            recordedCancelledIds += id
-            throw cancelled
-        }
+        recordingCancellation(onCancelled = { recordedCancelledIds += id }) { delay(detailDelayMs) }
         return detailResult
     }
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> {
         indexRequestCount++
-        try {
-            delay(indexDelayMs)
-        } catch (cancelled: CancellationException) {
+        recordingCancellation(onCancelled = {
             cancelledIndexRequestCount++
-            throw cancelled
-        }
+        }) { delay(indexDelayMs) }
         return indexResult
     }
 

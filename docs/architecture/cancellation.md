@@ -83,7 +83,7 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - All search work MUST run inside the planner's runner; never `launch` a search elsewhere. Any other load a user can retry (the detail) MUST run through a `LatestAttemptRunner` too. `results` has one collector, the ViewModel's.
 - Nothing MUST run inside an edit of the field (no side effect in an `InputTransformation`); follow committed writes.
 - Everything about the query MUST be derived from the field through `followField`; never keep another copy of the text.
-- Code that catches exceptions MUST rethrow `CancellationException` before any generic `catch`.
+- Code that catches exceptions MUST rethrow `CancellationException` before any generic `catch`, and do nothing else in that `catch` (detekt `SuspendFunSwallowedCancellation`); a test that counts cancellations uses `recordingCancellation` (`:core:testing`), a `finally`.
 - MUST NOT use `runCatching` in suspend code (it catches `CancellationException`); `CancellationRulesTest` bans it in all production code, since a lambda run in a coroutine is suspend code without the keyword.
 - MUST NOT use `GlobalScope` or a custom scope for screen work; use `viewModelScope`.
 - Dispatchers MUST come from `AppDispatchers` so tests run on a `TestDispatcher`.
