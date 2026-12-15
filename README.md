@@ -20,8 +20,8 @@
 | Detail | `GET https://api.tvmaze.com/shows/{id}` |
 
 ## How to run
-To try it without building, install the debug APK attached to the
-[latest release](https://github.com/alvarorevilla/showscout/releases/latest).
+To try it without building, install the APK attached to the
+[latest release](https://github.com/alvarorevilla/showscout/releases/latest): a **debug build**, for trying the app.
 
 To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), Android SDK Platform 37.2 and JDK 21
 (Gradle downloads it if missing).
@@ -31,7 +31,7 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 ./gradlew installDebug
 
 # Full check, run before every push (there is no CI)
-./gradlew spotlessCheck detekt detektMain detektTest testDebugUnitTest -Proborazzi.test.verify=true koverVerify
+./gradlew spotlessCheck detekt detektMain detektTest testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
 
 # End-to-end tests on a connected device
 ./gradlew connectedDebugAndroidTest
