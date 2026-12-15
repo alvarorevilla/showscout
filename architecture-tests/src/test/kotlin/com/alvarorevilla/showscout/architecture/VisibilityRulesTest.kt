@@ -10,7 +10,7 @@ private const val RESULTS = "Results"
 private const val PUBLIC_RESULT = "PublicResult"
 
 /**
- * Who may see a declaration, beyond what explicit API mode already forces to be written down.
+ * Who may see a declaration: the rules the compiler and detekt do not check.
  */
 class VisibilityRulesTest {
 
