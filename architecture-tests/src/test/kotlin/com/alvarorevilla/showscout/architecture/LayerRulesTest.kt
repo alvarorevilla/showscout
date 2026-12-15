@@ -80,11 +80,12 @@ class LayerRulesTest {
 
     /**
      * Data hands domain values to the domain only: what the screen shows (UI models, error texts
-     * of `:core:ui`) is presentation's choice. Gradle already keeps those modules off the data
-     * modules' classpath; this rule keeps the intent if someone adds the dependency.
+     * of `:core:ui`, the theme and `AppLocale` of `:core:designsystem`) is presentation's choice.
+     * Gradle already keeps those modules off the data modules' classpath; this rule keeps the
+     * intent if someone adds the dependency.
      */
     @Test
-    fun `GIVEN data files WHEN inspecting imports THEN nothing from presentation or core ui`() {
+    fun `GIVEN data files WHEN inspecting imports THEN nothing from presentation, core ui or design system`() {
         // Given
         val dataFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DATA_LAYER) }
 
@@ -138,8 +139,10 @@ class LayerRulesTest {
         import.name.isOwnLayerImport(DOMAIN_LAYER) && import.name.isInLayer(REPOSITORY_PACKAGE)
     }
 
-    /** Whether the file imports presentation code of any module, or `:core:ui`. */
+    /** Whether the file imports presentation code of any module, `:core:ui` or `:core:designsystem`. */
     private fun KoFileDeclaration.importsUi(): Boolean = imports.any { import ->
-        import.name.isOwnLayerImport(PRESENTATION_LAYER) || import.name.isInPackage(CORE_UI_PACKAGE)
+        import.name.isOwnLayerImport(PRESENTATION_LAYER) ||
+            import.name.isInPackage(CORE_UI_PACKAGE) ||
+            import.name.isInPackage(CORE_DESIGN_SYSTEM_PACKAGE)
     }
 }
