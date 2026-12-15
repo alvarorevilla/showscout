@@ -17,13 +17,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -114,6 +117,56 @@ class DetailViewModelTest {
         assertEquals(OTHER_NAME, assertIs<DetailContent.Success>(content).show.name)
         assertTrue(contents.filterIsInstance<DetailContent.Success>().none { it.show.name == NAME })
     }
+
+    @Test
+    fun `GIVEN an answer on its way WHEN Retry any number of tasks later THEN it never lands`() =
+        runTest {
+            // Given: for each interleaving, the first answer is released and the Retry is that
+            // many main-thread tasks behind it (a tap arriving while the answer is delivered)
+            val lateInterleavings = (0..INTERLEAVINGS).filter { tasksBehind ->
+                val repository = FakeShowRepository()
+                val imagePreloader = FakeImagePreloader(delayMs = FIRST_ANSWER_MS)
+                val viewModel = DetailViewModel(
+                    SHOW_ID,
+                    GetShowUseCase(repository),
+                    networkMonitor,
+                    imagePreloader
+                )
+                repository.detailResult =
+                    Outcome.Success(aShow(id = SHOW_ID, name = NAME, posterLargeUrl = POSTER))
+                val reduced = mutableListOf<DetailContent>()
+                var reducedBeforeRetry = 0
+                val screen = launch {
+                    launch { viewModel.state.collect {} }
+                    // Every reduction, in the call: `state` passes through `stateIn` a task later
+                    launch(UnconfinedTestDispatcher(testScheduler)) {
+                        viewModel.reducedStates.collect { reduced += it.content }
+                    }
+                }
+                runCurrent()
+                repository.detailResult =
+                    Outcome.Success(aShow(id = SHOW_ID, name = OTHER_NAME, posterLargeUrl = POSTER))
+                imagePreloader.delayMs = NO_DELAY
+
+                // When
+                launch {
+                    delay(FIRST_ANSWER_MS)
+                    repeat(tasksBehind) { yield() }
+                    reducedBeforeRetry = reduced.size
+                    viewModel.onEvent(DetailEvent.Retry)
+                }
+                advanceTimeBy(FIRST_ANSWER_MS + SETTLED_MS)
+                screen.cancel()
+
+                // Then (below): after the Retry, only its own answer reaches the reducer
+                reduced.drop(reducedBeforeRetry)
+                    .filterIsInstance<DetailContent.Success>()
+                    .map { it.show.name } != listOf(OTHER_NAME)
+            }
+
+            // Then
+            assertEquals(emptyList(), lateInterleavings)
+        }
 
     @Test
     fun `GIVEN a show without a poster WHEN loaded THEN nothing is preloaded`() = runTest {
@@ -408,5 +461,14 @@ class DetailViewModelTest {
 
         /** A request still running when the connection drops (at 100 ms) and returns (at 200 ms). */
         const val IN_FLIGHT_MS = 500L
+
+        /** The poster of the first load is ready at 100 ms: its answer is released then. */
+        const val FIRST_ANSWER_MS = 100L
+
+        /** Long enough for the Retry's answer, well within the 5 s sharing timeout. */
+        const val SETTLED_MS = 1_000L
+
+        /** How many main-thread tasks behind the released answer the Retry is tried at. */
+        const val INTERLEAVINGS = 12
     }
 }

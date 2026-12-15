@@ -12,30 +12,38 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /**
- * Only an error a reconnection can fix is retried, once per reconnection, while observed; also
- * when it lands after a reconnection that happened during its request.
+ * Only an error a reconnection can fix is retried, once per reconnection, while observed: one on
+ * screen at the reconnection, or the outcome of the load in flight across it. Content that settles
+ * otherwise drops the retry, so a later error that happens while online is never repeated.
  */
 class RetryConnectivityErrorsTest {
 
     private val monitor = TestNetworkMonitor(online = true)
-    private val visibleError = MutableStateFlow<DataError?>(null)
+    private val visibleContent = MutableStateFlow<Content>(Content.Loading)
     private var retries = 0
 
     private fun TestScope.observe(returning: Boolean = false) {
         backgroundScope.launch {
             monitor.retryConnectivityErrors(
                 returning = returning,
-                visibleError = visibleError,
+                visibleContent = visibleContent,
+                errorOf = { content -> (content as? Content.Failed)?.error },
+                isLoading = { content -> content == Content.Loading },
                 retry = { retries++ }
             )
         }
         runCurrent()
     }
 
+    private fun TestScope.show(content: Content) {
+        visibleContent.value = content
+        runCurrent()
+    }
+
     @Test
     fun `GIVEN a network error WHEN back online THEN one retry`() = runTest {
         // Given
-        visibleError.value = DataError.Network
+        visibleContent.value = Content.Failed(DataError.Network)
         observe()
 
         // When
@@ -49,7 +57,7 @@ class RetryConnectivityErrorsTest {
     @Test
     fun `GIVEN a server error WHEN back online THEN no retry`() = runTest {
         // Given
-        visibleError.value = DataError.Server(SERVER_ERROR)
+        visibleContent.value = Content.Failed(DataError.Server(SERVER_ERROR))
         observe()
 
         // When
@@ -63,6 +71,7 @@ class RetryConnectivityErrorsTest {
     @Test
     fun `GIVEN no error WHEN back online THEN no retry`() = runTest {
         // Given
+        visibleContent.value = Content.Results
         observe()
 
         // When
@@ -77,7 +86,7 @@ class RetryConnectivityErrorsTest {
     fun `GIVEN a network error WHEN returning to the screen online THEN one retry at once`() =
         runTest {
             // Given
-            visibleError.value = DataError.Network
+            visibleContent.value = Content.Failed(DataError.Network)
 
             // When
             observe(returning = true)
@@ -95,8 +104,7 @@ class RetryConnectivityErrorsTest {
             runCurrent()
 
             // When
-            visibleError.value = DataError.Network
-            runCurrent()
+            show(Content.Failed(DataError.Network))
 
             // Then
             assertEquals(1, retries)
@@ -111,12 +119,52 @@ class RetryConnectivityErrorsTest {
             runCurrent()
 
             // When
-            visibleError.value = DataError.Server(SERVER_ERROR)
-            runCurrent()
+            show(Content.Failed(DataError.Server(SERVER_ERROR)))
 
             // Then
             assertEquals(0, retries)
         }
+
+    @Test
+    fun `GIVEN a reconnection then results WHEN a later network error lands online THEN none`() =
+        runTest {
+            // Given: a reconnection, then the content settles with results
+            observe()
+            reconnect(monitor)
+            runCurrent()
+            show(Content.Results)
+
+            // When: a later request fails with a connectivity error, still online
+            show(Content.Loading)
+            show(Content.Failed(DataError.Network))
+
+            // Then
+            assertEquals(0, retries)
+        }
+
+    @Test
+    fun `GIVEN a return online to results WHEN a later network error lands online THEN none`() =
+        runTest {
+            // Given
+            visibleContent.value = Content.Results
+            observe(returning = true)
+
+            // When
+            show(Content.Loading)
+            show(Content.Failed(DataError.Network))
+
+            // Then
+            assertEquals(0, retries)
+        }
+
+    /** What a screen shows, reduced to what the retry reads. */
+    private sealed interface Content {
+        data object Loading : Content
+
+        data object Results : Content
+
+        data class Failed(val error: DataError) : Content
+    }
 
     private companion object {
         const val SERVER_ERROR = 503

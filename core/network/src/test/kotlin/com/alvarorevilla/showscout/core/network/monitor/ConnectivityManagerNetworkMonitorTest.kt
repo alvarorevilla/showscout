@@ -8,6 +8,7 @@ import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import com.alvarorevilla.showscout.core.common.network.ContentStatus.WaitingForNetwork
 import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
 import com.alvarorevilla.showscout.core.testing.RecordingLogger
 import io.mockk.every
@@ -358,7 +359,7 @@ class ConnectivityManagerNetworkMonitorTest {
                 backgroundScope + StandardTestDispatcher(testScheduler)
             )
             val first = backgroundScope.launch {
-                shared.retryWhenOnline(returning = false, waitsForNetwork = flowOf(true)) {}
+                shared.retryWhenOnline(returning = false, content = flowOf(WaitingForNetwork)) {}
             }
             runCurrent()
             var retries = 0
@@ -366,7 +367,7 @@ class ConnectivityManagerNetworkMonitorTest {
             // When: it leaves and comes back at once, with an error to retry
             first.cancel()
             backgroundScope.launch {
-                shared.retryWhenOnline(returning = true, waitsForNetwork = flowOf(true)) {
+                shared.retryWhenOnline(returning = true, content = flowOf(WaitingForNetwork)) {
                     retries++
                 }
             }

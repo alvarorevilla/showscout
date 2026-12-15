@@ -22,6 +22,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
+import com.alvarorevilla.showscout.core.ui.R as UiR
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
@@ -51,8 +52,9 @@ import org.robolectric.Shadows.shadowOf
  * main looper (the ViewModel's delays) runs only between frames. One seed per test
  * (parameterized), so a failure names its seed.
  *
- * Oracles, after every frame: every row and "no results" message drawn is the drawn field text's,
- * and the top-rated list shows only under a blank field. Once settled: the field's own content.
+ * Oracles, after every frame: every row, "no results" message and network error drawn is the drawn
+ * field text's (an error only under a text whose search fails), and the top-rated list shows only
+ * under a blank field. Once settled: the field's own content.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class SearchScreenFuzzTest(private val seed: Int) {
@@ -84,6 +86,7 @@ class SearchScreenFuzzTest(private val seed: Int) {
     private val fieldQuery get() = SearchQuery.normalize(viewModel.query.text.toString())
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val clearLabel = context.getString(DesignSystemR.string.scout_cd_clear_search)
+    private val networkError = context.getString(UiR.string.error_network)
     private val violations = mutableListOf<String>()
 
     /** Frames still to draw for the current wait operation, each checked. */
@@ -177,17 +180,24 @@ class SearchScreenFuzzTest(private val seed: Int) {
     }
 
     /**
-     * What this frame draws that is not the field's: rows or a "no results" message of another
-     * text, or the start list.
+     * What this frame draws that is not the field's: rows, a "no results" message or a network
+     * error of another text, or the start list.
      */
     private fun frameViolations(): List<String> {
         val query = SearchQuery.normalize(drawnFieldText())
         val wrongRows = drawnRows().filter { row -> row != RESULT_PREFIX + query }
         val wrongTopRated = drawnTopRated().takeIf { query.isNotEmpty() }.orEmpty()
         val wrongNoResults = drawnNoResults().filter { message -> message != noResultsFor(query) }
-        return (wrongRows + wrongTopRated + wrongNoResults)
+        val wrongErrors = drawnNetworkErrors().takeUnless { failsWithNetwork(query) }.orEmpty()
+        return (wrongRows + wrongTopRated + wrongNoResults + wrongErrors)
             .map { listOf(it, query).joinToString(SEPARATOR) }
     }
+
+    /** Whether [query]'s search answers a network error: the only error this test injects. */
+    private fun failsWithNetwork(query: String) =
+        repository.searchResults[query] == Outcome.Failure(DataError.Network)
+
+    private fun drawnNetworkErrors(): List<String> = namesOf(networkError)
 
     private fun noResultsFor(query: String) = context.getString(R.string.search_empty, query)
 
