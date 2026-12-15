@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 /** Where the field's text is saved in the `SavedStateHandle`, to survive process death. */
@@ -95,7 +96,9 @@ internal class SearchViewModel @Inject constructor(
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
             returning = isReturning,
-            visibleError = { (currentState.content as? SearchContent.Error)?.cause },
+            visibleError = reducedState.map { state ->
+                (state.content as? SearchContent.Error)?.cause
+            },
             retry = { onEvent(SearchEvent.Retry) }
         )
 
