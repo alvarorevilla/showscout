@@ -15,9 +15,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchTestT
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlin.test.assertSame
-import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
-import mockwebserver3.RecordedRequest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -34,18 +32,19 @@ class ThemeSwitchTest {
     val hiltRule = HiltAndroidRule(this)
 
     @get:Rule(order = 1)
-    val serverRule = MockWebServerRule()
+    val serverRule = MockWebServerRule(startScreen = { noShows() })
 
     @get:Rule(order = 2)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    /** Every search finds nothing; the start screen's request is in before the query is typed. */
     @Before
     fun setUp() {
-        serverRule.server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse =
-                MockResponse.Builder().body(EMPTY_LIST).build()
-        }
+        serverRule.answer = { noShows() }
+        composeRule.waitUntil(TIMEOUT_MS) { INDEX_TARGET in serverRule.requests }
     }
+
+    private fun noShows() = MockResponse.Builder().body(EMPTY_LIST).build()
 
     @Test
     fun GIVEN_a_query_WHEN_the_theme_is_switched_twice_THEN_same_activity_and_query() {
