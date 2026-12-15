@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.architecture
 
+import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 import com.lemonappdev.konsist.api.ext.list.withNameEndingWith
 import com.lemonappdev.konsist.api.verify.assertTrue
 import kotlin.test.assertEquals
@@ -66,22 +67,34 @@ class InheritanceRulesTest {
     @Test
     fun `GIVEN repository implementations WHEN inspected THEN they extend BaseRepository`() {
         // Given
-        val classes = productionScope.classes().withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
-            .filterNot { it.name == SETTINGS_REPOSITORY_IMPL }
+        val classes = productionScope.classes().repositoryImplementations()
 
         // Then
-        classes.assertTrue(strict = true) { it.hasParentNamed(BASE_REPOSITORY) }
+        classes.assertTrue(strict = true) { it.extendsBaseRepository() }
     }
 
     @Test
     fun `GIVEN a repository with and one without the base WHEN checked THEN only the first`() {
         // Given
-        val repositories = sampleFile(REPOSITORIES).classes()
+        val repositories = sampleFile(REPOSITORIES).classes().repositoryImplementations()
 
         // When
-        val extending = repositories.filter { it.hasParentNamed(BASE_REPOSITORY) }.map { it.name }
+        val extending = repositories.filter { it.extendsBaseRepository() }.map { it.name }
 
         // Then
         assertEquals(listOf(WITH_BASE), extending)
     }
+
+    /**
+     * The repositories the rule covers, every `*RepositoryImpl` but [SETTINGS_REPOSITORY_IMPL].
+     * Shared, with [extendsBaseRepository], by the production test and its sample test so both
+     * run the same code. *Rejected:* each test with its own copy (a change to one would leave the
+     * self-test proving a rule that no longer runs).
+     */
+    private fun List<KoClassDeclaration>.repositoryImplementations(): List<KoClassDeclaration> =
+        withNameEndingWith(REPOSITORY_IMPL_SUFFIX).filterNot { it.name == SETTINGS_REPOSITORY_IMPL }
+
+    /** The rule's one check, shared like [repositoryImplementations]. */
+    private fun KoClassDeclaration.extendsBaseRepository(): Boolean =
+        hasParentNamed(BASE_REPOSITORY)
 }
