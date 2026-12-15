@@ -1,5 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
@@ -453,6 +455,34 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the results of that text come back; the skeleton of the edit does not stay
+            assertEquals(listOf(SHOW_NAME), state.shows())
+        }
+
+    @Test
+    fun `GIVEN Search on a new text WHEN the old one is back in one frame THEN it is searched`() =
+        runTest {
+            // Given: "from" searched and shown; "lost" typed and sent by keyboard Search at once
+            repository.searchResults = mapOf(
+                QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
+                NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
+            )
+            subscribe()
+            type(QUERY)
+            advanceUntilIdle()
+            type(NEWER_QUERY)
+            viewModel.onEvent(SearchEvent.Submitted)
+
+            // When: back to "from" before the next snapshot apply, so the field's reader never
+            // sees "lost": its last text and the new one are both "from"
+            viewModel.query.setTextAndPlaceCursorAtEnd(QUERY)
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+
+            // Then: "from" is searched again (last) and its results show; no skeleton left under
+            // it. "lost" may never start: "from" replaces it before its load is collected.
+            assertEquals(QUERY, repository.searchedQueries.last())
+            assertEquals(2, repository.searchedQueries.count { it == QUERY })
+            assertEquals(QUERY, state.query)
             assertEquals(listOf(SHOW_NAME), state.shows())
         }
 }

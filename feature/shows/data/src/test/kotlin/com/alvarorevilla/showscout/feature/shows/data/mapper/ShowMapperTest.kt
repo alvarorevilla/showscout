@@ -146,6 +146,50 @@ class ShowMapperTest {
     }
 
     @Test
+    fun `GIVEN an official site that is not a web address WHEN mapped THEN no official site`() {
+        // Given: the link opens whatever app claims the scheme, so only http(s) may reach it
+        val sites = listOf(SCRIPT_SITE, FILE_SITE, INTENT_SITE, NO_SCHEME_SITE)
+
+        // When
+        val mapped = sites.map { site ->
+            checkNotNull(ShowDto(id = ID, name = NAME, officialSite = site).toDomain()).officialSite
+        }
+
+        // Then
+        assertEquals(listOf(null, null, null, null), mapped)
+    }
+
+    @Test
+    fun `GIVEN an http or https official site in any case WHEN mapped THEN it is kept`() {
+        // Given
+        val sites = listOf(HTTP_SITE, UPPER_CASE_HTTPS_SITE, OFFICIAL_SITE)
+
+        // When
+        val mapped = sites.map { site ->
+            checkNotNull(ShowDto(id = ID, name = NAME, officialSite = site).toDomain()).officialSite
+        }
+
+        // Then
+        assertEquals(sites, mapped)
+    }
+
+    @Test
+    fun `GIVEN an IMDb id that is not tt and digits WHEN mapped THEN no IMDb id`() {
+        // Given: the id becomes part of a URL, so only the shape IMDb gives titles is accepted
+        val ids = listOf(PERSON_ID, PREFIX_ONLY_ID, LETTERS_AFTER_DIGITS_ID, DIGITS_ONLY_ID, PATH_ID)
+
+        // When
+        val mapped = ids.map { imdb ->
+            checkNotNull(
+                ShowDto(id = ID, name = NAME, externals = ExternalsDto(imdb = imdb)).toDomain()
+            ).imdbId
+        }
+
+        // Then
+        assertEquals(listOf(null, null, null, null, null), mapped)
+    }
+
+    @Test
     fun `GIVEN a blank network and a web channel WHEN mapped THEN the web channel names it`() {
         // Given
         val dto = ShowDto(
@@ -268,6 +312,17 @@ class ShowMapperTest {
         const val LANGUAGE_ENGLISH = "English"
         const val OFFICIAL_SITE = "https://www.mgmplus.com/series/from"
         const val IMDB_ID = "tt9813792"
+        const val SCRIPT_SITE = "javascript:alert(1)"
+        const val FILE_SITE = "file:///sdcard/show.html"
+        const val INTENT_SITE = "intent://show#Intent;end"
+        const val NO_SCHEME_SITE = "www.mgmplus.com/series/from"
+        const val HTTP_SITE = "http://www.mgmplus.com/series/from"
+        const val UPPER_CASE_HTTPS_SITE = "HTTPS://WWW.MGMPLUS.COM/SERIES/FROM"
+        const val PERSON_ID = "nm0000123"
+        const val PREFIX_ONLY_ID = "tt"
+        const val LETTERS_AFTER_DIGITS_ID = "tt9813792x"
+        const val DIGITS_ONLY_ID = "9813792"
+        const val PATH_ID = "tt9813792/../../evil"
         const val POSTER_SMALL = "$IMAGES/medium_portrait/621/1554646.jpg"
         const val POSTER_LARGE = "$IMAGES/original_untouched/621/1554646.jpg"
         const val FROM_SUMMARY = "FROM unravels the mystery of a nightmarish town that traps all " +

@@ -2,8 +2,13 @@ package com.alvarorevilla.showscout.core.designsystem.component
 
 import android.content.Context
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -108,6 +113,33 @@ class ScoutSearchFieldTest {
 
         // Then
         composeRule.onNodeWithTag(FIELD).assertTextEquals(QUERY, includeEditableText = true)
+    }
+
+    @Test
+    fun `GIVEN text in the field WHEN read by TalkBack THEN it keeps its name and its text`() {
+        // Given
+        setField()
+
+        // When
+        composeRule.onNodeWithTag(FIELD).performTextInput(QUERY)
+
+        // Then: the placeholder is gone from the screen, but still names the field as its hint
+        composeRule.onNodeWithTag(FIELD)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.HintText, PLACEHOLDER))
+            .assertTextEquals(QUERY, includeEditableText = true)
+    }
+
+    @Test
+    fun `GIVEN text WHEN tapping clear THEN the field has the focus`() {
+        // Given: text the field did not receive by typing, so it is not focused yet
+        field.setTextAndPlaceCursorAtEnd(QUERY)
+        setField()
+
+        // When
+        composeRule.onNodeWithContentDescription(clearDescription).performClick()
+
+        // Then: the clear button is gone; the focus goes to the field, not lost
+        composeRule.onNodeWithTag(FIELD).assertIsFocused()
     }
 
     private companion object {

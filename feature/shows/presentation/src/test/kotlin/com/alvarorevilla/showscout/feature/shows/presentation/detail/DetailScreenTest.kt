@@ -9,6 +9,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +24,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
+import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
@@ -36,6 +39,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -176,13 +180,40 @@ class DetailScreenTest {
     }
 
     @Test
-    fun `GIVEN the detail WHEN read by TalkBack THEN the name is a heading`() {
+    fun `GIVEN the detail WHEN read by TalkBack THEN the name is a heading once, in the top bar`() {
         // When
         render(success())
 
-        // Then
+        // Then: the header repeats the name as plain text, so TalkBack's heading list has it once
+        val headings = composeRule.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasText(NAME)
+        ).fetchSemanticsNodes()
+        assertEquals(1, headings.size)
         composeRule.onNodeWithTag(DetailTestTags.TITLE)
-            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Heading))
+    }
+
+    @Test
+    fun `GIVEN a show with links WHEN rendered THEN they are in the header, under the genres`() {
+        // When
+        render(success())
+
+        // Then: below the genres, starting where they start, and above the summary
+        val genres = composeRule.onNodeWithText(GENRES_EN, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val summary = composeRule.onNodeWithText(context.getString(R.string.detail_summary))
+            .getUnclippedBoundsInRoot()
+        listOf(R.string.detail_official_site, R.string.detail_imdb).forEach { label ->
+            val link = composeRule.onNodeWithText(context.getString(label))
+                .assertTouchTargetIsAtLeast(composeRule.density)
+                .getUnclippedBoundsInRoot()
+            assertTrue(link.top >= genres.bottom, LINK_NOT_UNDER_GENRES)
+            assertTrue(link.bottom <= summary.top, LINK_NOT_IN_HEADER)
+        }
+        val firstLink = composeRule
+            .onNodeWithText(context.getString(R.string.detail_official_site))
+            .getUnclippedBoundsInRoot()
+        assertEquals(genres.left, firstLink.left)
     }
 
     @Test
@@ -435,6 +466,8 @@ class DetailScreenTest {
 
     private companion object {
         const val NAME = "FROM"
+        const val LINK_NOT_UNDER_GENRES = "The link is not under the genres"
+        const val LINK_NOT_IN_HEADER = "The link is not above the summary"
         const val SHOW_ID = 54723
 
         /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
