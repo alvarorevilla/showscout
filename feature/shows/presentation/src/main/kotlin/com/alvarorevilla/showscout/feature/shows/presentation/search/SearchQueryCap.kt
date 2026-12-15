@@ -12,7 +12,8 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
  * just typed or pasted is cut from its end, so the rest of the text and the cursor stay where
  * they were. Same surrogate-pair rule: a character outside the basic plane (most emoji) across the
  * limit is dropped whole, never cut in half. Emoji built from several code points (flags, skin
- * tones, families) may still lose their last parts: grapheme breaking was judged not worth it.
+ * tones, families) may still lose their last parts. *Rejected:* grapheme breaking, which needs
+ * ICU's `BreakIterator` on every edit for a limit few texts reach.
  */
 internal object SearchQueryCap : InputTransformation {
     override fun TextFieldBuffer.transformInput() {

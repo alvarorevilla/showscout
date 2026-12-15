@@ -60,7 +60,7 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
  * - Only a *validated* connection counts as online (a captive portal does not).
  * - State comes from the callback arguments ([DefaultNetworkCallback]).
  * - The callback is registered while the flow is collected and unregistered when it stops. If
- *   Android refuses it (too many callbacks, a denied permission on some builds), the failure is
+ *   Android refuses it (too many callbacks, a denied permission on some OEM builds), the failure is
  *   logged and the flow ends after the seeded value, as with no `ConnectivityManager`: automatic
  *   retry is a convenience, so it never crashes the app; Retry still works.
  */

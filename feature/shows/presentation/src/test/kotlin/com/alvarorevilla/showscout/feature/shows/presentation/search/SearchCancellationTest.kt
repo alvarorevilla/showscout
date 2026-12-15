@@ -246,30 +246,45 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN an error WHEN Retry comes before the field reports a text THEN searched at once`() =
+    fun `GIVEN an error and a text not yet followed WHEN Retry THEN the new text at once`() =
         runTest {
-            // Given
+            // Given: the field changed, but its snapshot has not reached the ViewModel yet
             repository.searchResultsByQuery = mapOf(QUERY to Outcome.Failure(DataError.Network))
             subscribe()
             type(QUERY)
             advanceUntilIdle()
-
-            // When: the field changed, but its snapshot has not reached the ViewModel yet
             type(NEWER_QUERY)
+
+            // When
             viewModel.onEvent(SearchEvent.RetryClicked)
             runCurrent()
 
-            // Then: Retry reads the field: the new text now, without the debounce, and the failed
-            // query is not run again
-            assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
-            advanceUntilIdle()
+            // Then: Retry reads the field, and runs it without the debounce
             assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
         }
 
     @Test
-    fun `GIVEN an error WHEN Retry comes before the field reports a new text THEN the new one`() =
+    fun `GIVEN an error and a text not yet followed WHEN Retry THEN the failed one never reruns`() =
         runTest {
-            // Given
+            // Given: the field changed, but its snapshot has not reached the ViewModel yet
+            repository.searchResultsByQuery = mapOf(QUERY to Outcome.Failure(DataError.Network))
+            subscribe()
+            type(QUERY)
+            advanceUntilIdle()
+            type(NEWER_QUERY)
+
+            // When
+            viewModel.onEvent(SearchEvent.RetryClicked)
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
+        }
+
+    @Test
+    fun `GIVEN an error and a slow text not yet followed WHEN Retry THEN Loading, then results`() =
+        runTest {
+            // Given: the field changed, but its snapshot has not reached the ViewModel yet
             repository.searchResultsByQuery = mapOf(
                 QUERY to Outcome.Failure(DataError.Network),
                 NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
@@ -278,9 +293,9 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             subscribe()
             type(QUERY)
             advanceUntilIdle()
-
-            // When: the field changed, but its snapshot has not reached the ViewModel yet
             type(NEWER_QUERY)
+
+            // When
             viewModel.onEvent(SearchEvent.RetryClicked)
             runCurrent()
             val whileWaiting = content
