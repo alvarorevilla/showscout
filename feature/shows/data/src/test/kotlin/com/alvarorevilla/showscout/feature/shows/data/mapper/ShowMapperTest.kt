@@ -176,7 +176,8 @@ class ShowMapperTest {
     @Test
     fun `GIVEN an IMDb id that is not tt and digits WHEN mapped THEN no IMDb id`() {
         // Given: the id becomes part of a URL, so only the shape IMDb gives titles is accepted
-        val ids = listOf(PERSON_ID, PREFIX_ONLY_ID, LETTERS_AFTER_DIGITS_ID, DIGITS_ONLY_ID, PATH_ID)
+        val ids =
+            listOf(PERSON_ID, PREFIX_ONLY_ID, LETTERS_AFTER_DIGITS_ID, DIGITS_ONLY_ID, PATH_ID)
 
         // When
         val mapped = ids.map { imdb ->
