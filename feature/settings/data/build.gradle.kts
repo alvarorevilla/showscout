@@ -6,7 +6,6 @@ plugins {
 
 dependencies {
     implementation(projects.feature.settings.domain)
-    implementation(projects.core.architecture.data) // BaseRepository, the base of every repository
     implementation(projects.core.common) // Logger port for preference failures
     implementation(libs.androidx.datastore.preferences)
     testImplementation(projects.core.testing)
