@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 
@@ -41,10 +43,12 @@ object ScoutScreenshots {
  * Renders [content] in `ScoutTheme` (light or dark, fixed by [darkTheme]: never the machine's
  * setting), freezes the clock half a shimmer sweep in for both capture modes (deterministic, and
  * the highlight is visible; screens without animations are unaffected), puts the [posters] (test
- * resource paths, used as image URLs by the test data) in Coil's memory cache, and saves
- * `src/test/screenshots/<name>_<light|dark>.png`. Re-record with `recordRoborazziDebug` only after
- * an intended visual change.
+ * resource paths, used as image URLs by the test data) in the memory cache of an image loader set
+ * for this capture, and saves `src/test/screenshots/<name>_<light|dark>.png`. Coil's loader is
+ * process-wide, so it is reset after the capture: no later test in the JVM inherits it.
+ * Re-record with `recordRoborazziDebug` only after an intended visual change.
  */
+@OptIn(DelicateCoilApi::class) // SingletonImageLoader.reset
 fun ComposeContentTestRule.captureScout(
     name: String,
     darkTheme: Boolean,
@@ -55,18 +59,23 @@ fun ComposeContentTestRule.captureScout(
     mainClock.autoAdvance = false
     // Before the first image is composed, so posters draw on the first frame.
     ScoutPosters.seed(ApplicationProvider.getApplicationContext(), posters)
-    setContent {
-        ScoutTheme(darkTheme = darkTheme) {
-            when (capture) {
-                Capture.Component -> Surface(Modifier.testTag(CAPTURED)) {
-                    Column(Modifier.padding(ComponentPadding)) { content() }
-                }
+    try {
+        setContent {
+            ScoutTheme(darkTheme = darkTheme) {
+                when (capture) {
+                    Capture.Component -> Surface(Modifier.testTag(CAPTURED)) {
+                        Column(Modifier.padding(ComponentPadding)) { content() }
+                    }
 
-                Capture.Screen -> Surface { content() }
+                    Capture.Screen -> Surface { content() }
+                }
             }
         }
+        mainClock.advanceTimeBy(SHIMMER_HALF_SWEEP_MS)
+        val node = if (capture == Capture.Component) onNodeWithTag(CAPTURED) else onRoot()
+        node.captureRoboImage("$DIR$name${if (darkTheme) DARK else LIGHT}$PNG")
+    } finally {
+        // The capture's loader is process-wide: the next test in this JVM starts without it.
+        SingletonImageLoader.reset()
     }
-    mainClock.advanceTimeBy(SHIMMER_HALF_SWEEP_MS)
-    val node = if (capture == Capture.Component) onNodeWithTag(CAPTURED) else onRoot()
-    node.captureRoboImage("$DIR$name${if (darkTheme) DARK else LIGHT}$PNG")
 }

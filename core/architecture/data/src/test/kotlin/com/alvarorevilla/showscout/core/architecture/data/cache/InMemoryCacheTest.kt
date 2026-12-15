@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.core.architecture.data.cache
 
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
@@ -186,6 +187,28 @@ class InMemoryCacheTest {
                 cache.get(keyOf(InMemoryCache.DEFAULT_MAX_ENTRIES - 1))
             )
         }
+
+    @Test
+    fun `GIVEN a size of 0 WHEN a cache is created THEN it is rejected`() {
+        // When / Then: a cache that could hold nothing would evict every value it is given
+        assertFailsWith<IllegalArgumentException> {
+            InMemoryCache<String, Int>(TTL, timeSource, maxEntries = 0)
+        }
+    }
+
+    @Test
+    fun `GIVEN a size of 1 WHEN two values are put THEN the last one is kept`() = runTest {
+        // Given
+        val single = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = 1)
+        single.put(KEY, FIRST_VALUE)
+
+        // When
+        single.put(OTHER_KEY, SECOND_VALUE)
+
+        // Then
+        assertNull(single.get(KEY))
+        assertEquals(SECOND_VALUE, single.get(OTHER_KEY))
+    }
 
     private fun keyOf(index: Int) = "$KEY$index"
 

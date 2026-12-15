@@ -85,10 +85,10 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 |---|---|---|
 | `!!` (anywhere, tests and scripts included; `NotNullAssertionRulesTest`) | Crashes on unexpected null; in tests, an NPE instead of a failure message | `?:`, `requireNotNull` inside `safeCall`, nullable types; in tests `checkNotNull` / `assertNotNull` / `assertIs` |
 | `public` (anywhere, tests and scripts included; `PublicModifierRulesTest`) | Kotlin's default: it repeats what the code already says | Leave the modifier out, or narrow to `internal` / `private` |
-| `GlobalScope` | Unstructured, never cancelled | `viewModelScope` |
-| `runBlocking` on main | Freezes the UI | `suspend` + coroutines |
+| `GlobalScope` (`ForbiddenCallsRulesTest`) | Unstructured, never cancelled | `viewModelScope` |
+| `runBlocking` (`ForbiddenCallsRulesTest`; allowed only in the tests listed in [testing](testing.md)) | Freezes the thread it runs on | `suspend` + coroutines; `runTest` in tests |
 | Hardcoded dispatchers in tested classes | Breaks virtual time | `AppDispatchers` |
-| `collectAsState` | Collects while in background | `collectAsStateWithLifecycle` |
+| `collectAsState` (`ForbiddenCallsRulesTest`) | Collects while in background | `collectAsStateWithLifecycle` |
 | `runCatching` in suspend code | Swallows `CancellationException` | `safeCall` / explicit `try` with rethrow |
 | Swallowing `CancellationException` | Breaks cancellation | Rethrow it |
 | DTOs/entities in the UI | Couples UI to data | `ShowUiModel` |

@@ -118,16 +118,22 @@ class DataStoreThemeSourceTest {
         }
 
     @Test
-    fun `GIVEN a corrupt file WHEN read THEN System, follow the system, no crash`() = runTest {
-        // Given
-        file.writeText(GARBAGE)
+    fun `GIVEN a corrupt file WHEN read, then Dark stored THEN System, then Dark, nothing logged`() =
+        runTest {
+            // Given
+            file.writeText(GARBAGE)
+            val source = source()
 
-        // When
-        val mode = source().themeMode.first()
+            // When
+            val mode = source.themeMode.first()
+            source.setThemeMode(ThemeMode.Dark)
+            val stored = source.themeMode.first()
 
-        // Then
-        assertEquals(ThemeMode.System, mode)
-    }
+            // Then: the handler replaced the file; without it every read and write would fail
+            // and be logged, and Dark would never be read back
+            assertEquals(listOf(ThemeMode.System, ThemeMode.Dark), listOf(mode, stored))
+            assertEquals(emptyList(), logger.warnings)
+        }
 
     @Test
     fun `GIVEN an unreadable disk WHEN read THEN System, follow the system, and a log entry`() =

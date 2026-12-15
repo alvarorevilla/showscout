@@ -12,12 +12,15 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import java.io.File
 import kotlin.test.assertIs
 import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -28,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
  * Never an empty box: placeholder without a URL, error icon when it fails, nothing over a loaded
  * image.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real PNG encoding and decoding
 class ScoutAsyncImageTest {
@@ -38,6 +41,13 @@ class ScoutAsyncImageTest {
 
     @get:Rule
     val folder = TemporaryFolder()
+
+    /** Coil's image loader is a process-wide singleton: each test starts and ends without one. */
+    @Before
+    fun setUp() = SingletonImageLoader.reset()
+
+    @After
+    fun tearDown() = SingletonImageLoader.reset()
 
     private fun render(url: String?) = composeRule.setContent {
         ScoutTheme {

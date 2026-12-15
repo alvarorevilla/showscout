@@ -140,6 +140,28 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
         }
 
     @Test
+    fun `GIVEN a server error across a reconnection WHEN Retry fails online THEN 2 requests`() =
+        runTest {
+            // Given: a server error on screen (settled: nothing a reconnection can fix), then the
+            // connection drops and returns
+            repository.defaultSearchResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
+            subscribe()
+            type(QUERY)
+            advanceUntilIdle()
+            networkMonitor.reconnect(this)
+            advanceUntilIdle()
+
+            // When: Retry fails with a network error, still online
+            repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+            viewModel.onEvent(SearchEvent.RetryClicked)
+            advanceUntilIdle()
+
+            // Then: the reconnection kept no retry for the settled error, so it is not repeated
+            assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
+            assertEquals(SearchContent.Error(DataError.Network), content)
+        }
+
+    @Test
     fun `GIVEN offline WHEN a search fails on the network THEN the state says offline`() = runTest {
         // Given
         networkMonitor.setOnline(false)

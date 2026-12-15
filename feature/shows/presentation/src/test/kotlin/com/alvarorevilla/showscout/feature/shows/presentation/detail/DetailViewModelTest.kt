@@ -192,11 +192,16 @@ class DetailViewModelTest {
 
     @Test
     fun `GIVEN nobody observes WHEN created THEN nothing is loaded`() = runTest {
-        // When
-        advanceUntilIdle()
+        // Given: a slow answer, so a load started on observation is still pending
+        repository.detailDelayMs = SLOW_MS
 
-        // Then
-        assertEquals(emptyList(), repository.requestedIds)
+        // When: time passes with nobody observing, then the screen observes
+        advanceUntilIdle()
+        val requestedUnobserved = repository.requestedIds
+        subscribe()
+
+        // Then: an earlier load would be the content already
+        assertEquals(emptyList(), requestedUnobserved)
         assertEquals(DetailContent.Starting, content)
     }
 

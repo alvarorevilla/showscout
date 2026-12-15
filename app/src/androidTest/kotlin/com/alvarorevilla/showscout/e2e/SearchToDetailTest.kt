@@ -23,9 +23,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
-import mockwebserver3.RecordedRequest
 import org.junit.Rule
 import org.junit.Test
 
@@ -43,30 +41,23 @@ class SearchToDetailTest {
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
 
-    // Before the activity: injection reads the server's URL.
+    // Before the activity: injection reads the server's URL, and the start screen asks at once.
     @get:Rule(order = 1)
-    val serverRule = MockWebServerRule()
+    val serverRule = MockWebServerRule(startScreen = { ok(INDEX_FIXTURE) })
 
     @get:Rule(order = 2)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    private val requests = mutableListOf<String>()
-
     /**
-     * Answers by request: the index (start screen) always with page 0, then search by query and
-     * detail by id; unknown requests are a 404.
+     * Answers search by query and detail by id (the rule answers the start screen with page 0),
+     * then waits for the start screen's request, so typing never races it.
      */
     private fun serve(answer: (String) -> MockResponse) {
-        serverRule.server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
-                val target = request.target
-                synchronized(requests) { requests += target }
-                return if (target == INDEX_TARGET) ok(INDEX_FIXTURE) else answer(target)
-            }
-        }
+        serverRule.answer = answer
+        composeRule.waitUntil(TIMEOUT_MS) { INDEX_TARGET in recorded() }
     }
 
-    private fun recorded() = synchronized(requests) { requests.toList() }
+    private fun recorded() = serverRule.requests
 
     private fun ok(fixtureName: String) = MockResponse.Builder().body(fixture(fixtureName)).build()
 
@@ -202,7 +193,6 @@ class SearchToDetailTest {
         /** Breaking Bad's detail: the start screen's first row, the one its test opens. */
         const val HIGHLY_RATED_DETAIL_FIXTURE = "show_169.json"
         const val INDEX_FIXTURE = "shows_page_0.json"
-        const val INDEX_TARGET = "/shows?page=0"
         const val BREAKING_BAD = "Breaking Bad"
         const val UTOPIA = "Utopia"
         const val FROM_QUERY = "from"
