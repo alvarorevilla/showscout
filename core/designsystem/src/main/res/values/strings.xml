@@ -2,6 +2,7 @@
 <resources>
     <!-- TalkBack labels owned by the design system. -->
     <string name="scout_back">Back</string>
-    <string name="scout_rating">Rating %1$s</string>
+    <!-- %1$s: the rating with one decimal, out of 10 (TVMaze's scale). -->
+    <string name="scout_rating">Rating %1$s out of 10</string>
     <string name="scout_clear_search">Clear search</string>
 </resources>
