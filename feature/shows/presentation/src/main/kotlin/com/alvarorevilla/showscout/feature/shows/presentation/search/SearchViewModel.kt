@@ -15,7 +15,6 @@ import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_
 import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
@@ -140,11 +139,9 @@ internal class SearchViewModel @Inject constructor(
         )
     }
 
-    /** Whether the visible error is one a reconnection can fix. */
-    private fun errorWaitsForNetwork(): Boolean {
-        val error = (currentState.content as? SearchContent.Error)?.error
-        return error?.retriesWhenOnline == true
-    }
+    /** Whether the visible error is one a reconnection can fix (the domain's rule). */
+    private fun errorWaitsForNetwork(): Boolean =
+        (currentState.content as? SearchContent.Error)?.cause?.isConnectivity == true
 
     /** Routes user events: side effects here, state changes through [reduce]. */
     override fun onEvent(event: SearchEvent) {
@@ -240,7 +237,7 @@ internal class SearchViewModel @Inject constructor(
         }
 
         is SearchResult.Failed -> state.ifCurrent(result.query) {
-            copy(content = SearchContent.Error(result.error.toErrorUi()))
+            copy(content = SearchContent.Error(result.error))
         }
     }
 

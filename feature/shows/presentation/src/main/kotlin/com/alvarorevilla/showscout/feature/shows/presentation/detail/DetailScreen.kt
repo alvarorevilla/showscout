@@ -40,7 +40,6 @@ import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnac
 import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
@@ -138,7 +137,7 @@ internal fun DetailScreen(
                 DetailContent.Loading -> DetailSkeleton()
 
                 is DetailContent.Error -> ScoutError(
-                    error = content.error,
+                    error = content.errorUi,
                     onRetry = { onEvent(DetailEvent.Retry) },
                     modifier = Modifier.padding(bottom = bottomInset),
                     onBack = { onEvent(DetailEvent.BackClicked) }
@@ -279,7 +278,7 @@ private fun DetailErrorPreview() = ScoutTheme {
     DetailScreen(
         PreviewShow.name,
         DetailState(
-            DetailContent.Error(DataError.NotFound.toErrorUi())
+            DetailContent.Error(DataError.NotFound)
         ),
         onEvent = {}
     )

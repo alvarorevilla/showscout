@@ -9,7 +9,6 @@ import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_
 import com.alvarorevilla.showscout.core.architecture.presentation.withDelayedLoading
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import dagger.assisted.Assisted
@@ -57,11 +56,9 @@ internal class DetailViewModel @AssistedInject constructor(
         )
     }
 
-    /** Whether the visible error is one a reconnection can fix. */
-    private fun errorWaitsForNetwork(): Boolean {
-        val error = (currentState.content as? DetailContent.Error)?.error
-        return error?.retriesWhenOnline == true
-    }
+    /** Whether the visible error is one a reconnection can fix (the domain's rule). */
+    private fun errorWaitsForNetwork(): Boolean =
+        (currentState.content as? DetailContent.Error)?.cause?.isConnectivity == true
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.Retry -> load()
@@ -82,7 +79,7 @@ internal class DetailViewModel @AssistedInject constructor(
         )
 
         is DetailResult.Failed -> state.copy(
-            content = DetailContent.Error(result.error.toErrorUi())
+            content = DetailContent.Error(result.error)
         )
     }
 

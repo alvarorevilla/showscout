@@ -7,6 +7,14 @@ package com.alvarorevilla.showscout.core.architecture.domain.error
  * Produced only by `BaseDataSource.safeCall`; turned into UI only by `toErrorUi()` in `:core:ui`.
  */
 sealed interface DataError {
+    /**
+     * Whether a reconnection can fix it, so the app retries by itself when back online: only
+     * [Network]. The rule lives on the error, so the ViewModels decide from the error they hold.
+     * *Rejected:* reading it back from the UI model's recovery, which made a render model the
+     * source of a behaviour.
+     */
+    val isConnectivity: Boolean get() = this == Network
+
     /** No connectivity or the connection failed (any other `IOException`). Retry when back online. */
     data object Network : DataError
 

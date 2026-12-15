@@ -42,7 +42,6 @@ import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.core.ui.state.ScoutEmpty
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
@@ -175,7 +174,7 @@ private fun SearchBody(content: SearchContent, onEvent: (SearchEvent) -> Unit, b
         )
 
         is SearchContent.Error -> ScoutError(
-            error = content.error,
+            error = content.errorUi,
             onRetry = { onEvent(SearchEvent.Retry) },
             modifier = clearOfBar
             // No onBack: search is the start screen, so a GoBack error offers Retry.
@@ -319,7 +318,7 @@ private fun SearchEmptyPreview() = SearchPreview(SearchContent.Empty(PREVIEW_QUE
 
 @PreviewLightDark
 @Composable
-private fun SearchErrorPreview() = SearchPreview(SearchContent.Error(DataError.Network.toErrorUi()))
+private fun SearchErrorPreview() = SearchPreview(SearchContent.Error(DataError.Network))
 
 @PreviewLightDark
 @Composable
