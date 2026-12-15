@@ -32,8 +32,8 @@ and the `ThemeSwitch` composable are `internal`, and the ViewModel has no effect
 | Piece | Role |
 |---|---|
 | `XState` | Immutable `data class`; `SearchContent` = `HighlyRated(shows)` / `TooShort` / `Loading` / `Empty(query)` / `Success(shows)` / `Error(cause: DataError)`, which draws its `errorUi` |
-| `XEvent` | Public sealed type of user events only, what the screen sends (search: `Submitted`, `Retry`, `ShowClicked`, `LinkFailed`; detail: `Retry`, `BackClicked`, `LinkFailed`) |
-| `XResult` | `internal` sealed type of what changes the state, dispatched only by the ViewModel (search: `QueryChanged`, a new search in the field's `TextFieldState`; `HighlyRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the highly rated list; detail: `Loading`, `Loaded`, `Failed`). The UI cannot send one, and no public signature carries domain types (decision "Internal results") |
+| `XEvent` | `internal` sealed type of user events only, what the screen sends (search: `Submitted`, `RetryClicked`, `ShowClicked`, `LinkFailed`; detail: `RetryClicked`, `BackClicked`, `LinkFailed`) |
+| `XResult` | `internal` sealed type of what changes the state, dispatched only by the ViewModel (search: `QueryChanged`, a new search in the field's `TextFieldState`; `HighlyRatedLoaded`, `Loading`, `Loaded`, `Failed`, each belonging to a query, the blank field for the highly rated list; detail: `Loading`, `Loaded`, `Failed`; both: `ConnectivityChanged`). The UI cannot send one, and no public signature carries domain types (decision "Internal results") |
 | `XEffect` | One-off actions through a `Channel`: navigation (`NavigateToDetail(showId, name)`, `NavigateBack`) and snackbar messages (`DisplayMessage(messageRes)`) |
 | `onEvent` | Only UI entry point; routes user events to work, effects and results |
 | `reduce` | Pure `(state, result) -> state`, exhaustive `when` |
@@ -41,7 +41,8 @@ and the `ThemeSwitch` composable are `internal`, and the ViewModel has no effect
 ## Rules
 - One type per file: `XState.kt`, `XEvent.kt`, `XResult.kt`, `XEffect.kt`.
 - The shows ViewModels, their results, states, contents, effects, UI models and routes are `internal`: the module's
-  public entry point is `showsEntries`; the test tags are public for the E2E tests. Settings' ViewModel is public (read by `MainActivity`), so `SettingsResult` is too.
+  public entry point is `showsEntries`; the test tags are public for the E2E tests. Settings' types are `internal` too; its public entry point is
+  `ThemeSettings` (read by `MainActivity`).
 - The UI calls `onEvent(event)` (a text field edits the ViewModel's `TextFieldState` instead: the official text-field guidance); state changes only through `reduce(state, result)`; one-off actions are `Effect`s (navigation, snackbar messages).
 - `reduce` MUST be pure: no coroutines, no I/O, no `Context`.
 - Initial loading MUST start in `onInitialize()`, never in `init {}`.

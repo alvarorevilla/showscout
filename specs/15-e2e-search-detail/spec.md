@@ -1,5 +1,7 @@
 # Spec — ISSUE-15 E2E search → detail
 
+> Superseded by #90, #139: the fixtures are FROM (`search_from.json`, `show_54723.json`) (#90); one recording dispatcher in `MockWebServerRule` answers the start screen and records every request (#139).
+
 | | |
 |---|---|
 | Issue | [#15](https://github.com/alvarorevilla/showscout/issues/15) |

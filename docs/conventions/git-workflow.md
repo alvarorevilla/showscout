@@ -10,7 +10,7 @@ Commits and PRs are authored by the repository owner only; no co-author trailers
 | `main` | Released code, tagged `vx.y.z` | — | — |
 | `develop` | Integration | `main` | `release/*` |
 | `feature/issue-<n>-<slug>` | New functionality | `develop` | `develop` |
-| `bugfix/issue-<n>-<slug>` | Fix on `develop` | `develop` | `develop` |
+| `bugfix/issue-<n>-<slug>` or `fix/issue-<n>-<slug>` | Fix on `develop` | `develop` | `develop` |
 | `refactor/issue-<n>-<slug>` | Refactors and review fixes | `develop` | `develop` |
 | `docs/issue-<n>-<slug>` | Documentation only | `develop` | `develop` |
 | `release/<version>` | Stabilize a release | `develop` | `main` (tag) and back into `develop` |
@@ -60,7 +60,8 @@ build: add kover convention plugin
 | `v0.4.0` | Shows domain and data: search, cache, repository | #8–#10 |
 | `v0.5.0` | UI: design system, search, detail, navigation, E2E | #11–#15 |
 | `v0.6.0` | Highly rated shows on the start screen, brand, theme switch, skeletons, polish | #57–#74 |
-| `v1.0.0` | Delivery: cancellation at the keystroke, cache clock and size, docs, final README and release | #16, #56, #79–#123 |
+| `v1.0.0` | Delivery: cancellation at the keystroke, cache clock and size, docs, final README and release | #16, #56, #79–#125 |
+| `v1.0.1` | Final review: domain types, one owner of the search text, cleanup, strict build, image memory, reliability, accessibility, docs that match the code | #127, #129–#132, #137–#140 |
 
 - **Before releasing:** the device checklist in [testing](testing.md#verification-on-a-physical-device) is run on a real phone and its result written in the release PR.
 - **Release flow:** `release/x.y.z` from `develop` → version bump and release notes → merge into `main` and back into `develop` → tag `vx.y.z` on `main`.

@@ -86,7 +86,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | A row's TalkBack action reads "open details"; the air time follows the 12/24 h setting; English day names | `SearchScreenTest` "click action", `DetailFormattingTest` (Robolectric) | presentation |
 | Edge-to-edge split of the scaffold padding (the bottom goes to the scrolling content) | `ScoutScaffoldTest` | design system |
 | Each screen state looks right (HighlyRated, TooShort, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
-| Design system components | `Scout*ScreenshotTest` | core designsystem |
+| Design system components; shared states; the theme switch | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest`, `ThemeSwitchScreenshotTest` | core designsystem, core ui, settings presentation |
 | Whole flow on a real device | `SearchToDetailTest` | app |
 
 ## Screenshot tests
@@ -176,7 +176,7 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 - Asserting behavior on a MockK `ShowRepository` instead of `FakeShowRepository` couples the test to stubs; a MockK test checks only the calls.
 - Testing the repository with a fake cache hides TTL bugs; use the real cache data sources with `TestTimeSource`.
 - E2E with `Thread.sleep`: use `waitUntilExactlyOneExists` / `waitUntil`.
-- E2E waiting for a row below the first few: a lazy list does not compose rows off screen, so on a small screen it never appears. Wait for the first rows (#68: it failed on a 320×640 dp emulator).
+- E2E waiting for a row below the first few: a lazy list does not compose rows off screen, so on a small screen it never appears. Wait for the first rows, which fit even a 320×640 dp screen.
 - Verify the MockWebServer API against the OkHttp version in the catalog.
 
 ## Related

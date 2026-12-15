@@ -50,8 +50,8 @@ Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.Navigate
 - `navigateBack` pops only when a `DetailKey` is on top: two quick backs (top bar twice, or after the system back)
   never pop search, because Navigation 3 cannot show an empty back stack.
 - `popUnlessRoot` (the host's system Back) never pops the last screen: during an exit transition the system back
-  handler can still fire after the detail's own back already popped it (found on the phone: it crashed with
-  "NavDisplay backstack cannot be empty").
+  handler can still fire after the detail's own back already popped it, and an empty back stack crashes
+  ("NavDisplay backstack cannot be empty").
 
 ## Rules
 - Each feature MUST own its `NavKey`s and expose `EntryProviderScope<NavKey>.xEntries(backStack)` in `presentation.navigation`.

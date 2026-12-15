@@ -10,23 +10,42 @@ Used by:
 - Test helpers are shared by several modules; copying them into each `src/test` would let them drift apart.
   A dedicated module gives one implementation of each fake and fixture.
 - Generic helpers and feature fakes are split so `core` never depends on a feature, even in tests.
-- They are pure Kotlin/JVM modules (#82): they only hold fakes, fixtures and coroutine rules, and the feature
+- They are pure Kotlin/JVM modules: they only hold fakes, fixtures and coroutine rules, and the feature
   testing modules depend on a JVM domain. A JVM jar is also usable from instrumented tests
   (`androidTestImplementation`). A fake that needs Android classes stays in the `src/test` of its Android module.
 - Fakes that are private to one module (e.g. `FakeShowRemoteDataSource`) stay in that module's `src/test`.
 
 ## Template
+Copied from the code: `:core:testing`, then `:feature:shows:testing`.
 ```kotlin
-// build.gradle.kts
-plugins { alias(libs.plugins.showscout.jvm.library) }
+// :core:testing · build.gradle.kts
+// Shared test utilities (rules, test dispatchers, fakes of core contracts).
+// Consumed only from test source sets: testImplementation(projects.core.testing).
+plugins {
+    alias(libs.plugins.showscout.jvm.library)
+}
+
 dependencies {
     // `api` on purpose: a test that adds this module gets the whole test stack in one line.
-    api(projects.core.common)  // NetworkMonitor and Logger, implemented by the fakes
-    api(libs.junit); api(libs.kotlin.test); api(libs.kotlinx.coroutines.test); api(libs.turbine); api(libs.mockk)
-    // feature testing: api(projects.feature.shows.domain)  // the fakes implement domain interfaces
-    //   plus only what the fakes use (e.g. implementation(libs.kotlinx.coroutines.core), and
-    //   implementation(projects.core.testing) for recordingCancellation); its consumers add
-    //   testImplementation(projects.core.testing) themselves for the test stack
+    api(projects.core.common)
+    api(libs.junit)
+    api(libs.kotlin.test)
+    api(libs.kotlinx.coroutines.test)
+    api(libs.turbine)
+    api(libs.mockk)
+}
+
+// :feature:shows:testing · build.gradle.kts
+// Shows test doubles shared by domain and presentation tests (FakeShowRepository, fixtures).
+// Consumed only from test source sets.
+plugins {
+    alias(libs.plugins.showscout.jvm.library)
+}
+
+dependencies {
+    api(projects.feature.shows.domain) // the fakes implement and return domain types
+    implementation(projects.core.testing) // recordingCancellation, to count cancellations
+    implementation(libs.kotlinx.coroutines.core) // delay in the fakes
 }
 ```
 

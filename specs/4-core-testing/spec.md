@@ -1,5 +1,7 @@
 # Spec — ISSUE-4 Core testing utilities
 
+> Superseded by #57, #82, #130: `main` removed from `TestAppDispatchers` (#57), `default` restored for the app scope (#130); `:core:testing` is a JVM module (#82).
+
 | | |
 |---|---|
 | Issue | [#4](https://github.com/alvarorevilla/showscout/issues/4) |

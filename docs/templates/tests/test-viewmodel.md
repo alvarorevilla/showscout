@@ -21,168 +21,198 @@ The search pipeline (a `StateFlow` of loads → `flatMapLatest`, debounce inside
 - **Names** follow `` `GIVEN … WHEN … THEN …` `` with `// Given // When // Then` blocks.
 
 ## Template
+Excerpt: `SearchViewModelTestBase` in full, then three tests of `SearchViewModelTest` copied from the code
+(`// …` marks the tests left out). Other topics (`SearchCancellationTest`, `SearchReconnectionTest`, …) extend the
+same base.
 ```kotlin
-class SearchViewModelTest {
-    @get:Rule val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
-    private val repository = FakeShowRepository()
-    private val networkMonitor = TestNetworkMonitor(online = true)
-    private lateinit var viewModel: SearchViewModel
+// :feature:shows:presentation · SearchViewModelTestBase.kt
+/**
+ * Shared by the search ViewModel tests: the fakes, the ViewModel built after `MainDispatcherRule`,
+ * helpers to observe it, and the test values. One class per topic extends it.
+ */
+abstract class SearchViewModelTestBase {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
-    /** After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one. */
+    protected val repository = FakeShowRepository()
+    protected val networkMonitor = TestNetworkMonitor(online = true)
+    protected val imagePreloader = FakeImagePreloader()
+    internal lateinit var viewModel: SearchViewModel
+
+    /**
+     * After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one.
+     */
     @Before
     fun setUp() {
-        viewModel = SearchViewModel(
-            SavedStateHandle(), SearchShowsUseCase(repository), GetHighlyRatedShowsUseCase(repository),
-            networkMonitor, FakeImagePreloader()
-        )
-    }
-    private val content get() = viewModel.state.value.content
-
-    /**
-     * Starts the pipeline (it begins on first observation) and runs the collector at once, so it is
-     * listening before the test sends events: a keyboard Search sent with nobody listening is dropped.
-     */
-    private fun TestScope.subscribe() {
-        backgroundScope.launch { viewModel.state.collect {} }
-        runCurrent()
+        viewModel = createViewModel(SavedStateHandle())
     }
 
+    internal fun createViewModel(handle: SavedStateHandle) = SearchViewModel(
+        handle,
+        SearchShowsUseCase(repository),
+        GetHighlyRatedShowsUseCase(repository),
+        networkMonitor,
+        imagePreloader
+    )
+
+    internal val state get() = viewModel.state.value
+    internal val content get() = state.content
+
+    /** Starts the pipeline (it begins on first observation) and records every content. */
+    internal fun TestScope.subscribe(): List<SearchContent> =
+        collectStates(viewModel.state) { it.content }
+
     /**
-     * Types as the user does: the field edits the ViewModel's `TextFieldState`; Compose announces the
-     * change on screen, a test does it by hand so `snapshotFlow` sees it.
+     * Types into the field as the user does: the field edits the ViewModel's `TextFieldState`, and
+     * the snapshot change is announced, as Compose does on screen, so `snapshotFlow` sees it.
      */
-    private fun type(text: String) {
-        viewModel.query.setTextAndPlaceCursorAtEnd(text)
+    protected fun type(query: String) {
+        viewModel.query.setTextAndPlaceCursorAtEnd(query)
         Snapshot.sendApplyNotifications()
     }
 
+    /** Like [subscribe], recording whole states (query and content together). */
+    internal fun TestScope.subscribeStates(): List<SearchState> = collectStates(viewModel.state)
+
+    internal fun SearchState.shows(): List<String> = when (val body = content) {
+        is SearchContent.Success -> body.shows.map(ShowUiModel::name)
+        is SearchContent.HighlyRated -> body.shows.map(ShowUiModel::name)
+        else -> emptyList()
+    }
+
+    protected companion object {
+        const val TWO_WORDS = "the office"
+        const val TWO_WORDS_SPACED = "the  office"
+        const val QUERY = "from"
+        const val PARTIAL_QUERY = "fr"
+        const val NEWER_QUERY = "lost"
+        const val BLANK_QUERY = "  "
+        const val ONE_CHARACTER = "f"
+        const val NO_RESULTS_QUERY = "zzzz"
+        const val SHOW_NAME = "FROM"
+        const val NEWER_SHOW_NAME = "Lost"
+        const val LETTER = "a"
+        const val POSTER = "https://static.tvmaze.com/poster"
+        const val TEN = 10
+        const val EMOJI = "\uD83D\uDE00"
+        const val FIRST_ID = 54723
+        const val SECOND_ID = 4771
+        const val SERVER_ERROR = 503
+
+        /** The 8 rows on the first screen, pinned: changing `VISIBLE_ROWS` must fail the test. */
+        const val FIRST_SCREEN_ROWS = 8
+
+        /** The row without a poster in the preload tests. */
+        const val NO_POSTER_ID = 2
+
+        /** From 1 ms before the loading delay to 1 ms after it. */
+        const val ACROSS_LOADING_DELAY_MS = 2L
+        const val NO_DELAY = 0L
+
+        /** The 350 ms debounce, pinned here: changing it must fail these tests. */
+        const val DEBOUNCE_MS = 350L
+        const val TYPING_GAP_MS = 100L
+        const val FAST_MS = 100L
+        const val SLOW_MS = 2_000L
+
+        /**
+         * An answer that takes longer than a typing pause: still running when the user types again.
+         */
+        const val RUNNING_MS = 200L
+
+        /**
+         * A request still running when the connection drops (at 100 ms) and returns (at 200 ms).
+         */
+        const val IN_FLIGHT_MS = 500L
+        const val SPACE = " "
+
+        /** Past the 5 s `WhileSubscribed` timeout: the state is no longer shared. */
+        const val UPSTREAM_STOPPED_MS = 6_000L
+    }
+}
+
+// :feature:shows:presentation · SearchViewModelTest.kt
+/**
+ * The search pipeline with virtual time. The repository is a fake with per-query results and
+ * delays, so cancellation and timing are observable without real waits.
+ */
+class SearchViewModelTest : SearchViewModelTestBase() {
     @Test
-    fun `GIVEN fast typing WHEN debounce elapses THEN searches only the last query`() = runTest {
+    fun `GIVEN fast typing WHEN the debounce elapses THEN only the last query runs`() = runTest {
         // Given
         subscribe()
-        type(PARTIAL_QUERY); advanceTimeBy(100)
+        type(PARTIAL_QUERY)
+        advanceTimeBy(TYPING_GAP_MS)
+
         // When
-        type(QUERY); advanceTimeBy(349); runCurrent()
+        type(QUERY)
+        advanceTimeBy(DEBOUNCE_MS - 1)
+        runCurrent()
         val beforeDebounce = repository.searchedQueries.toList()
         advanceUntilIdle()
+
         // Then
-        assertTrue(beforeDebounce.isEmpty())
+        assertEquals(emptyList(), beforeDebounce)
         assertEquals(listOf(QUERY), repository.searchedQueries)
     }
-
+    // …
     @Test
-    fun `GIVEN slow response WHEN query typed THEN Loading then Success`() = runTest {
+    fun `GIVEN a failure WHEN Retry THEN the same query is searched again`() = runTest {
         // Given
-        repository.searchDelayMsByQuery = mapOf(QUERY to 1_000L)
-        repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
         subscribe()
-        // When
-        type(QUERY); advanceTimeBy(351); runCurrent()
-        // Then
-        assertEquals(SearchContent.Loading, content)
+        type(QUERY)
         advanceUntilIdle()
-        assertEquals(SHOW_NAME, (content as SearchContent.Success).shows.single().name)
-    }
-
-    @Test
-    fun `GIVEN results shown WHEN query becomes blank THEN the highly rated list`() = runTest {
-        // Given
         repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
-        repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
-        subscribe()
-        type(QUERY); advanceUntilIdle()
-        // When
-        type(BLANK_QUERY); advanceUntilIdle()
-        // Then
-        assertEquals(listOf(SECOND_ID), assertIs<SearchContent.HighlyRated>(content).shows.map { it.id })
-    }
 
-    @Test
-    fun `GIVEN no results WHEN search THEN Empty`() = runTest {
-        // Given
-        repository.defaultSearchResult = Outcome.Success(emptyList())
-        subscribe()
         // When
-        type(NO_RESULTS_QUERY); advanceUntilIdle()
-        // Then
-        assertEquals(SearchContent.Empty(NO_RESULTS_QUERY), content)
-    }
+        viewModel.onEvent(SearchEvent.RetryClicked)
+        advanceUntilIdle()
 
-    @Test
-    fun `GIVEN network failure WHEN search THEN Error with its message`() = runTest {
-        // Given
-        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
-        subscribe()
-        // When
-        type(QUERY); advanceUntilIdle()
-        // Then
-        assertEquals(SearchContent.Error(DataError.Network), content)
-    }
-
-    @Test
-    fun `GIVEN slow previous search WHEN new query THEN only latest results shown`() = runTest {
-        // Given
-        repository.searchDelayMsByQuery = mapOf(QUERY to 2_000L)
-        repository.searchResultsByQuery = mapOf(
-            QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
-            NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME))),
-        )
-        subscribe()
-        type(QUERY); advanceTimeBy(500)
-        // When
-        type(NEWER_QUERY); advanceUntilIdle()
-        // Then
-        assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
-        assertEquals(NEWER_SHOW_NAME, (content as SearchContent.Success).shows.single().name)
-    }
-
-    @Test
-    fun `GIVEN failure WHEN retry THEN searches the same query again`() = runTest {
-        // Given
-        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
-        subscribe()
-        type(QUERY); advanceUntilIdle()
-        repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
-        // When
-        viewModel.onEvent(SearchEvent.RetryClicked); advanceUntilIdle()
         // Then
         assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
-        assertTrue(content is SearchContent.Success)
+        assertIs<SearchContent.Success>(content)
     }
 
     @Test
-    fun `GIVEN network error WHEN device is back online THEN retries automatically`() = runTest {
+    fun `GIVEN a network error WHEN back online THEN it retries by itself`() = runTest {
         // Given
         repository.defaultSearchResult = Outcome.Failure(DataError.Network)
         subscribe()
-        type(QUERY); advanceUntilIdle()
+        type(QUERY)
+        advanceUntilIdle()
         repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
+
         // When
-        networkMonitor.reconnect(this); advanceUntilIdle() // offline then online, seen as two values
+        networkMonitor.reconnect(this)
+        advanceUntilIdle()
+
         // Then
         assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
-        assertTrue(content is SearchContent.Success)
+        assertIs<SearchContent.Success>(content)
     }
-
+    // …
     @Test
-    fun `GIVEN a result WHEN show clicked THEN NavigateToDetail effect`() = runTest {
+    fun `GIVEN a row WHEN it is clicked THEN one NavigateToDetail effect`() = runTest {
         viewModel.effect.test {
             // When
-            viewModel.onEvent(SearchEvent.ShowClicked(showId = 54723, name = SHOW_NAME))
+            viewModel.onEvent(SearchEvent.ShowClicked(FIRST_ID, SHOW_NAME))
+
             // Then
-            assertEquals(SearchEffect.NavigateToDetail(54723, SHOW_NAME), awaitItem())
+            assertEquals(SearchEffect.NavigateToDetail(FIRST_ID, SHOW_NAME), awaitItem())
             expectNoEvents()
         }
     }
 
-    private companion object {
-        const val QUERY = "from"
-        const val PARTIAL_QUERY = "fr"
-        const val BLANK_QUERY = "  "
-        const val NO_RESULTS_QUERY = "zzzz"
-        const val NEWER_QUERY = "lost"
-        const val SHOW_NAME = "FROM"
-        const val NEWER_SHOW_NAME = "Lost"
+    @Test
+    fun `GIVEN a link no app can open WHEN reported THEN a message effect`() = runTest {
+        viewModel.effect.test {
+            // When
+            viewModel.onEvent(SearchEvent.LinkFailed)
+
+            // Then
+            assertEquals(SearchEffect.DisplayMessage(R.string.error_no_app_for_link), awaitItem())
+        }
     }
 }
 ```

@@ -16,7 +16,9 @@ for the types it owns; `:app` is the composition root that aggregates them.
 - **No logic inside providers** ([code-style](../../conventions/code-style.md)). Providers only construct or wire;
   branching or configuration in a provider is invisible to tests and hard to override.
 - **Scopes match lifetimes.** Only what holds shared state is `@Singleton`: the caches (enforced by Konsist), OkHttp,
-  Retrofit and its services. The repository is stateless, so it is not scoped; screens still share the caches.
+  Retrofit, the application scope (`ApplicationScopeModule`) and the network monitor
+  (`ConnectivityManagerNetworkMonitor`, one system callback for the app). `TvMazeApi` and the repository are stateless,
+  so they are not scoped; they share the client and the caches.
 - **Dispatchers and clock are bindings** (`AppDispatchers`, `TimeSource.WithComparableMarks`), so tests swap them for
   `TestDispatcher` and `TestTimeSource` without touching production code.
 - **The base URL is its own binding** (`@BaseUrl` in `BaseUrlModule`). E2E tests replace only that module with

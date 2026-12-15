@@ -1,5 +1,7 @@
 # Spec — ISSUE-70 Clean code audit follow-ups
 
+> Superseded by #129, #131: the search limits live in `SearchQuery` (#129); `SettingsActions` is `ThemeSwitch` behind `ThemeSettings` (#131).
+
 | | |
 |---|---|
 | Issue | [#70](https://github.com/alvarorevilla/showscout/issues/70) |

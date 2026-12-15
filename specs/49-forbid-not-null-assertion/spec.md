@@ -1,5 +1,7 @@
 # Spec — ISSUE-49 Forbid `!!` everywhere
 
+> Superseded by #132: detekt 2 runs with type resolution (`detektMain`, `detektTest`); the `!!` rule stays.
+
 | | |
 |---|---|
 | Issue | [#49](https://github.com/alvarorevilla/showscout/issues/49) |

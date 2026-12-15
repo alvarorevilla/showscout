@@ -7,12 +7,12 @@ Three separate, typed cache data sources (search, detail, start-screen index) de
 ## How it works
 ```
 ShowRepositoryImpl (extends BaseRepository)
-  ├─ search(query) ─ cacheFirst(key = query.lowercase()) ─► ShowSearchCacheDataSource ─┐
-  ├─ getIndex()    ─ cacheFirst(key = Unit)              ─► ShowIndexCacheDataSource  ─┤
-  └─ getById(id)   ─ cacheFirst(key = id)                ─► ShowDetailCacheDataSource ─┤
-                                                                                       ▼
-                                  InMemoryCache<K, V>(ttl = cacheTtl, timeSource), at most 50 entries
-                                  Mutex · Entry(value, storedAt: ComparableTimeMark)
+  ├─ search(query) ─ cacheFirst(key = query.value.lowercase()) ─► ShowSearchCacheDataSource ─┐
+  ├─ getIndex()    ─ cacheFirst(key = Unit)                    ─► ShowIndexCacheDataSource  ─┤
+  └─ getById(id)   ─ cacheFirst(key = id)                      ─► ShowDetailCacheDataSource ─┤
+                                                                                             ▼
+                                        InMemoryCache<K, V>(ttl = cacheTtl, timeSource), at most 50 entries
+                                        Mutex · Entry(value, storedAt: ComparableTimeMark)
 ```
 - `ShowSearchCacheDataSource`: query normalized by its type, `SearchQuery` (trimmed, single spaces), lowercased → `List<Show>`.
 - `ShowDetailCacheDataSource`: show id → `Show`.

@@ -1,5 +1,7 @@
 # Spec — ISSUE-12 Search screen
 
+> Superseded by #60, #103, #130: a blank query shows the highly rated list, not Idle (#60); English only (#103); the pipeline is `followField` and `SearchLoadPlanner` (#130).
+
 | | |
 |---|---|
 | Issue | [#12](https://github.com/alvarorevilla/showscout/issues/12) |

@@ -12,10 +12,11 @@ constructor instead of referencing `Dispatchers.IO` directly, so tests can run t
   ([code-style](../../conventions/code-style.md)): work on the real `Dispatchers.IO` escapes `runTest`'s scheduler,
   so `advanceUntilIdle()` would not wait for it and tests become slow or flaky. This follows the official Android
   coroutines guidance of injecting dispatchers.
-- **Interface plus default implementation.** Production binds `DefaultAppDispatchers`; tests construct the
-  interface with a `TestDispatcher` for `io`, so everything runs on a single scheduler.
-- **Only `io`.** It is the app's only dispatcher switch (`safeCall`); the UI runs on `viewModelScope`'s Main and
-  nothing does CPU-heavy work, so `default` and `main` would be unused.
+- **Interface plus default implementation.** Production binds `DefaultAppDispatchers`; tests use
+  `TestAppDispatchers`, one `TestDispatcher` for both, so everything runs on a single scheduler.
+- **`io` and `default`.** `io` is the app's only dispatcher switch (`safeCall`); `default` runs the application
+  scope (`ApplicationScopeModule`, `:app`), where the shared network monitor's upstream lives. The UI runs on
+  `viewModelScope`'s Main, so there is no `main`.
 - **Lives in `:core:common` (pure JVM).** It has no Android dependency, so any module can use it. It is bound
   in `CoreDataModule` (`:core:architecture:data`) because that module already hosts Hilt and the core bindings.
 - **No qualifiers.** A typed object is simpler than `@Qualifier`-annotated `CoroutineDispatcher` bindings and cannot
@@ -25,7 +26,8 @@ constructor instead of referencing `Dispatchers.IO` directly, so tests can run t
 - Any class that calls `withContext` receives `AppDispatchers` in its constructor.
 - In practice only the data layer switches threads (via `BaseDataSource.safeCall`); ViewModels use
   `viewModelScope` and use cases never switch dispatchers.
-- Never reference `Dispatchers.*` outside `DefaultAppDispatchers`.
+- Never reference `Dispatchers.*` in production code outside `DefaultAppDispatchers` and `ObserveEffects` (UI, main
+  thread; `DispatchersRulesTest`).
 
 ## Template
 ```kotlin
@@ -63,11 +65,11 @@ class TestAppDispatchers(testDispatcher: TestDispatcher) : AppDispatchers {
     override val default: CoroutineDispatcher = testDispatcher
 }
 ```
-Bound in `CoreDataModule` (`:core:architecture:data`). Tests pass a `TestDispatcher` for `io`.
+Bound in `CoreDataModule` (`:core:architecture:data`). Tests pass `TestAppDispatchers`.
 
 ## How to test it
-`DefaultAppDispatchersTest` checks that the production dispatchers are the platform ones. Every other test passes a
-`TestDispatcher` for `io`, through a test `AppDispatchers` (see [test-viewmodel](../tests/test-viewmodel.md)).
+`DefaultAppDispatchersTest` checks that the production dispatchers are the platform ones. Every other test passes
+`TestAppDispatchers` (`:core:testing`), one `TestDispatcher` for `io` and `default`.
 `javax.inject` gives `@Inject` without Hilt, so `:core:common` stays pure Kotlin.
 
 ## Common mistakes it prevents

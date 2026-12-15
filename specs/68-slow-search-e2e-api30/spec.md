@@ -1,5 +1,7 @@
 # Spec — ISSUE-68 Slow-search E2E times out on Android 11 (API 30)
 
+> Superseded by #90, #139: the sample search is "from" (#90); one recording dispatcher in `MockWebServerRule` answers the start screen (#139).
+
 | | |
 |---|---|
 | Issue | [#68](https://github.com/alvarorevilla/showscout/issues/68) |

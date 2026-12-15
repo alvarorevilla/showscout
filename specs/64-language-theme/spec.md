@@ -1,5 +1,7 @@
 # Spec — ISSUE-64 Theme switch on the main screen
 
+> Superseded by #70, #103, #129, #131: no Spanish strings (#103); `FakeSettingsRepository` lives in `:feature:settings:testing` (#70); `SetThemeModeUseCase` with `ThemeMode` (#129); the switch is `ThemeSwitch` behind `ThemeSettings`, not `SettingsActions` (#131).
+
 | | |
 |---|---|
 | Issue | [#64](https://github.com/alvarorevilla/showscout/issues/64) |

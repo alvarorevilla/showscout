@@ -11,106 +11,220 @@ The generic engine behind every cache data source ([in-memory cache](../archetyp
 - **Concurrent access** from many coroutines on several threads loses no writes and never throws (the `Mutex` guards the map).
 
 ## Why it is written this way
-- **`TestTimeSource` instead of real waits**: the cache receives a `TimeSource.WithComparableMarks`, so the test moves time with `timeSource += 4.minutes`. A five-minute TTL is tested in microseconds, deterministically, with no flaky `sleep`.
-- **Boundary values** (`4.minutes`, exactly `5.minutes`, `5.minutes + 1.seconds`) pin down the off-by-one behavior of `<` instead of only "long before / long after".
+- **`TestTimeSource` instead of real waits**: the cache receives a `TimeSource.WithComparableMarks`, so the test moves time with `timeSource += TTL - 1.seconds`. A five-minute TTL is tested in microseconds, deterministically, with no flaky `sleep`.
+- **Boundary values** (`TTL - 1.seconds`, exactly `TTL`, `TTL + 1.seconds`) pin down the off-by-one behavior of `<` instead of only "long before / long after".
 - **The engine is tested once, generically** (`InMemoryCache<String, Int>`); cache data sources only delegate, so their behavior is covered through the repository test ([test-repository](test-repository.md)).
 - **Concurrency on `Dispatchers.Default`**: `runTest` runs on a single thread, which would never expose a race. The concurrent case switches to a real multi-threaded dispatcher so an unguarded `HashMap` would fail or lose entries.
 - **Names** follow `` `GIVEN … WHEN … THEN …` `` with `// Given // When // Then` blocks.
 
 ## Template
 ```kotlin
+/**
+ * TTL, eviction, size bound (least recently used first), independent keys, rewrite and concurrent
+ * use.
+ */
 class InMemoryCacheTest {
+
     private val timeSource = TestTimeSource()
-    private val cache = InMemoryCache<String, Int>(ttl = 5.minutes, timeSource = timeSource)
+    private val cache = InMemoryCache<String, Int>(ttl = TTL, timeSource = timeSource)
 
     @Test
-    fun `GIVEN stored value WHEN read before ttl THEN returns it`() = runTest {
+    fun `GIVEN a stored value WHEN read before the ttl THEN returns it`() = runTest {
         // Given
-        cache.put(KEY, 1)
-        timeSource += 4.minutes
-        // When / Then
-        assertEquals(1, cache.get(KEY))
-    }
+        cache.put(KEY, FIRST_VALUE)
+        timeSource += TTL - 1.seconds
 
-    @Test
-    fun `GIVEN stored value WHEN read exactly at ttl THEN returns null`() = runTest {
-        // Given
-        cache.put(KEY, 1)
-        timeSource += 5.minutes
-        // When / Then
-        assertNull(cache.get(KEY))
-    }
-
-    @Test
-    fun `GIVEN stored value WHEN read after ttl THEN returns null`() = runTest {
-        // Given
-        cache.put(KEY, 1)
-        timeSource += 5.minutes + 1.seconds
-        // When / Then
-        assertNull(cache.get(KEY))
-    }
-
-    @Test
-    fun `GIVEN value rewritten WHEN read after original ttl THEN returns new value`() = runTest {
-        // Given
-        cache.put(KEY, 1)
-        timeSource += 4.minutes
-        cache.put(KEY, 2)
         // When
-        timeSource += 4.minutes
+        val value = cache.get(KEY)
+
         // Then
-        assertEquals(2, cache.get(KEY))
+        assertEquals(FIRST_VALUE, value)
     }
+
+    @Test
+    fun `GIVEN a stored value WHEN read exactly at the ttl THEN returns null`() = runTest {
+        // Given
+        cache.put(KEY, FIRST_VALUE)
+        timeSource += TTL
+
+        // When
+        val value = cache.get(KEY)
+
+        // Then
+        assertNull(value)
+    }
+
+    @Test
+    fun `GIVEN a stored value WHEN read after the ttl THEN returns null`() = runTest {
+        // Given
+        cache.put(KEY, FIRST_VALUE)
+        timeSource += TTL + 1.seconds
+
+        // When
+        val value = cache.get(KEY)
+
+        // Then
+        assertNull(value)
+    }
+
+    @Test
+    fun `GIVEN a rewritten value WHEN read after the original ttl THEN returns the new value`() =
+        runTest {
+            // Given
+            cache.put(KEY, FIRST_VALUE)
+            timeSource += TTL - 1.minutes
+            cache.put(KEY, SECOND_VALUE)
+
+            // When
+            timeSource += TTL - 1.minutes
+            val value = cache.get(KEY)
+
+            // Then
+            assertEquals(SECOND_VALUE, value)
+        }
 
     @Test
     fun `GIVEN two keys WHEN one expires THEN the other is still valid`() = runTest {
         // Given
-        cache.put(OLD_KEY, 1)
-        timeSource += 3.minutes
-        cache.put(NEW_KEY, 2)
-        // When
-        timeSource += 3.minutes
+        cache.put(KEY, FIRST_VALUE)
+        timeSource += TTL / 2 + 1.seconds
+        cache.put(OTHER_KEY, SECOND_VALUE)
+
+        // When: KEY is now older than the TTL; OTHER_KEY is not
+        timeSource += TTL / 2
+
         // Then
-        assertNull(cache.get(OLD_KEY))
-        assertEquals(2, cache.get(NEW_KEY))
+        assertNull(cache.get(KEY))
+        assertEquals(SECOND_VALUE, cache.get(OTHER_KEY))
     }
 
     @Test
-    fun `GIVEN missing key WHEN read THEN returns null`() = runTest {
-        assertNull(cache.get(MISSING_KEY))
+    fun `GIVEN a missing key WHEN read THEN returns null`() = runTest {
+        // When
+        val value = cache.get(KEY)
+
+        // Then
+        assertNull(value)
     }
+
+    @Test
+    fun `GIVEN many concurrent writers WHEN they finish THEN every value is stored`() = runTest {
+        // Given: room for every write, so only thread safety is under test
+        val roomy = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = CONCURRENT_WRITES)
+
+        // When: real threads, so the Mutex is what keeps the map consistent
+        withContext(Dispatchers.Default) {
+            (1..CONCURRENT_WRITES).map { index ->
+                launch { roomy.put(keyOf(index), index) }
+            }.joinAll()
+        }
+
+        // Then
+        (1..CONCURRENT_WRITES).forEach { index -> assertEquals(index, roomy.get(keyOf(index))) }
+    }
+
+    @Test
+    fun `GIVEN expired values WHEN many threads read them at once THEN all null, nothing breaks`() =
+        runTest {
+            // Given: room for every value, so each one is null because it expired, not evicted
+            val roomy = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = CONCURRENT_WRITES)
+            (1..CONCURRENT_WRITES).forEach { index -> roomy.put(keyOf(index), index) }
+            timeSource += TTL
+
+            // When: concurrent reads take the read-and-evict path under the Mutex
+            val values = withContext(Dispatchers.Default) {
+                (1..CONCURRENT_WRITES).map { index -> async { roomy.get(keyOf(index)) } }.awaitAll()
+            }
+
+            // Then
+            assertTrue(values.all { it == null })
+        }
 
     @Test
     fun `GIVEN a full cache WHEN a new value is put THEN the least recently used goes`() = runTest {
-        // Given: room for two; KEY_A is read after KEY_B was stored
-        val small = InMemoryCache<String, Int>(ttl = 5.minutes, timeSource = timeSource, maxEntries = 2)
-        small.put(KEY_A, 1)
-        small.put(KEY_B, 2)
-        small.get(KEY_A)
+        // Given: room for three; "from" is read after the others were stored
+        val small = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = SMALL_SIZE)
+        small.put(KEY, FIRST_VALUE)
+        small.put(OTHER_KEY, SECOND_VALUE)
+        small.put(THIRD_KEY, FIRST_VALUE)
+        small.get(KEY)
+
         // When
-        small.put(KEY, 3)
+        small.put(FOURTH_KEY, SECOND_VALUE)
+
         // Then
-        assertNull(small.get(KEY_B))
-        assertEquals(1, small.get(KEY_A))
+        assertNull(small.get(OTHER_KEY))
+        assertEquals(FIRST_VALUE, small.get(KEY))
     }
 
     @Test
-    fun `GIVEN many coroutines on several threads WHEN writing and reading THEN no write is lost`() = runTest {
+    fun `GIVEN an expired entry WHEN read THEN it is removed and frees its slot`() = runTest {
+        // Given: room for three; "from" expires, then two fresh values fill the cache
+        val small = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = SMALL_SIZE)
+        small.put(KEY, FIRST_VALUE)
+        timeSource += TTL
+        small.put(OTHER_KEY, SECOND_VALUE)
+        small.put(THIRD_KEY, FIRST_VALUE)
+        assertNull(small.get(KEY))
+
         // When
-        withContext(Dispatchers.Default) {
-            (1..1_000).map { i -> launch { cache.put("$KEY$i", i); cache.get("$KEY$i") } }.joinAll()
-        }
-        // Then
-        (1..1_000).forEach { i -> assertEquals(i, cache.get("$KEY$i")) }
+        small.put(FOURTH_KEY, SECOND_VALUE)
+
+        // Then: the expired entry was dropped on read, so no valid value was evicted
+        assertEquals(SECOND_VALUE, small.get(OTHER_KEY))
     }
 
+    @Test
+    fun `GIVEN the default size WHEN one value more than 50 is put THEN the first is gone`() =
+        runTest {
+            // Given
+            repeat(InMemoryCache.DEFAULT_MAX_ENTRIES) { cache.put(keyOf(it), it) }
+
+            // When
+            cache.put(OTHER_KEY, SECOND_VALUE)
+
+            // Then
+            assertNull(cache.get(keyOf(0)))
+            assertEquals(
+                InMemoryCache.DEFAULT_MAX_ENTRIES - 1,
+                cache.get(keyOf(InMemoryCache.DEFAULT_MAX_ENTRIES - 1))
+            )
+        }
+
+    @Test
+    fun `GIVEN a size of 0 WHEN a cache is created THEN it is rejected`() {
+        // When / Then: a cache that could hold nothing would evict every value it is given
+        assertFailsWith<IllegalArgumentException> {
+            InMemoryCache<String, Int>(TTL, timeSource, maxEntries = 0)
+        }
+    }
+
+    @Test
+    fun `GIVEN a size of 1 WHEN two values are put THEN the last one is kept`() = runTest {
+        // Given
+        val single = InMemoryCache<String, Int>(TTL, timeSource, maxEntries = 1)
+        single.put(KEY, FIRST_VALUE)
+
+        // When
+        single.put(OTHER_KEY, SECOND_VALUE)
+
+        // Then
+        assertNull(single.get(KEY))
+        assertEquals(SECOND_VALUE, single.get(OTHER_KEY))
+    }
+
+    private fun keyOf(index: Int) = "$KEY$index"
+
     private companion object {
-        const val KEY = "k"
-        const val OLD_KEY = "old"
-        const val NEW_KEY = "new"
-        const val MISSING_KEY = "missing"
-        const val KEY_A = "a"
-        const val KEY_B = "b"
+        val TTL = 5.minutes
+        const val KEY = "from"
+        const val OTHER_KEY = "lost"
+        const val THIRD_KEY = "dark"
+        const val FOURTH_KEY = "office"
+        const val SMALL_SIZE = 3
+        const val FIRST_VALUE = 1
+        const val SECOND_VALUE = 2
+        const val CONCURRENT_WRITES = 1_000
     }
 }
 ```
@@ -122,5 +236,7 @@ class InMemoryCacheTest {
 - Rewriting a key returns the new value and restarts its TTL.
 - Keys expire independently.
 - Missing key returns `null`.
-- A full cache drops the least recently used entry (LRU, at most 50 by default).
-- Concurrent writes and reads from many threads lose nothing and do not throw.
+- A full cache drops the least recently used entry (LRU, at most 50 by default; the 51st value drops the first).
+- An expired entry is removed on read and frees its slot.
+- A size of 0 is rejected; a size of 1 keeps the last value.
+- Concurrent writes from many threads lose nothing; concurrent reads of expired values all return `null`.

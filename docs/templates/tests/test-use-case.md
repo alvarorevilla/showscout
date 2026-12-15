@@ -22,7 +22,13 @@ its first 100), never ending in a space after the cut and never splitting an emo
 
 ## Template
 ```kotlin
+/**
+ * The search operation, with a fake and with a MockK mock of the repository. The rules on the text
+ * (normalization, limits) are `SearchQuery`'s and tested there: a query reaching the use case is
+ * already one worth a request.
+ */
 class SearchShowsUseCaseTest {
+
     private val repository = FakeShowRepository()
     private val searchShows = SearchShowsUseCase(repository)
 
@@ -38,6 +44,16 @@ class SearchShowsUseCaseTest {
         // Then
         assertEquals(Outcome.Success(shows), result)
     }
+
+    @Test
+    fun `GIVEN a parsed padded query WHEN searching THEN the repository receives it normalized`() =
+        runTest {
+            // When
+            searchShows(aSearchQuery(SPACED_QUERY))
+
+            // Then
+            assertEquals(listOf(NORMALIZED_QUERY), repository.searchedQueries)
+        }
 
     @Test
     fun `GIVEN a repository failure WHEN searching THEN the same failure is returned`() = runTest {
@@ -69,7 +85,7 @@ class SearchShowsUseCaseTest {
 
     @Test
     fun `GIVEN the search is cancelled WHEN invoked THEN the cancellation propagates`() = runTest {
-        // Given
+        // Given: cancellation (a newer query) reaches the use case from the repository
         val query = aSearchQuery(QUERY)
         val mockedRepository = mockk<ShowRepository>()
         coEvery { mockedRepository.search(query) } throws CancellationException(CANCELLED)
@@ -79,11 +95,15 @@ class SearchShowsUseCaseTest {
             SearchShowsUseCase(mockedRepository)(query)
         }
 
-        // Then
+        // Then: never swallowed into a Failure (use cases do not catch), and not retried
         assertEquals(CANCELLED, thrown.message)
+        coVerify(exactly = 1) { mockedRepository.search(query) }
+        confirmVerified(mockedRepository)
     }
 
     private companion object {
+        const val SPACED_QUERY = "  the   office "
+        const val NORMALIZED_QUERY = "the office"
         const val QUERY = "from"
         const val PADDED_QUERY = "  from  "
         const val CANCELLED = "superseded by a newer query"
@@ -92,8 +112,8 @@ class SearchShowsUseCaseTest {
 ```
 
 ## Checklist of cases
-- Query → repository success is returned unchanged.
-- Query → repository failure (`Network`, `RateLimited`, `Server`, `Unknown`) is returned unchanged.
+- Query → repository success is returned unchanged; a padded query reaches the repository normalized.
+- Query → repository failure is returned unchanged (the same `Outcome.Failure`).
 - `SearchQueryTest`: blank → `Blank`; one character (after trim) → `TooShort`; exactly two → `Valid` (boundary of
   `SearchQuery.MIN_LENGTH`); padded, Unicode-spaced and over-long texts → normalized and capped.
 - MockK tests: `coVerify(exactly = 1)` on the interaction, `confirmVerified` for no extra calls.

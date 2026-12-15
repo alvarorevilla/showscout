@@ -1,5 +1,7 @@
 # Spec — ISSUE-57 Remove dead code and shared duplication
 
+> Superseded by #129, #130: `Outcome.map` (#129) and `AppDispatchers.default` (#130) are back; `retryWhenOnline` replaces `reconnections()` (#130).
+
 | | |
 |---|---|
 | Issue | [#57](https://github.com/alvarorevilla/showscout/issues/57) |

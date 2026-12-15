@@ -3,7 +3,7 @@
 ## Layout
 Package base: `com.alvarorevilla.showscout`. Left column: module directory. Right column: packages inside it.
 ```
-core/common/                    core/common/{dispatchers,log,network}
+core/common/                    core/common/{coroutines,dispatchers,log,network}
 core/architecture/domain/       core/architecture/domain/{result,error,usecase}
 core/architecture/data/         core/architecture/data/{datasource,repository,cache,di}
 core/architecture/presentation/ core/architecture/presentation
@@ -19,8 +19,8 @@ feature/settings/domain/        .../domain/{model,repository,usecase}
 feature/settings/data/          .../data/{source,repository,di}
 feature/settings/presentation/  .../presentation
 feature/settings/testing/       .../testing
-architecture-tests/             showscout/architecture/{LayerRulesTest,NamingRulesTest,InheritanceRulesTest,…}
-app/                            showscout/{ShowScoutApplication,MainActivity,ShowScoutApp}, {navigation,theme,log,image}
+architecture-tests/             showscout/architecture/{LayerRulesTest,NamingRulesTest,InheritanceRulesTest,…} (test only)
+app/                            showscout/{ShowScoutApplication,MainActivity,ShowScoutApp}, {coroutines,navigation,theme,log,image}
                                 androidTest: showscout/{HiltTestRunner,e2e}
 ```
 

@@ -1,5 +1,7 @@
 # Spec — ISSUE-65 Keep the skeleton until the posters are loaded
 
+> Superseded by #130, #131, #138: the load, preload and fold run in `loadWithSkeleton` (#130); "highly rated", not "top rated" (#131); posters decode at most at 1024 px (#138); `FakeImagePreloader` lives in the shows presentation tests.
+
 | | |
 |---|---|
 | Issue | [#65](https://github.com/alvarorevilla/showscout/issues/65) |

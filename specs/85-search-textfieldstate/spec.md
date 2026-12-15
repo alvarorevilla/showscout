@@ -1,5 +1,7 @@
 # Spec — ISSUE-85 Search query as TextFieldState
 
+> Superseded by #129, #130: the cap reads `SearchQuery.MAX_LENGTH` (#129); `followField` follows every committed write, Search included (#130).
+
 | | |
 |---|---|
 | Issue | [#85](https://github.com/alvarorevilla/showscout/issues/85) |

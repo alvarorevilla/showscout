@@ -10,14 +10,15 @@ SearchScreen ── edits TextFieldState ──► snapshotFlow (every committed
   followField: save text → normalize → new search? QueryChanged (reduce) → planner.type(query)
   SearchLoadPlanner → LatestAttemptRunner: Load(query) → flatMapLatest { debounce 350 if typed → search }
                                           (a new load cancels the running one in the call; a replaced load's answer is dropped)
-    → SearchShowsUseCase(query)                 (< 2 chars → Success(emptyList()))
+    → SearchShowsUseCase(query)                 (a valid SearchQuery: blank and too short never get here)
     → ShowRepository (interface, domain)
     → ShowRepositoryImpl.cacheFirst
         → ShowSearchCacheDataSource.get   (valid hit → no network)
         → ShowRemoteDataSource.safeCall → TvMazeApi → DTO.toDomain()
         → ShowSearchCacheDataSource.save  (only on Success)
     → Outcome<List<Show>, DataError>
-  → internal SearchResult (Loading / Loaded / Failed) → reduce(state, result) → new State
+  → internal SearchResult (QueryChanged / HighlyRatedLoaded / Loading / Loaded / Failed / ConnectivityChanged)
+    → reduce(state, result) → new State
 SearchScreen ◄── state (collectAsStateWithLifecycle)
 ```
 

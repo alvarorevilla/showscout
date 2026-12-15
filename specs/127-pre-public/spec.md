@@ -49,5 +49,5 @@ Rewriting the commit email; design refactors not chosen (SearchQuery/ShowStatus 
 | A9 | **GIVEN** every change **WHEN** the pre-push check runs **THEN** green | pre-push check |
 
 ## Decisions
-Rows "Link role", "Search announcements", "Link validation", "Sync counter" and "Detail links in the header" in
+Rows "Link role", "Search announcements", "Link validation", "Field writes and the snapshotFlow" and "Detail links in the header" in
 [decisions](../../docs/architecture/decisions.md).

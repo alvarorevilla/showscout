@@ -1,6 +1,6 @@
 # Spec — ISSUE-97 Final audit fixes against the statement
 
-> Superseded in part: page 0 of the index holds up to 250 shows; "240 today" was its count at the time.
+> Superseded by #129, #131: the cap lives in `SearchQuery`, not `SearchShowsUseCase` (#129); `TopRated` names are `HighlyRated` (#131). Page 0 of the index holds up to 250 shows, a count that changes as TVMaze adds shows.
 
 | | |
 |---|---|
@@ -38,8 +38,8 @@ of a decision instead of its reason.
 | Id | Scenario | Proven by |
 |---|---|---|
 | A1 | **GIVEN** a mocked repository **WHEN** each use case runs **THEN** it delegates once and returns the repository's failure unchanged (R1) | `GetShowUseCaseTest`, `GetTopRatedShowsUseCaseTest` |
-| A2 | **GIVEN** a 101-character query **WHEN** searched **THEN** the repository receives the first 100 (R2) | `SearchShowsUseCaseTest` "GIVEN a 101-character query WHEN searched THEN the repository receives the first 100" |
-| A3 | **GIVEN** a long query whose cut ends on a space **WHEN** searched **THEN** no trailing space reaches the repository (R2) | `SearchShowsUseCaseTest` "GIVEN a long query cut on a space WHEN searched THEN no trailing space reaches the repository" |
+| A2 | **GIVEN** a 101-character query **WHEN** searched **THEN** the repository receives the first 100 (R2) | `SearchQueryTest` "GIVEN 101 characters WHEN parsed THEN the first 100, the search limit" |
+| A3 | **GIVEN** a long query whose cut ends on a space **WHEN** searched **THEN** no trailing space reaches the repository (R2) | `SearchQueryTest` "GIVEN a long text cut on a space WHEN parsed THEN no trailing space" |
 
 R3 and R4 change no behaviour: the pre-push check (`spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify`) stays green, and `grep -rn "owner decision\|owner request\|found on the phone\|(owner"` over `src/main` finds nothing.
 

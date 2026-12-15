@@ -2,7 +2,8 @@
 
 ## Responsibilities
 - Define the feature's model (`Show`) and the contract for getting it (`ShowRepository`).
-- Hold business rules in use cases (e.g. minimum query length).
+- Hold business rules: an operation's rule in its use case (the highly rated ranking), a rule on a value in its type
+  (`SearchQuery` owns the query's normalization and length rules).
 - Nothing else: no Android UI, Retrofit, Compose, serialization or caching.
 
 Why: the domain is the most stable part of the app. Keeping it free of frameworks means a TVMaze schema change, a new cache or a new screen never touches it, and its tests are plain, fast unit tests.
@@ -38,11 +39,12 @@ Settings: `ThemeMode` (`System`, `Light`, `Dark`, with the theme rule `isDark(sy
 - Depends only on `:core:architecture:domain`, `javax.inject` and coroutines.
 
 ## Pitfalls
-- The module is pure Kotlin/JVM (#82): an `android.*` import does not compile, and `LayerRulesTest` also rejects it.
+- The module is pure Kotlin/JVM: an `android.*` import does not compile, and `LayerRulesTest` also rejects it.
 - Adding UI-formatted fields (e.g. `"2012 · Drama"`) to `Show`: formatting belongs in `ShowUiModel`.
 - Adding DTO-shaped fields (`image.medium`) instead of meaningful names (`posterSmallUrl`).
 - A use case that only forwards to the repository is fine; do not add logic just to justify it, and do not skip it from the ViewModel.
-- Applying the min-length rule only in the ViewModel: the use case is the source of truth (the ViewModel mirrors it only to show `TooShort` at once).
+- Writing the length rules anywhere but `SearchQuery`: it is the one source of truth; the ViewModel calls
+  `SearchQuery.parse` to show `TooShort` at once, and the field's cap reads `SearchQuery.MAX_LENGTH`.
 
 ## Concurrency and cancellation
 - Domain **lets cancellation pass through**: use cases are plain `suspend` functions, never catch, never create scopes and never switch dispatchers.
@@ -50,7 +52,7 @@ Settings: `ThemeMode` (`System`, `Light`, `Dark`, with the theme rule `isDark(sy
 → [cancellation](../architecture/cancellation.md)
 
 ## Errors
-Domain **propagates** errors: repositories return `Outcome<T, DataError>` and use cases return it unchanged (or a `Success` short-circuit for business rules). No `try/catch`, no exceptions for control flow. → [errors](../architecture/errors.md)
+Domain **propagates** errors: repositories return `Outcome<T, DataError>` and use cases return it unchanged (the highly rated ranking maps a `Success`). No `try/catch`, no exceptions for control flow. → [errors](../architecture/errors.md)
 
 ## Enforced by architecture tests
 Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:
