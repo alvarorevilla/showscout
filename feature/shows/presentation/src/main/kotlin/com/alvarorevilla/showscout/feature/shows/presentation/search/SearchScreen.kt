@@ -138,6 +138,7 @@ internal fun SearchScreen(
             )
             SearchBody(
                 content = content,
+                isOffline = state.isOffline,
                 onEvent = onEvent,
                 bottomInset = padding.calculateBottomPadding()
             )
@@ -154,6 +155,7 @@ internal fun SearchScreen(
 @Composable
 private fun SearchBody(
     content: SearchContent,
+    isOffline: Boolean,
     onEvent: (SearchEvent) -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier
@@ -194,6 +196,7 @@ private fun SearchBody(
 
         is SearchContent.Error -> ScoutError(
             error = content.errorUi,
+            isOffline = isOffline,
             onRetry = { onEvent(SearchEvent.RetryClicked) },
             modifier = clearOfBar
             // No onBack: search is the start screen, so a GoBack error offers Retry.

@@ -307,6 +307,54 @@ class DetailViewModelTest {
     }
 
     @Test
+    fun `GIVEN the device offline WHEN a network error shows THEN the state says offline`() =
+        runTest {
+            // Given
+            networkMonitor.setOnline(false)
+            repository.detailResult = Outcome.Failure(DataError.Network)
+
+            // When
+            subscribe()
+            advanceUntilIdle()
+
+            // Then: the reconnection will retry, so the screen may say so
+            assertIs<DetailContent.Error>(content)
+            assertTrue(viewModel.state.value.isOffline)
+        }
+
+    @Test
+    fun `GIVEN the device online WHEN a network error shows THEN the state says online`() =
+        runTest {
+            // Given
+            repository.detailResult = Outcome.Failure(DataError.Network)
+
+            // When
+            subscribe()
+            advanceUntilIdle()
+
+            // Then: no reconnection is coming, so the screen must not promise a retry
+            assertIs<DetailContent.Error>(content)
+            assertFalse(viewModel.state.value.isOffline)
+        }
+
+    @Test
+    fun `GIVEN a network error while offline WHEN back online THEN the state says online`() =
+        runTest {
+            // Given
+            networkMonitor.setOnline(false)
+            repository.detailResult = Outcome.Failure(DataError.Network)
+            subscribe()
+            advanceUntilIdle()
+
+            // When
+            networkMonitor.setOnline(true)
+            advanceUntilIdle()
+
+            // Then
+            assertFalse(viewModel.state.value.isOffline)
+        }
+
+    @Test
     fun `GIVEN a network error WHEN back online THEN it reloads by itself`() = runTest {
         // Given
         repository.detailResult = Outcome.Failure(DataError.Network)

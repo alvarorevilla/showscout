@@ -125,6 +125,26 @@ class DetailScreenTest {
     }
 
     @Test
+    fun `GIVEN a network error while offline WHEN rendered THEN it says it retries by itself`() {
+        // When
+        render(DetailState(DetailContent.Error(DataError.Network), isOffline = true))
+
+        // Then
+        composeRule.onNodeWithText(context.getString(CoreUiR.string.error_retry_when_online))
+            .assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while online WHEN rendered THEN no promise to retry by itself`() {
+        // When: no reconnection is coming, so nothing would retry
+        render(DetailState(DetailContent.Error(DataError.Network), isOffline = false))
+
+        // Then
+        composeRule.onNodeWithText(context.getString(CoreUiR.string.error_retry_when_online))
+            .assertDoesNotExist()
+    }
+
+    @Test
     fun `GIVEN the detail loaded WHEN rendered THEN the known name is gone`() {
         // When
         render(success())

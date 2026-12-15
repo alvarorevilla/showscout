@@ -310,6 +310,38 @@ class SearchScreenTest {
     }
 
     @Test
+    fun `GIVEN a network error while offline WHEN rendered THEN it says it retries by itself`() {
+        // When
+        render(
+            SearchState(
+                query = QUERY,
+                content = SearchContent.Error(DataError.Network),
+                isOffline = true
+            )
+        )
+
+        // Then
+        composeRule.onNodeWithText(context.getString(CoreUiR.string.error_retry_when_online))
+            .assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while online WHEN rendered THEN no promise to retry by itself`() {
+        // When: no reconnection is coming, so nothing would retry
+        render(
+            SearchState(
+                query = QUERY,
+                content = SearchContent.Error(DataError.Network),
+                isOffline = false
+            )
+        )
+
+        // Then
+        composeRule.onNodeWithText(context.getString(CoreUiR.string.error_retry_when_online))
+            .assertDoesNotExist()
+    }
+
+    @Test
     fun `GIVEN an error WHEN Retry THEN Retry event`() {
         // Given
         render(

@@ -5,6 +5,8 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -136,6 +138,55 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
             assertEquals(1, repository.indexRequestCount)
             assertEquals(SearchContent.Error(DataError.Network), content)
         }
+
+    @Test
+    fun `GIVEN offline WHEN a search fails on the network THEN the state says offline`() =
+        runTest {
+            // Given
+            networkMonitor.setOnline(false)
+            repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+            subscribe()
+
+            // When
+            type(QUERY)
+            advanceUntilIdle()
+
+            // Then: the reconnection will retry, so the screen may say so
+            assertEquals(SearchContent.Error(DataError.Network), content)
+            assertTrue(state.isOffline)
+        }
+
+    @Test
+    fun `GIVEN online WHEN a search fails on the network THEN the state says online`() =
+        runTest {
+            // Given
+            repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+            subscribe()
+
+            // When
+            type(QUERY)
+            advanceUntilIdle()
+
+            // Then: no reconnection is coming, so the screen must not promise a retry
+            assertEquals(SearchContent.Error(DataError.Network), content)
+            assertFalse(state.isOffline)
+        }
+
+    @Test
+    fun `GIVEN offline WHEN a new search is typed THEN the state still says offline`() = runTest {
+        // Given
+        networkMonitor.setOnline(false)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+        subscribe()
+        advanceUntilIdle()
+
+        // When: a new search replaces the state's query and content
+        type(QUERY)
+        advanceUntilIdle()
+
+        // Then
+        assertTrue(state.isOffline)
+    }
 
     /** The connection drops (at 100 ms) and returns (at 200 ms) while the first load runs. */
     private fun TestScope.reconnectDuringTheLoad() {

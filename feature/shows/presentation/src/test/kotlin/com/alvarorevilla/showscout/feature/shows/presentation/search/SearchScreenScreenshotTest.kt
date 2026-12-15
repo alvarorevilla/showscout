@@ -52,9 +52,13 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     )
 
     @Test
-    fun `GIVEN Error WHEN rendered THEN matches the reference`() = capture(
+    fun `GIVEN a network error while offline WHEN rendered THEN matches the reference`() = capture(
         ERROR,
-        SearchState(query = QUERY, content = SearchContent.Error(DataError.Network))
+        SearchState(
+            query = QUERY,
+            content = SearchContent.Error(DataError.Network),
+            isOffline = true
+        )
     )
 
     @Test

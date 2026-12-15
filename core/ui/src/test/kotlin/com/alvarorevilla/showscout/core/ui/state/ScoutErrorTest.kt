@@ -39,15 +39,22 @@ class ScoutErrorTest {
     private fun text(@StringRes id: Int) =
         ApplicationProvider.getApplicationContext<Context>().getString(id)
 
-    private fun render(error: DataError) = composeRule.setContent {
+    private fun render(error: DataError, isOffline: Boolean = false) = composeRule.setContent {
         ScoutTheme {
-            ScoutError(error = error.toErrorUi(), onRetry = { retries++ }, onBack = { backs++ })
+            ScoutError(
+                error = error.toErrorUi(),
+                isOffline = isOffline,
+                onRetry = { retries++ },
+                onBack = { backs++ }
+            )
         }
     }
 
     /** A screen with no Back to offer: the error falls back to Retry. */
     private fun renderWithoutBack(error: DataError) = composeRule.setContent {
-        ScoutTheme { ScoutError(error = error.toErrorUi(), onRetry = { retries++ }) }
+        ScoutTheme {
+            ScoutError(error = error.toErrorUi(), isOffline = false, onRetry = { retries++ })
+        }
     }
 
     @Test
@@ -63,12 +70,23 @@ class ScoutErrorTest {
     }
 
     @Test
-    fun `GIVEN a network error WHEN rendered THEN the note says it retries by itself`() {
+    fun `GIVEN a network error while offline WHEN rendered THEN the note says it retries itself`() {
         // When
-        render(DataError.Network)
+        render(DataError.Network, isOffline = true)
 
         // Then
         composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while online WHEN rendered THEN no note about retrying itself`() {
+        // When: a connection failed while the device reports online; no reconnection will come
+        render(DataError.Network, isOffline = false)
+
+        // Then: the message and Retry only
+        composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.error_network)).assertExists()
+        composeRule.onNodeWithText(text(R.string.action_retry)).assertExists()
     }
 
     @Test
@@ -99,9 +117,12 @@ class ScoutErrorTest {
         composeRule.setContent {
             ScoutTheme {
                 Box(Modifier.height(SHORT_WINDOW)) {
-                    ScoutError(error = DataError.Network.toErrorUi(), onRetry = {
-                        retries++
-                    }, onBack = {})
+                    ScoutError(
+                        error = DataError.Network.toErrorUi(),
+                        isOffline = true,
+                        onRetry = { retries++ },
+                        onBack = {}
+                    )
                 }
             }
         }
@@ -167,9 +188,9 @@ class ScoutErrorTest {
     }
 
     @Test
-    fun `GIVEN a server error WHEN rendered THEN no note about retrying by itself`() {
-        // When
-        render(DataError.Server(SERVER_ERROR))
+    fun `GIVEN a server error while offline WHEN rendered THEN no note about retrying itself`() {
+        // When: only a network error retries on a reconnection
+        render(DataError.Server(SERVER_ERROR), isOffline = true)
 
         // Then
         composeRule.onNodeWithText(text(R.string.error_retry_when_online)).assertDoesNotExist()

@@ -33,6 +33,7 @@ private val NoteSpacing = 8.dp
 @Composable
 fun ScoutError(
     error: ErrorUi,
+    isOffline: Boolean,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null
@@ -84,5 +85,5 @@ fun ScoutError(
 @PreviewLightDark
 @Composable
 private fun ScoutErrorPreview() = ScoutTheme {
-    ScoutError(error = DataError.Network.toErrorUi(), onRetry = {}, onBack = {})
+    ScoutError(error = DataError.Network.toErrorUi(), isOffline = true, onRetry = {}, onBack = {})
 }

@@ -11,10 +11,13 @@ internal const val EMPTY_QUERY = ""
  *
  * @property query the normalized query [content] belongs to (blank for the highly rated list); the
  *   reducer drops every result of another query.
+ * @property isOffline whether the device is offline, as the network monitor last said while the
+ *   screen was observed; only then does a network error promise to retry by itself.
  */
 internal data class SearchState(
     val query: String = EMPTY_QUERY,
-    val content: SearchContent = SearchContent.Loading
+    val content: SearchContent = SearchContent.Loading,
+    val isOffline: Boolean = false
 )
 
 /**

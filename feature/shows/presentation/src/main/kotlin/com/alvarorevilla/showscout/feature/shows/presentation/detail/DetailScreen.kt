@@ -133,6 +133,7 @@ internal fun DetailScreen(
 
                 is DetailContent.Error -> ScoutError(
                     error = content.errorUi,
+                    isOffline = state.isOffline,
                     onRetry = { onEvent(DetailEvent.RetryClicked) },
                     modifier = Modifier.padding(bottom = bottomInset),
                     onBack = { onEvent(DetailEvent.BackClicked) }
