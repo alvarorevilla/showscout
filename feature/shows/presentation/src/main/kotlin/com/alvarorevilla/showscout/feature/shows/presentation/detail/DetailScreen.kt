@@ -19,8 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -252,7 +254,8 @@ private fun RatingAndNetwork(show: ShowDetailUiModel, modifier: Modifier = Modif
  * Loading version of the detail, line for line: the header's poster and its four lines, then the
  * "Summary" heading and its text. Each bar sits in a box as tall as the real line (the line height
  * of the text style it stands for, read from the theme), so nothing moves when the data replaces
- * it. One "Loading show" node for TalkBack.
+ * it. One "Loading show" node for TalkBack, a polite live region as in search: it replaces the
+ * content without moving focus, so TalkBack says it on its own.
  */
 @Composable
 private fun DetailSkeleton(modifier: Modifier = Modifier) {
@@ -265,7 +268,10 @@ private fun DetailSkeleton(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .padding(ScreenPadding)
-            .clearAndSetSemantics { contentDescription = description },
+            .clearAndSetSemantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = description
+            },
         verticalArrangement = Arrangement.spacedBy(SectionSpacing)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
