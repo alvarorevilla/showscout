@@ -22,7 +22,7 @@ fun EntryProviderScope<NavKey>.showsEntries(
         SearchRoute(onShowClick = backStack::navigateToDetail, actions = searchActions)
     }
     entry<DetailKey> { key ->
-        DetailRoute(showId = key.showId, title = key.name, onBack = { backStack.navigateBack() })
+        DetailRoute(showId = key.showId, knownName = key.name, onBack = { backStack.navigateBack() })
     }
 }
 

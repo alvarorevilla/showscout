@@ -6,4 +6,4 @@ import kotlin.time.Duration.Companion.minutes
  * How long search results and show details stay valid. 2–5 minutes is the allowed range; the
  * maximum keeps the most cache hits. One value for the three caches (search, detail, index).
  */
-internal val CACHE_TTL = 5.minutes
+internal val cacheTtl = 5.minutes

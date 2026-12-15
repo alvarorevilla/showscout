@@ -40,9 +40,9 @@ class ShowRepositoryImplTest {
     fun `GIVEN a cached query just before the TTL WHEN searching THEN cached value, no network`() =
         runTest {
             // Given
-            remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(aSearchQuery(QUERY))
-            remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
             timeSource += TTL - MARGIN
 
             // When
@@ -57,10 +57,10 @@ class ShowRepositoryImplTest {
     fun `GIVEN a cached query exactly at the TTL WHEN searching THEN fetched again and replaced`() =
         runTest {
             // Given
-            remote.searchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = OLD_NAME)))
             repository.search(aSearchQuery(QUERY))
             timeSource += TTL
-            remote.searchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow(name = NEW_NAME)))
 
             // When
             val refreshed = repository.search(aSearchQuery(QUERY))
@@ -75,9 +75,9 @@ class ShowRepositoryImplTest {
     @Test
     fun `GIVEN a failed search WHEN searching again THEN the remote is called again`() = runTest {
         // Given
-        remote.searchResult = Outcome.Failure(DataError.Network)
+        remote.defaultSearchResult = Outcome.Failure(DataError.Network)
         repository.search(aSearchQuery(QUERY))
-        remote.searchResult = Outcome.Success(listOf(aShow()))
+        remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
 
         // When
         val result = repository.search(aSearchQuery(QUERY))
@@ -91,7 +91,7 @@ class ShowRepositoryImplTest {
     fun `GIVEN FROM cached WHEN searching from THEN cache hit, the request kept as received`() =
         runTest {
             // Given: the query arrives normalized by the use case; only the casing differs
-            remote.searchResult = Outcome.Success(listOf(aShow()))
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
             repository.search(aSearchQuery(QUERY))
 
             // When
@@ -103,7 +103,7 @@ class ShowRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN a padded text WHEN its query is searched THEN the remote gets it trimmed, cased`() =
+    fun `GIVEN a padded text WHEN its query is searched THEN the remote gets it normalized, cased`() =
         runTest {
             // When: the query type normalized it; the repository only lowercases the cache key
             repository.search(aSearchQuery(UNTRIMMED_QUERY))
@@ -116,7 +116,7 @@ class ShowRepositoryImplTest {
     fun `GIVEN two different queries WHEN searching both twice THEN each keeps its own result`() =
         runTest {
             // Given
-            remote.searchResults = mapOf(
+            remote.searchResultsByQuery = mapOf(
                 QUERY to Outcome.Success(listOf(aShow(id = FIRST_ID))),
                 OTHER_QUERY to Outcome.Success(listOf(aShow(id = SECOND_ID)))
             )
@@ -179,7 +179,7 @@ class ShowRepositoryImplTest {
     fun `GIVEN a search with a show WHEN getting that show THEN the detail cache is separate`() =
         runTest {
             // Given
-            remote.searchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
             remote.detailResult = Outcome.Success(aShow(id = FIRST_ID))
             repository.search(aSearchQuery(QUERY))
 
@@ -204,7 +204,7 @@ class ShowRepositoryImplTest {
 
             // Then
             assertEquals(Outcome.Success(listOf(aShow(name = OLD_NAME))), result)
-            assertEquals(1, remote.indexRequests)
+            assertEquals(1, remote.indexRequestCount)
         }
 
     @Test
@@ -220,7 +220,7 @@ class ShowRepositoryImplTest {
 
         // Then
         assertEquals(Outcome.Success(listOf(aShow(name = NEW_NAME))), result)
-        assertEquals(2, remote.indexRequests)
+        assertEquals(2, remote.indexRequestCount)
     }
 
     @Test
@@ -234,7 +234,7 @@ class ShowRepositoryImplTest {
             repository.getIndex()
 
             // Then
-            assertEquals(2, remote.indexRequests)
+            assertEquals(2, remote.indexRequestCount)
         }
 
     @Test
@@ -247,14 +247,14 @@ class ShowRepositoryImplTest {
         repository.getIndex()
 
         // Then
-        assertEquals(2, remote.indexRequests)
+        assertEquals(2, remote.indexRequestCount)
     }
 
     @Test
     fun `GIVEN a slow search WHEN it is cancelled THEN the cancellation reaches the caller`() =
         runTest {
             // Given
-            remote.searchResult = Outcome.Success(listOf(aShow()))
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
             remote.searchDelayMs = SLOW_MS
             var cancellationReachedCaller = false
             val job = launch {
@@ -280,7 +280,7 @@ class ShowRepositoryImplTest {
     fun `GIVEN a cancelled search WHEN searching again THEN the remote is called again`() =
         runTest {
             // Given
-            remote.searchResult = Outcome.Success(listOf(aShow()))
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
             remote.searchDelayMs = SLOW_MS
             val job = launch { repository.search(aSearchQuery(QUERY)) }
             advanceTimeBy(HALF_WAY_MS)
@@ -300,7 +300,7 @@ class ShowRepositoryImplTest {
         runTest {
             // Given: no request sharing; the cache Mutex guards the map, not the fetch, so two
             // misses at the same moment both go to the network (TVMaze answers both the same)
-            remote.searchResult = Outcome.Success(listOf(aShow()))
+            remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
             remote.searchDelayMs = SLOW_MS
 
             // When
@@ -317,7 +317,7 @@ class ShowRepositoryImplTest {
 
     private companion object {
         /**
-         * The 5 minutes, pinned here rather than read from `CACHE_TTL`: changing the cache's
+         * The 5 minutes, pinned here rather than read from `cacheTtl`: changing the cache's
          * lifetime must fail these tests.
          */
         val TTL = 5.minutes

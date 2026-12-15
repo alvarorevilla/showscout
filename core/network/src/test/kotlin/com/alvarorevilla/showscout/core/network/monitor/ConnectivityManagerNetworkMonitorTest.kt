@@ -359,7 +359,7 @@ class ConnectivityManagerNetworkMonitorTest {
                 backgroundScope + StandardTestDispatcher(testScheduler)
             )
             val first = backgroundScope.launch {
-                shared.retryWhenOnline(returning = false, content = flowOf(WaitingForNetwork)) {}
+                shared.retryWhenOnline(isReturning = false, content = flowOf(WaitingForNetwork)) {}
             }
             runCurrent()
             var retries = 0
@@ -367,7 +367,7 @@ class ConnectivityManagerNetworkMonitorTest {
             // When: it leaves and comes back at once, with an error to retry
             first.cancel()
             backgroundScope.launch {
-                shared.retryWhenOnline(returning = true, content = flowOf(WaitingForNetwork)) {
+                shared.retryWhenOnline(isReturning = true, content = flowOf(WaitingForNetwork)) {
                     retries++
                 }
             }

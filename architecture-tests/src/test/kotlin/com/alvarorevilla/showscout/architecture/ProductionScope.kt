@@ -65,7 +65,7 @@ internal const val EVENT_SUFFIX = "Event"
 internal const val EFFECT_SUFFIX = "Effect"
 internal const val CONTENT_SUFFIX = "Content"
 internal const val RESULT_SUFFIX = "Result"
-internal val MVI_TYPE_SUFFIXES =
+internal val mviTypeSuffixes =
     listOf(STATE_SUFFIX, EVENT_SUFFIX, RESULT_SUFFIX, EFFECT_SUFFIX, CONTENT_SUFFIX)
 
 /**

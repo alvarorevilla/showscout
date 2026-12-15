@@ -28,7 +28,7 @@ private const val IMDB_TITLE_URL = "https://www.imdb.com/title/%s/"
  * rating" instead of a star with a negative or eleven-out-of-ten score. *Rejected:* clamping, which
  * would show an invented 0 or 10.
  */
-private val RATING_RANGE = 0.0..10.0
+private val ratingRange = 0.0..10.0
 
 /** TVMaze's spellings of the statuses the app knows; any other is kept as received. */
 private const val STATUS_RUNNING = "Running"
@@ -57,7 +57,7 @@ internal fun ShowDto.toDomain(): Show? {
         status = status.nonBlank()?.toShowStatus(),
         language = language.nonBlank(),
         runtimeMinutes = runtime ?: averageRuntime,
-        rating = rating?.average?.takeIf { average -> average in RATING_RANGE },
+        rating = rating?.average?.takeIf { average -> average in ratingRange },
         network = network?.name.nonBlank() ?: webChannel?.name.nonBlank(),
         schedule = schedule?.toDomain(),
         officialSite = officialSite.nonBlank()?.takeIf(::isWebAddress),

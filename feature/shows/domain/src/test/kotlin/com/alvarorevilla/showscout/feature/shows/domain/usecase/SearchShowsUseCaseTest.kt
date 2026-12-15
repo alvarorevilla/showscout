@@ -30,7 +30,7 @@ class SearchShowsUseCaseTest {
     fun `GIVEN the repository returns shows WHEN searching THEN they are returned`() = runTest {
         // Given
         val shows = listOf(aShow())
-        repository.searchResult = Outcome.Success(shows)
+        repository.defaultSearchResult = Outcome.Success(shows)
 
         // When
         val result = searchShows(aSearchQuery(QUERY))
@@ -52,7 +52,7 @@ class SearchShowsUseCaseTest {
     @Test
     fun `GIVEN a repository failure WHEN searching THEN the same failure is returned`() = runTest {
         // Given
-        repository.searchResult = Outcome.Failure(DataError.Network)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
 
         // When
         val result = searchShows(aSearchQuery(QUERY))

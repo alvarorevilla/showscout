@@ -22,10 +22,10 @@ class RetryConnectivityErrorsTest {
     private val visibleContent = MutableStateFlow<Content>(Content.Loading(FIRST_REQUEST))
     private var retries = 0
 
-    private fun TestScope.observe(returning: Boolean = false) {
+    private fun TestScope.observe(isReturning: Boolean = false) {
         backgroundScope.launch {
             monitor.retryConnectivityErrors(
-                returning = returning,
+                isReturning = isReturning,
                 visibleContent = visibleContent,
                 errorOf = { content -> (content as? Content.Failed)?.error },
                 loadInFlight = { content -> (content as? Content.Loading)?.request },
@@ -89,7 +89,7 @@ class RetryConnectivityErrorsTest {
             visibleContent.value = Content.Failed(DataError.Network)
 
             // When
-            observe(returning = true)
+            observe(isReturning = true)
 
             // Then
             assertEquals(1, retries)
@@ -147,7 +147,7 @@ class RetryConnectivityErrorsTest {
         runTest {
             // Given
             visibleContent.value = Content.Results
-            observe(returning = true)
+            observe(isReturning = true)
 
             // When
             show(Content.Loading(SECOND_REQUEST))

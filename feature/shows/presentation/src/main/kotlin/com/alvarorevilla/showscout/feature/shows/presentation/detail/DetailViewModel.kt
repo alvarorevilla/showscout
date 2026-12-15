@@ -61,7 +61,7 @@ internal class DetailViewModel @AssistedInject constructor(
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
-            returning = isReturning,
+            isReturning = isReturning,
             visibleContent = reducedState.map { state -> state.content },
             errorOf = { content -> (content as? DetailContent.Error)?.cause },
             loadInFlight = { content ->
@@ -69,7 +69,7 @@ internal class DetailViewModel @AssistedInject constructor(
                     content == DetailContent.Starting || content == DetailContent.Loading
                 }
             },
-            retry = { onEvent(DetailEvent.Retry) }
+            retry = { attempts.replace(showId) }
         )
 
     /**
@@ -82,12 +82,12 @@ internal class DetailViewModel @AssistedInject constructor(
     internal val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {
-        DetailEvent.Retry -> attempts.replace(showId)
+        DetailEvent.RetryClicked -> attempts.replace(showId)
 
         // Also the recovery of NotFound: going back is the only thing that can help.
         DetailEvent.BackClicked -> sendEffect(DetailEffect.NavigateBack)
 
-        DetailEvent.LinkFailed -> sendEffect(linkFailedEffect(DetailEffect::ShowMessage))
+        DetailEvent.LinkFailed -> sendEffect(linkFailedEffect(DetailEffect::DisplayMessage))
     }
 
     override fun reduce(state: DetailState, result: DetailResult): DetailState = when (result) {

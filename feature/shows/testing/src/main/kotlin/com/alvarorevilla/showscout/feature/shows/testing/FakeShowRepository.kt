@@ -14,11 +14,11 @@ import kotlinx.coroutines.delay
  * results. Delays use `delay`, so they run on virtual time and can be cancelled. No business logic.
  */
 class FakeShowRepository : ShowRepository {
-    /** Result for any query without an entry in [searchResults]. Neutral by default. */
-    var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+    /** Result for any query without an entry in [searchResultsByQuery]. Neutral by default. */
+    var defaultSearchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
     /** Per-query results (keyed by the query's text), for tests with several queries. */
-    var searchResults: Map<String, ShowOutcome<List<Show>>> = emptyMap()
+    var searchResultsByQuery: Map<String, ShowOutcome<List<Show>>> = emptyMap()
 
     /** A failure by default, so a test that forgets to set it notices. */
     var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
@@ -30,18 +30,18 @@ class FakeShowRepository : ShowRepository {
     var indexDelayMs: Long = NO_DELAY
 
     /** How many times [getIndex] was called. */
-    var indexRequests = 0
+    var indexRequestCount = 0
         private set
 
     /** How many [getIndex] calls were cancelled before answering (asserted, not inferred). */
-    var cancelledIndexRequests = 0
+    var cancelledIndexRequestCount = 0
         private set
 
     /** Virtual delay of every detail request, in milliseconds (Loading and cancellation tests). */
     var detailDelayMs: Long = NO_DELAY
 
     /** Virtual delay per query, in milliseconds. */
-    var searchDelayMs: Map<String, Long> = emptyMap()
+    var searchDelayMsByQuery: Map<String, Long> = emptyMap()
 
     /** Texts of the queries received by [search], in order. */
     val searchedQueries: List<String>
@@ -67,12 +67,12 @@ class FakeShowRepository : ShowRepository {
         val text = query.value
         recordedSearchedQueries += text
         try {
-            delay(searchDelayMs[text] ?: NO_DELAY)
+            delay(searchDelayMsByQuery[text] ?: NO_DELAY)
         } catch (cancelled: CancellationException) {
             recordedCancelledQueries += text
             throw cancelled
         }
-        return searchResults[text] ?: searchResult
+        return searchResultsByQuery[text] ?: defaultSearchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
@@ -87,11 +87,11 @@ class FakeShowRepository : ShowRepository {
     }
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> {
-        indexRequests++
+        indexRequestCount++
         try {
             delay(indexDelayMs)
         } catch (cancelled: CancellationException) {
-            cancelledIndexRequests++
+            cancelledIndexRequestCount++
             throw cancelled
         }
         return indexResult

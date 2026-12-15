@@ -16,7 +16,7 @@ private const val HTTP_NOT_FOUND = 404
 private const val HTTP_TOO_MANY_REQUESTS = 429
 private const val HTTP_SERVER_ERROR_MIN = 500
 private const val HTTP_SERVER_ERROR_MAX = 599
-private val HTTP_SERVER_ERRORS = HTTP_SERVER_ERROR_MIN..HTTP_SERVER_ERROR_MAX
+private val httpServerErrors = HTTP_SERVER_ERROR_MIN..HTTP_SERVER_ERROR_MAX
 
 /**
  * Base for remote data sources: runs a call on the IO dispatcher and converts any exception into
@@ -57,7 +57,7 @@ private fun Throwable.toDataError(): DataError = when (this) {
     is HttpException -> when (code()) {
         HTTP_NOT_FOUND -> DataError.NotFound
         HTTP_TOO_MANY_REQUESTS -> DataError.RateLimited
-        in HTTP_SERVER_ERRORS -> DataError.Server(code())
+        in httpServerErrors -> DataError.Server(code())
         else -> DataError.Unknown
     }
 

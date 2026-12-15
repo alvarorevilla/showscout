@@ -9,7 +9,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
  * Mirrors the domain's limit ([SearchQuery.MAX_LENGTH]) in the search field while typing, so the
  * field never shows more than is searched; [SearchQuery.parse] still caps every request. It does
  * not cut like the parse, which cuts the end of the whole text: only the range
- * just typed or pasted is trimmed, from its end, so the rest of the text and the cursor stay where
+ * just typed or pasted is cut from its end, so the rest of the text and the cursor stay where
  * they were. Same surrogate-pair rule: a character outside the basic plane (most emoji) across the
  * limit is dropped whole, never cut in half. Emoji built from several code points (flags, skin
  * tones, families) may still lose their last parts: grapheme breaking was judged not worth it.

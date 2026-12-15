@@ -55,7 +55,7 @@ private const val NO_TEXT = ""
 private const val PREVIEW_ONE_CHARACTER = "f"
 private val ScreenPadding = 16.dp
 private val HeadingPadding = 8.dp
-private const val HEADING_KEY = "top_rated_heading"
+private const val HEADING_KEY = "highly_rated_heading"
 private const val CREDIT_KEY = "tvmaze_credit"
 
 // Content types of the list items: the lazy list reuses an item's composition only for one of the
@@ -79,7 +79,7 @@ internal fun SearchRoute(
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             is SearchEffect.NavigateToDetail -> onShowClick(effect.showId, effect.name)
-            is SearchEffect.ShowMessage -> showMessage(effect.messageRes)
+            is SearchEffect.DisplayMessage -> showMessage(effect.messageRes)
         }
     }
     SearchScreen(
@@ -160,7 +160,7 @@ private fun SearchBody(
 ) {
     val clearOfBar = modifier.padding(bottom = bottomInset)
     when (content) {
-        is SearchContent.TopRated -> if (content.shows.isEmpty()) {
+        is SearchContent.HighlyRated -> if (content.shows.isEmpty()) {
             NoRatedShowsContent(
                 onLinkError = { onEvent(SearchEvent.LinkFailed) },
                 modifier = clearOfBar
@@ -171,7 +171,7 @@ private fun SearchBody(
                 onEvent = onEvent,
                 bottomInset = bottomInset,
                 modifier = modifier,
-                header = { TopRatedHeading() },
+                header = { HighlyRatedHeading() },
                 footer = { Credit(onLinkError = { onEvent(SearchEvent.LinkFailed) }) }
             )
         }
@@ -194,7 +194,7 @@ private fun SearchBody(
 
         is SearchContent.Error -> ScoutError(
             error = content.errorUi,
-            onRetry = { onEvent(SearchEvent.Retry) },
+            onRetry = { onEvent(SearchEvent.RetryClicked) },
             modifier = clearOfBar
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
@@ -206,7 +206,7 @@ private fun SearchBody(
 
 /**
  * The rows of [shows], filling the screen under the field, with an optional [header] above them
- * and [footer] after them (the top-rated list: its heading, and the TVMaze credit its license
+ * and [footer] after them (the highly rated list: its heading, and the TVMaze credit its license
  * asks for). The bottom inset is the content padding, so the last item scrolls clear of the bar.
  * *Rejected:* one list composable per content, two copies of the same lazy column.
  */
@@ -234,13 +234,13 @@ private fun ShowList(
     }
 }
 
-/** What the top-rated list is, above its rows. */
+/** What the highly rated list is, above its rows. */
 @Composable
-private fun TopRatedHeading(modifier: Modifier = Modifier) = ScoutSectionTitle(
-    text = stringResource(R.string.search_top_rated),
+private fun HighlyRatedHeading(modifier: Modifier = Modifier) = ScoutSectionTitle(
+    text = stringResource(R.string.search_highly_rated),
     modifier = modifier
         .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
-        .testTag(SearchTestTags.TOP_RATED_HEADING)
+        .testTag(SearchTestTags.HIGHLY_RATED_HEADING)
 )
 
 @Composable
@@ -319,12 +319,12 @@ private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) 
 
 @PreviewLightDark
 @Composable
-private fun SearchTopRatedPreview() = SearchPreview(SearchContent.TopRated(PreviewRows), NO_TEXT)
+private fun SearchHighlyRatedPreview() = SearchPreview(SearchContent.HighlyRated(PreviewRows), NO_TEXT)
 
 @PreviewLightDark
 @Composable
 private fun SearchNoRatedShowsPreview() =
-    SearchPreview(SearchContent.TopRated(emptyList()), NO_TEXT)
+    SearchPreview(SearchContent.HighlyRated(emptyList()), NO_TEXT)
 
 @PreviewLightDark
 @Composable

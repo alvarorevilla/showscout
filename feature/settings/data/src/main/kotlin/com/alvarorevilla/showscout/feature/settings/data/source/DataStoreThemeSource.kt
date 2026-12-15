@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
 private const val DARK_THEME_KEY = "dark_theme"
-private const val TAG = "Settings"
+private const val TAG = "DataStoreThemeSource"
 private const val READ_FAILED = "Theme preference unreadable; following the system"
 private const val WRITE_FAILED = "Theme preference not stored; kept for this session"
 

@@ -109,7 +109,7 @@ class DetailViewModelTest {
         imagePreloader.delayMs = NO_DELAY
         repository.detailResult =
             Outcome.Success(aShow(id = SHOW_ID, name = OTHER_NAME, posterLargeUrl = POSTER))
-        viewModel.onEvent(DetailEvent.Retry)
+        viewModel.onEvent(DetailEvent.RetryClicked)
         advanceUntilIdle()
 
         // Then: the first load, still waiting for its poster, never reached the screen
@@ -152,7 +152,7 @@ class DetailViewModelTest {
                     delay(FIRST_ANSWER_MS)
                     repeat(tasksBehind) { yield() }
                     reducedBeforeRetry = reduced.size
-                    viewModel.onEvent(DetailEvent.Retry)
+                    viewModel.onEvent(DetailEvent.RetryClicked)
                 }
                 advanceTimeBy(FIRST_ANSWER_MS + SETTLED_MS)
                 screen.cancel()
@@ -263,7 +263,7 @@ class DetailViewModelTest {
         repository.detailResult = Outcome.Success(aShow())
 
         // When
-        viewModel.onEvent(DetailEvent.Retry)
+        viewModel.onEvent(DetailEvent.RetryClicked)
         advanceUntilIdle()
 
         // Then
@@ -280,11 +280,11 @@ class DetailViewModelTest {
             advanceUntilIdle()
             repository.detailDelayMs = SLOW_MS
             repository.detailResult = Outcome.Success(aShow())
-            viewModel.onEvent(DetailEvent.Retry)
+            viewModel.onEvent(DetailEvent.RetryClicked)
             advanceTimeBy(FAST_MS)
 
             // When
-            viewModel.onEvent(DetailEvent.Retry)
+            viewModel.onEvent(DetailEvent.RetryClicked)
             advanceTimeBy(SLOW_MS - 1)
             runCurrent()
             val whileSecondRuns = content
@@ -459,7 +459,7 @@ class DetailViewModelTest {
             viewModel.onEvent(DetailEvent.LinkFailed)
 
             // Then
-            assertEquals(DetailEffect.ShowMessage(R.string.error_no_app_for_link), awaitItem())
+            assertEquals(DetailEffect.DisplayMessage(R.string.error_no_app_for_link), awaitItem())
         }
     }
 

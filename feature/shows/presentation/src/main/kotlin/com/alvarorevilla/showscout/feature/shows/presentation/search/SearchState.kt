@@ -2,14 +2,14 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 
-/** The blank field: the start screen, which shows the top-rated list. */
+/** The blank field: the start screen, which shows the highly rated list. */
 internal const val EMPTY_QUERY = ""
 
 /**
  * Render model of the search screen, produced only by `SearchViewModel.reduce`. The field's text is
  * not in it: the field's `TextFieldState` owns the text, so typing never waits for a state.
  *
- * @property query the normalized query [content] belongs to (blank for the top-rated list); the
+ * @property query the normalized query [content] belongs to (blank for the highly rated list); the
  *   reducer drops every result of another query.
  */
 internal data class SearchState(

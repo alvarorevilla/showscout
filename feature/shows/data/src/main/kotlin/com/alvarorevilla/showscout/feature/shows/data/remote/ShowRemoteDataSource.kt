@@ -8,9 +8,9 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
  * Returns domain models: DTOs never leave this source.
  */
 internal interface ShowRemoteDataSource {
-    suspend fun search(query: String): ShowOutcome<List<Show>>
+    suspend fun searchShows(query: String): ShowOutcome<List<Show>>
 
-    suspend fun getById(id: Int): ShowOutcome<Show>
+    suspend fun getShowById(id: Int): ShowOutcome<Show>
 
-    suspend fun getIndex(): ShowOutcome<List<Show>>
+    suspend fun getShowIndex(): ShowOutcome<List<Show>>
 }

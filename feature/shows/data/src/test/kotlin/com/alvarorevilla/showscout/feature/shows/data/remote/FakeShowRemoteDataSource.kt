@@ -11,8 +11,8 @@ import kotlinx.coroutines.delay
  * Lives in this module's tests because only the repository test uses it.
  */
 internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
-    var searchResults: Map<String, ShowOutcome<List<Show>>> = emptyMap()
-    var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+    var searchResultsByQuery: Map<String, ShowOutcome<List<Show>>> = emptyMap()
+    var defaultSearchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
     var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
     var indexResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
@@ -26,23 +26,23 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
         get() = recordedRequestedIds.toList()
     private val recordedRequestedIds = mutableListOf<Int>()
 
-    /** How many times [getIndex] was called. */
-    var indexRequests = 0
+    /** How many times [getShowIndex] was called. */
+    var indexRequestCount = 0
         private set
 
-    override suspend fun search(query: String): ShowOutcome<List<Show>> {
+    override suspend fun searchShows(query: String): ShowOutcome<List<Show>> {
         recordedSearchedQueries += query
         delay(searchDelayMs)
-        return searchResults[query] ?: searchResult
+        return searchResultsByQuery[query] ?: defaultSearchResult
     }
 
-    override suspend fun getById(id: Int): ShowOutcome<Show> {
+    override suspend fun getShowById(id: Int): ShowOutcome<Show> {
         recordedRequestedIds += id
         return detailResult
     }
 
-    override suspend fun getIndex(): ShowOutcome<List<Show>> {
-        indexRequests++
+    override suspend fun getShowIndex(): ShowOutcome<List<Show>> {
+        indexRequestCount++
         return indexResult
     }
 

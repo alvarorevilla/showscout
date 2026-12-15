@@ -29,11 +29,11 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings(ThemeMode.System
     var writeDelayMs: Long = 0
 
     /** Writes return without storing anything, as when the disk fails and the source logs it. */
-    var failWrites: Boolean = false
+    var writesFail: Boolean = false
 
     override suspend fun setThemeMode(mode: ThemeMode) = writes.withLock {
         delay(writeDelayMs)
-        if (failWrites) return@withLock
+        if (writesFail) return@withLock
         stored = stored.copy(themeMode = mode)
         values.emit(stored)
     }

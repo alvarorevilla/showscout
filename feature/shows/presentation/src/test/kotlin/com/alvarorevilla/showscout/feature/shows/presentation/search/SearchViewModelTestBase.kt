@@ -5,7 +5,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
@@ -40,7 +40,7 @@ abstract class SearchViewModelTestBase {
     internal fun createViewModel(handle: SavedStateHandle) = SearchViewModel(
         handle,
         SearchShowsUseCase(repository),
-        GetTopRatedShowsUseCase(repository),
+        GetHighlyRatedShowsUseCase(repository),
         networkMonitor,
         imagePreloader
     )
@@ -77,7 +77,7 @@ abstract class SearchViewModelTestBase {
 
     internal fun SearchState.shows(): List<String> = when (val body = content) {
         is SearchContent.Success -> body.shows.map(ShowUiModel::name)
-        is SearchContent.TopRated -> body.shows.map(ShowUiModel::name)
+        is SearchContent.HighlyRated -> body.shows.map(ShowUiModel::name)
         else -> emptyList()
     }
 

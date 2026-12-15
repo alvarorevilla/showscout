@@ -6,7 +6,7 @@ package com.alvarorevilla.showscout.feature.shows.domain.model
  */
 private const val WHITESPACE_PATTERN = "[\\s\\p{Z}]+"
 private const val SPACE = " "
-private val WHITESPACE = Regex(WHITESPACE_PATTERN)
+private val whitespace = Regex(WHITESPACE_PATTERN)
 
 /**
  * A text worth a search request: normalized (trimmed, every run of white space one space), at most
@@ -64,7 +64,7 @@ value class SearchQuery private constructor(val value: String) {
          * included) collapsed to one space. Public: two texts are the same search exactly when
          * their normalized forms are equal, the rule [parse] applies before capping.
          */
-        fun normalize(text: String): String = text.trim().replace(WHITESPACE, SPACE)
+        fun normalize(text: String): String = text.trim().replace(whitespace, SPACE)
 
         /**
          * [text] cut to [MAX_LENGTH] characters, never splitting a surrogate pair (most emoji) at

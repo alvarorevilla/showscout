@@ -32,7 +32,7 @@ internal class ShowRepositoryImpl @Inject constructor(
         key = query.value.lowercase(),
         read = searchCache::get,
         write = searchCache::save,
-        fetch = { remote.search(query.value) }
+        fetch = { remote.searchShows(query.value) }
     )
 
     /**
@@ -43,13 +43,13 @@ internal class ShowRepositoryImpl @Inject constructor(
         key = Unit,
         read = { indexCache.get() },
         write = { _, shows -> if (shows.isNotEmpty()) indexCache.save(shows) },
-        fetch = { remote.getIndex() }
+        fetch = { remote.getShowIndex() }
     )
 
     override suspend fun getById(id: Int): ShowOutcome<Show> = cacheFirst(
         key = id,
         read = detailCache::get,
         write = detailCache::save,
-        fetch = { remote.getById(id) }
+        fetch = { remote.getShowById(id) }
     )
 }

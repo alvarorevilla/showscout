@@ -129,7 +129,7 @@ class SettingsViewModelTest {
     fun `GIVEN a store that fails WHEN the theme is tapped THEN the choice stays for the session`() =
         runTest {
             // Given
-            repository.failWrites = true
+            repository.writesFail = true
             subscribe()
 
             // When

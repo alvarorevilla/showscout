@@ -11,7 +11,7 @@ internal sealed interface SearchEvent {
     data object Submitted : SearchEvent
 
     /** Re-runs the current query even if it has not changed. */
-    data object Retry : SearchEvent
+    data object RetryClicked : SearchEvent
 
     /** Translated into a navigation effect; state does not change. */
     data class ShowClicked(val showId: Int, val name: String) : SearchEvent

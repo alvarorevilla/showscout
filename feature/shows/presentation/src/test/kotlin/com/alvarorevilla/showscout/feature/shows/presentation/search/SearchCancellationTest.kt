@@ -27,8 +27,8 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN a slow search WHEN a newer query arrives THEN only newer results`() = runTest {
         // Given
-        repository.searchDelayMs = mapOf(QUERY to SLOW_MS)
-        repository.searchResults = mapOf(
+        repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
+        repository.searchResultsByQuery = mapOf(
             QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
             NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
         )
@@ -51,7 +51,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN a typed query WHEN keyboard Search THEN searched at once and only once`() = runTest {
         // Given
-        repository.searchResult = Outcome.Success(listOf(aShow()))
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
         subscribe()
         type(QUERY)
 
@@ -69,17 +69,17 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN a slow retry WHEN Retry again THEN only the last attempt counts`() = runTest {
         // Given
-        repository.searchResult = Outcome.Failure(DataError.Network)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
         subscribe()
         type(QUERY)
         advanceUntilIdle()
-        repository.searchDelayMs = mapOf(QUERY to SLOW_MS)
-        repository.searchResult = Outcome.Success(listOf(aShow()))
-        viewModel.onEvent(SearchEvent.Retry)
+        repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
+        viewModel.onEvent(SearchEvent.RetryClicked)
         advanceTimeBy(FAST_MS)
 
         // When
-        viewModel.onEvent(SearchEvent.Retry)
+        viewModel.onEvent(SearchEvent.RetryClicked)
         advanceTimeBy(SLOW_MS - 1)
         runCurrent()
         val whileSecondRuns = content
@@ -93,12 +93,12 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     }
 
     @Test
-    fun `GIVEN a slow top-rated load WHEN a query is typed THEN only the search results show`() =
+    fun `GIVEN a slow highly rated load WHEN a query is typed THEN only the search results show`() =
         runTest {
             // Given
             repository.indexDelayMs = SLOW_MS
             repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
-            repository.searchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+            repository.defaultSearchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
             val contents = subscribe()
 
             // When
@@ -106,18 +106,18 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the load was cancelled; its list never reached the screen
-            assertEquals(1, repository.cancelledIndexRequests)
+            assertEquals(1, repository.cancelledIndexRequestCount)
             val ids = assertIs<SearchContent.Success>(content).shows.map(ShowUiModel::id)
             assertEquals(listOf(FIRST_ID), ids)
-            assertTrue(contents.none { it is SearchContent.TopRated })
+            assertTrue(contents.none { it is SearchContent.HighlyRated })
         }
 
     @Test
-    fun `GIVEN a slow search WHEN the field is cleared THEN only the top-rated list shows`() =
+    fun `GIVEN a slow search WHEN the field is cleared THEN only the highly rated list shows`() =
         runTest {
             // Given
-            repository.searchDelayMs = mapOf(QUERY to SLOW_MS)
-            repository.searchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+            repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
+            repository.defaultSearchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
             repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
             val contents = subscribe()
             type(QUERY)
@@ -128,7 +128,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the search was cancelled; its results never reached the screen
-            val ids = assertIs<SearchContent.TopRated>(content).shows.map(ShowUiModel::id)
+            val ids = assertIs<SearchContent.HighlyRated>(content).shows.map(ShowUiModel::id)
             assertEquals(listOf(SECOND_ID), ids)
             assertTrue(contents.none { it is SearchContent.Success })
         }
@@ -137,7 +137,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     fun `GIVEN slow posters WHEN a newer query arrives THEN the wait is cancelled, new results`() =
         runTest {
             // Given
-            repository.searchResults = mapOf(
+            repository.searchResultsByQuery = mapOf(
                 QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME, posterSmallUrl = POSTER))),
                 NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
             )
@@ -166,8 +166,8 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     fun `GIVEN a running search WHEN the text changes THEN cancelled at once, never shown`() =
         runTest {
             // Given: "from" is being searched and answers 200 ms after its debounce
-            repository.searchDelayMs = mapOf(QUERY to RUNNING_MS)
-            repository.searchResults = mapOf(
+            repository.searchDelayMsByQuery = mapOf(QUERY to RUNNING_MS)
+            repository.searchResultsByQuery = mapOf(
                 QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
                 NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
             )
@@ -187,12 +187,12 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN the top-rated list loading WHEN a query is typed THEN the list never shows`() =
+    fun `GIVEN the highly rated list loading WHEN a query is typed THEN the list never shows`() =
         runTest {
             // Given
             repository.indexDelayMs = RUNNING_MS
             repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
-            repository.searchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+            repository.defaultSearchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
             val states = subscribeStates()
 
             // When: typed before the list arrives
@@ -201,8 +201,8 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then
-            assertEquals(1, repository.cancelledIndexRequests)
-            assertTrue(states.none { it.query == QUERY && it.content is SearchContent.TopRated })
+            assertEquals(1, repository.cancelledIndexRequestCount)
+            assertTrue(states.none { it.query == QUERY && it.content is SearchContent.HighlyRated })
             assertIs<SearchContent.Success>(content)
         }
 
@@ -210,7 +210,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     fun `GIVEN an error WHEN a new query is typed and searched THEN only the new one, at once`() =
         runTest {
             // Given
-            repository.searchResults = mapOf(QUERY to Outcome.Failure(DataError.Network))
+            repository.searchResultsByQuery = mapOf(QUERY to Outcome.Failure(DataError.Network))
             subscribe()
             type(QUERY)
             advanceUntilIdle()
@@ -230,7 +230,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     fun `GIVEN an error and a new text waiting WHEN back online THEN the old query is not run`() =
         runTest {
             // Given
-            repository.searchResults = mapOf(QUERY to Outcome.Failure(DataError.Network))
+            repository.searchResultsByQuery = mapOf(QUERY to Outcome.Failure(DataError.Network))
             subscribe()
             type(QUERY)
             advanceUntilIdle()
@@ -249,14 +249,14 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     fun `GIVEN an error WHEN Retry comes before the field reports a new text THEN searched at once`() =
         runTest {
             // Given
-            repository.searchResults = mapOf(QUERY to Outcome.Failure(DataError.Network))
+            repository.searchResultsByQuery = mapOf(QUERY to Outcome.Failure(DataError.Network))
             subscribe()
             type(QUERY)
             advanceUntilIdle()
 
             // When: the field changed, but its snapshot has not reached the ViewModel yet
             type(NEWER_QUERY)
-            viewModel.onEvent(SearchEvent.Retry)
+            viewModel.onEvent(SearchEvent.RetryClicked)
             runCurrent()
 
             // Then: Retry reads the field: the new text now, without the debounce, and the failed
@@ -270,18 +270,18 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     fun `GIVEN an error WHEN Retry comes before the field reports a new text THEN the new one`() =
         runTest {
             // Given
-            repository.searchResults = mapOf(
+            repository.searchResultsByQuery = mapOf(
                 QUERY to Outcome.Failure(DataError.Network),
                 NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
             )
-            repository.searchDelayMs = mapOf(NEWER_QUERY to SLOW_MS)
+            repository.searchDelayMsByQuery = mapOf(NEWER_QUERY to SLOW_MS)
             subscribe()
             type(QUERY)
             advanceUntilIdle()
 
             // When: the field changed, but its snapshot has not reached the ViewModel yet
             type(NEWER_QUERY)
-            viewModel.onEvent(SearchEvent.Retry)
+            viewModel.onEvent(SearchEvent.RetryClicked)
             runCurrent()
             val whileWaiting = content
             advanceUntilIdle()
@@ -295,7 +295,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN results WHEN another query is typed THEN they disappear at once`() = runTest {
         // Given
-        repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
         subscribe()
         type(QUERY)
         advanceUntilIdle()
@@ -311,7 +311,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN results WHEN cut to one character THEN they disappear at once`() = runTest {
         // Given
-        repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
         subscribe()
         type(QUERY)
         advanceUntilIdle()
@@ -327,7 +327,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN results WHEN a trailing space is typed THEN nothing restarts`() = runTest {
         // Given
-        repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
         subscribe()
         type(QUERY)
         advanceUntilIdle()
@@ -346,8 +346,8 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         // Given: "from" is answered at the very instant "lost" is typed. Time stops just before the
         // answer runs; the typing is queued behind it, so the answer is already buffered on its way
         // to the reducer when `flatMapLatest` cancels the search, as can happen on a device.
-        repository.searchDelayMs = mapOf(QUERY to SLOW_MS)
-        repository.searchResults = mapOf(QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))))
+        repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
+        repository.searchResultsByQuery = mapOf(QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))))
         val states = subscribeStates()
         advanceUntilIdle()
         type(QUERY)
@@ -368,8 +368,8 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         runTest {
             // Given: "from" answers at the instant "lost" is typed; each state is checked as it is
             // emitted, against the field at that moment
-            repository.searchDelayMs = mapOf(QUERY to SLOW_MS)
-            repository.searchResults =
+            repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
+            repository.searchResultsByQuery =
                 mapOf(QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))))
             val mismatches = mutableListOf<String>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -397,7 +397,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN results WHEN keyboard Search on the same text THEN no new request`() = runTest {
         // Given
-        repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
         subscribe()
         type(QUERY)
         advanceUntilIdle()
@@ -414,7 +414,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN results WHEN a second inner space is typed THEN nothing restarts`() = runTest {
         // Given
-        repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
         subscribe()
         type(TWO_WORDS)
         advanceUntilIdle()
@@ -432,12 +432,12 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN a Retry WHEN a trailing space is typed THEN nothing restarts`() = runTest {
         // Given
-        repository.searchResult = Outcome.Failure(DataError.Network)
+        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
         subscribe()
         type(QUERY)
         advanceUntilIdle()
-        repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
-        viewModel.onEvent(SearchEvent.Retry)
+        repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+        viewModel.onEvent(SearchEvent.RetryClicked)
         advanceUntilIdle()
 
         // When
@@ -453,7 +453,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     fun `GIVEN results WHEN the text goes back to it and Search is pressed THEN searched now`() =
         runTest {
             // Given: "from" searched, then edited to "fro" and back
-            repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+            repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
             subscribe()
             type(QUERY)
             advanceUntilIdle()
@@ -474,7 +474,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     fun `GIVEN results WHEN the text goes away and back in two frames THEN its results come again`() =
         runTest {
             // Given
-            repository.searchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
+            repository.defaultSearchResult = Outcome.Success(listOf(aShow(name = SHOW_NAME)))
             subscribe()
             type(QUERY)
             advanceUntilIdle()
@@ -493,7 +493,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     fun `GIVEN Search on a new text WHEN the old one is back in one frame THEN it is searched`() =
         runTest {
             // Given: "from" searched and shown; "lost" typed and sent by keyboard Search at once
-            repository.searchResults = mapOf(
+            repository.searchResultsByQuery = mapOf(
                 QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
                 NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
             )

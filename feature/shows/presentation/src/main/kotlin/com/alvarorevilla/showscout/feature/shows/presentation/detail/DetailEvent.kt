@@ -6,7 +6,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
  */
 internal sealed interface DetailEvent {
     /** The Retry button of an error: loads the show again. */
-    data object Retry : DetailEvent
+    data object RetryClicked : DetailEvent
 
     /** Top bar back, or the Back action of a `NotFound` error. */
     data object BackClicked : DetailEvent

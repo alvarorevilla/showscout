@@ -178,7 +178,7 @@ class DataStoreThemeSourceTest {
 
     private companion object {
         const val DISK_FAILURE = "disk failure"
-        const val TAG = "Settings"
+        const val TAG = "DataStoreThemeSource"
         const val READ_FAILED = "Theme preference unreadable; following the system"
         const val WRITE_FAILED = "Theme preference not stored; kept for this session"
         const val GARBAGE = "not a preferences file"

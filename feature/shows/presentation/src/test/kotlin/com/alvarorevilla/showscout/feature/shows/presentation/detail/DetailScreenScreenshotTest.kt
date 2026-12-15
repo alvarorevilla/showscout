@@ -56,7 +56,7 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
         composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
             // The name known from the tapped row, as on the phone: shown while loading or on an
             // error.
-            DetailScreen(title = NAME, state = state, onEvent = {})
+            DetailScreen(knownName = NAME, state = state, onEvent = {})
         }
 
     companion object {

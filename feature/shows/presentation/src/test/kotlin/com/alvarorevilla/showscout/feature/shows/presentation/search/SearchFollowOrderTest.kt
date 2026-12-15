@@ -5,7 +5,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
@@ -68,19 +68,19 @@ class SearchFollowOrderTest {
 
     private fun TestScope.start(answerMs: Long, saved: String) {
         repository = FakeShowRepository().apply {
-            searchResults = mapOf(
+            searchResultsByQuery = mapOf(
                 QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
                 NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
             )
-            searchDelayMs = mapOf(QUERY to answerMs, NEWER_QUERY to answerMs)
-            indexResult = Outcome.Success(listOf(aShow(name = TOP_RATED_NAME)))
+            searchDelayMsByQuery = mapOf(QUERY to answerMs, NEWER_QUERY to answerMs)
+            indexResult = Outcome.Success(listOf(aShow(name = HIGHLY_RATED_NAME)))
             indexDelayMs = answerMs
         }
         handle = SavedStateHandle(mapOf(KEY_QUERY to saved))
         viewModel = SearchViewModel(
             handle,
             SearchShowsUseCase(repository),
-            GetTopRatedShowsUseCase(repository),
+            GetHighlyRatedShowsUseCase(repository),
             TestNetworkMonitor(),
             FakeImagePreloader()
         )
@@ -103,12 +103,12 @@ class SearchFollowOrderTest {
 
     private fun shownNames(): List<String> = when (val content = viewModel.state.value.content) {
         is SearchContent.Success -> content.shows.map(ShowUiModel::name)
-        is SearchContent.TopRated -> content.shows.map(ShowUiModel::name)
+        is SearchContent.HighlyRated -> content.shows.map(ShowUiModel::name)
         else -> emptyList()
     }
 
     @Test
-    fun `GIVEN results WHEN the field is cleared THEN the top-rated list, no detour, once`() =
+    fun `GIVEN results WHEN the field is cleared THEN the highly rated list, no detour, once`() =
         everywhere {
             // Given
             writeAndApply(QUERY)
@@ -124,13 +124,13 @@ class SearchFollowOrderTest {
                 listOf(EMPTY_QUERY),
                 states.drop(before).map(SearchState::query).distinct()
             )
-            assertEquals(listOf(TOP_RATED_NAME), shownNames())
-            assertEquals(INDEX_REQUESTS_AFTER_CLEAR, repository.indexRequests)
+            assertEquals(listOf(HIGHLY_RATED_NAME), shownNames())
+            assertEquals(INDEX_REQUESTS_AFTER_CLEAR, repository.indexRequestCount)
             assertEquals(EMPTY_QUERY, handle[KEY_QUERY])
         }
 
     @Test
-    fun `GIVEN results WHEN cleared and Search comes before the apply THEN the top-rated list`() =
+    fun `GIVEN results WHEN cleared and Search comes before the apply THEN the highly rated list`() =
         everywhere {
             // Given
             writeAndApply(QUERY)
@@ -142,12 +142,12 @@ class SearchFollowOrderTest {
             advanceUntilIdle()
 
             // Then
-            assertIs<SearchContent.TopRated>(viewModel.state.value.content)
-            assertEquals(INDEX_REQUESTS_AFTER_CLEAR, repository.indexRequests)
+            assertIs<SearchContent.HighlyRated>(viewModel.state.value.content)
+            assertEquals(INDEX_REQUESTS_AFTER_CLEAR, repository.indexRequestCount)
         }
 
     @Test
-    fun `GIVEN results WHEN blanked by a space and Search before the apply THEN the top-rated list`() =
+    fun `GIVEN results WHEN blanked by a space and Search before the apply THEN the highly rated list`() =
         everywhere {
             // Given
             writeAndApply(QUERY)
@@ -160,7 +160,7 @@ class SearchFollowOrderTest {
 
             // Then
             assertEquals(EMPTY_QUERY, viewModel.state.value.query)
-            assertIs<SearchContent.TopRated>(viewModel.state.value.content)
+            assertIs<SearchContent.HighlyRated>(viewModel.state.value.content)
         }
 
     @Test
@@ -190,15 +190,15 @@ class SearchFollowOrderTest {
         }
 
     @Test
-    fun `GIVEN the top-rated list WHEN Retry THEN loaded again and shown, never stuck`() =
+    fun `GIVEN the highly rated list WHEN Retry THEN loaded again and shown, never stuck`() =
         everywhere {
             // When
-            viewModel.onEvent(SearchEvent.Retry)
+            viewModel.onEvent(SearchEvent.RetryClicked)
             advanceUntilIdle()
 
             // Then
-            assertEquals(listOf(TOP_RATED_NAME), shownNames())
-            assertEquals(INDEX_REQUESTS_AFTER_CLEAR, repository.indexRequests)
+            assertEquals(listOf(HIGHLY_RATED_NAME), shownNames())
+            assertEquals(INDEX_REQUESTS_AFTER_CLEAR, repository.indexRequestCount)
         }
 
     private companion object {
@@ -208,7 +208,7 @@ class SearchFollowOrderTest {
         const val NEWER_QUERY = "lost"
         const val SHOW_NAME = "FROM"
         const val NEWER_SHOW_NAME = "Lost"
-        const val TOP_RATED_NAME = "TOP"
+        const val HIGHLY_RATED_NAME = "TOP"
 
         /** The start screen's load, then one more. */
         const val INDEX_REQUESTS_AFTER_CLEAR = 2

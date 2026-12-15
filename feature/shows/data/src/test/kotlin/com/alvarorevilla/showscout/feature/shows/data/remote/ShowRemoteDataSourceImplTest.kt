@@ -88,7 +88,7 @@ class ShowRemoteDataSourceImplTest {
             server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_FROM)))
 
             // When
-            val result = dataSource.search(QUERY)
+            val result = dataSource.searchShows(QUERY)
 
             // Then
             val shows = assertIs<Outcome.Success<List<Show>>>(result).value
@@ -107,7 +107,7 @@ class ShowRemoteDataSourceImplTest {
                     return ok(EMPTY_LIST)
                 }
             }
-            val search = launch { dataSource.search(QUERY) }
+            val search = launch { dataSource.searchShows(QUERY) }
             try {
                 runCurrent()
                 // OkHttp runs on its own threads: wait for the request on a real thread, not
@@ -136,8 +136,8 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(EMPTY_LIST))
 
         // When
-        dataSource.search(LAW_AND_ORDER)
-        dataSource.search(EMOJI_QUERY)
+        dataSource.searchShows(LAW_AND_ORDER)
+        dataSource.searchShows(EMOJI_QUERY)
 
         // Then
         assertEquals(LAW_AND_ORDER_TARGET, server.takeRequest().target)
@@ -150,7 +150,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_WITH_INVALID_ITEMS)))
 
         // When
-        val result = dataSource.search(QUERY)
+        val result = dataSource.searchShows(QUERY)
 
         // Then
         val shows = assertIs<Outcome.Success<List<Show>>>(result).value
@@ -164,7 +164,7 @@ class ShowRemoteDataSourceImplTest {
             server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_WITH_INVALID_ITEMS)))
 
             // When
-            dataSource.search(QUERY)
+            dataSource.searchShows(QUERY)
 
             // Then
             assertEquals(listOf(DROPPED_3_OF_5), logger.warnings.map { it.message })
@@ -176,7 +176,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_FROM)))
 
         // When
-        dataSource.search(QUERY)
+        dataSource.searchShows(QUERY)
 
         // Then
         assertEquals(emptyList(), logger.warnings)
@@ -189,7 +189,7 @@ class ShowRemoteDataSourceImplTest {
             server.enqueue(ok(INDEX_WITH_INVALID_ITEM))
 
             // When
-            val result = dataSource.getIndex()
+            val result = dataSource.getShowIndex()
 
             // Then
             val shows = assertIs<Outcome.Success<List<Show>>>(result).value
@@ -203,7 +203,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(EMPTY_LIST))
 
         // When
-        val result = dataSource.search(QUERY)
+        val result = dataSource.searchShows(QUERY)
 
         // Then
         assertEquals(Outcome.Success(emptyList()), result)
@@ -215,7 +215,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(SEARCH_WITH_REPEATED_SHOW))
 
         // When
-        val result = dataSource.search(QUERY)
+        val result = dataSource.searchShows(QUERY)
 
         // Then
         val shows = assertIs<Outcome.Success<List<Show>>>(result).value
@@ -228,7 +228,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(INDEX_WITH_REPEATED_SHOW))
 
         // When
-        val result = dataSource.getIndex()
+        val result = dataSource.getShowIndex()
 
         // Then
         val shows = assertIs<Outcome.Success<List<Show>>>(result).value
@@ -241,7 +241,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(MockResponse.Builder().code(TOO_MANY_REQUESTS).build())
 
         // When
-        val result = dataSource.search(QUERY)
+        val result = dataSource.searchShows(QUERY)
 
         // Then
         assertEquals(Outcome.Failure(DataError.RateLimited), result)
@@ -254,7 +254,7 @@ class ShowRemoteDataSourceImplTest {
             server.enqueue(ok(fixture(TvMazeFixtures.SHOW_54723)))
 
             // When
-            val result = dataSource.getById(SHOW_ID)
+            val result = dataSource.getShowById(SHOW_ID)
 
             // Then
             val show = assertIs<Outcome.Success<Show>>(result).value
@@ -269,7 +269,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(MockResponse.Builder().code(NOT_FOUND).build())
 
         // When
-        val result = dataSource.getById(SHOW_ID)
+        val result = dataSource.getShowById(SHOW_ID)
 
         // Then
         assertEquals(Outcome.Failure(DataError.NotFound), result)
@@ -281,7 +281,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(DETAIL_WITHOUT_NAME))
 
         // When
-        val result = dataSource.getById(SHOW_ID)
+        val result = dataSource.getShowById(SHOW_ID)
 
         // Then
         assertEquals(Outcome.Failure(DataError.Unknown), result)
@@ -294,7 +294,7 @@ class ShowRemoteDataSourceImplTest {
             server.enqueue(ok(fixture(TvMazeFixtures.SHOWS_PAGE_0)))
 
             // When
-            val result = dataSource.getIndex()
+            val result = dataSource.getShowIndex()
 
             // Then
             val shows = assertIs<Outcome.Success<List<Show>>>(result).value
@@ -308,7 +308,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(MockResponse.Builder().code(SERVICE_UNAVAILABLE).build())
 
         // When
-        val result = dataSource.getIndex()
+        val result = dataSource.getShowIndex()
 
         // Then
         assertEquals(Outcome.Failure(DataError.Server(SERVICE_UNAVAILABLE)), result)
@@ -320,7 +320,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(MALFORMED_JSON))
 
         // When
-        val result = dataSource.search(QUERY)
+        val result = dataSource.searchShows(QUERY)
 
         // Then
         assertEquals(Outcome.Failure(DataError.Unknown), result)
@@ -342,7 +342,7 @@ class ShowRemoteDataSourceImplTest {
             )
 
             // When
-            val result = impatient.search(QUERY)
+            val result = impatient.searchShows(QUERY)
 
             // Then
             assertEquals(Outcome.Failure(DataError.Timeout), result)

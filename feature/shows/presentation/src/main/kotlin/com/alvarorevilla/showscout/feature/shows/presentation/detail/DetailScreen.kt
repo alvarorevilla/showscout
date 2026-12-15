@@ -74,7 +74,7 @@ private val ParagraphLineWidth = Modifier.fillMaxWidth(SKELETON_WIDE_LINE)
 @Composable
 internal fun DetailRoute(
     showId: Int,
-    title: String,
+    knownName: String,
     onBack: () -> Unit,
     viewModel: DetailViewModel = hiltViewModel<DetailViewModel, DetailViewModel.Factory>(
         creationCallback = { factory -> factory.create(showId) }
@@ -86,11 +86,11 @@ internal fun DetailRoute(
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             DetailEffect.NavigateBack -> onBack()
-            is DetailEffect.ShowMessage -> showMessage(effect.messageRes)
+            is DetailEffect.DisplayMessage -> showMessage(effect.messageRes)
         }
     }
     DetailScreen(
-        title = title,
+        knownName = knownName,
         state = state,
         onEvent = viewModel::onEvent,
         snackbarState = snackbar
@@ -98,13 +98,13 @@ internal fun DetailRoute(
 }
 
 /**
- * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title]
- * is the name known from the tapped row: the top bar shows it until the loaded show's name is
+ * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent].
+ * [knownName] is the name known from the tapped row: the top bar shows it until the loaded show's name is
  * there.
  */
 @Composable
 internal fun DetailScreen(
-    title: String,
+    knownName: String,
     state: DetailState,
     onEvent: (DetailEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -115,7 +115,7 @@ internal fun DetailScreen(
         modifier = modifier,
         topBar = {
             ScoutTopAppBar(
-                title = (content as? DetailContent.Success)?.show?.name ?: title,
+                title = (content as? DetailContent.Success)?.show?.name ?: knownName,
                 onBack = { onEvent(DetailEvent.BackClicked) }
             )
         },
@@ -133,7 +133,7 @@ internal fun DetailScreen(
 
                 is DetailContent.Error -> ScoutError(
                     error = content.errorUi,
-                    onRetry = { onEvent(DetailEvent.Retry) },
+                    onRetry = { onEvent(DetailEvent.RetryClicked) },
                     modifier = Modifier.padding(bottom = bottomInset),
                     onBack = { onEvent(DetailEvent.BackClicked) }
                 )
@@ -206,7 +206,7 @@ private fun Header(
             // have the name twice.
             ScoutText(
                 text = show.name,
-                modifier = Modifier.testTag(DetailTestTags.TITLE),
+                modifier = Modifier.testTag(DetailTestTags.NAME),
                 style = ScoutTheme.typography.headlineSmall
             )
             // Years, rating · network and genres: one TalkBack item; the name stays its own item.

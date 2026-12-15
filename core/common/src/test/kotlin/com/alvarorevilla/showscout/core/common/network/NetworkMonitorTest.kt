@@ -27,9 +27,9 @@ class NetworkMonitorTest {
     }
     private var retries = 0
 
-    private fun TestScope.observe(returning: Boolean = false) {
+    private fun TestScope.observe(isReturning: Boolean = false) {
         backgroundScope.launch {
-            monitor.retryWhenOnline(returning = returning, content = content) { retries++ }
+            monitor.retryWhenOnline(isReturning = isReturning, content = content) { retries++ }
         }
         runCurrent()
     }
@@ -88,7 +88,7 @@ class NetworkMonitorTest {
             online.value = false
 
             // When
-            observe(returning = true)
+            observe(isReturning = true)
             val retriesWhileOffline = retries
             online.value = true
             runCurrent()
@@ -104,7 +104,7 @@ class NetworkMonitorTest {
         content.value = Settled
 
         // When
-        observe(returning = true)
+        observe(isReturning = true)
 
         // Then
         assertEquals(0, retries)
@@ -113,7 +113,7 @@ class NetworkMonitorTest {
     @Test
     fun `GIVEN a return online with an error to retry WHEN observed THEN one retry`() = runTest {
         // When
-        observe(returning = true)
+        observe(isReturning = true)
 
         // Then
         assertEquals(1, retries)
@@ -124,7 +124,7 @@ class NetworkMonitorTest {
         runTest {
             // Given: back on a screen with results, never offline
             content.value = Settled
-            observe(returning = true)
+            observe(isReturning = true)
 
             // When: a later load fails with a connectivity error, still online
             show(Loading(FIRST_LOAD))
@@ -139,7 +139,7 @@ class NetworkMonitorTest {
         runTest {
             // Given
             content.value = Loading(FIRST_LOAD)
-            observe(returning = true)
+            observe(isReturning = true)
 
             // When
             show(WaitingForNetwork)

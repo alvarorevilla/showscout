@@ -73,7 +73,7 @@ internal data class ShowDetailUiModel(
 internal fun Show.toDetailUiModel() = ShowDetailUiModel(
     name = name,
     posterUrl = posterLargeUrl,
-    years = years(premiered, ended, running = isRunning),
+    years = years(premiered, ended, isRunning = isRunning),
     rating = rating,
     network = network,
     genres = genres,
@@ -107,10 +107,10 @@ private fun ShowStatus.toStatusText(): ShowDetailUiModel.StatusText = when (this
 private fun years(
     premiered: LocalDate?,
     ended: LocalDate?,
-    running: Boolean
+    isRunning: Boolean
 ): ShowDetailUiModel.Years? = when {
     premiered == null -> null
-    ended == null && running -> ShowDetailUiModel.Years.Since(premiered.year)
+    ended == null && isRunning -> ShowDetailUiModel.Years.Since(premiered.year)
     ended == null || ended.year == premiered.year -> ShowDetailUiModel.Years.Single(premiered.year)
     else -> ShowDetailUiModel.Years.Range(premiered.year, ended.year)
 }

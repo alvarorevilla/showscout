@@ -7,7 +7,7 @@ import javax.inject.Singleton
 import kotlin.time.TimeSource
 
 /**
- * Search results by normalized query, kept for [CACHE_TTL]. App-scoped (`@Singleton`) so results
+ * Search results by normalized query, kept for [cacheTtl]. App-scoped (`@Singleton`) so results
  * survive screen recreation. Thread safety and expiry belong to [InMemoryCache]; this class only
  * fixes the key/value types and the TTL, so search and detail entries can never collide.
  */
@@ -15,7 +15,7 @@ import kotlin.time.TimeSource
 internal class ShowSearchCacheDataSource @Inject constructor(
     timeSource: TimeSource.WithComparableMarks
 ) {
-    private val cache = InMemoryCache<String, List<Show>>(ttl = CACHE_TTL, timeSource = timeSource)
+    private val cache = InMemoryCache<String, List<Show>>(ttl = cacheTtl, timeSource = timeSource)
 
     /** `null` when absent or expired; the repository then fetches from the network. */
     suspend fun get(query: String): List<Show>? = cache.get(query)

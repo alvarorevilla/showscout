@@ -3,7 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 
 /**
- * One row of the search or top-rated list, with raw values the row formats. Nullable fields mean
+ * One row of the search or highly rated list, with raw values the row formats. Nullable fields mean
  * "do not show this element", never a placeholder value.
  */
 internal data class ShowUiModel(

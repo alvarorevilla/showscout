@@ -9,7 +9,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import javax.inject.Inject
 
 private const val INVALID_SHOW = "The API returned a show without id or name"
-private const val TAG = "ShowRemoteDataSource"
+private const val TAG = "ShowRemoteDataSourceImpl"
 private const val ITEMS_DROPPED = "Invalid TVMaze items dropped: "
 private const val OF = " of "
 
@@ -26,18 +26,18 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
     ShowRemoteDataSource {
 
     /** Invalid items are dropped and logged; the rest of the list is still shown. */
-    override suspend fun search(query: String): ShowOutcome<List<Show>> = safeCall {
+    override suspend fun searchShows(query: String): ShowOutcome<List<Show>> = safeCall {
         api.searchShows(query).toValidShows { it.show?.toDomain() }
     }
 
-    /** Invalid items are dropped and logged, as in [search]. */
-    override suspend fun getIndex(): ShowOutcome<List<Show>> = safeCall {
+    /** Invalid items are dropped and logged, as in [searchShows]. */
+    override suspend fun getShowIndex(): ShowOutcome<List<Show>> = safeCall {
         api.getShowIndex().toValidShows { it.toDomain() }
     }
 
     /** A single invalid show has nothing to fall back to: it becomes `DataError.Unknown`. */
-    override suspend fun getById(id: Int): ShowOutcome<Show> = safeCall {
-        requireNotNull(api.getShow(id).toDomain()) { INVALID_SHOW }
+    override suspend fun getShowById(id: Int): ShowOutcome<Show> = safeCall {
+        requireNotNull(api.getShowById(id).toDomain()) { INVALID_SHOW }
     }
 
     /**

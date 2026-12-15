@@ -75,7 +75,7 @@ class DetailScreenTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
-                    DetailScreen(title = KNOWN_TITLE, state = state, onEvent = record)
+                    DetailScreen(knownName = KNOWN_NAME, state = state, onEvent = record)
                 }
             }
         }
@@ -96,7 +96,7 @@ class DetailScreenTest {
         render(DetailState(DetailContent.Starting))
 
         // Then
-        composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
+        composeRule.onNodeWithText(KNOWN_NAME).assertIsDisplayed()
     }
 
     @Test
@@ -105,7 +105,7 @@ class DetailScreenTest {
         render(DetailState(DetailContent.Loading))
 
         // Then: the name from the tapped row, before the data arrives
-        composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
+        composeRule.onNodeWithText(KNOWN_NAME).assertIsDisplayed()
     }
 
     @Test
@@ -114,7 +114,7 @@ class DetailScreenTest {
         render(DetailState(DetailContent.Error(DataError.Network)))
 
         // Then
-        composeRule.onNodeWithText(KNOWN_TITLE).assertIsDisplayed()
+        composeRule.onNodeWithText(KNOWN_NAME).assertIsDisplayed()
     }
 
     @Test
@@ -123,7 +123,7 @@ class DetailScreenTest {
         render(success())
 
         // Then: the bar and the header both say the loaded name
-        composeRule.onNodeWithText(KNOWN_TITLE).assertDoesNotExist()
+        composeRule.onNodeWithText(KNOWN_NAME).assertDoesNotExist()
         assertEquals(2, composeRule.onAllNodesWithText(NAME).fetchSemanticsNodes().size)
     }
 
@@ -141,7 +141,7 @@ class DetailScreenTest {
             ScoutTheme {
                 DetailRoute(
                     showId = SHOW_ID,
-                    title = KNOWN_TITLE,
+                    knownName = KNOWN_NAME,
                     onBack = { backs++ },
                     viewModel = viewModel
                 )
@@ -189,7 +189,7 @@ class DetailScreenTest {
             SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasText(NAME)
         ).fetchSemanticsNodes()
         assertEquals(1, headings.size)
-        composeRule.onNodeWithTag(DetailTestTags.TITLE)
+        composeRule.onNodeWithTag(DetailTestTags.NAME)
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Heading))
     }
 
@@ -272,7 +272,7 @@ class DetailScreenTest {
         composeRule.onNodeWithText(context.getString(CoreUiR.string.action_retry)).performClick()
 
         // Then
-        assertEquals(listOf<DetailEvent>(DetailEvent.Retry), events)
+        assertEquals(listOf<DetailEvent>(DetailEvent.RetryClicked), events)
     }
 
     @Test
@@ -512,7 +512,7 @@ class DetailScreenTest {
 
         /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
         const val SNACKBAR_SHOWN_MS = 500L
-        const val KNOWN_TITLE = "FROM (from the list)"
+        const val KNOWN_NAME = "FROM (from the list)"
         const val YEARS = "Since 2022"
         const val NETWORK = "MGM+"
         const val DRAMA = "Drama"

@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.shareIn
 
-private const val TAG = "NetworkMonitor"
+private const val TAG = "ConnectivityManagerNetworkMonitor"
 private const val REGISTRATION_FAILED = "Default-network callback refused; automatic retry is off"
 
 /**

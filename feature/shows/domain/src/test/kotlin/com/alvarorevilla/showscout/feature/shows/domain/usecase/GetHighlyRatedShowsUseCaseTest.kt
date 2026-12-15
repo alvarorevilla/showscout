@@ -16,10 +16,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /** The start screen's ranking of the TVMaze index, with a fake and with a MockK mock. */
-class GetTopRatedShowsUseCaseTest {
+class GetHighlyRatedShowsUseCaseTest {
 
     private val repository = FakeShowRepository()
-    private val getTopRated = GetTopRatedShowsUseCase(repository)
+    private val getHighlyRated = GetHighlyRatedShowsUseCase(repository)
 
     @Test
     fun `GIVEN the index WHEN ranking THEN highest rating first, ties in index order`() = runTest {
@@ -34,7 +34,7 @@ class GetTopRatedShowsUseCaseTest {
         )
 
         // When
-        val shows = topRated()
+        val shows = highlyRated()
 
         // Then
         assertEquals(listOf(FOURTH_ID, SECOND_ID, FIRST_ID, THIRD_ID), shows.map(Show::id))
@@ -49,7 +49,7 @@ class GetTopRatedShowsUseCaseTest {
             )
 
         // When
-        val shows = topRated()
+        val shows = highlyRated()
 
         // Then
         assertEquals(listOf(SECOND_ID), shows.map(Show::id))
@@ -62,7 +62,7 @@ class GetTopRatedShowsUseCaseTest {
         repository.indexResult = Outcome.Success(index)
 
         // When
-        val shows = topRated()
+        val shows = highlyRated()
 
         // Then
         assertEquals(MAX_SHOWS, shows.size)
@@ -75,11 +75,11 @@ class GetTopRatedShowsUseCaseTest {
         repository.indexResult = Outcome.Failure(DataError.Network)
 
         // When
-        val result = getTopRated(Unit)
+        val result = getHighlyRated(Unit)
 
         // Then
         assertEquals(Outcome.Failure(DataError.Network), result)
-        assertEquals(1, repository.indexRequests)
+        assertEquals(1, repository.indexRequestCount)
     }
 
     @Test
@@ -90,7 +90,7 @@ class GetTopRatedShowsUseCaseTest {
             Outcome.Success(listOf(aShow(id = FIRST_ID, rating = HIGH)))
 
         // When
-        val result = GetTopRatedShowsUseCase(mockedRepository)(Unit)
+        val result = GetHighlyRatedShowsUseCase(mockedRepository)(Unit)
 
         // Then
         assertEquals(
@@ -109,7 +109,7 @@ class GetTopRatedShowsUseCaseTest {
             coEvery { mockedRepository.getIndex() } returns Outcome.Failure(DataError.Network)
 
             // When
-            val result = GetTopRatedShowsUseCase(mockedRepository)(Unit)
+            val result = GetHighlyRatedShowsUseCase(mockedRepository)(Unit)
 
             // Then
             assertEquals(Outcome.Failure(DataError.Network), result)
@@ -117,8 +117,8 @@ class GetTopRatedShowsUseCaseTest {
             confirmVerified(mockedRepository)
         }
 
-    private suspend fun topRated(): List<Show> =
-        assertIs<Outcome.Success<List<Show>>>(getTopRated(Unit)).value
+    private suspend fun highlyRated(): List<Show> =
+        assertIs<Outcome.Success<List<Show>>>(getHighlyRated(Unit)).value
 
     private companion object {
         const val FIRST_ID = 1

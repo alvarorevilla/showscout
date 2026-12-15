@@ -11,8 +11,11 @@ private const val ID_PARAM = "id"
 private const val SEARCH_PATH = "search/shows"
 private const val SHOW_PATH = "shows/{$ID_PARAM}"
 
+private const val INDEX_PATH = "shows"
+private const val PAGE_PARAM = "page"
+
 /** The start screen reads only the first page of the index. */
-private const val INDEX_PATH = "shows?page=0"
+private const val FIRST_PAGE = 0
 
 /**
  * TVMaze endpoints used by the app. Suspend functions: a cancelled search drops its HTTP request.
@@ -25,11 +28,12 @@ internal interface TvMazeApi {
     suspend fun searchShows(@Query(QUERY_PARAM) query: String): List<SearchResultDto>
 
     /**
-     * The first page of the index: up to 250 shows ordered by id, the same shape as the detail.
+     * One [page] of the index: up to 250 shows ordered by id, the same shape as the detail. A
+     * query parameter, not part of the path, so Retrofit encodes it like any other.
      */
     @GET(INDEX_PATH)
-    suspend fun getShowIndex(): List<ShowDto>
+    suspend fun getShowIndex(@Query(PAGE_PARAM) page: Int = FIRST_PAGE): List<ShowDto>
 
     @GET(SHOW_PATH)
-    suspend fun getShow(@Path(ID_PARAM) id: Int): ShowDto
+    suspend fun getShowById(@Path(ID_PARAM) id: Int): ShowDto
 }

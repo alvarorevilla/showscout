@@ -12,7 +12,7 @@ import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.common.linkFailedEffect
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,7 +32,7 @@ internal const val KEY_QUERY = "query"
 internal const val VISIBLE_ROWS = 8
 
 /**
- * Search screen, also the start screen: a blank query shows the top-rated shows.
+ * Search screen, also the start screen: a blank query shows the highly rated shows.
  *
  * One owner of the text: the field's [query]. Everything else is derived from its committed text
  * by one command, [followField], which updates, in order, the saved copy (process death), the
@@ -58,7 +58,7 @@ internal const val VISIBLE_ROWS = 8
 internal class SearchViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val searchShows: SearchShowsUseCase,
-    private val getTopRatedShows: GetTopRatedShowsUseCase,
+    private val getHighlyRatedShows: GetHighlyRatedShowsUseCase,
     private val networkMonitor: NetworkMonitor,
     private val imagePreloader: ImagePreloader
 ) : BaseMviViewModel<SearchState, SearchEvent, SearchResult, SearchEffect>(
@@ -95,13 +95,13 @@ internal class SearchViewModel @Inject constructor(
      */
     override suspend fun whileObserved(isReturning: Boolean) =
         networkMonitor.retryConnectivityErrors(
-            returning = isReturning,
+            isReturning = isReturning,
             visibleContent = reducedState,
             errorOf = { state -> (state.content as? SearchContent.Error)?.cause },
             loadInFlight = { state ->
                 state.query.takeIf { state.content == SearchContent.Loading }
             },
-            retry = { onEvent(SearchEvent.Retry) }
+            retry = ::retry
         )
 
     /** Routes user events: side effects here, state changes through [reduce]. */
@@ -115,16 +115,13 @@ internal class SearchViewModel @Inject constructor(
             }
 
             // The field's text again, now, cancelling whatever is in flight.
-            SearchEvent.Retry -> {
-                followField(fieldText)
-                planner.retry()
-            }
+            SearchEvent.RetryClicked -> retry()
 
             is SearchEvent.ShowClicked -> sendEffect(
                 SearchEffect.NavigateToDetail(event.showId, event.name)
             )
 
-            SearchEvent.LinkFailed -> sendEffect(linkFailedEffect(SearchEffect::ShowMessage))
+            SearchEvent.LinkFailed -> sendEffect(linkFailedEffect(SearchEffect::DisplayMessage))
         }
     }
 
@@ -161,12 +158,22 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /** Pure transition function. Results of a query that is not the state's are dropped. */
+    /**
+     * The field's text again, now, cancelling whatever is in flight: the Retry button and the
+     * automatic retry when the connection comes back. *Rejected:* sending `RetryClicked` from the
+     * automatic retry, an event that says the user tapped.
+     */
+    private fun retry() {
+        followField(fieldText)
+        planner.retry()
+    }
+
     override fun reduce(state: SearchState, result: SearchResult): SearchState = when (result) {
         is SearchResult.QueryChanged ->
             SearchState(query = result.query, content = waitingContent(result.query))
 
-        is SearchResult.TopRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
-            copy(content = SearchContent.TopRated(result.shows.map(Show::toUiModel)))
+        is SearchResult.HighlyRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
+            copy(content = SearchContent.HighlyRated(result.shows.map(Show::toUiModel)))
         }
 
         is SearchResult.Loading -> state.ifCurrent(result.query) {
@@ -189,7 +196,7 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * One load as a cold flow, so the planner's `flatMapLatest` can cancel it: the top-rated shows
+     * One load as a cold flow, so the planner's `flatMapLatest` can cancel it: the highly rated shows
      * for a blank query, nothing for one character (the reducer already shows why), a search
      * otherwise.
      */
@@ -197,8 +204,8 @@ internal class SearchViewModel @Inject constructor(
         when (val parsed = SearchQuery.parse(query)) {
             SearchQuery.Parsed.Blank -> load(
                 query,
-                request = { getTopRatedShows(Unit) },
-                loaded = SearchResult::TopRatedLoaded
+                request = { getHighlyRatedShows(Unit) },
+                loaded = SearchResult::HighlyRatedLoaded
             )
 
             SearchQuery.Parsed.TooShort -> emptyFlow()
@@ -238,7 +245,7 @@ internal class SearchViewModel @Inject constructor(
 }
 
 /**
- * First state, consistent with the (possibly restored) text: never the top-rated list over a
+ * First state, consistent with the (possibly restored) text: never the highly rated list over a
  * typed query. On first launch or after process death the in-memory cache is empty, so a blank or
  * valid query always needs a request: Loading at once.
  */

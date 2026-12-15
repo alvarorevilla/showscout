@@ -36,7 +36,7 @@ class NamingRulesTest {
         // Given
         val mviTypes = productionScope.classesAndInterfacesAndObjects()
             .filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
-            .filter { type -> MVI_TYPE_SUFFIXES.any { type.name.endsWith(it) } }
+            .filter { type -> mviTypeSuffixes.any { type.name.endsWith(it) } }
             .filter { it.isTopLevel }
 
         // Then

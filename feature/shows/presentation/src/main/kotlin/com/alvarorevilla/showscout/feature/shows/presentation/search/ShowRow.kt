@@ -50,7 +50,7 @@ private const val SUBTITLE_WIDTH = 0.5f
 private const val ROW_TYPE = "row"
 
 /**
- * One row of the search or top-rated list: poster, name, "year · genres" and rating. `clickable`
+ * One row of the search or highly rated list: poster, name, "year · genres" and rating. `clickable`
  * makes it one merged node for TalkBack (name, subtitle, "Rating 7.8"), announced as "double-tap to
  * open details"; the poster is decorative because the name says it all.
  */
@@ -97,7 +97,7 @@ internal fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
-/** One [ShowRow] per show, keyed by id (search and top-rated lists); a tap opens its detail. */
+/** One [ShowRow] per show, keyed by id (search and highly rated lists); a tap opens its detail. */
 internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit) =
     items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
         ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })

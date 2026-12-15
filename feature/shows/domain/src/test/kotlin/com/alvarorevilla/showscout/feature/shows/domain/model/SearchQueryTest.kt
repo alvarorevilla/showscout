@@ -35,7 +35,7 @@ class SearchQueryTest {
     }
 
     @Test
-    fun `GIVEN a padded two-character text WHEN parsed THEN Valid, trimmed`() {
+    fun `GIVEN a padded two-character text WHEN parsed THEN Valid, normalized`() {
         // When
         val query = validQuery(PADDED_TWO_CHARACTER_TEXT)
 
@@ -44,7 +44,7 @@ class SearchQueryTest {
     }
 
     @Test
-    fun `GIVEN repeated inner spaces WHEN parsed THEN one space, trimmed`() {
+    fun `GIVEN repeated inner spaces WHEN parsed THEN one space, normalized`() {
         // When
         val query = validQuery(SPACED_TEXT)
 

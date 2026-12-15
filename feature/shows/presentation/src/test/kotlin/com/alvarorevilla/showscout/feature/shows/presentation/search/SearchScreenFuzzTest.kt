@@ -24,7 +24,7 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as UiR
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
@@ -53,7 +53,7 @@ import org.robolectric.Shadows.shadowOf
  * (parameterized), so a failure names its seed.
  *
  * Oracles, after every frame: every row, "no results" message and network error drawn is the drawn
- * field text's (an error only under a text whose search fails), and the top-rated list shows only
+ * field text's (an error only under a text whose search fails), and the highly rated list shows only
  * under a blank field. Once settled: the field's own content.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -64,21 +64,21 @@ class SearchScreenFuzzTest(private val seed: Int) {
 
     private val random = Random(seed)
     private val repository = FakeShowRepository().apply {
-        searchResults = QUERIES.associateWith { query ->
+        searchResultsByQuery = QUERIES.associateWith { query ->
             if (random.nextInt(FAILURE_ODDS) == 0) {
                 Outcome.Failure(DataError.Network)
             } else {
                 Outcome.Success(listOf(aShow(name = RESULT_PREFIX + query)))
             }
         }
-        searchDelayMs = QUERIES.associateWith { random.nextLong(0, MAX_ANSWER_MS) }
-        indexResult = Outcome.Success(listOf(aShow(name = TOP_RATED_NAME)))
+        searchDelayMsByQuery = QUERIES.associateWith { random.nextLong(0, MAX_ANSWER_MS) }
+        indexResult = Outcome.Success(listOf(aShow(name = HIGHLY_RATED_NAME)))
         indexDelayMs = random.nextLong(0, MAX_ANSWER_MS)
     }
     private val viewModel = SearchViewModel(
         SavedStateHandle(),
         SearchShowsUseCase(repository),
-        GetTopRatedShowsUseCase(repository),
+        GetHighlyRatedShowsUseCase(repository),
         TestNetworkMonitor(),
         FakeImagePreloader()
     )
@@ -112,7 +112,7 @@ class SearchScreenFuzzTest(private val seed: Int) {
 
         // Then
         assertEquals(emptyList(), violations.take(SHOWN_FAILURES))
-        assertEquals(expectedSettledRows(), drawnRows() + drawnTopRated())
+        assertEquals(expectedSettledRows(), drawnRows() + drawnHighlyRated())
     }
 
     /** One random operation; returns its name for the failure message. */
@@ -128,7 +128,7 @@ class SearchScreenFuzzTest(private val seed: Int) {
     /** An operation that writes nothing: keyboard Search, Retry or a wait of random frames. */
     private fun runAction(kind: Int): String = when (kind) {
         SEARCH -> SEARCH_NAME.also { field.performImeAction() }
-        RETRY -> RETRY_NAME.also { composeRule.runOnIdle { viewModel.onEvent(SearchEvent.Retry) } }
+        RETRY -> RETRY_NAME.also { composeRule.runOnIdle { viewModel.onEvent(SearchEvent.RetryClicked) } }
         else -> random.nextInt(MAX_WAIT_FRAMES).also { frames -> waitedFrames = frames }.toString()
     }
 
@@ -186,10 +186,10 @@ class SearchScreenFuzzTest(private val seed: Int) {
     private fun frameViolations(): List<String> {
         val query = SearchQuery.normalize(drawnFieldText())
         val wrongRows = drawnRows().filter { row -> row != RESULT_PREFIX + query }
-        val wrongTopRated = drawnTopRated().takeIf { query.isNotEmpty() }.orEmpty()
+        val wrongHighlyRated = drawnHighlyRated().takeIf { query.isNotEmpty() }.orEmpty()
         val wrongNoResults = drawnNoResults().filter { message -> message != noResultsFor(query) }
         val wrongErrors = drawnNetworkErrors().takeUnless { failsWithNetwork(query) }.orEmpty()
-        return (wrongRows + wrongTopRated + wrongNoResults + wrongErrors)
+        return (wrongRows + wrongHighlyRated + wrongNoResults + wrongErrors)
             .map { listOf(it, query).joinToString(SEPARATOR) }
     }
 
@@ -199,7 +199,7 @@ class SearchScreenFuzzTest(private val seed: Int) {
      * when both searches fail. Only an error under a text whose search succeeds is caught.
      */
     private fun failsWithNetwork(query: String) =
-        repository.searchResults[query] == Outcome.Failure(DataError.Network)
+        repository.searchResultsByQuery[query] == Outcome.Failure(DataError.Network)
 
     private fun drawnNetworkErrors(): List<String> = namesOf(networkError)
 
@@ -210,7 +210,7 @@ class SearchScreenFuzzTest(private val seed: Int) {
 
     private fun drawnRows(): List<String> = namesOf(RESULT_PREFIX)
 
-    private fun drawnTopRated(): List<String> = namesOf(TOP_RATED_NAME)
+    private fun drawnHighlyRated(): List<String> = namesOf(HIGHLY_RATED_NAME)
 
     private fun namesOf(prefix: String): List<String> = composeRule
         .onAllNodes(hasText(prefix, substring = true))
@@ -223,8 +223,8 @@ class SearchScreenFuzzTest(private val seed: Int) {
     private fun expectedSettledRows(): List<String> {
         val query = fieldQuery
         return when {
-            query.isEmpty() -> listOf(TOP_RATED_NAME)
-            repository.searchResults[query] is Outcome.Success -> listOf(RESULT_PREFIX + query)
+            query.isEmpty() -> listOf(HIGHLY_RATED_NAME)
+            repository.searchResultsByQuery[query] is Outcome.Success -> listOf(RESULT_PREFIX + query)
             else -> emptyList()
         }
     }
@@ -259,7 +259,7 @@ class SearchScreenFuzzTest(private val seed: Int) {
         private const val SHOWN_FAILURES = 5
         private const val SEPARATOR = " | "
         private const val RESULT_PREFIX = "R:"
-        private const val TOP_RATED_NAME = "TOP"
+        private const val HIGHLY_RATED_NAME = "TOP"
         private const val CLEAR_NAME = "clear"
         private const val UNDO_NAME = "undo"
         private const val SEARCH_NAME = "search"
