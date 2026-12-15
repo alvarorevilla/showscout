@@ -89,8 +89,10 @@ class SearchShowsUseCaseTest {
             SearchShowsUseCase(mockedRepository)(query)
         }
 
-        // Then: never swallowed into a Failure (use cases do not catch)
+        // Then: never swallowed into a Failure (use cases do not catch), and not retried
         assertEquals(CANCELLED, thrown.message)
+        coVerify(exactly = 1) { mockedRepository.search(query) }
+        confirmVerified(mockedRepository)
     }
 
     private companion object {

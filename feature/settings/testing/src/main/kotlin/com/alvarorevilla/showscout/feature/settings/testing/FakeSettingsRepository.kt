@@ -6,6 +6,7 @@ import com.alvarorevilla.showscout.feature.settings.domain.repository.SettingsRe
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -19,7 +20,10 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings(ThemeMode.System
     private val values = MutableSharedFlow<AppSettings>(replay = 1).apply { tryEmit(initial) }
     private val writes = Mutex()
 
-    override val settings: Flow<AppSettings> = values
+    override val settings: Flow<AppSettings> = values.onStart { delay(readDelayMs) }
+
+    /** Virtual time the first read takes, like DataStore reading its file (splash tests). */
+    var readDelayMs: Long = 0
 
     /** What is stored now: the last write that succeeded. */
     var stored: AppSettings = initial

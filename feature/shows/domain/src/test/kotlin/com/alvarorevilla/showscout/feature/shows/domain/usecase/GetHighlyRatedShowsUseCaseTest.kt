@@ -16,7 +16,10 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** The start screen's ranking of the TVMaze index, with a fake and with a MockK mock. */
+/**
+ * The start screen's ranking of the TVMaze index. The behavior runs on the fake; the MockK mock only
+ * verifies the call (the index once, nothing else).
+ */
 class GetHighlyRatedShowsUseCaseTest {
 
     private val repository = FakeShowRepository()
@@ -86,17 +89,30 @@ class GetHighlyRatedShowsUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a mocked repository failure WHEN ranking THEN the same failure is returned`() =
+    fun `GIVEN a repository failure WHEN ranking THEN the same failure is returned`() = runTest {
+        // Given
+        repository.indexResult = Outcome.Failure(DataError.Network)
+
+        // When
+        val result = getHighlyRated()
+
+        // Then
+        assertEquals(Outcome.Failure(DataError.Network), result)
+    }
+
+    @Test
+    fun `GIVEN a mocked repository failure WHEN ranking THEN the index is asked for once`() =
         runTest {
             // Given
             val mockedRepository = mockk<ShowRepository>()
             coEvery { mockedRepository.getIndex() } returns Outcome.Failure(DataError.Network)
 
             // When
-            val result = GetHighlyRatedShowsUseCase(mockedRepository)()
+            GetHighlyRatedShowsUseCase(mockedRepository)()
 
-            // Then
-            assertEquals(Outcome.Failure(DataError.Network), result)
+            // Then: a failure is not retried inside the use case
+            coVerify(exactly = 1) { mockedRepository.getIndex() }
+            confirmVerified(mockedRepository)
         }
 
     private suspend fun highlyRated(): List<Show> =

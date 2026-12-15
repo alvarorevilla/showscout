@@ -122,6 +122,7 @@ class BaseMviViewModelTest {
             subscribe()
 
             // Then
+            assertEquals(1, observing)
             assertEquals(listOf(false, true), observedRuns)
         }
 

@@ -338,6 +338,15 @@ class ShowMapperTest {
     }
 
     @Test
+    fun `GIVEN a NaN rating WHEN mapping THEN no rating`() {
+        // When: NetworkJson rejects NaN, but a RatingDto built in code can hold it
+        val show = ShowDto(id = ID, name = NAME, rating = RatingDto(Double.NaN)).toDomain()
+
+        // Then
+        assertNull(show?.rating)
+    }
+
+    @Test
     fun `GIVEN a rating of 0 or 10 WHEN mapping THEN it is kept`() {
         // When
         val ratings = listOf(MIN_RATING, MAX_RATING).map { rating ->
