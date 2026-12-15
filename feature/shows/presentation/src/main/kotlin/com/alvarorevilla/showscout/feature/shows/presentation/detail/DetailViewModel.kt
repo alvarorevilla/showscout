@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -77,15 +78,20 @@ internal class DetailViewModel @AssistedInject constructor(
     }
 
     /**
-     * The monitor's value in the state while observed, so a network error says it retries by
-     * itself only while offline: the retry runs on a reconnection, and none is coming while online.
-     * Its own subscription, apart from the retry's: a repeated value only repeats a state, it never
-     * retries. *Rejected:* one more parameter of `retryConnectivityErrors`, which mixed the note
-     * into the retry rule shared by every screen.
+     * The monitor's value in the state while observed, so a network error says it retries by itself
+     * only while offline: the retry runs on a reconnection, and none is coming while online. Its
+     * own subscription, apart from the retry's: a repeated value only repeats a state, it never
+     * retries. A flow that completes (no `ConnectivityManager`, or the system refused the callback)
+     * can never report a reconnection, so the state is then online and the note never promises a
+     * retry that nothing would run; only a normal completion, since a cancelled one means the
+     * screen is no longer observed. *Rejected:* one more parameter of `retryConnectivityErrors`,
+     * which would mix the note into the retry rule shared by every screen; keeping the last value
+     * after the flow ends, which would leave the note on every network error for the whole session;
+     * a monitor contract that its flow never ends, which no screen could check.
      */
-    private suspend fun followConnectivity() = networkMonitor.isOnline.collect { isOnline ->
-        dispatch(DetailResult.ConnectivityChanged(isOnline))
-    }
+    private suspend fun followConnectivity() = networkMonitor.isOnline
+        .onCompletion { cause -> if (cause == null) emit(true) }
+        .collect { isOnline -> dispatch(DetailResult.ConnectivityChanged(isOnline)) }
 
     /**
      * Every reduced state, for a test that must see each reduction in the call (the Retry race at

@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,13 @@ import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 
 private val NoteSpacing = 8.dp
 
+/**
+ * Lines of even length for the short centered texts, so no word is left alone on the last line
+ * ("connection.", "back."). *Rejected:* the default greedy breaking, which fills each line and
+ * leaves a widow; narrower text, which would only move the break for one width and font scale.
+ */
+private val BalancedLines = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced)
+
 /** Test tags of the error state's icon, one per icon. */
 internal object ScoutErrorTestTags {
     const val OFFLINE_ICON = "scout_error_offline_icon"
@@ -40,8 +48,10 @@ internal object ScoutErrorTestTags {
  * A network error says it will retry by itself only while [isOffline]: the automatic retry runs on
  * a reconnection, so after a connection that failed while the device reports online none is coming,
  * and the screen shows the message and Retry only. The message is the same in both cases, true in
- * both. *Rejected:* the note on every network error, a promise nothing kept while online; a second
- * message for the online case, which the user could not act on differently.
+ * both. The offline icon follows the same condition: while online it would say the device is
+ * offline, so the generic error icon shows. *Rejected:* the note on every network error, a promise
+ * nothing kept while online; a second message for the online case, which the user could not act on
+ * differently; the offline icon for every network error, untrue while online.
  */
 @Composable
 fun ScoutError(
@@ -51,9 +61,8 @@ fun ScoutError(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null
 ) {
-    val waitsForNetwork = error.recovery == Recovery.RetryWhenOnline
-    val retriesByItself = waitsForNetwork && isOffline
-    val icon = if (waitsForNetwork) ErrorIcon.Offline else ErrorIcon.Generic
+    val retriesByItself = error.recovery == Recovery.RetryWhenOnline && isOffline
+    val icon = if (retriesByItself) ErrorIcon.Offline else ErrorIcon.Generic
     StateLayout(
         icon = icon.vector,
         modifier = modifier,
@@ -70,14 +79,14 @@ fun ScoutError(
         ) {
             ScoutText(
                 text = stringResource(error.messageRes),
-                style = ScoutTheme.typography.bodyLarge,
+                style = ScoutTheme.typography.bodyLarge.copy(lineBreak = BalancedLines),
                 textAlign = TextAlign.Center
             )
             if (retriesByItself) {
                 ScoutText(
                     text = stringResource(R.string.error_retry_when_connection_returns),
                     color = ScoutTheme.colors.onSurfaceVariant,
-                    style = ScoutTheme.typography.bodyMedium,
+                    style = ScoutTheme.typography.bodyMedium.copy(lineBreak = BalancedLines),
                     textAlign = TextAlign.Center
                 )
             }
@@ -100,7 +109,7 @@ fun ScoutError(
  * The icon drawn over the error, with its test tag: chosen together, so they never disagree.
  */
 private enum class ErrorIcon(val testTag: String) {
-    /** The device is offline. */
+    /** A network error while the device is offline. */
     Offline(ScoutErrorTestTags.OFFLINE_ICON),
 
     /** Any other case. */

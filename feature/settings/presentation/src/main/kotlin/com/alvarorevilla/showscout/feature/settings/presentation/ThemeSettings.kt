@@ -23,12 +23,18 @@ class ThemeSettings internal constructor(private val viewModel: SettingsViewMode
 
     /**
      * The theme switch for the search screen's top bar; [darkTheme] is the theme on screen. It
-     * draws the internal `ThemeSwitch` with this ViewModel's events: one name for one switch, and
-     * the named `onEvent` argument, which this function does not take, picks the internal one.
+     * draws the internal top-level `ThemeSwitch` with this ViewModel's events: one name for one
+     * switch. The call names its package, so it can only reach the top-level function, never this
+     * member. *Rejected:* the bare name, which reaches the internal one only through overload
+     * resolution on the `onEvent` argument; a second name for the internal switch.
      */
     @Composable
     fun ThemeSwitch(darkTheme: Boolean, modifier: Modifier = Modifier) {
-        ThemeSwitch(darkTheme = darkTheme, onEvent = viewModel::onEvent, modifier = modifier)
+        com.alvarorevilla.showscout.feature.settings.presentation.ThemeSwitch(
+            darkTheme = darkTheme,
+            onEvent = viewModel::onEvent,
+            modifier = modifier
+        )
     }
 
     companion object {

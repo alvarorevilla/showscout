@@ -62,7 +62,8 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
  * - The callback is registered while the flow is collected and unregistered when it stops. If
  *   Android refuses it (too many callbacks, a denied permission on some OEM builds), the failure is
  *   logged and the flow ends after the seeded value, as with no `ConnectivityManager`: automatic
- *   retry is a convenience, so it never crashes the app; Retry still works.
+ *   retry is a convenience, so it never crashes the app; Retry still works, and the screens read
+ *   the end as online, so no error promises a retry that cannot come.
  */
 internal fun validatedDefaultNetwork(context: Context, logger: Logger): Flow<Boolean> =
     callbackFlow {

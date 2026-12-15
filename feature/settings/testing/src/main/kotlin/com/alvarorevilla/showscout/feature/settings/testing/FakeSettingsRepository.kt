@@ -22,7 +22,10 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings(ThemeMode.System
 
     override val settings: Flow<AppSettings> = values.onStart { delay(readDelayMs) }
 
-    /** Virtual time the first read takes, like DataStore reading its file (splash tests). */
+    /**
+     * Virtual time every collection waits before its first value, like DataStore reading its file
+     * (splash tests).
+     */
     var readDelayMs: Long = 0
 
     /** What is stored now: the last write that succeeded. */
