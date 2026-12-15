@@ -1,0 +1,72 @@
+# Spec — ISSUE-130 Search with one owner of the text and shared helpers
+
+| | |
+|---|---|
+| Issue | [#130](https://github.com/alvarorevilla/showscout/issues/130) |
+| Milestone | v1.0.1 |
+| Status | Approved |
+
+## Context
+Part 2 of 4 of the strict-review follow-up. The search query lives in five places (`TextFieldState`,
+`SavedStateHandle`, `SearchState.query`, the requested `Load`, the `started` load), held together by a snapshot
+counter (`fieldSyncs`) and by `SearchState.contentFor(fieldText)`, which re-derives the content in composition and
+recomposes the screen on every keystroke. `syncFieldText()` both reads the field and changes four things. Search and
+Detail also copy five blocks (retry when online, load with skeleton and posters, the link message, the route's
+snackbar, two lists), Detail cancels with a manual `Job`, and every screen registers its own system network callback.
+
+## Scope
+- The search field's `TextFieldState` is the only owner of the text. One command, `followField()`, reads it and
+  derives the saved copy, the normalized query and the load; keyboard Search, Retry and every result read it first.
+- `SearchLoadPlanner`: which load runs (debounce only for typed loads, immediate Search and Retry, a repeat after a
+  failure), and the `flatMapLatest` that cancels the previous one. Unit-tested on its own.
+- `SearchState.query` becomes the normalized query the content belongs to, set only by the reducer; the screen
+  draws `state.content` as is (`contentFor` and the sync counter removed).
+- `DetailViewModel` loads through a retry trigger (`MutableStateFlow` of attempts) and `flatMapLatest`.
+- Shared helpers: `retryConnectivityErrors` and `loadWithSkeleton` (`:core:architecture:presentation`),
+  `rememberMessageShower` (`:core:ui`), `linkFailedEffect` and one `ShowList` (shows presentation).
+- `ConnectivityManagerNetworkMonitor` is a singleton sharing one callback flow on an `@ApplicationScope` scope.
+- Long functions split (`ScoutAsyncImage` with a pure `placeholderFor`, the monitor's callback and registration,
+  `WindowTheme.apply`, the detail body, a pure `detailRows`); every UI composable takes `modifier`.
+- The randomized fuzz test of the formal review, as a permanent test.
+
+## Out of scope
+- Any visible change: screenshots verify unchanged.
+- Renames, visibility and test shape (#131); build flags and Konsist rules (#132).
+
+## Requirements
+| Id | Requirement |
+|---|---|
+| R1 | The search field's `TextFieldState` is the only owner of the text; the saved copy, the normalized query and the load are derived from it by one command. No sync counter, no content derived in composition: the reducer emits content for the query it belongs to, and the screen draws `state.content`. |
+| R2 | `SearchLoadPlanner` decides and runs the loads: typed loads wait 350 ms, keyboard Search and Retry run at once on the current text, every load cancels the previous one (`flatMapLatest` down to the HTTP call), Search repeats a failed or still-waiting search, and only connectivity errors are retried when back online. |
+| R3 | Every existing behaviour and test holds (adapted in mechanics only); the fuzz scenario (typing, waits, Retry, Search, reconnection, failures over 200+ seeds) proves that every emitted state belongs to the field, no superseded call completes and the final content matches the field. |
+| R4 | Detail cancels like search: a Retry replaces the load through `flatMapLatest`; no manual `Job`. |
+| R5 | One helper each for retry-when-online, load-with-skeleton-and-preload, the link-failed message, the route's message snackbar and the two search lists. |
+| R6 | One system network callback for the whole app: the monitor is a `@Singleton` sharing one upstream (`shareIn`, `WhileSubscribed`) on an injected `@ApplicationScope` scope; the registration guard stays. |
+| R7 | The long functions are split; every UI composable takes `modifier: Modifier = Modifier`; `UiModeManager` is read with `getSystemService<UiModeManager>()`. |
+| R8 | Typing does not recompose the screen: the screen reads no field text, and a keystroke that keeps the same search emits no state. |
+
+## Acceptance scenarios
+| Id | Scenario | Proven by |
+|---|---|---|
+| A1 | **GIVEN** a planner **WHEN** a text is typed **THEN** its load starts after 350 ms; a blank or one-character text at once (R2) | `SearchLoadPlannerTest` |
+| A2 | **GIVEN** a planner **WHEN** Search or Retry **THEN** the current text runs at once and the previous load is cancelled (R2) | `SearchLoadPlannerTest` |
+| A3 | **GIVEN** a search that ran and succeeded **WHEN** Search **THEN** nothing; after a failure or during the debounce **THEN** run again (R2) | `SearchLoadPlannerTest` |
+| A4 | **GIVEN** the same text with other spaces **WHEN** typed **THEN** not a new search (R1, R2) | `SearchLoadPlannerTest`, `SearchCancellationTest` |
+| A5 | **GIVEN** random typing, waits, Retry, Search, reconnections and failures **WHEN** run over 200+ seeds **THEN** every emitted state belongs to the field, no superseded call completes, the final content matches the field (R3) | `SearchFuzzTest` |
+| A6 | **GIVEN** Search on a new text **WHEN** the old one is back in one frame **THEN** it is searched (R3) | `SearchCancellationTest` |
+| A7 | **GIVEN** results **WHEN** another text is typed into the real screen **THEN** the rows are gone in the same frame (R1) | `SearchScreenTest` |
+| A8 | **GIVEN** results **WHEN** a keystroke keeps the same search **THEN** no state is emitted (R8) | `SearchViewModelTest` |
+| A9 | **GIVEN** a slow detail load **WHEN** Retry **THEN** the first is cancelled and its result never lands (R4) | `DetailViewModelTest` |
+| A10 | **GIVEN** a connectivity error, another error or none **WHEN** back online **THEN** only the connectivity error retries (R5) | `RetryConnectivityErrorsTest` |
+| A11 | **GIVEN** a slow, fast, failed or successful request **WHEN** loaded with the skeleton **THEN** Loading only after 150 ms, images preloaded only on success, folded into one result (R5) | `DelayedLoadingTest` |
+| A12 | **GIVEN** a message **WHEN** shown from a route **THEN** the snackbar shows its text (R5) | `MessageShowerTest` |
+| A13 | **GIVEN** two collectors of the monitor **WHEN** collecting **THEN** one system callback (R6) | `ConnectivityManagerNetworkMonitorTest` |
+| A14 | **GIVEN** a show **WHEN** its detail rows are built **THEN** only the known ones, in order (R7) | `DetailRowsTest` |
+| A15 | **GIVEN** an image state **WHEN** the placeholder is chosen **THEN** the skeleton while loading, the icon on error or without a URL, none on success (R7) | `PlaceholderForTest` |
+| A16 | Everything else: no behaviour or visible change | `./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport compileDebugAndroidTestKotlin` |
+
+## Decisions
+- [Search text owner](../../docs/architecture/decisions.md) (new).
+- [Search load planner](../../docs/architecture/decisions.md) (new).
+- [Detail retry trigger](../../docs/architecture/decisions.md) (new).
+- [Shared network monitor](../../docs/architecture/decisions.md) (new).
