@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -241,6 +242,46 @@ class SearchLoadPlannerTest {
         assertEquals(TWO_WORDS, planner.query)
     }
 
+    @Test
+    fun `GIVEN an answer due at the instant of Retry WHEN Retry THEN cancelled, never completed`() =
+        runTest {
+            // Given: the load's answer is due now, its resumption still queued
+            fetchMs = SLOW_MS
+            val planner = plannerFor(QUERY)
+            advanceTimeBy(SLOW_MS)
+
+            // When
+            planner.retry()
+            settle()
+
+            // Then: the superseded request was cancelled in the call, not left to complete first
+            assertEquals(listOf(QUERY), cancelled)
+            assertEquals(listOf(QUERY), answered)
+        }
+
+    @Test
+    fun `GIVEN answers of a load already buffered WHEN Retry replaces it THEN they never arrive`() =
+        runTest {
+            // Given: a load answering twice without suspending, both answers queued for delivery
+            val planner = SearchLoadPlanner(QUERY)
+            val delivered = mutableListOf<String>()
+            backgroundScope.launch {
+                planner.results { query -> flowOf(query + FIRST_ANSWER, query + SECOND_ANSWER) }
+                    .collect { answer ->
+                        delivered += answer
+                        // When: Retry as the first answer arrives
+                        if (delivered.size == 1) planner.retry()
+                    }
+            }
+            settle()
+
+            // Then: the replaced attempt's second answer is dropped; the Retry's two arrive
+            assertEquals(
+                listOf(QUERY + FIRST_ANSWER, QUERY + FIRST_ANSWER, QUERY + SECOND_ANSWER),
+                delivered
+            )
+        }
+
     private companion object {
         const val EMPTY_QUERY = ""
         const val BLANK_TEXT = "  "
@@ -251,6 +292,8 @@ class SearchLoadPlannerTest {
         const val TWO_WORDS = "the office"
         const val TWO_WORDS_SPACED = " the  office"
         const val SPACE = " "
+        const val FIRST_ANSWER = "#1"
+        const val SECOND_ANSWER = "#2"
         const val FETCH_MS = 10L
         const val FAST_MS = 100L
         const val SLOW_MS = 2_000L

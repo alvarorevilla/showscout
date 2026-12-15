@@ -61,13 +61,10 @@ class SearchFuzzTest {
 
     /**
      * Each new search the screen shows, and each Retry, moves the epoch on: a request of an older
-     * epoch must not complete afterwards. [epochTime] allows a tie: an answer completing at the
-     * very instant of a Retry, before the queued cancellation ran, was already on its way.
+     * epoch must not complete afterwards, not even at the very instant the epoch moved.
      */
     private var epoch = 0
-    private var epochTime = NEVER
     private var shownQuery = EMPTY_QUERY
-    private var now: () -> Long = { NEVER }
 
     /**
      * A text typed whose snapshot apply is not sent yet: Compose sends it at the next frame, so
@@ -91,7 +88,6 @@ class SearchFuzzTest {
             listOf(QUEUED, EAGER).forEach { eager ->
                 violations.clear()
                 epoch = 0
-                epochTime = NEVER
                 shownQuery = EMPTY_QUERY
                 applyPending = false
                 val main = if (eager) UnconfinedTestDispatcher() else StandardTestDispatcher()
@@ -116,7 +112,6 @@ class SearchFuzzTest {
     /** One scenario: [OPERATIONS] random operations, then idle, then the final checks. */
     private fun TestScope.runScenario(seed: Int, eager: Boolean) {
         val random = Random(seed)
-        now = { testScheduler.currentTime }
         val repository = SpyRepository(Random(seed * SEED_SPREAD + SEED_OFFSET))
         val networkMonitor = TestNetworkMonitor(online = true)
         viewModel = SearchViewModel(
@@ -148,7 +143,6 @@ class SearchFuzzTest {
 
     private fun nextEpoch() {
         epoch++
-        epochTime = now()
     }
 
     private fun TestScope.runOperation(random: Random, networkMonitor: TestNetworkMonitor) {
@@ -227,8 +221,7 @@ class SearchFuzzTest {
 
     /**
      * Answers "R:<query>" after a random delay, fails at random, and checks when it completes that
-     * no newer text or Retry superseded it (a tie at the very instant the epoch moved is allowed:
-     * the answer was already on its way).
+     * no newer text or Retry superseded it.
      */
     private inner class SpyRepository(private val random: Random) : ShowRepository {
         var started = 0
@@ -249,10 +242,7 @@ class SearchFuzzTest {
                 throw e
             }
             completed++
-            val tie = requestEpoch == epoch - 1 && now() == epochTime
-            if (requestEpoch != epoch &&
-                !tie
-            ) {
+            if (requestEpoch != epoch) {
                 violations += listOf(SUPERSEDED, query.value).joinToString(SEPARATOR)
             }
             return if (random.nextInt(FAILURE_ODDS) == 0) {
@@ -289,7 +279,6 @@ class SearchFuzzTest {
         const val MAX_INDEX_MS = 400L
         const val FAILURE_ODDS = 4
         const val DEFERRED_APPLY_ODDS = 3
-        const val NEVER = -1L
         const val EMPTY_QUERY = ""
         const val RESULT_PREFIX = "R:"
         const val TOP_RATED_NAME = "TOP"

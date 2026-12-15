@@ -8,15 +8,19 @@ import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
 import com.alvarorevilla.showscout.core.testing.RecordingLogger
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -318,6 +322,56 @@ class ConnectivityManagerNetworkMonitorTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun `GIVEN a screen leaving WHEN another subscribes while sharing stops THEN no repeated value`() =
+        runTest {
+            // Given: the app scope on a queued dispatcher, so sharing stops a step later
+            setActiveNetworkValidated(true)
+            val shared = ConnectivityManagerNetworkMonitor(
+                context,
+                logger,
+                backgroundScope + StandardTestDispatcher(testScheduler)
+            )
+            val first = backgroundScope.launch { shared.isOnline.collect {} }
+            runCurrent()
+
+            // When: the first collector leaves and the next arrives in the same instant
+            first.cancel()
+            val values = mutableListOf<Boolean>()
+            backgroundScope.launch { shared.isOnline.collect { values += it } }
+            runCurrent()
+
+            // Then: one value; a repeated `true` would read as a reconnection
+            assertEquals(listOf(true), values)
+        }
+
+    @Test
+    fun `GIVEN a returning screen WHEN it subscribes while sharing stops THEN one retry`() =
+        runTest {
+            // Given: online, a screen observing, the app scope on a queued dispatcher
+            setActiveNetworkValidated(true)
+            val shared = ConnectivityManagerNetworkMonitor(
+                context,
+                logger,
+                backgroundScope + StandardTestDispatcher(testScheduler)
+            )
+            val first = backgroundScope.launch {
+                shared.retryWhenOnline(returning = false, shouldRetry = { true }) {}
+            }
+            runCurrent()
+            var retries = 0
+
+            // When: it leaves and comes back at once, with an error to retry
+            first.cancel()
+            backgroundScope.launch {
+                shared.retryWhenOnline(returning = true, shouldRetry = { true }) { retries++ }
+            }
+            runCurrent()
+
+            // Then: the one catch-up retry, not a second one from a restarted upstream's seed
+            assertEquals(1, retries)
+        }
 
     private fun callbacks() = shadowOf(connectivityManager).networkCallbacks
 

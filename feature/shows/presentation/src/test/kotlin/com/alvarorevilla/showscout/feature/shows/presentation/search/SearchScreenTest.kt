@@ -109,6 +109,45 @@ class SearchScreenTest {
     }
 
     @Test
+    fun `GIVEN rows of a query WHEN the field shows another text THEN the skeleton, no row`() {
+        // Given: the state not yet following the field (it does at the snapshot apply)
+        field = TextFieldState(NEWER_TEXT)
+
+        // When
+        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then: what a new search of the field's text shows while it waits
+        composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
+            .assertExists()
+    }
+
+    @Test
+    fun `GIVEN rows of a query WHEN the field shows one character THEN the hint, no row`() {
+        // Given
+        field = TextFieldState(LETTER)
+
+        // When
+        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
+        composeRule.onNodeWithText(TOO_SHORT_EN).assertExists()
+    }
+
+    @Test
+    fun `GIVEN rows of a query WHEN the field shows it with other spaces THEN the rows`() {
+        // Given: the same search, so nothing is withheld
+        field = TextFieldState(SPACED_QUERY)
+
+        // When
+        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithText(ROW.name).assertExists()
+    }
+
+    @Test
     fun `GIVEN the field WHEN typing THEN the query state holds the text, no event`() {
         // Given
         render(SearchState())
@@ -457,6 +496,7 @@ class SearchScreenTest {
         const val LETTERS = 90
         const val QUERY = "from"
         const val NEWER_TEXT = "lost"
+        const val SPACED_QUERY = " from "
         const val MORE_TEXT = " and"
         const val ARABIC = "ar"
         const val TOO_SHORT_EN = "Type at least 2 characters"
