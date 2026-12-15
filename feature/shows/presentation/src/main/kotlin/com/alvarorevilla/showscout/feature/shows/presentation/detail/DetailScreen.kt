@@ -153,14 +153,13 @@ internal fun DetailScreen(
                     verticalArrangement = Arrangement.spacedBy(SectionSpacing)
                 ) {
                     val show = content.show
-                    Header(show)
+                    Header(show, onLinkError = { onEvent(DetailEvent.LinkFailed) })
                     show.summary?.let { summary ->
                         Section(title = stringResource(R.string.detail_summary)) {
                             DetailText(summary)
                         }
                     }
                     DetailsSection(show)
-                    Links(show, onLinkError = { onEvent(DetailEvent.LinkFailed) })
                 }
             }
         }
@@ -168,11 +167,13 @@ internal fun DetailScreen(
 }
 
 /**
- * Poster beside name, years, rating · network and genres: the important data fits on the first
- * screen, also in landscape and at 200 % font.
+ * Poster beside name, years, rating · network, genres and the links: the important data fits on
+ * the first screen, also in landscape and at 200 % font. The links start where the text above
+ * them starts. Rejected: the links at the end of the screen, below the details, where they were
+ * found only by scrolling.
  */
 @Composable
-private fun Header(show: ShowDetailUiModel) {
+private fun Header(show: ShowDetailUiModel, onLinkError: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
         ScoutAsyncImage(
             url = show.posterUrl,
@@ -199,6 +200,7 @@ private fun Header(show: ShowDetailUiModel) {
                 RatingAndNetwork(show)
                 genresText(show.genres)?.let { DetailText(secondary = true, text = it) }
             }
+            Links(show, onLinkError)
         }
     }
 }
