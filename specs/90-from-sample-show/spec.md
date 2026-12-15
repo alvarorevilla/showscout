@@ -1,5 +1,7 @@
 # Spec — ISSUE-90 FROM as the sample show
 
+> Superseded by #132: the pre-push check is the one in `CLAUDE.md` (`detektMain`, `detektTest` and `koverHtmlReport` included).
+
 | | |
 |---|---|
 | Issue | [#90](https://github.com/alvarorevilla/showscout/issues/90) |

@@ -1,5 +1,7 @@
 # Spec — ISSUE-81 Cache TTL counts sleep, bounded caches, one query normalization
 
+> Superseded by #129: `SearchQuery` normalizes the query, not `SearchShowsUseCase`.
+
 | | |
 |---|---|
 | Issue | [#81](https://github.com/alvarorevilla/showscout/issues/81) |

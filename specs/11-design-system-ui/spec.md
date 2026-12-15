@@ -1,5 +1,7 @@
 # Spec — ISSUE-11 Design system and core UI
 
+> Superseded by #85, #103: English only, no Spanish strings (#103); `ScoutSearchField` takes a `TextFieldState` and the cap is `SearchQueryCap` in the feature (#85).
+
 | | |
 |---|---|
 | Issue | [#11](https://github.com/alvarorevilla/showscout/issues/11) |

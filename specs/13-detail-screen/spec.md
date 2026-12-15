@@ -1,5 +1,7 @@
 # Spec — ISSUE-13 Detail screen
 
+> Superseded by #103, #131, #140: dates, numbers and labels in English on any phone (#103); the effect is `DisplayMessage` (#131); the rating reads "out of 10" (#140).
+
 | | |
 |---|---|
 | Issue | [#13](https://github.com/alvarorevilla/showscout/issues/13) |

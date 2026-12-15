@@ -1,5 +1,7 @@
 # Spec — ISSUE-3 Core domain archetype
 
+> Superseded by #57, #125, #129: `getOrNull` removed (#57), `DataError.Timeout` added (#125), `Outcome.onSuccess` added (#129).
+
 | | |
 |---|---|
 | Issue | [#3](https://github.com/alvarorevilla/showscout/issues/3) |

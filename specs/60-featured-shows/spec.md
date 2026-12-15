@@ -1,6 +1,6 @@
 # Spec — ISSUE-60 Top-rated shows on the start screen
 
-> Superseded in part: page 0 of the index holds up to 250 shows (its count changes as TVMaze adds shows), not a fixed 240.
+> Superseded by #117, #131: the heading reads "Highly rated" (#117); the code says `HighlyRated` and `GetHighlyRatedShowsUseCase` (#131). Page 0 of the index holds up to 250 shows (its count changes as TVMaze adds shows), not a fixed 240.
 
 | | |
 |---|---|

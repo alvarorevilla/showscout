@@ -1,5 +1,7 @@
 # Spec — ISSUE-131 Minimal visibility, one name per concept, test shape
 
+> Superseded by #132: no explicit API mode; `public` is never written instead (`PublicModifierRulesTest`).
+
 | | |
 |---|---|
 | Issue | [#131](https://github.com/alvarorevilla/showscout/issues/131) |

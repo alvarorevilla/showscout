@@ -1,5 +1,7 @@
 # Spec — ISSUE-2 Quality tooling and architecture tests
 
+> Superseded by #132: detekt 2 with type resolution; the pre-push check also runs `detektMain` and `detektTest`.
+
 | | |
 |---|---|
 | Issue | [#2](https://github.com/alvarorevilla/showscout/issues/2) |

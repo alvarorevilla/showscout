@@ -1,5 +1,7 @@
 # Spec — ISSUE-8 Shows domain
 
+> Superseded by #129: `SearchQuery` owns normalization and the length rules; the use case and the port take a `SearchQuery`.
+
 | | |
 |---|---|
 | Issue | [#8](https://github.com/alvarorevilla/showscout/issues/8) |

@@ -1,6 +1,6 @@
 # Spec — ISSUE-97 Final audit fixes against the statement
 
-> Superseded in part: page 0 of the index holds up to 250 shows; "240 today" was its count at the time.
+> Superseded by #129, #131: the cap lives in `SearchQuery`, not `SearchShowsUseCase` (#129); `TopRated` names are `HighlyRated` (#131). Page 0 of the index holds up to 250 shows, a count that changes as TVMaze adds shows.
 
 | | |
 |---|---|

@@ -1,5 +1,7 @@
 # Spec — ISSUE-9 Shows remote data
 
+> Superseded by #131: the API and data source methods are `searchShows`, `getShowIndex` and `getShowById`.
+
 | | |
 |---|---|
 | Issue | [#9](https://github.com/alvarorevilla/showscout/issues/9) |

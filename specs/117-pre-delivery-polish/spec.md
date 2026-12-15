@@ -1,5 +1,7 @@
 # Spec — ISSUE-117 Pre-delivery polish from the final review
 
+> Superseded by #131: the internal names are renamed too (`HighlyRated`, `GetHighlyRatedShowsUseCase`).
+
 | | |
 |---|---|
 | Issue | [#117](https://github.com/alvarorevilla/showscout/issues/117) |

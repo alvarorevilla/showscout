@@ -1,5 +1,7 @@
 # Spec — ISSUE-5 Core data archetype
 
+> Superseded by #57, #81, #125: the cache clock is `ElapsedRealtimeTimeSource`, not `TimeSource.Monotonic`, and caches hold at most 50 entries (#81); `clear` removed (#57); a timeout maps to `Timeout` (#125).
+
 | | |
 |---|---|
 | Issue | [#5](https://github.com/alvarorevilla/showscout/issues/5) |

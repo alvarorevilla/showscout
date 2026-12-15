@@ -1,5 +1,7 @@
 # Spec — ISSUE-10 Shows cache and repository
 
+> Superseded by #129: the port takes a `SearchQuery`, normalized by its type; the cache key is `query.value.lowercase()`.
+
 | | |
 |---|---|
 | Issue | [#10](https://github.com/alvarorevilla/showscout/issues/10) |

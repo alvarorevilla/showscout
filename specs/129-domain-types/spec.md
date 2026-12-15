@@ -1,5 +1,7 @@
 # Spec — ISSUE-129 Domain types for status, query, theme and retry
 
+> Superseded by #130, #131: `GetTopRatedShowsUseCase` is `GetHighlyRatedShowsUseCase` (#131); the search ViewModel is rebuilt around `followField` (#130).
+
 | | |
 |---|---|
 | Issue | [#129](https://github.com/alvarorevilla/showscout/issues/129) |
