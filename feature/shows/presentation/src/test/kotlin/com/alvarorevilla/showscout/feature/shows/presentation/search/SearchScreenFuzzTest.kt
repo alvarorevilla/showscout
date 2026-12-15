@@ -113,12 +113,17 @@ class SearchScreenFuzzTest(private val seed: Int) {
     }
 
     /** One random operation; returns its name for the failure message. */
-    private fun runOperation(): String = when (random.nextInt(OPERATION_KINDS)) {
+    private fun runOperation(): String = when (val kind = random.nextInt(OPERATION_KINDS)) {
         EDIT -> randomText().also { text -> field.performTextReplacement(text) }
         TYPING -> TYPED.random(random).also { text -> field.performTextInput(text) }
         CLEAR -> CLEAR_NAME.also { clear() }
         PROGRAMMATIC -> randomText().also(::writeByCode)
         UNDO -> UNDO_NAME.also { undo() }
+        else -> runAction(kind)
+    }
+
+    /** An operation that writes nothing: keyboard Search, Retry or a wait of random frames. */
+    private fun runAction(kind: Int): String = when (kind) {
         SEARCH -> SEARCH_NAME.also { field.performImeAction() }
         RETRY -> RETRY_NAME.also { composeRule.runOnIdle { viewModel.onEvent(SearchEvent.Retry) } }
         else -> random.nextInt(MAX_WAIT_FRAMES).also { frames -> waitedFrames = frames }.toString()
