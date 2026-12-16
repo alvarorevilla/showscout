@@ -53,12 +53,12 @@ private const val PREVIEW_QUERY = "from"
 private const val PREVIEW_ONE_CHARACTER = "f"
 private val ScreenPadding = 16.dp
 private val HeadingPadding = 8.dp
-private const val HEADING_KEY = "highly_rated_heading"
-private const val CREDIT_KEY = "tvmaze_credit"
+private const val HEADER_KEY = "list_header"
+private const val FOOTER_KEY = "list_footer"
 
-// Content types, so a row's composition is never reused for the heading or the credit.
-private const val HEADING_TYPE = "heading"
-private const val CREDIT_TYPE = "credit"
+// Content types, so a row's composition is never reused for the header or the footer.
+private const val HEADER_TYPE = "header"
+private const val FOOTER_TYPE = "footer"
 
 @Composable
 internal fun SearchRoute(
@@ -196,10 +196,10 @@ private fun ShowList(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = bottomInset)
     ) {
-        header?.let { item(key = HEADING_KEY, contentType = HEADING_TYPE) { it() } }
+        header?.let { item(key = HEADER_KEY, contentType = HEADER_TYPE) { it() } }
         showRows(shows, onEvent)
         footer?.let { content ->
-            item(key = CREDIT_KEY, contentType = CREDIT_TYPE) {
+            item(key = FOOTER_KEY, contentType = FOOTER_TYPE) {
                 val footerModifier = Modifier.fillMaxWidth().padding(ScreenPadding)
                 Box(footerModifier, contentAlignment = Alignment.Center) { content() }
             }
@@ -278,12 +278,12 @@ private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) 
 @PreviewLightDark
 @Composable
 private fun SearchHighlyRatedPreview() =
-    SearchPreview(SearchContent.HighlyRated(PreviewRows), EMPTY_QUERY)
+    SearchPreview(SearchContent.HighlyRated(PreviewRows), BLANK_QUERY)
 
 @PreviewLightDark
 @Composable
 private fun SearchNoRatedShowsPreview() =
-    SearchPreview(SearchContent.HighlyRated(emptyList()), EMPTY_QUERY)
+    SearchPreview(SearchContent.HighlyRated(emptyList()), BLANK_QUERY)
 
 @PreviewLightDark
 @Composable

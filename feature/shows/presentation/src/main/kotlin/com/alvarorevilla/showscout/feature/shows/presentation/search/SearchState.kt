@@ -3,7 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 
 /** The blank field, which shows the highly rated list. */
-internal const val EMPTY_QUERY = ""
+internal const val BLANK_QUERY = ""
 
 /**
  * The search screen's state; the field's text lives in its `TextFieldState`, not here.
@@ -11,7 +11,7 @@ internal const val EMPTY_QUERY = ""
  * @property query the normalized query [content] belongs to.
  */
 internal data class SearchState(
-    val query: String = EMPTY_QUERY,
+    val query: String = BLANK_QUERY,
     val content: SearchContent = SearchContent.Loading,
     val isOffline: Boolean = false
 )

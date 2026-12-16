@@ -45,10 +45,10 @@ internal class SearchViewModel @Inject constructor(
     private val networkMonitor: NetworkMonitor,
     private val imagePreloader: ImagePreloader
 ) : BaseMviViewModel<SearchState, SearchEvent, SearchResult, SearchEffect>(
-    initialState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
+    initialState(savedStateHandle[KEY_QUERY] ?: BLANK_QUERY)
 ) {
     /** The field's text, its only owner; `SearchState.query` is its normalized copy. */
-    val searchField = TextFieldState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
+    val searchField = TextFieldState(savedStateHandle[KEY_QUERY] ?: BLANK_QUERY)
 
     private val planner = SearchLoadPlanner(initialQuery = currentState.query)
 
@@ -132,7 +132,7 @@ internal class SearchViewModel @Inject constructor(
         is SearchResult.QueryChanged ->
             state.copy(query = result.query, content = waitingContent(result.query))
 
-        is SearchResult.HighlyRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
+        is SearchResult.HighlyRatedLoaded -> state.ifCurrent(BLANK_QUERY) {
             copy(content = SearchContent.HighlyRated(result.shows.map(Show::toUiModel)))
         }
 

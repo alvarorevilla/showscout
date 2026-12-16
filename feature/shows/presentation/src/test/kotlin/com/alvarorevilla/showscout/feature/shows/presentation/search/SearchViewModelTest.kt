@@ -458,7 +458,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // When
-            type(EMPTY_QUERY)
+            type(BLANK_QUERY)
             advanceUntilIdle()
 
             // Then
@@ -533,7 +533,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             repository.indexDelayMs = SLOW_MS
 
             // When
-            type(EMPTY_QUERY)
+            type(BLANK_QUERY)
             runCurrent()
             val atOnce = content
             advanceUntilIdle()
