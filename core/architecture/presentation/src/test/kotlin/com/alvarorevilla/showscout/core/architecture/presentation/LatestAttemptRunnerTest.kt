@@ -21,13 +21,13 @@ import org.junit.Test
 class LatestAttemptRunnerTest {
 
     private val started = mutableListOf<String>()
-    private val cancelled = mutableListOf<String>()
+    private val canceled = mutableListOf<String>()
 
     /** [FIRST] answers once [firstAnswer] completes; every other request answers at once. */
     private fun fetch(request: String, firstAnswer: CompletableDeferred<Unit>): Flow<String> =
         flow {
             started += request
-            recordingCancellation(onCancelled = { cancelled += request }) {
+            recordingCancellation(onCanceled = { canceled += request }) {
                 if (request == FIRST) firstAnswer.await()
             }
             emit(request)
@@ -76,7 +76,7 @@ class LatestAttemptRunnerTest {
         }
 
     @Test
-    fun `GIVEN a running attempt WHEN replaced THEN cancelled in the call, before any dispatch`() =
+    fun `GIVEN a running attempt WHEN replaced THEN canceled in the call, before any dispatch`() =
         runTest {
             // Given
             val runner = LatestAttemptRunner(FIRST)
@@ -111,7 +111,7 @@ class LatestAttemptRunnerTest {
 
         // Then: the first attempt was canceled, the second ran and answered
         assertEquals(listOf(FIRST, FIRST), started)
-        assertEquals(listOf(FIRST), cancelled)
+        assertEquals(listOf(FIRST), canceled)
         assertEquals(listOf(FIRST), delivered)
     }
 

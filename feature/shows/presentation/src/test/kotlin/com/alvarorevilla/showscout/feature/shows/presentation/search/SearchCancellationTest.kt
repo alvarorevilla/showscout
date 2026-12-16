@@ -37,7 +37,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
         // Then: the old search started, was canceled, and its result never reached the screen
         assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
-        assertEquals(listOf(QUERY), repository.cancelledQueries)
+        assertEquals(listOf(QUERY), repository.canceledQueries)
         assertEquals(NEWER_SHOW_NAME, assertIs<SearchContent.Success>(content).shows.single().name)
         assertTrue(contents.none { SHOW_NAME in it.shownNames() })
     }
@@ -80,7 +80,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // Then: the first retry was canceled; its answer would have arrived by now
-        assertEquals(listOf(QUERY), repository.cancelledQueries)
+        assertEquals(listOf(QUERY), repository.canceledQueries)
         assertEquals(SearchContent.Loading, whileSecondRuns)
         assertEquals(listOf(QUERY, QUERY, QUERY), repository.searchedQueries)
         assertIs<SearchContent.Success>(content)
@@ -100,7 +100,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the load was canceled; its list never reached the screen
-            assertEquals(1, repository.cancelledIndexRequestCount)
+            assertEquals(1, repository.canceledIndexRequestCount)
             val ids = assertIs<SearchContent.Success>(content).shows.map(ShowUiModel::id)
             assertEquals(listOf(FIRST_ID), ids)
             assertTrue(contents.none { it is SearchContent.HighlyRated })
@@ -122,14 +122,14 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the search was canceled; its results never reached the screen
-            assertEquals(listOf(QUERY), repository.cancelledQueries)
+            assertEquals(listOf(QUERY), repository.canceledQueries)
             val ids = assertIs<SearchContent.HighlyRated>(content).shows.map(ShowUiModel::id)
             assertEquals(listOf(SECOND_ID), ids)
             assertTrue(contents.none { it is SearchContent.Success })
         }
 
     @Test
-    fun `GIVEN slow posters WHEN a newer query arrives THEN the wait is cancelled, new results`() =
+    fun `GIVEN slow posters WHEN a newer query arrives THEN the wait is canceled, new results`() =
         runTest {
             // Given
             repository.searchResultsByQuery = mapOf(
@@ -148,7 +148,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the older posters' wait was canceled; its results never reached the screen
-            assertEquals(listOf(listOf(POSTER)), imagePreloader.cancelledBatches)
+            assertEquals(listOf(listOf(POSTER)), imagePreloader.canceledBatches)
             assertEquals(
                 NEWER_SHOW_NAME,
                 assertIs<SearchContent.Success>(content).shows.single().name
@@ -157,7 +157,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         }
 
     @Test
-    fun `GIVEN a running search WHEN the text changes THEN cancelled at once, never shown`() =
+    fun `GIVEN a running search WHEN the text changes THEN canceled at once, never shown`() =
         runTest {
             // Given: "from" is being searched and answers 200 ms after its debounce
             repository.searchDelayMsByQuery = mapOf(QUERY to RUNNING_MS)
@@ -172,11 +172,11 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             // When: a new text while "from" is still running, before its own debounce ends
             type(NEWER_QUERY)
             runCurrent()
-            val cancelledAtOnce = repository.cancelledQueries
+            val canceledAtOnce = repository.canceledQueries
             advanceUntilIdle()
 
             // Then: "from" was canceled by the keystroke, and its results never showed
-            assertEquals(listOf(QUERY), cancelledAtOnce)
+            assertEquals(listOf(QUERY), canceledAtOnce)
             assertTrue(states.none { it.content.shownNames().contains(SHOW_NAME) })
             assertEquals(listOf(NEWER_SHOW_NAME), content.shownNames())
         }
@@ -196,7 +196,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then
-            assertEquals(1, repository.cancelledIndexRequestCount)
+            assertEquals(1, repository.canceledIndexRequestCount)
             assertTrue(states.none { it.content is SearchContent.HighlyRated })
             assertIs<SearchContent.Success>(content)
         }
@@ -368,7 +368,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // Then: "from" answered (it was not canceled), yet its shows never reached the screen
-        assertTrue(QUERY !in repository.cancelledQueries)
+        assertTrue(QUERY !in repository.canceledQueries)
         assertTrue(states.none { it.content.shownNames() == listOf(SHOW_NAME) })
         assertEquals(NEWER_QUERY, state.query)
     }
@@ -391,7 +391,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // Then: "from" failed (it was not canceled), yet no error reached the screen
-        assertTrue(QUERY !in repository.cancelledQueries)
+        assertTrue(QUERY !in repository.canceledQueries)
         assertTrue(states.none { it.content is SearchContent.Error })
         assertEquals(listOf(NEWER_SHOW_NAME), content.shownNames())
     }

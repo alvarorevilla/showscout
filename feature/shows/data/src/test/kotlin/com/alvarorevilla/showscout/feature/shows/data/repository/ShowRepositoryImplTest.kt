@@ -247,14 +247,14 @@ class ShowRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN a slow search WHEN it is cancelled THEN the cancellation reaches the caller`() =
+    fun `GIVEN a slow search WHEN it is canceled THEN the cancellation reaches the caller`() =
         runTest {
             // Given
             remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
             remote.searchDelayMs = SLOW_MS
             var cancellationReachedCaller = false
             val job = launch {
-                recordingCancellation(onCancelled = { cancellationReachedCaller = true }) {
+                recordingCancellation(onCanceled = { cancellationReachedCaller = true }) {
                     repository.search(aSearchQuery(QUERY))
                 }
             }

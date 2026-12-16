@@ -110,7 +110,7 @@ class ForbiddenCallsRulesTest {
             "val shown by flow.collectAsState()\n"
         const val CODE_WITHOUT_CALLS = "val text = \"GlobalScope runBlocking collectAsState\"\n" +
             "// never runBlocking on main\n" +
-            "/* GlobalScope is never cancelled */\n" +
+            "/* GlobalScope is never canceled */\n" +
             "val shown by flow.collectAsStateWithLifecycle()\n"
     }
 }

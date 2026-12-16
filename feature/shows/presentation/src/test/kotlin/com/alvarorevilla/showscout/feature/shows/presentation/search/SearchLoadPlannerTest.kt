@@ -17,13 +17,13 @@ import org.junit.Test
 class SearchLoadPlannerTest {
 
     private val started = mutableListOf<String>()
-    private val cancelled = mutableListOf<String>()
+    private val canceled = mutableListOf<String>()
     private val answered = mutableListOf<String>()
     private var fetchMs = FETCH_MS
 
     private fun fetch(query: String): Flow<String> = flow {
         started += query
-        recordingCancellation(onCancelled = { cancelled += query }) { delay(fetchMs) }
+        recordingCancellation(onCanceled = { canceled += query }) { delay(fetchMs) }
         emit(query)
     }
 
@@ -101,7 +101,7 @@ class SearchLoadPlannerTest {
     }
 
     @Test
-    fun `GIVEN a running load WHEN a text is typed THEN cancelled at once, before the debounce`() =
+    fun `GIVEN a running load WHEN a text is typed THEN canceled at once, before the debounce`() =
         runTest {
             // Given
             fetchMs = SLOW_MS
@@ -110,11 +110,11 @@ class SearchLoadPlannerTest {
             // When
             planner.type(NEWER_QUERY)
             runCurrent()
-            val cancelledAtOnce = cancelled.toList()
+            val canceledAtOnce = canceled.toList()
             settle()
 
             // Then
-            assertEquals(listOf(QUERY), cancelledAtOnce)
+            assertEquals(listOf(QUERY), canceledAtOnce)
             assertEquals(listOf(NEWER_QUERY), answered)
         }
 
@@ -152,7 +152,7 @@ class SearchLoadPlannerTest {
     }
 
     @Test
-    fun `GIVEN a running load WHEN Retry THEN it is cancelled and the same text runs at once`() =
+    fun `GIVEN a running load WHEN Retry THEN it is canceled and the same text runs at once`() =
         runTest {
             // Given
             fetchMs = SLOW_MS
@@ -162,12 +162,12 @@ class SearchLoadPlannerTest {
             // When
             planner.retry()
             runCurrent()
-            val cancelledAtOnce = cancelled.toList()
+            val canceledAtOnce = canceled.toList()
             val startedAtOnce = started.toList()
             settle()
 
             // Then: the old load canceled and the same text started in the call, no time passing
-            assertEquals(listOf(QUERY), cancelledAtOnce)
+            assertEquals(listOf(QUERY), canceledAtOnce)
             assertEquals(listOf(QUERY, QUERY), startedAtOnce)
             assertEquals(listOf(QUERY), answered)
         }
@@ -185,11 +185,11 @@ class SearchLoadPlannerTest {
 
         // Then
         assertEquals(listOf(QUERY, NEWER_QUERY), started)
-        assertEquals(listOf(QUERY), cancelled)
+        assertEquals(listOf(QUERY), canceled)
     }
 
     @Test
-    fun `GIVEN an answer due at the instant of Retry WHEN Retry THEN cancelled, never completed`() =
+    fun `GIVEN an answer due at the instant of Retry WHEN Retry THEN canceled, never completed`() =
         runTest {
             // Given: the load's answer is due now, its resumption still queued
             fetchMs = SLOW_MS
@@ -201,7 +201,7 @@ class SearchLoadPlannerTest {
             settle()
 
             // Then: the superseded request was canceled in the call, not left to complete first
-            assertEquals(listOf(QUERY), cancelled)
+            assertEquals(listOf(QUERY), canceled)
             assertEquals(listOf(QUERY), answered)
         }
 
