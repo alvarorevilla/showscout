@@ -11,8 +11,7 @@ import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * Single activity. It only hosts Compose; screens and navigation live in the features. The theme
- * follows the system's light or dark mode. Public, unlike the application class: the tests' JUnit
- * rules, which must be public, carry its type.
+ * follows the system's light or dark mode.
  */
 @AndroidEntryPoint
 internal class MainActivity : ComponentActivity() {
@@ -38,7 +37,8 @@ internal class MainActivity : ComponentActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // The system theme may have changed (uiMode is handled here too): Compose follows it on
-        // its own, the system bars and the window do not.
-        applyWindowTheme()
+        // its own, the system bars and the window do not. Posted: the window is restyled after
+        // this call, which would leave the status bar icons in the old mode.
+        window.decorView.post { applyWindowTheme() }
     }
 }
