@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -70,7 +69,6 @@ private const val CREDIT_TYPE = "credit"
 @Composable
 internal fun SearchRoute(
     onShowClick: (showId: Int, name: String) -> Unit,
-    actions: @Composable RowScope.() -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -86,8 +84,7 @@ internal fun SearchRoute(
         query = viewModel.query,
         state = state,
         onEvent = viewModel::onEvent,
-        snackbarState = snackbar,
-        actions = actions
+        snackbarState = snackbar
     )
 }
 
@@ -109,15 +106,12 @@ internal fun SearchScreen(
     state: SearchState,
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarState: ScoutSnackbarState? = null,
-    actions: @Composable RowScope.() -> Unit = {}
+    snackbarState: ScoutSnackbarState? = null
 ) {
     val content by remember(query, state) { derivedStateOf { state.contentFor(query.text) } }
     ScoutScaffold(
         modifier = modifier,
-        topBar = {
-            ScoutTopAppBar(title = stringResource(R.string.search_title), actions = actions)
-        },
+        topBar = { ScoutTopAppBar(title = stringResource(R.string.search_title)) },
         snackbarState = snackbarState
     ) { padding ->
         // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside
