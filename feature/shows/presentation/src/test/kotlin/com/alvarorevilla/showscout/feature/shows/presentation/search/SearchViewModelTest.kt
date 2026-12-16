@@ -10,6 +10,7 @@ import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -379,13 +380,21 @@ class SearchViewModelTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN a saved query WHEN recreated THEN it starts loading, never the highly rated list`() =
         runTest {
+            // Given
+            repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
+            repository.defaultSearchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+
             // When
             viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
+            val initial = state
+            val contents = subscribe()
+            advanceUntilIdle()
 
             // Then: the in-memory cache died with the process, so a request is certain
-            assertEquals(SearchContent.Loading, content)
-            assertEquals(QUERY, state.query)
+            assertEquals(SearchContent.Loading, initial.content)
+            assertEquals(QUERY, initial.query)
             assertEquals(QUERY, viewModel.searchField.text.toString())
+            assertTrue(contents.none { it is SearchContent.HighlyRated })
         }
 
     @Test

@@ -124,6 +124,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the search was canceled; its results never reached the screen
+            assertEquals(listOf(QUERY), repository.cancelledQueries)
             val ids = assertIs<SearchContent.HighlyRated>(content).shows.map(ShowUiModel::id)
             assertEquals(listOf(SECOND_ID), ids)
             assertTrue(contents.none { it is SearchContent.Success })
@@ -148,7 +149,8 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             type(NEWER_QUERY)
             advanceUntilIdle()
 
-            // Then: the older results never reached the screen
+            // Then: the wait for the older posters was canceled; its results never reached the screen
+            assertEquals(listOf(listOf(POSTER)), imagePreloader.cancelledBatches)
             assertEquals(
                 NEWER_SHOW_NAME,
                 assertIs<SearchContent.Success>(content).shows.single().name
@@ -198,7 +200,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
             // Then
             assertEquals(1, repository.cancelledIndexRequestCount)
-            assertTrue(states.none { it.query == QUERY && it.content is SearchContent.HighlyRated })
+            assertTrue(states.none { it.content is SearchContent.HighlyRated })
             assertIs<SearchContent.Success>(content)
         }
 

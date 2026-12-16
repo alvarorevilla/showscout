@@ -61,12 +61,14 @@ class WindowThemeTest {
         // Given
         activity.applyWindowTheme()
         bars.isAppearanceLightStatusBars = true
+        bars.isAppearanceLightNavigationBars = true
 
         // When: MainActivity applies it again after each configuration change
         activity.applyWindowTheme()
 
         // Then
         assertFalse(bars.isAppearanceLightStatusBars)
+        assertFalse(bars.isAppearanceLightNavigationBars)
     }
 }
 

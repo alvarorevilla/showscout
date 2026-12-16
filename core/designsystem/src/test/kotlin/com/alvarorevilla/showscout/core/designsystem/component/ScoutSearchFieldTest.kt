@@ -136,6 +136,7 @@ class ScoutSearchFieldTest {
         composeRule.onNodeWithContentDescription(clearDescription).performClick()
 
         // Then: the clear button is gone; the focus goes to the field, not lost
+        composeRule.onNodeWithContentDescription(clearDescription).assertDoesNotExist()
         composeRule.onNodeWithTag(FIELD).assertIsFocused()
     }
 

@@ -12,7 +12,7 @@ import com.alvarorevilla.showscout.MainActivity
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchTestTags
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import kotlin.test.assertFalse
+import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import mockwebserver3.MockResponse
 import org.junit.After
@@ -63,19 +63,19 @@ internal class SystemThemeTest {
         shell(NIGHT_MODE_ON)
 
         // Then
-        composeRule.waitUntil(TIMEOUT_MS) { !lightStatusBarIcons() }
+        composeRule.waitUntil(TIMEOUT_MS) { lightBarIcons() == DARK_MODE_BARS }
         composeRule.waitUntilExactlyOneExists(hasText(QUERY), TIMEOUT_MS)
         assertSame(before, composeRule.activity)
-        assertFalse(lightStatusBarIcons())
+        assertEquals(DARK_MODE_BARS, lightBarIcons())
     }
 
-    /** Whether the status bar draws dark icons, as on a light background. */
-    private fun lightStatusBarIcons(): Boolean {
-        var light = true
+    /** Whether the status bar, then the navigation bar, draw dark icons, as on a light background. */
+    private fun lightBarIcons(): List<Boolean> {
+        var light = emptyList<Boolean>()
         composeRule.runOnUiThread {
             val window = composeRule.activity.window
-            light = WindowInsetsControllerCompat(window, window.decorView)
-                .isAppearanceLightStatusBars
+            val bars = WindowInsetsControllerCompat(window, window.decorView)
+            light = listOf(bars.isAppearanceLightStatusBars, bars.isAppearanceLightNavigationBars)
         }
         return light
     }
@@ -98,5 +98,8 @@ internal class SystemThemeTest {
         const val NIGHT_MODE_OFF = "cmd uimode night no"
         const val NIGHT_MODE_PREFIX = "Night mode:"
         const val SPACE = " "
+
+        /** Light icons on both bars, over the dark background. */
+        val DARK_MODE_BARS = listOf(false, false)
     }
 }

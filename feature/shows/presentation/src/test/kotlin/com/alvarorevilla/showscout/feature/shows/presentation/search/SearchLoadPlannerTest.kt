@@ -161,11 +161,13 @@ class SearchLoadPlannerTest {
             // When
             planner.retry()
             runCurrent()
-
-            // Then
-            assertEquals(listOf(QUERY), cancelled)
-            assertEquals(listOf(QUERY, QUERY), started)
+            val cancelledAtOnce = cancelled.toList()
+            val startedAtOnce = started.toList()
             settle()
+
+            // Then: the old load canceled and the same text started in the call, no time passing
+            assertEquals(listOf(QUERY), cancelledAtOnce)
+            assertEquals(listOf(QUERY, QUERY), startedAtOnce)
             assertEquals(listOf(QUERY), answered)
         }
 

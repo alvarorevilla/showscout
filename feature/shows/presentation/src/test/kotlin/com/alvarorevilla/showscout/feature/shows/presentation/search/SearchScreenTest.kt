@@ -103,7 +103,7 @@ class SearchScreenTest {
 
         // When: another text, and one frame
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(NEWER_TEXT)
-        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.nextDeviceFrame()
 
         // Then: that frame shows what a new search shows, never the previous text's rows
         composeRule.onNodeWithTag(SearchTestTags.FIELD).assert(hasText(NEWER_TEXT))
