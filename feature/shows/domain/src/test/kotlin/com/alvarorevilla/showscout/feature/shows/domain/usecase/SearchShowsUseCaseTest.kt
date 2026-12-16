@@ -64,7 +64,7 @@ class SearchShowsUseCaseTest {
         }
 
     @Test
-    fun `GIVEN the search is cancelled WHEN invoked THEN the cancellation propagates`() = runTest {
+    fun `GIVEN the search is canceled WHEN invoked THEN the cancellation propagates`() = runTest {
         // Given: cancellation (a newer query) reaches the use case from the repository
         val query = aSearchQuery(QUERY)
         val mockedRepository = mockk<ShowRepository>()

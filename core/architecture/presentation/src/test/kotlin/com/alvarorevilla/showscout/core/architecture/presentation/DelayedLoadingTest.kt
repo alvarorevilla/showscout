@@ -52,7 +52,7 @@ class DelayedLoadingTest {
     }
 
     @Test
-    fun `GIVEN a block cancelled before 150 ms WHEN time passes THEN no loading`() = runTest {
+    fun `GIVEN a block canceled before 150 ms WHEN time passes THEN no loading`() = runTest {
         // Given
         val job = launch {
             withDelayedLoading(onLoading = { loadings++ }) { delay(SLOW_MS) }

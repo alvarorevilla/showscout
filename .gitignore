@@ -1,6 +1,6 @@
 *.iml
 .gradle
-/local.properties
+local.properties
 /.idea
 .DS_Store
 build/
@@ -17,6 +17,8 @@ build/
 *.p12
 google-services.json
 .env
+keystore.properties
+*.properties.local
 
 # Build outputs attached to releases, not committed
 *.apk

@@ -185,7 +185,7 @@ class SearchFuzzTest {
                 )
             }
         }
-        assertEquals(repository.started, repository.completed + repository.cancelled, run)
+        assertEquals(repository.started, repository.completed + repository.canceled, run)
     }
 
     /**
@@ -195,7 +195,7 @@ class SearchFuzzTest {
     private inner class SpyRepository(private val random: Random) : ShowRepository {
         var started = 0
         var completed = 0
-        var cancelled = 0
+        var canceled = 0
         val searched = mutableListOf<String>()
 
         override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> {
@@ -204,7 +204,7 @@ class SearchFuzzTest {
             // With the queued dispatcher the state of a new search can reach the screen after its
             // request starts: such a request belongs to the epoch that state is about to open.
             val requestEpoch = if (query.value == shownQuery) epoch else epoch + 1
-            recordingCancellation(onCancelled = { cancelled++ }) {
+            recordingCancellation(onCanceled = { canceled++ }) {
                 delay(random.nextLong(0, MAX_SEARCH_MS))
             }
             completed++

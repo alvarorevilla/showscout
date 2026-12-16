@@ -43,8 +43,8 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 ### Cancellation
 - Every change of the normalized text (trimmed, single spaces), a keyboard Search (ignored once that search has
   started; after an error it acts as Retry) or a Retry starts a new load.
-- `flatMapLatest` cancels the running load at once, its HTTP call included.
-- Only typing waits for the 350 ms debounce; Search and Retry run at once.
+- `LatestAttemptRunner.replace()` cancels the running load in the call, HTTP included; `flatMapLatest` starts the next.
+- Only typed text of 2+ characters waits for the 350 ms debounce; Search and Retry run at once.
 - Each result carries its query and the reducer drops any other; the screen also shows content only for the text in
   the field, so a stale result never shows, not even for a frame.
 
@@ -61,7 +61,8 @@ beyond the brief (automatic retry, image preload, highly rated list).
 More in [cache](docs/architecture/cache.md).
 
 ### Architecture
-- Data, Domain and Presentation are Gradle modules per feature: `presentation → domain ← data`.
+- One Gradle module per layer and feature, so the compiler enforces `presentation → domain ← data`; the base
+  classes are the pieces every screen shares.
 - The domain is pure Kotlin/JVM and defines the repository port; errors are values (`Outcome<T, DataError>`).
 - MVI with one pure reducer, Compose for the UI, Hilt for injection; Konsist tests enforce the rules.
 
@@ -82,3 +83,4 @@ Each requirement and the test that proves it: [requirements](docs/requirements.m
 ## License
 MIT, see [LICENSE](LICENSE). Data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the
 SIL Open Font License 1.1 ([core/designsystem/fonts/Manrope-OFL.txt](core/designsystem/fonts/Manrope-OFL.txt)).
+Posters belong to their owners and are not covered by the MIT license.

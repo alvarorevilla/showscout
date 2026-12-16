@@ -33,7 +33,7 @@ It follows the official Android architecture guidance and the Now in Android ref
 ## Why
 - **Layered + multi-module** makes illegal dependencies a compile error. A single module with packages was rejected: nothing would stop a composable from importing a DTO.
 - **An archetype of base classes** keeps every feature identical, so a reviewer reads one ViewModel/repository and knows them all. Copy-pasted per-feature helpers were rejected because they drift.
-- **Scope is deliberately small** (one shows feature with two screens, plus the theme setting) so that concurrency, caching and tests can be done properly rather than broadly.
+- **Scope is deliberately small** (one shows feature with two screens) so that concurrency, caching and tests can be done properly rather than broadly.
 
 ## Rules
 - MUST keep dependencies pointing inward: presentation → domain ← data. See [modules](modules.md).

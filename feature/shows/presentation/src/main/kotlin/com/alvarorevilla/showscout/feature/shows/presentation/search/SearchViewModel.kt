@@ -80,6 +80,7 @@ internal class SearchViewModel @Inject constructor(
 
     /** Keeps `isOffline` in the state. See decision "Automatic-retry note". */
     private suspend fun followConnectivity() = networkMonitor.isOnline
+        // onResult follows the field first, so no state emitted here pairs content with older text
         .collect { isOnline -> onResult(SearchResult.ConnectivityChanged(isOnline)) }
 
     override fun onEvent(event: SearchEvent) {

@@ -102,7 +102,7 @@ class BaseDataSourceTest {
         assertMapsTo(IllegalStateException(), DataError.Unknown)
 
     @Test
-    fun `GIVEN a cancelled block WHEN safeCall THEN cancellation is rethrown and not logged`() =
+    fun `GIVEN a canceled block WHEN safeCall THEN cancellation is rethrown and not logged`() =
         runTest(testDispatcher) {
             // Given
             val cancellation = CancellationException(CANCELLED)
@@ -118,7 +118,7 @@ class BaseDataSourceTest {
         }
 
     @Test
-    fun `GIVEN a suspended call WHEN its job is cancelled THEN no result and nothing is logged`() =
+    fun `GIVEN a suspended call WHEN its job is canceled THEN no result and nothing is logged`() =
         runTest(testDispatcher) {
             // Given
             var result: Any? = null
