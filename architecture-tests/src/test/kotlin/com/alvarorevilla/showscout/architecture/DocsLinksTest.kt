@@ -11,7 +11,7 @@ private const val BROKEN_LINKS = "Links to missing files: "
 private const val MISSING_SCREENSHOTS = "The screenshots page does not show these references: "
 private const val SCREENSHOTS_NOT_LINKED = "README does not link the screenshots page: "
 private const val REFERENCES_DIR = "src/test/screenshots/"
-private const val SEARCH_TOP_RATED = "search_top_rated"
+private const val SEARCH_HIGHLY_RATED = "search_highly_rated"
 private const val SEARCH_SUCCESS = "search_success"
 private const val DETAIL_FULL = "detail_full"
 private const val SEARCH_ERROR = "search_error"
@@ -20,14 +20,14 @@ private const val DARK = "_dark.png"
 
 /** A scheme (`https:`, `mailto:`): an external link, not a file. */
 private const val SCHEME_PATTERN = "^[a-z]+:"
-private val EXTERNAL = Regex(SCHEME_PATTERN, RegexOption.IGNORE_CASE)
+private val externalLink = Regex(SCHEME_PATTERN, RegexOption.IGNORE_CASE)
 
 /**
  * `[text](target)` and `![alt](target)` (the target ends at the first space or `)`), and the
  * `src` of an HTML `<img>`, which the README uses to size the demo GIF.
  */
 private const val LINK_PATTERN = """\]\(([^)\s]+)|<img[^>]*\ssrc="([^"]+)""""
-private val LINK = Regex(LINK_PATTERN)
+private val markdownLink = Regex(LINK_PATTERN)
 private const val ARROW = " → "
 private const val TEMP_PREFIX = "doc"
 private const val TEMP_SUFFIX = ".md"
@@ -36,8 +36,8 @@ private const val HTML_IMAGE = "<p><img src=\"" + HTML_IMAGE_SOURCE + "\" width=
 private const val HTML_IMAGE_NOT_READ = "An <img src> was not read as a link: "
 
 /** The screens the screenshots page must show, each in light and dark. */
-private val SHOWN_SCREENS = listOf(SEARCH_TOP_RATED, SEARCH_SUCCESS, DETAIL_FULL, SEARCH_ERROR)
-private val THEMES = listOf(LIGHT, DARK)
+private val shownScreens = listOf(SEARCH_HIGHLY_RATED, SEARCH_SUCCESS, DETAIL_FULL, SEARCH_ERROR)
+private val themes = listOf(LIGHT, DARK)
 
 /**
  * The README and the docs never point to a file that does not exist, and the UI the screenshot
@@ -62,12 +62,12 @@ class DocsLinksTest {
     }
 
     @Test
-    fun `GIVEN the screenshots page WHEN its images are read THEN search, detail, error, light and dark`() {
+    fun `GIVEN the screenshots page WHEN read THEN search, detail, error, light and dark`() {
         // Given
         val links = relativeLinks(File(repoRoot, SCREENSHOTS_PAGE))
 
         // When
-        val missing = SHOWN_SCREENS.flatMap { screen -> THEMES.map { screen + it } }
+        val missing = shownScreens.flatMap { screen -> themes.map { screen + it } }
             .filterNot { image -> links.any { it.endsWith(REFERENCES_DIR + image) } }
 
         // Then
@@ -102,9 +102,10 @@ class DocsLinksTest {
     }
 
     /** Relative targets only (no URLs, no in-page anchors), without their `#fragment`. */
-    private fun relativeLinks(document: File): List<String> = LINK.findAll(document.readText())
-        .map { match -> match.groupValues.drop(1).first(String::isNotEmpty) }
-        .map { it.substringBefore(FRAGMENT) }
-        .filter { it.isNotEmpty() && !EXTERNAL.containsMatchIn(it) }
-        .toList()
+    private fun relativeLinks(document: File): List<String> =
+        markdownLink.findAll(document.readText())
+            .map { match -> match.groupValues.drop(1).first(String::isNotEmpty) }
+            .map { it.substringBefore(FRAGMENT) }
+            .filter { it.isNotEmpty() && !externalLink.containsMatchIn(it) }
+            .toList()
 }

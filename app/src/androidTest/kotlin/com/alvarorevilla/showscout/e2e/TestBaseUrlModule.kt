@@ -13,7 +13,7 @@ private const val NO_SERVER = "MockWebServerRule must run before the activity (r
 /** Replaces only the base URL: every other binding of the app stays real. */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [BaseUrlModule::class])
-object TestBaseUrlModule {
+internal object TestBaseUrlModule {
     @Provides
     @BaseUrl
     fun provideBaseUrl(): String = checkNotNull(MockWebServerRule.current) {

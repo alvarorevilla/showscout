@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import org.junit.Test
 
-/** Package of `AppLocale` and `appResources`: the only place that chooses a locale. */
-private const val LOCALE_PACKAGE = "$ROOT_PACKAGE.core.designsystem.locale"
+/** Package of `AppLocale` and `appPluralStringResource`: the only place that chooses a locale. */
+private const val LOCALE_PACKAGE = "$CORE_DESIGN_SYSTEM_PACKAGE.locale"
 
 /**
  * What picks or reads a locale in code: `java.util.Locale` (imported or fully qualified), Compose's
@@ -29,8 +29,8 @@ private val localeUses = listOf(
 
 /**
  * The app is English only, so every date, time and number is formatted with `AppLocale` and every
- * string with a number comes from `appResources()`. Reading the phone's locale anywhere else would
- * bring "20 feb 2022" or "8,0" back into English screens.
+ * string with a number comes from `appPluralStringResource`. Reading the phone's locale anywhere
+ * else would bring "20 feb 2022" or "8,0" back into English screens.
  */
 class LocaleRulesTest {
 
@@ -40,7 +40,7 @@ class LocaleRulesTest {
         val files = productionScope.files.filterNot { it.packagee?.name == LOCALE_PACKAGE }
 
         // Then
-        files.assertFalse(strict = false) { file -> usesLocale(file.text) }
+        files.assertFalse(strict = true) { file -> usesLocale(file.text) }
     }
 
     @Test

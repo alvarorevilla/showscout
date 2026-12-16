@@ -7,9 +7,9 @@ import org.junit.Test
 
 /**
  * `kotlinx.coroutines.Dispatchers` written in code: its import, an import of one of its members
- * (`Dispatchers.IO`) and a fully qualified use all contain it. Spaces around the dots are allowed by
- * the language, so they are matched too. A wildcard `kotlinx.coroutines.*` import cannot hide a use:
- * ktlint's `no-wildcard-imports` already fails the build.
+ * (`Dispatchers.IO`) and a fully qualified use all contain it. Spaces around the dots are allowed
+ * by the language, so they are matched too. A wildcard `kotlinx.coroutines.*` import cannot hide a
+ * use: ktlint's `no-wildcard-imports` already fails the build.
  */
 private const val DISPATCHERS_PATTERN = "\\bkotlinx\\s*\\.\\s*coroutines\\s*\\.\\s*Dispatchers\\b"
 private val dispatchers = Regex(DISPATCHERS_PATTERN)
@@ -32,7 +32,7 @@ class DispatchersRulesTest {
             .filterNot { file -> file.packagee?.name?.matches(testSupportPackage) == true }
 
         // Then
-        files.assertFalse(strict = false) { file -> usesDispatchers(file.text) }
+        files.assertFalse(strict = true) { file -> usesDispatchers(file.text) }
     }
 
     @Test

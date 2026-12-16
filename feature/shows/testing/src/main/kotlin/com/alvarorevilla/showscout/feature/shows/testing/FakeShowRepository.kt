@@ -2,10 +2,11 @@ package com.alvarorevilla.showscout.feature.shows.testing
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.core.testing.recordingCancellation
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /**
@@ -13,11 +14,11 @@ import kotlinx.coroutines.delay
  * results. Delays use `delay`, so they run on virtual time and can be cancelled. No business logic.
  */
 class FakeShowRepository : ShowRepository {
-    /** Result for any query without an entry in [searchResults]. Neutral by default. */
-    var searchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
+    /** Result for any query without an entry in [searchResultsByQuery]. Neutral by default. */
+    var defaultSearchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
-    /** Per-query results, for tests with several queries (cancellation). */
-    var searchResults: Map<String, ShowOutcome<List<Show>>> = emptyMap()
+    /** Per-query results (keyed by the query's text), for tests with several queries. */
+    var searchResultsByQuery: Map<String, ShowOutcome<List<Show>>> = emptyMap()
 
     /** A failure by default, so a test that forgets to set it notices. */
     var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
@@ -29,61 +30,59 @@ class FakeShowRepository : ShowRepository {
     var indexDelayMs: Long = NO_DELAY
 
     /** How many times [getIndex] was called. */
-    var indexRequests = 0
+    var indexRequestCount: Int = 0
         private set
 
-    /** How many [getIndex] calls were cancelled before answering (asserted, not inferred). */
-    var cancelledIndexRequests = 0
+    /** How many [getIndex] calls were cancelled before answering. */
+    var cancelledIndexRequestCount: Int = 0
         private set
 
     /** Virtual delay of every detail request, in milliseconds (Loading and cancellation tests). */
     var detailDelayMs: Long = NO_DELAY
 
     /** Virtual delay per query, in milliseconds. */
-    var searchDelayMs: Map<String, Long> = emptyMap()
+    var searchDelayMsByQuery: Map<String, Long> = emptyMap()
 
-    /** Queries received by [search], in order. */
-    val searchedQueries = mutableListOf<String>()
+    /** Texts of the queries received by [search], in order. */
+    val searchedQueries: List<String>
+        get() = recordedSearchedQueries.toList()
+    private val recordedSearchedQueries = mutableListOf<String>()
 
-    /** Queries whose [search] was cancelled before answering, in order (asserted, not inferred). */
-    val cancelledQueries = mutableListOf<String>()
+    /** Queries whose [search] was cancelled before answering, in order. */
+    val cancelledQueries: List<String>
+        get() = recordedCancelledQueries.toList()
+    private val recordedCancelledQueries = mutableListOf<String>()
 
     /** Ids received by [getById], in order. */
-    val requestedIds = mutableListOf<Int>()
+    val requestedIds: List<Int>
+        get() = recordedRequestedIds.toList()
+    private val recordedRequestedIds = mutableListOf<Int>()
 
-    /** Ids whose [getById] was cancelled before answering, in order (asserted, not inferred). */
-    val cancelledIds = mutableListOf<Int>()
+    /** Ids whose [getById] was cancelled before answering, in order. */
+    val cancelledIds: List<Int>
+        get() = recordedCancelledIds.toList()
+    private val recordedCancelledIds = mutableListOf<Int>()
 
-    override suspend fun search(query: String): ShowOutcome<List<Show>> {
-        searchedQueries += query
-        try {
-            delay(searchDelayMs[query] ?: NO_DELAY)
-        } catch (cancelled: CancellationException) {
-            cancelledQueries += query
-            throw cancelled
+    override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> {
+        val text = query.value
+        recordedSearchedQueries += text
+        recordingCancellation(onCancelled = { recordedCancelledQueries += text }) {
+            delay(searchDelayMsByQuery[text] ?: NO_DELAY)
         }
-        return searchResults[query] ?: searchResult
+        return searchResultsByQuery[text] ?: defaultSearchResult
     }
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
-        requestedIds += id
-        try {
-            delay(detailDelayMs)
-        } catch (cancelled: CancellationException) {
-            cancelledIds += id
-            throw cancelled
-        }
+        recordedRequestedIds += id
+        recordingCancellation(onCancelled = { recordedCancelledIds += id }) { delay(detailDelayMs) }
         return detailResult
     }
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> {
-        indexRequests++
-        try {
-            delay(indexDelayMs)
-        } catch (cancelled: CancellationException) {
-            cancelledIndexRequests++
-            throw cancelled
-        }
+        indexRequestCount++
+        recordingCancellation(onCancelled = {
+            cancelledIndexRequestCount++
+        }) { delay(indexDelayMs) }
         return indexResult
     }
 

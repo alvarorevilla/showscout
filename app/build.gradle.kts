@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Version of the release being prepared. versionCode is derived so it always grows with it. */
-val appVersionName = "1.0.0"
+val appVersionName = "1.0.1"
 
 android {
     defaultConfig {
@@ -72,6 +72,8 @@ dependencies {
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(projects.core.network) // BaseUrlModule, replaced by TestBaseUrlModule
     androidTestImplementation(projects.core.ui) // Retry label
+    // The theme switch's label.
+    androidTestImplementation(testFixtures(projects.feature.settings.presentation))
     // The test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose
     // convention plugin.
 }

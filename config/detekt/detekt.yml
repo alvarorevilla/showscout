@@ -19,9 +19,22 @@ complexity:
   StringLiteralDuplication:
     # Every string lives in a named constant, tests included: duplicates fail the build.
     active: true
-    threshold: 2
-    excludeStringsWithLessThan5Characters: false
+    # A literal written twice is already a duplicate; short ones too (no length allowance).
+    allowedDuplications: 1
+    allowedWithLengthLessThan: 0
     excludes: []
+
+coroutines:
+  SuspendFunSwallowedCancellation:
+    # The project's cancellation rule (CLAUDE.md rule 4): no runCatching around a suspend call, and a caught
+    # CancellationException is rethrown first. Fakes and tests count cancellations with core:testing's
+    # recordingCancellation (a finally), never by catching.
+    active: true
+  InjectDispatcher:
+    # DefaultAppDispatchers is the one production class that names Dispatchers.IO and Default: it is what
+    # AppDispatchers injects (DispatchersRulesTest keeps it the only one). Tests may use real dispatchers on purpose
+    # (real concurrency, real sockets).
+    excludes: ['**/test/**', '**/androidTest/**', '**/core/common/dispatchers/DefaultAppDispatchers.kt']
 
 exceptions:
   TooGenericExceptionCaught:
@@ -36,12 +49,18 @@ exceptions:
       - '**/core/network/monitor/ConnectivityManagerNetworkMonitor.kt'
 
 style:
-  UnusedImports:
-    # Off by default in detekt; ktlint 1.8 no longer checks it. Leftover imports hide what a file really uses.
-    active: true
+  AbstractClassCanBeConcreteClass:
+    # BaseRepository and BaseDataSource hold only protected helpers for their subclasses: abstract says they are
+    # extended, never used alone (a bare BaseRepository() is a repository of nothing). Test bases likewise.
+    excludes: ['**/test/**', '**/BaseRepository.kt', '**/BaseDataSource.kt']
+  StringShouldBeRawString:
+    # Active for production code. Test sources hold escaped Kotlin samples and regex patterns on purpose: a sample
+    # holds line breaks and quotes that a constant raw string cannot (ktlint wants a multi-line raw string trimmed,
+    # which is no longer constant), and a pattern reads next to its sample in the same escaped form.
+    excludes: ['**/test/**']
   MagicNumber:
     # Color tokens are data, not magic numbers; tests use literal fixtures.
     excludes: ['**/test/**', '**/androidTest/**', '**/testing/src/main/**', '**/designsystem/theme/**']
-  UnusedPrivateMember:
+  UnusedPrivateFunction:
     # @Preview functions are used by the IDE and screenshot tooling, not by code.
     ignoreAnnotated: ['Preview', 'PreviewLightDark']

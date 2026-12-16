@@ -12,7 +12,7 @@ assignees: alvarorevilla
 Which part of the app and why.
 
 ## Spec (SDD)
-Copied to `specs/<n>-<slug>/spec.md` as the first commit of the branch.
+Written here, in the issue: the requirements and the scenarios the tests prove.
 
 | Id | Requirement |
 |---|---|
@@ -23,9 +23,9 @@ Copied to `specs/<n>-<slug>/spec.md` as the first commit of the branch.
 | A1 | **GIVEN** … **WHEN** … **THEN** … | test / command / device check |
 
 ## Acceptance criteria
-- [ ] Spec committed first, then failing tests (red), then code (green)
+- [ ] Failing tests first (red), then code (green)
 - [ ] Pre-push check green locally
-- [ ] Docs/templates updated if a convention changed
+- [ ] Docs updated if a convention changed
 
 ## Out of scope
 

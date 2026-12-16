@@ -33,8 +33,8 @@ internal fun ShowScoutApp(searchActions: @Composable RowScope.() -> Unit) {
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator()
         ),
-        // The theme switch at the top right of the main screen.
         entryProvider = entryProvider {
+            // The theme switch goes at the top right of the search screen.
             showsEntries(backStack, searchActions = searchActions)
         }
     )

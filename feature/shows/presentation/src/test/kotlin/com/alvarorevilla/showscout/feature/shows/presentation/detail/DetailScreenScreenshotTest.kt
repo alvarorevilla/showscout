@@ -5,7 +5,6 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.testing.Capture
 import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.presentation.ScreenshotShows
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import org.junit.Rule
@@ -33,12 +32,12 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
         capture(LOADING, DetailState(DetailContent.Loading))
 
     @Test
-    fun `GIVEN a network error WHEN rendered THEN matches the reference`() =
-        capture(ERROR, DetailState(DetailContent.Error(DataError.Network.toErrorUi())))
+    fun `GIVEN a network error while offline WHEN rendered THEN matches the reference`() =
+        capture(ERROR, DetailState(DetailContent.Error(DataError.Network), isOffline = true))
 
     @Test
     fun `GIVEN not found WHEN rendered THEN matches the reference`() =
-        capture(NOT_FOUND, DetailState(DetailContent.Error(DataError.NotFound.toErrorUi())))
+        capture(NOT_FOUND, DetailState(DetailContent.Error(DataError.NotFound)))
 
     @Test
     fun `GIVEN a full show WHEN rendered THEN matches the reference`() =
@@ -50,14 +49,14 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS, fontScale = LARGE_FONT)
-    fun `GIVEN a full show at 200 percent font WHEN rendered THEN no word is broken`() =
+    fun `GIVEN a full show at 200 percent font WHEN rendered THEN matches the reference`() =
         capture(FULL_LARGE_FONT, DetailState(DetailContent.Success(ScreenshotShows.DARK_DETAIL)))
 
     private fun capture(name: String, state: DetailState) =
         composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
             // The name known from the tapped row, as on the phone: shown while loading or on an
             // error.
-            DetailScreen(title = NAME, state = state, onEvent = {})
+            DetailScreen(knownName = NAME, state = state, onEvent = {})
         }
 
     companion object {

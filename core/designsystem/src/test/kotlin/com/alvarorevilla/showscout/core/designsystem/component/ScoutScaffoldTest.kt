@@ -52,7 +52,7 @@ class ScoutScaffoldTest {
         // When
         composeRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                frame = padding.withoutBottom()
+                frame = framePadding(padding)
             }
         }
 
@@ -70,7 +70,7 @@ class ScoutScaffoldTest {
         const val TOP = 2
         const val END = 3
         const val BOTTOM = 4
-        const val MESSAGE = "No app can open this link"
+        const val MESSAGE = "No app can open this link."
         const val BODY = "Body"
     }
 }

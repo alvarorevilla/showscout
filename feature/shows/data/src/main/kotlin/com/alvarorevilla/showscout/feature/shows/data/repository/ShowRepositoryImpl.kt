@@ -6,6 +6,7 @@ import com.alvarorevilla.showscout.feature.shows.data.cache.ShowIndexCacheDataSo
 import com.alvarorevilla.showscout.feature.shows.data.cache.ShowSearchCacheDataSource
 import com.alvarorevilla.showscout.feature.shows.data.remote.ShowRemoteDataSource
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import javax.inject.Inject
@@ -24,27 +25,31 @@ internal class ShowRepositoryImpl @Inject constructor(
     ShowRepository {
 
     /**
-     * [query] arrives normalized by the use case (trimmed, single spaces); the key only ignores
-     * case, and the request keeps the user's casing.
+     * [query] is normalized by its type (trimmed, single spaces); the key only ignores case, and
+     * the request keeps the user's casing.
      */
-    override suspend fun search(query: String): ShowOutcome<List<Show>> = cacheFirst(
-        key = query.lowercase(),
+    override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> = cacheFirst(
+        key = query.value.lowercase(),
         read = searchCache::get,
         write = searchCache::save,
-        fetch = { remote.search(query) }
+        fetch = { remote.searchShows(query.value) }
     )
 
+    /**
+     * An empty page is not stored: it leaves the start screen with only a hint, which would then
+     * stay for the whole TTL although the next request may fill it.
+     */
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(
         key = Unit,
         read = { indexCache.get() },
-        write = { _, shows -> indexCache.save(shows) },
-        fetch = { remote.getIndex() }
+        write = { _, shows -> if (shows.isNotEmpty()) indexCache.save(shows) },
+        fetch = { remote.getShowIndex() }
     )
 
     override suspend fun getById(id: Int): ShowOutcome<Show> = cacheFirst(
         key = id,
         read = detailCache::get,
         write = detailCache::save,
-        fetch = { remote.getById(id) }
+        fetch = { remote.getShowById(id) }
     )
 }

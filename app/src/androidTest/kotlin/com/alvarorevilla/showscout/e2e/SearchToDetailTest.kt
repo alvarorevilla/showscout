@@ -23,9 +23,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
-import mockwebserver3.RecordedRequest
 import org.junit.Rule
 import org.junit.Test
 
@@ -38,35 +36,28 @@ import org.junit.Test
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
-class SearchToDetailTest {
+internal class SearchToDetailTest {
 
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
 
-    // Before the activity: injection reads the server's URL.
+    // Before the activity: injection reads the server's URL, and the start screen asks at once.
     @get:Rule(order = 1)
-    val serverRule = MockWebServerRule()
+    val serverRule = MockWebServerRule(startScreen = { ok(INDEX_FIXTURE) })
 
     @get:Rule(order = 2)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    private val requests = mutableListOf<String>()
-
     /**
-     * Answers by request: the index (start screen) always with page 0, then search by query and
-     * detail by id; unknown requests are a 404.
+     * Answers search by query and detail by id (the rule answers the start screen with page 0),
+     * then waits for the start screen's request, so typing never races it.
      */
     private fun serve(answer: (String) -> MockResponse) {
-        serverRule.server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
-                val target = request.target
-                synchronized(requests) { requests += target }
-                return if (target == INDEX_TARGET) ok(INDEX_FIXTURE) else answer(target)
-            }
-        }
+        serverRule.answer = answer
+        composeRule.waitUntil(TIMEOUT_MS) { INDEX_TARGET in recorded() }
     }
 
-    private fun recorded() = synchronized(requests) { requests.toList() }
+    private fun recorded() = serverRule.requests
 
     private fun ok(fixtureName: String) = MockResponse.Builder().body(fixture(fixtureName)).build()
 
@@ -75,19 +66,19 @@ class SearchToDetailTest {
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(query)
 
     @Test
-    fun GIVEN_launch_WHEN_shown_THEN_highly_rated_first_and_a_tap_opens_its_detail() {
+    fun GIVEN_launch_WHEN_shown_THEN_highly_rated_shows_and_a_tap_opens_one() {
         // Given
         serve { target ->
-            if (target == TOP_RATED_DETAIL_TARGET) ok(TOP_RATED_DETAIL_FIXTURE) else NOT_FOUND
+            if (target == HIGHLY_RATED_DETAIL_TARGET) ok(HIGHLY_RATED_DETAIL_FIXTURE) else NOT_FOUND
         }
 
         // When
         composeRule.waitUntilExactlyOneExists(
-            hasTestTag(SearchTestTags.TOP_RATED_HEADING),
+            hasTestTag(SearchTestTags.HIGHLY_RATED_HEADING),
             TIMEOUT_MS
         )
 
-        // Then: Breaking Bad (9.2) leads; Utopia, without a rating, is left out
+        // Then: Breaking Bad (9.2) is listed; Utopia, without a rating, is left out
         composeRule.onNodeWithText(BREAKING_BAD).assertExists()
         composeRule.onNodeWithText(UTOPIA).assertDoesNotExist()
 
@@ -95,9 +86,9 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(BREAKING_BAD).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
-        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(BREAKING_BAD)
-        assertEquals(listOf(INDEX_TARGET, TOP_RATED_DETAIL_TARGET), recorded())
+        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
+        composeRule.onNodeWithTag(DetailTestTags.NAME).assertTextEquals(BREAKING_BAD)
+        assertEquals(listOf(INDEX_TARGET, HIGHLY_RATED_DETAIL_TARGET), recorded())
     }
 
     @Test
@@ -117,16 +108,16 @@ class SearchToDetailTest {
         composeRule.onNodeWithText(FROM).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
-        composeRule.onNodeWithTag(DetailTestTags.TITLE).assertTextEquals(FROM)
+        composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
+        composeRule.onNodeWithTag(DetailTestTags.NAME).assertTextEquals(FROM)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), recorded())
 
         // When: back
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
         // Then: the results are still there, without a new request. The detail is gone first: its
-        // title is "FROM" too, so it must not be the node found.
-        composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.TITLE), TIMEOUT_MS)
+        // name is "FROM" too, so it must not be the node found.
+        composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
         composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), recorded())
     }
@@ -200,9 +191,8 @@ class SearchToDetailTest {
         const val DETAIL_FIXTURE = "show_54723.json"
 
         /** Breaking Bad's detail: the start screen's first row, the one its test opens. */
-        const val TOP_RATED_DETAIL_FIXTURE = "show_169.json"
+        const val HIGHLY_RATED_DETAIL_FIXTURE = "show_169.json"
         const val INDEX_FIXTURE = "shows_page_0.json"
-        const val INDEX_TARGET = "/shows?page=0"
         const val BREAKING_BAD = "Breaking Bad"
         const val UTOPIA = "Utopia"
         const val FROM_QUERY = "from"
@@ -210,22 +200,22 @@ class SearchToDetailTest {
         const val FROM_TARGET = "/search/shows?q=from"
         const val LOST_TARGET = "/search/shows?q=lost"
         const val DETAIL_TARGET = "/shows/54723"
-        const val TOP_RATED_DETAIL_TARGET = "/shows/169"
+        const val HIGHLY_RATED_DETAIL_TARGET = "/shows/169"
 
         /**
-         * First "from" result, titled in capitals: on screen whatever its size, and only in those
-         * results (not on the start screen nor in the "lost" results; the other "from" titles, such
+         * First "from" result, named in capitals: on screen whatever its size, and only in those
+         * results (not on the start screen nor in the "lost" results; the other "from" names, such
          * as "From Darkness", differ as a whole text).
          */
         const val FROM = "FROM"
 
-        /** Title of the first "lost" result (three shows share it). */
+        /** Name of the first "lost" result (three shows share it). */
         const val LOST = "Lost"
         const val TIMEOUT_MS = 10_000L
 
         /**
          * Must stay well below OkHttp's 10 s read timeout: a held "from" request that is not
-         * cancelled fails at 10 s and frees the queue, so waiting longer would let a non-cancelling
+         * cancelled fails at 10 s and frees the queue, so waiting longer would let a non-canceling
          * pipeline pass.
          */
         const val NEW_RESULTS_TIMEOUT_MS = 5_000L

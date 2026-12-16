@@ -11,9 +11,7 @@ private const val TOKEN_PATTERN = "\"\"\"[\\s\\S]*?\"\"\"" +
     "|/\\*[\\s\\S]*?\\*/" +
     "|//[^\\n]*"
 
-/**
- * Shared by the rules that read Kotlin text (string literals, `!!`), so both agree on what is code.
- */
+/** Shared by every rule that reads Kotlin text, so all agree on what is code. */
 internal val kotlinToken = Regex(TOKEN_PATTERN)
 
 /**

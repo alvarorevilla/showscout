@@ -3,7 +3,6 @@ package com.alvarorevilla.showscout
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.compose.setContent
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
@@ -12,22 +11,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
-import com.alvarorevilla.showscout.feature.settings.presentation.SettingsActions
-import com.alvarorevilla.showscout.feature.settings.presentation.SettingsViewModel
+import com.alvarorevilla.showscout.feature.settings.presentation.ThemeSettings
 import com.alvarorevilla.showscout.theme.WindowTheme
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 /**
  * Single activity. It only hosts Compose; screens and navigation live in the features. An
  * `AppCompatActivity` for its own day/night mode (`localNightMode`), which follows the app's theme.
+ * Public, unlike the application class: the tests' JUnit rules, which must be public, carry its
+ * type.
  */
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity() {
+internal class MainActivity : AppCompatActivity() {
 
     /** The app's settings: the theme of the whole app comes from here. */
-    private val settings: SettingsViewModel by viewModels()
+    private val themeSettings: ThemeSettings by ThemeSettings.of(this)
 
     /** The app's theme on the window and the system bars (outside Compose). */
     private val windowTheme = WindowTheme(this)
@@ -45,24 +45,22 @@ class MainActivity : AppCompatActivity() {
         // the lifecycle on purpose: applying the theme is idempotent and must happen while stopped
         // too, so the app returns in the chosen theme.
         lifecycleScope.launch {
-            settings.state.mapNotNull { it.settings }.collect(::applyTheme)
+            themeSettings.settings.filterNotNull().collect(::applyTheme)
         }
         setContent {
-            val state by settings.state.collectAsStateWithLifecycle()
+            val settings by themeSettings.settings.collectAsStateWithLifecycle()
             // Nothing is drawn before the settings are read: the splash covers those few ms.
-            val stored = state.settings ?: return@setContent
+            val stored = settings ?: return@setContent
             val darkTheme = stored.isDark(systemDark = isSystemInDarkTheme())
             ScoutTheme(darkTheme = darkTheme) {
                 // The theme switch shows the theme applied here, and a tap shows on the next frame.
-                ShowScoutApp(searchActions = {
-                    SettingsActions(darkTheme, onEvent = settings::onEvent)
-                })
+                ShowScoutApp(searchActions = { themeSettings.ThemeSwitch(darkTheme) })
             }
         }
     }
 
     private fun applyTheme(settings: AppSettings) {
-        windowTheme.apply(settings)
+        windowTheme.applyTo(settings)
         themeApplied = true
     }
 
@@ -75,6 +73,6 @@ class MainActivity : AppCompatActivity() {
         // The system theme may have changed (uiMode is handled here too). Posted: AppCompat
         // restyles the window after this call, which could leave the system bars in the other
         // theme.
-        window.decorView.post { settings.state.value.settings?.let(::applyTheme) }
+        window.decorView.post { themeSettings.settings.value?.let(::applyTheme) }
     }
 }

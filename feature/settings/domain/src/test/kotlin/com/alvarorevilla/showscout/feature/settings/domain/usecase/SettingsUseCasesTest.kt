@@ -1,38 +1,37 @@
 package com.alvarorevilla.showscout.feature.settings.domain.usecase
 
 import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
+import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
 import com.alvarorevilla.showscout.feature.settings.testing.FakeSettingsRepository
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
+import kotlin.test.assertEquals
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** The theme received is the theme stored; observing returns the repository's flow. */
+/** The mode received is the mode stored; observing returns the repository's flow. */
 class SettingsUseCasesTest {
 
-    private val repository = FakeSettingsRepository(AppSettings(darkTheme = null))
+    private val repository = FakeSettingsRepository(AppSettings(ThemeMode.System))
 
     @Test
-    fun `GIVEN following the system WHEN dark is set THEN dark is stored`() = runTest {
+    fun `GIVEN following the system WHEN Dark is set THEN Dark is stored`() = runTest {
         // When
-        SetDarkThemeUseCase(repository)(true)
+        SetThemeModeUseCase(repository)(ThemeMode.Dark)
 
         // Then
-        assertTrue(assertNotNull(repository.stored.darkTheme))
+        assertEquals(ThemeMode.Dark, repository.stored.themeMode)
     }
 
     @Test
-    fun `GIVEN dark stored WHEN light is set THEN light is stored`() = runTest {
+    fun `GIVEN Dark stored WHEN Light is set THEN Light is stored`() = runTest {
         // Given
-        SetDarkThemeUseCase(repository)(true)
+        SetThemeModeUseCase(repository)(ThemeMode.Dark)
 
         // When
-        SetDarkThemeUseCase(repository)(false)
+        SetThemeModeUseCase(repository)(ThemeMode.Light)
 
         // Then
-        assertFalse(assertNotNull(repository.stored.darkTheme))
+        assertEquals(ThemeMode.Light, repository.stored.themeMode)
     }
 
     @Test

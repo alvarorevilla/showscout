@@ -1,14 +1,17 @@
 package com.alvarorevilla.showscout.buildlogic
 
 import com.diffplug.gradle.spotless.SpotlessExtension
-import io.gitlab.arturbosch.detekt.Detekt
-import io.gitlab.arturbosch.detekt.extensions.DetektExtension
+import dev.detekt.gradle.Detekt
+import dev.detekt.gradle.extensions.DetektExtension
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
 
 /** detekt overrides shared by every module, at the repository root. */
 private const val DETEKT_CONFIG = "config/detekt/detekt.yml"
+
+/** Android build type whose typed detekt tasks are skipped (see [configureDetekt]). */
+private const val RELEASE_BUILD_TYPE = "release"
 
 /** Files checked by Spotless in each module. */
 private const val KOTLIN_SOURCES = "src/**/*.kt"
@@ -68,22 +71,28 @@ private fun Project.configureSpotless() {
 /**
  * Static analysis with detekt's default rules plus the project overrides in [DETEKT_CONFIG]
  * (Compose-aware). No baseline: the project starts clean, so any issue fails the build.
+ *
+ * `detekt` reads the sources alone; `detektMain` and `detektTest` also resolve types against each
+ * compilation's classpath, which the rules about coroutines, ignored return values, redundant
+ * `suspend` and unsafe calls need. The pre-push check runs all three. The release build type has
+ * no sources of its own, so its typed analysis would repeat debug's: [RELEASE_BUILD_TYPE] is
+ * skipped.
  */
 internal fun Project.configureDetekt() {
     pluginManager.apply(libs.pluginId(CatalogPlugin.DETEKT))
     extensions.configure<DetektExtension> {
-        buildUponDefaultConfig = true
+        buildUponDefaultConfig.set(true)
         config.setFrom(rootProject.layout.projectDirectory.file(DETEKT_CONFIG))
-        parallel = true
+        parallel.set(true)
+        ignoredBuildTypes.set(listOf(RELEASE_BUILD_TYPE))
     }
     tasks.withType<Detekt>().configureEach {
-        jvmTarget = ShowScoutBuildConfig.JVM_TARGET.target
+        jvmTarget.set(ShowScoutBuildConfig.JVM_TARGET.target)
         reports {
             html.required.set(true)
-            xml.required.set(false)
+            checkstyle.required.set(false)
             sarif.required.set(false)
-            md.required.set(false)
-            txt.required.set(false)
+            markdown.required.set(false)
         }
     }
 }

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The brand palette for what Android draws before or outside Compose (splash, launcher icon, window
-  theme). The same values as theme/Color.kt (Amber, AmberDark, Graphite, OffWhite); ScoutSystemColorsTest
-  fails if they drift.
+  theme). The same values as theme/Color.kt (Amber, AmberDark, Graphite, OffWhite);
+  ScoutSystemColorsTest fails if they drift.
 -->
 <resources>
     <color name="scout_amber">#FFF5A524</color>

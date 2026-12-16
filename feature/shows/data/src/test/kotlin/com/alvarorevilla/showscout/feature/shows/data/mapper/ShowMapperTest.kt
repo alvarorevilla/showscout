@@ -7,11 +7,13 @@ import com.alvarorevilla.showscout.feature.shows.data.fixture
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ExternalsDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ImageDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.NetworkDto
+import com.alvarorevilla.showscout.feature.shows.data.remote.dto.RatingDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ScheduleDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.SearchResultDto
 import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -78,7 +80,7 @@ class ShowMapperTest {
     }
 
     @Test
-    fun `GIVEN an impossible air time and end date WHEN mapping THEN both null, the show still maps`() {
+    fun `GIVEN an impossible air time and end date WHEN mapping THEN both null, the show maps`() {
         // Given
         val dto = ShowDto(
             id = ID,
@@ -142,7 +144,96 @@ class ShowMapperTest {
         assertNull(show.language)
         assertNull(show.network)
         assertNull(show.officialSite)
-        assertNull(show.imdbId)
+        assertNull(show.imdbUrl)
+    }
+
+    @Test
+    fun `GIVEN an official site that is not a web address WHEN mapped THEN no official site`() {
+        // Given: the link opens whatever app claims the scheme, so only http(s) may reach it
+        val sites = listOf(SCRIPT_SITE, FILE_SITE, INTENT_SITE, NO_SCHEME_SITE)
+
+        // When
+        val mapped = sites.map { site ->
+            checkNotNull(ShowDto(id = ID, name = NAME, officialSite = site).toDomain()).officialSite
+        }
+
+        // Then
+        assertEquals(listOf(null, null, null, null), mapped)
+    }
+
+    @Test
+    fun `GIVEN an http or https official site in any case WHEN mapped THEN it is kept`() {
+        // Given
+        val sites = listOf(HTTP_SITE, UPPER_CASE_HTTPS_SITE, OFFICIAL_SITE)
+
+        // When
+        val mapped = sites.map { site ->
+            checkNotNull(ShowDto(id = ID, name = NAME, officialSite = site).toDomain()).officialSite
+        }
+
+        // Then
+        assertEquals(sites, mapped)
+    }
+
+    @Test
+    fun `GIVEN an IMDb id that is not tt and digits WHEN mapped THEN no IMDb link`() {
+        // Given: the id becomes part of a URL, so only the shape IMDb gives titles is accepted
+        val ids =
+            listOf(PERSON_ID, PREFIX_ONLY_ID, LETTERS_AFTER_DIGITS_ID, DIGITS_ONLY_ID, PATH_ID)
+
+        // When
+        val mapped = ids.map { imdb ->
+            checkNotNull(
+                ShowDto(id = ID, name = NAME, externals = ExternalsDto(imdb = imdb)).toDomain()
+            ).imdbUrl
+        }
+
+        // Then
+        assertEquals(listOf(null, null, null, null, null), mapped)
+    }
+
+    @Test
+    fun `GIVEN a valid IMDb id WHEN mapped THEN the link to its title page`() {
+        // When: the link is built where the id is validated, so no other layer touches the id
+        val show = ShowDto(
+            id = ID,
+            name = NAME,
+            externals = ExternalsDto(imdb = IMDB_ID)
+        ).toDomain()
+
+        // Then
+        assertEquals(IMDB_URL, checkNotNull(show).imdbUrl)
+    }
+
+    @Test
+    fun `GIVEN each TVMaze status WHEN mapped THEN its ShowStatus`() {
+        // Given: TVMaze's exact spellings; any other value, even in another case, is kept as sent
+        val statuses = listOf(
+            STATUS_RUNNING,
+            STATUS_ENDED,
+            STATUS_TO_BE_DETERMINED,
+            STATUS_IN_DEVELOPMENT,
+            STATUS_UNKNOWN,
+            STATUS_RUNNING_LOWERCASE
+        )
+
+        // When
+        val mapped = statuses.map { status ->
+            checkNotNull(ShowDto(id = ID, name = NAME, status = status).toDomain()).status
+        }
+
+        // Then
+        assertEquals(
+            listOf(
+                ShowStatus.Running,
+                ShowStatus.Ended,
+                ShowStatus.ToBeDetermined,
+                ShowStatus.InDevelopment,
+                ShowStatus.Other(STATUS_UNKNOWN),
+                ShowStatus.Other(STATUS_RUNNING_LOWERCASE)
+            ),
+            mapped
+        )
     }
 
     @Test
@@ -160,6 +251,23 @@ class ShowMapperTest {
 
         // Then
         assertEquals(WEB_CHANNEL, show.network)
+    }
+
+    @Test
+    fun `GIVEN both a network and a web channel WHEN mapped THEN the network names it`() {
+        // Given
+        val dto = ShowDto(
+            id = ID,
+            name = NAME,
+            network = NetworkDto(name = BBC_ONE),
+            webChannel = NetworkDto(name = WEB_CHANNEL)
+        )
+
+        // When
+        val show = checkNotNull(dto.toDomain())
+
+        // Then
+        assertEquals(BBC_ONE, show.network)
     }
 
     @Test
@@ -182,7 +290,7 @@ class ShowMapperTest {
                 network = null,
                 schedule = null,
                 officialSite = null,
-                imdbId = null,
+                imdbUrl = null,
                 posterSmallUrl = null,
                 posterLargeUrl = null,
                 summary = EMPTY
@@ -229,6 +337,44 @@ class ShowMapperTest {
     }
 
     @Test
+    fun `GIVEN a negative rating WHEN mapping THEN no rating`() {
+        // When
+        val show = ShowDto(id = ID, name = NAME, rating = RatingDto(NEGATIVE_RATING)).toDomain()
+
+        // Then
+        assertNull(show?.rating)
+    }
+
+    @Test
+    fun `GIVEN a rating above 10 WHEN mapping THEN no rating`() {
+        // When
+        val show = ShowDto(id = ID, name = NAME, rating = RatingDto(RATING_ABOVE_MAX)).toDomain()
+
+        // Then
+        assertNull(show?.rating)
+    }
+
+    @Test
+    fun `GIVEN a NaN rating WHEN mapping THEN no rating`() {
+        // When: NetworkJson rejects NaN, but a RatingDto built in code can hold it
+        val show = ShowDto(id = ID, name = NAME, rating = RatingDto(Double.NaN)).toDomain()
+
+        // Then
+        assertNull(show?.rating)
+    }
+
+    @Test
+    fun `GIVEN a rating of 0 or 10 WHEN mapping THEN it is kept`() {
+        // When
+        val ratings = listOf(MIN_RATING, MAX_RATING).map { rating ->
+            ShowDto(id = ID, name = NAME, rating = RatingDto(rating)).toDomain()?.rating
+        }
+
+        // Then
+        assertEquals(listOf(MIN_RATING, MAX_RATING), ratings)
+    }
+
+    @Test
     fun `GIVEN no runtime but an average runtime WHEN mapping THEN the average is used`() {
         // When
         val show = ShowDto(id = ID, name = NAME, averageRuntime = AVERAGE_RUNTIME).toDomain()
@@ -257,6 +403,10 @@ class ShowMapperTest {
         const val FROM_ID = 54723
         const val FROM_RUNTIME = 51
         const val FROM_RATING = 7.8
+        const val NEGATIVE_RATING = -1.0
+        const val RATING_ABOVE_MAX = 10.5
+        const val MIN_RATING = 0.0
+        const val MAX_RATING = 10.0
         const val WITH_NULL_ENTRIES =
             """{"id":1,"name":"FROM","genres":["Drama",null],"schedule":{"days":[null,"Sunday"]}}"""
         const val WEB_CHANNEL = "MGM+"
@@ -268,6 +418,23 @@ class ShowMapperTest {
         const val LANGUAGE_ENGLISH = "English"
         const val OFFICIAL_SITE = "https://www.mgmplus.com/series/from"
         const val IMDB_ID = "tt9813792"
+        const val IMDB_URL = "https://www.imdb.com/title/tt9813792/"
+        const val STATUS_ENDED = "Ended"
+        const val STATUS_TO_BE_DETERMINED = "To Be Determined"
+        const val STATUS_IN_DEVELOPMENT = "In Development"
+        const val STATUS_UNKNOWN = "Pilot ordered"
+        const val STATUS_RUNNING_LOWERCASE = "running"
+        const val SCRIPT_SITE = "javascript:alert(1)"
+        const val FILE_SITE = "file:///sdcard/show.html"
+        const val INTENT_SITE = "intent://show#Intent;end"
+        const val NO_SCHEME_SITE = "www.mgmplus.com/series/from"
+        const val HTTP_SITE = "http://www.mgmplus.com/series/from"
+        const val UPPER_CASE_HTTPS_SITE = "HTTPS://WWW.MGMPLUS.COM/SERIES/FROM"
+        const val PERSON_ID = "nm0000123"
+        const val PREFIX_ONLY_ID = "tt"
+        const val LETTERS_AFTER_DIGITS_ID = "tt9813792x"
+        const val DIGITS_ONLY_ID = "9813792"
+        const val PATH_ID = "tt9813792/../../evil"
         const val POSTER_SMALL = "$IMAGES/medium_portrait/621/1554646.jpg"
         const val POSTER_LARGE = "$IMAGES/original_untouched/621/1554646.jpg"
         const val FROM_SUMMARY = "FROM unravels the mystery of a nightmarish town that traps all " +
@@ -289,14 +456,14 @@ class ShowMapperTest {
             genres = listOf(GENRE_DRAMA, GENRE_HORROR, GENRE_SCIENCE_FICTION),
             premiered = FROM_PREMIERED,
             ended = null,
-            status = STATUS_RUNNING,
+            status = ShowStatus.Running,
             language = LANGUAGE_ENGLISH,
             runtimeMinutes = FROM_RUNTIME,
             rating = FROM_RATING,
             network = WEB_CHANNEL,
             schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null),
             officialSite = OFFICIAL_SITE,
-            imdbId = IMDB_ID,
+            imdbUrl = IMDB_URL,
             posterSmallUrl = POSTER_SMALL,
             posterLargeUrl = POSTER_LARGE,
             summary = FROM_SUMMARY

@@ -12,7 +12,10 @@ kotlinMetadataJvm = "2.5.0"
 
 # Quality tooling (configured once in build-logic)
 composeRules = "0.6.10"
-detekt = "1.23.8"
+# detekt 2 (alpha) on purpose: its type resolution runs on Kotlin 2.5's own analysis. detekt 1.23.8 embeds the
+# Kotlin 2.0.21 compiler, which cannot read the metadata of Kotlin 2.2+ libraries (coroutines 1.11), so with
+# type resolution it reports false findings (a `suspend` function calling `collect` flagged as redundant).
+detekt = "2.0.0-alpha.8"
 kover = "0.9.11"
 ktlint = "1.8.0"
 roborazzi = "1.81.0"
@@ -111,11 +114,12 @@ roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "robora
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 
 # Gradle plugin APIs used by build-logic to configure extensions (compileOnly: the build provides them at runtime).
-# Plugins that are only applied by id (Compose compiler, KSP, Hilt) need no compile dependency;
-# quality plugins are configured through their extensions, so their APIs are needed.
+# Plugins that are only applied by id (KSP, Hilt) need no compile dependency; quality plugins and the
+# Compose compiler (stability configuration, reports) are configured through their extensions, so their APIs are needed.
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
-detekt-gradlePlugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
+compose-compiler-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
+detekt-gradlePlugin = { group = "dev.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
 kover-gradlePlugin = { group = "org.jetbrains.kotlinx", name = "kover-gradle-plugin", version.ref = "kover" }
 roborazzi-gradlePlugin = { group = "io.github.takahirom.roborazzi", name = "roborazzi-gradle-plugin", version.ref = "roborazzi" }
 spotless-gradlePlugin = { group = "com.diffplug.spotless", name = "spotless-plugin-gradle", version.ref = "spotless" }
@@ -129,7 +133,7 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

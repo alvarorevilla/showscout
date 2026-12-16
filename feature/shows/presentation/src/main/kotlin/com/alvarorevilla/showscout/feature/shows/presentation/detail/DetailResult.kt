@@ -15,4 +15,7 @@ internal sealed interface DetailResult {
     data class Loaded(val show: Show) : DetailResult
 
     data class Failed(val error: DataError) : DetailResult
+
+    /** The network monitor's value while observed: the error's note follows it. */
+    data class ConnectivityChanged(val isOnline: Boolean) : DetailResult
 }

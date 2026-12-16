@@ -1,6 +1,8 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.ui.error.ErrorUi
+import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 
 /**
  * The single visible body of the search screen. Exactly one case at a time, so contradictory
@@ -8,10 +10,10 @@ import com.alvarorevilla.showscout.core.ui.error.ErrorUi
  */
 internal sealed interface SearchContent {
     /**
-     * Blank query: the top-rated shows, so the app shows what it does from the start. Empty only if
-     * no show has a rating: then the hint and the TVMaze credit.
+     * Blank query: the highly rated shows, so the app shows what it does from the start. Empty only
+     * if no show has a rating: then the hint and the TVMaze credit.
      */
-    data class TopRated(val shows: List<ShowUiModel>) : SearchContent
+    data class HighlyRated(val shows: List<ShowUiModel>) : SearchContent
 
     /** One character: tells the user why nothing is searched yet. */
     data object TooShort : SearchContent
@@ -24,11 +26,22 @@ internal sealed interface SearchContent {
      */
     data object Loading : SearchContent
 
-    /** The search for [query] (the trimmed text in the field) succeeded with no results. */
+    /** The search for [query] (the normalized text in the field) succeeded with no results. */
     data class Empty(val query: String) : SearchContent
 
     data class Success(val shows: List<ShowUiModel>) : SearchContent
 
-    /** Message and recovery (Retry, retry when online) resolved from the `DataError`. */
-    data class Error(val error: ErrorUi) : SearchContent
+    /**
+     * The search failed with [cause]. The state keeps the domain error, so the ViewModel decides
+     * the automatic retry from it ([DataError.isConnectivity]); [errorUi] is only what the screen
+     * draws. *Rejected:* keeping only the [ErrorUi], which would make the render model the source
+     * of the retry rule.
+     */
+    data class Error(val cause: DataError) : SearchContent {
+        /**
+         * Message and recovery (Retry, retry when online) to draw. Mapped once, not on every read;
+         * derived, so not part of equality.
+         */
+        val errorUi: ErrorUi = cause.toErrorUi()
+    }
 }

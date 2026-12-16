@@ -2,7 +2,6 @@ package com.alvarorevilla.showscout.navigation
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import com.alvarorevilla.showscout.feature.shows.presentation.navigation.DetailKey
 import com.alvarorevilla.showscout.feature.shows.presentation.navigation.SearchKey
 import kotlin.test.assertEquals
 import org.junit.Test
@@ -14,9 +13,9 @@ import org.junit.Test
 class BackStackTest {
 
     @Test
-    fun `GIVEN a detail WHEN the system back runs twice THEN search remains`() {
+    fun `GIVEN a screen over search WHEN the system back runs twice THEN search remains`() {
         // Given
-        val backStack = NavBackStack<NavKey>(SearchKey, DetailKey(SHOW_ID, NAME))
+        val backStack = NavBackStack<NavKey>(SearchKey, OtherScreen)
 
         // When
         backStack.popUnlessRoot()
@@ -26,8 +25,6 @@ class BackStackTest {
         assertEquals(listOf<NavKey>(SearchKey), backStack.toList())
     }
 
-    private companion object {
-        const val SHOW_ID = 54723
-        const val NAME = "FROM"
-    }
+    /** Any screen pushed over search: the host does not know the features' keys. */
+    private data object OtherScreen : NavKey
 }

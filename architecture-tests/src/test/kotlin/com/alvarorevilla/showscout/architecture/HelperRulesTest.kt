@@ -5,8 +5,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 
-/** Samples parsed by Konsist, never compiled (they live in test resources). */
-private const val SAMPLES_DIRECTORY = "architecture-tests/src/test/resources/samples"
 private const val GENERIC_CHILD = "GenericChild"
 private const val PLAIN_CHILD = "PlainChild"
 private const val ORPHAN = "Orphan"

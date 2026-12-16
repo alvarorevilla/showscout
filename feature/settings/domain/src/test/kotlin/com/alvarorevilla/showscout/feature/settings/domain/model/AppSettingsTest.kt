@@ -1,33 +1,28 @@
 package com.alvarorevilla.showscout.feature.settings.domain.model
 
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import org.junit.Test
 
-/** The one place the rule lives: the stored theme, or the system's while nothing is stored. */
+/** The settings resolve the theme through their mode: the chosen one, or the system's. */
 class AppSettingsTest {
 
     @Test
-    fun `GIVEN nothing stored WHEN the theme is resolved THEN the system's`() {
-        // Given
-        val settings = AppSettings(darkTheme = null)
-
+    fun `GIVEN a dark system WHEN each mode resolves the theme THEN only Light is not dark`() {
         // When
-        val resolved = listOf(true, false).map { settings.isDark(systemDark = it) }
+        val resolved = listOf(ThemeMode.System, ThemeMode.Light, ThemeMode.Dark)
+            .map { mode -> AppSettings(mode).isDark(systemDark = true) }
 
         // Then
-        assertEquals(listOf(true, false), resolved)
+        assertEquals(listOf(true, false, true), resolved)
     }
 
     @Test
-    fun `GIVEN a stored theme WHEN resolved THEN the stored one, whatever the system`() {
+    fun `GIVEN a light system WHEN each mode resolves the theme THEN only Dark is dark`() {
         // When
-        val dark = AppSettings(darkTheme = true).isDark(systemDark = false)
-        val light = AppSettings(darkTheme = false).isDark(systemDark = true)
+        val resolved = listOf(ThemeMode.System, ThemeMode.Light, ThemeMode.Dark)
+            .map { mode -> AppSettings(mode).isDark(systemDark = false) }
 
         // Then
-        assertTrue(dark)
-        assertFalse(light)
+        assertEquals(listOf(false, false, true), resolved)
     }
 }

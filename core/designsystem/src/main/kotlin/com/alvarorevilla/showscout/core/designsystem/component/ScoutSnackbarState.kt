@@ -6,7 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 
 /**
- * Transient messages of a screen (one-off effects such as "No app can open this link"). Wraps
+ * Transient messages of a screen (one-off effects such as "No app can open this link."). Wraps
  * Material's host so features never touch Material types.
  */
 @Stable

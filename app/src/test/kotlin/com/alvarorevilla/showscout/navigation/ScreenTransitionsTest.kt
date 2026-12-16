@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Screens slide instead of crossfading, so the list never shows through behind a detail: half-way,
+ * Screens slide instead of crossfading, so the list never shows through behind a detail: halfway,
  * the incoming screen is entirely beside the outgoing one, never over it.
  */
 @RunWith(AndroidJUnit4::class)

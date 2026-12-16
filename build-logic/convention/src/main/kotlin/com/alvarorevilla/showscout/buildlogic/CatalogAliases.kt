@@ -11,11 +11,11 @@ internal object CatalogPlugin {
     const val KOVER = "kover"
     const val KSP = "ksp"
     const val ROBORAZZI = "roborazzi"
-    const val SPOTLESS = "spotless"
     const val SHOWSCOUT_ANDROID_APPLICATION = "showscout-android-application"
     const val SHOWSCOUT_ANDROID_LIBRARY = "showscout-android-library"
     const val SHOWSCOUT_ANDROID_LIBRARY_COMPOSE = "showscout-android-library-compose"
     const val SHOWSCOUT_HILT = "showscout-hilt"
+    const val SPOTLESS = "spotless"
 }
 
 /** Library aliases of `gradle/libs.versions.toml` used by the convention plugins. */
@@ -25,16 +25,15 @@ internal object CatalogLibrary {
     const val COMPOSE_UI_TEST_MANIFEST = "androidx-compose-ui-test-manifest"
     const val COMPOSE_UI_TOOLING = "androidx-compose-ui-tooling"
     const val COMPOSE_UI_TOOLING_PREVIEW = "androidx-compose-ui-tooling-preview"
+    const val COROUTINES_TEST = "kotlinx-coroutines-test"
     const val HILT_ANDROID = "hilt-android"
+    const val HILT_COMPILER = "hilt-compiler"
     const val HILT_LIFECYCLE_VIEWMODEL_COMPOSE = "androidx-hilt-lifecycle-viewmodel-compose"
+    const val JUNIT = "junit"
+    const val KOTLIN_METADATA_JVM = "kotlin-metadata-jvm"
+    const val KOTLIN_TEST = "kotlin-test"
     const val LIFECYCLE_RUNTIME_COMPOSE = "androidx-lifecycle-runtime-compose"
     const val LIFECYCLE_VIEWMODEL_SAVEDSTATE = "androidx-lifecycle-viewmodel-savedstate"
-    const val TURBINE = "turbine"
-    const val HILT_COMPILER = "hilt-compiler"
-    const val JUNIT = "junit"
-    const val KOTLIN_TEST = "kotlin-test"
-    const val COROUTINES_TEST = "kotlinx-coroutines-test"
-    const val KOTLIN_METADATA_JVM = "kotlin-metadata-jvm"
     const val ROBOLECTRIC = "robolectric"
 
     /** The catalog names the library like the plugin; one literal, as detekt forbids repeats. */
@@ -42,6 +41,7 @@ internal object CatalogLibrary {
     const val ROBORAZZI_COMPOSE = "roborazzi-compose"
     const val ROBORAZZI_JUNIT_RULE = "roborazzi-junit-rule"
     const val TEST_EXT_JUNIT = "androidx-test-ext-junit"
+    const val TURBINE = "turbine"
 }
 
 /** Version aliases of `gradle/libs.versions.toml` for tools configured by version string. */

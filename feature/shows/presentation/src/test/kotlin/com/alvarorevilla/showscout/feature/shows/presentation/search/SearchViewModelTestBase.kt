@@ -5,14 +5,13 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.core.testing.collectStates
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Rule
 
@@ -40,7 +39,7 @@ abstract class SearchViewModelTestBase {
     internal fun createViewModel(handle: SavedStateHandle) = SearchViewModel(
         handle,
         SearchShowsUseCase(repository),
-        GetTopRatedShowsUseCase(repository),
+        GetHighlyRatedShowsUseCase(repository),
         networkMonitor,
         imagePreloader
     )
@@ -49,14 +48,8 @@ abstract class SearchViewModelTestBase {
     internal val content get() = state.content
 
     /** Starts the pipeline (it begins on first observation) and records every content. */
-    internal fun TestScope.subscribe(): List<SearchContent> {
-        val contents = mutableListOf<SearchContent>()
-        backgroundScope.launch { viewModel.state.collect { contents += it.content } }
-        // Runs the collector now: the pipeline is listening before the test sends events, as it is
-        // on screen (a keyboard Search sent with nobody listening would be dropped).
-        runCurrent()
-        return contents
-    }
+    internal fun TestScope.subscribe(): List<SearchContent> =
+        collectStates(viewModel.state) { it.content }
 
     /**
      * Types into the field as the user does: the field edits the ViewModel's `TextFieldState`, and
@@ -68,16 +61,11 @@ abstract class SearchViewModelTestBase {
     }
 
     /** Like [subscribe], recording whole states (query and content together). */
-    internal fun TestScope.subscribeStates(): List<SearchState> {
-        val states = mutableListOf<SearchState>()
-        backgroundScope.launch { viewModel.state.collect { states += it } }
-        runCurrent()
-        return states
-    }
+    internal fun TestScope.subscribeStates(): List<SearchState> = collectStates(viewModel.state)
 
     internal fun SearchState.shows(): List<String> = when (val body = content) {
         is SearchContent.Success -> body.shows.map(ShowUiModel::name)
-        is SearchContent.TopRated -> body.shows.map(ShowUiModel::name)
+        is SearchContent.HighlyRated -> body.shows.map(ShowUiModel::name)
         else -> emptyList()
     }
 
@@ -92,13 +80,13 @@ abstract class SearchViewModelTestBase {
         const val NO_RESULTS_QUERY = "zzzz"
         const val SHOW_NAME = "FROM"
         const val NEWER_SHOW_NAME = "Lost"
-        const val LETTER = "a"
         const val POSTER = "https://static.tvmaze.com/poster"
-        const val TEN = 10
-        const val EMOJI = "\uD83D\uDE00"
         const val FIRST_ID = 54723
         const val SECOND_ID = 4771
         const val SERVER_ERROR = 503
+
+        /** The most a search returns: TVMaze answers at most 10 shows. */
+        const val MAX_RESULTS = 10
 
         /** The 8 rows on the first screen, pinned: changing `VISIBLE_ROWS` must fail the test. */
         const val FIRST_SCREEN_ROWS = 8
@@ -120,6 +108,11 @@ abstract class SearchViewModelTestBase {
          * An answer that takes longer than a typing pause: still running when the user types again.
          */
         const val RUNNING_MS = 200L
+
+        /**
+         * A request still running when the connection drops (at 100 ms) and returns (at 200 ms).
+         */
+        const val IN_FLIGHT_MS = 500L
         const val SPACE = " "
 
         /** Past the 5 s `WhileSubscribed` timeout: the state is no longer shared. */

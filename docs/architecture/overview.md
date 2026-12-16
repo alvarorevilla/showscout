@@ -1,7 +1,7 @@
 # Architecture — overview
 
 ## Summary
-ShowScout is a multi-module, layered Android app (Jetpack Compose) that searches TV shows over the public TVMaze API: search → list → detail, with the top-rated shows on the start screen and a light/dark switch.
+ShowScout is a multi-module, layered Android app (Jetpack Compose) that searches TV shows over the public TVMaze API: search → list → detail, with the highly rated shows on the start screen and a light/dark switch.
 It follows the official Android architecture guidance and the Now in Android reference app, plus a small **archetype** of base classes that every feature reuses.
 
 ## How it works
@@ -20,7 +20,7 @@ It follows the official Android architecture guidance and the Now in Android ref
 ```
 
 `:feature:settings:{domain,data,presentation}` follows the same shape (`AppSettings`, `SettingsRepository`;
-DataStore; `SettingsViewModel`, `SettingsActions`), wired by `:app` into the search top bar.
+DataStore; `ThemeSettings`, the theme switch), wired by `:app` into the search top bar.
 - **Presentation** turns user events into state through a pure reducer (`BaseMviViewModel`).
 - **Domain** holds business rules (`UseCase`) and the `ShowRepository` contract. It is pure Kotlin/JVM: it knows nothing about Retrofit, Compose or Android.
 - **Data** implements the contract: remote calls via `BaseDataSource.safeCall`, in-memory caches with a 5-minute TTL, and `BaseRepository.cacheFirst`.
@@ -39,7 +39,6 @@ DataStore; `SettingsViewModel`, `SettingsActions`), wired by `:app` into the sea
 
 ## Rules
 - MUST keep dependencies pointing inward: presentation → domain ← data. See [modules](modules.md).
-- MUST build every new class or module from its template in [templates](../templates/README.md).
 - MUST return `Outcome<T, DataError>` from repositories and use cases (settings is the documented exception: decision "Preference errors"); MUST rethrow `CancellationException`.
 - MUST NOT let DTOs leave `:feature:shows:data` or domain entities reach composables (use `ShowUiModel`, `ShowDetailUiModel`).
 - MUST NOT add a feature-to-feature dependency; `core` MUST NOT depend on a feature.

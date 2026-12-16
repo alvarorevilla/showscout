@@ -11,7 +11,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
-private const val PREVIEW_MESSAGE = "No shows found"
+private const val PREVIEW_MESSAGE = "No shows found."
 
 /**
  * Empty state: a successful answer with nothing to show. [message] comes from the screen's strings.

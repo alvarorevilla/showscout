@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.alvarorevilla.showscout.ShowScoutApplication
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -18,8 +19,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The adapter warms the app's own image cache, a failed image does not block it, and a huge poster
- * is not decoded at full size.
+ * The adapter warms the app's own image cache, a failed image does not block it, a huge poster is
+ * not decoded at full size, and a small one is not scaled up.
  */
 @OptIn(DelicateCoilApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -60,7 +61,30 @@ class CoilImagePreloaderTest {
         assertTrue(cached.image.width < HUGE_PIXELS)
     }
 
+    @Test
+    fun `GIVEN a small poster WHEN preloaded THEN cached at its own size`() {
+        // Given: the size of a TVMaze medium poster
+        val small = folder.newFile(SMALL_PNG).apply {
+            outputStream().use {
+                Bitmap.createBitmap(SMALL_WIDTH, SMALL_HEIGHT, Bitmap.Config.ARGB_8888)
+                    .compress(Bitmap.CompressFormat.PNG, QUALITY, it)
+            }
+        }.toURI().toString()
+
+        // When: runBlocking, as above
+        runBlocking { preloader.preload(listOf(small)) }
+
+        // Then: not scaled up to the preload's maximum size
+        val cache = assertNotNull(SingletonImageLoader.get(app).memoryCache)
+        val cached = assertNotNull(cache.keys.firstOrNull { it.key == small }?.let { cache[it] })
+        assertEquals(SMALL_WIDTH, cached.image.width)
+        assertEquals(SMALL_HEIGHT, cached.image.height)
+    }
+
     private companion object {
+        const val SMALL_PNG = "small.png"
+        const val SMALL_WIDTH = 210
+        const val SMALL_HEIGHT = 295
         const val HUGE_PNG = "huge.png"
         const val MISSING_PNG = "missing.png"
         const val HUGE_PIXELS = 3_000

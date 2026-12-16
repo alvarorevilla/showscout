@@ -10,7 +10,7 @@ Commits and PRs are authored by the repository owner only; no co-author trailers
 | `main` | Released code, tagged `vx.y.z` | — | — |
 | `develop` | Integration | `main` | `release/*` |
 | `feature/issue-<n>-<slug>` | New functionality | `develop` | `develop` |
-| `bugfix/issue-<n>-<slug>` | Fix on `develop` | `develop` | `develop` |
+| `bugfix/issue-<n>-<slug>` or `fix/issue-<n>-<slug>` | Fix on `develop` | `develop` | `develop` |
 | `refactor/issue-<n>-<slug>` | Refactors and review fixes | `develop` | `develop` |
 | `docs/issue-<n>-<slug>` | Documentation only | `develop` | `develop` |
 | `release/<version>` | Stabilize a release | `develop` | `main` (tag) and back into `develop` |
@@ -27,10 +27,10 @@ Format: `type(scope): summary` — imperative, lower case, no trailing period, �
 
 | Type | Use for |
 |---|---|
-| `feat` | New behaviour |
+| `feat` | New behavior |
 | `fix` | Bug fix |
 | `test` | Tests only (TDD: comes before the matching `feat`/`fix`) |
-| `refactor` | Behaviour-preserving change |
+| `refactor` | Behavior-preserving change |
 | `docs` | Documentation only |
 | `build` | Gradle, convention plugins, version catalog |
 | `chore` | Maintenance with no code impact |
@@ -59,8 +59,9 @@ build: add kover convention plugin
 | `v0.3.0` | Core archetype: domain, testing, data, MVI, network | #3–#7 |
 | `v0.4.0` | Shows domain and data: search, cache, repository | #8–#10 |
 | `v0.5.0` | UI: design system, search, detail, navigation, E2E | #11–#15 |
-| `v0.6.0` | Top-rated shows on the start screen, brand, theme switch, skeletons, polish | #57–#74 |
-| `v1.0.0` | Delivery: cancellation at the keystroke, cache clock and size, docs, final README and release | #16, #56, #79–#123 |
+| `v0.6.0` | Highly rated shows on the start screen, brand, theme switch, skeletons, polish | #57–#74 |
+| `v1.0.0` | Delivery: cancellation at the keystroke, cache clock and size, docs, final README and release | #16, #56, #79–#125 |
+| `v1.0.1` | Final review: domain types, one owner of the search text, cleanup, strict build, image memory, reliability, accessibility, docs that match the code, final audit fixes, poster decoded once, process files archived | #127, #129–#132, #137–#140, #145–#148 |
 
 - **Before releasing:** the device checklist in [testing](testing.md#verification-on-a-physical-device) is run on a real phone and its result written in the release PR.
 - **Release flow:** `release/x.y.z` from `develop` → version bump and release notes → merge into `main` and back into `develop` → tag `vx.y.z` on `main`.
@@ -68,21 +69,20 @@ build: add kover convention plugin
 
 ## Pull requests
 1. Create the issue with its SDD spec (requirements + GIVEN/WHEN/THEN scenarios); create the branch from the issue.
-2. **Spec first:** commit `specs/<n>-<slug>/spec.md` (`docs(spec): …`), from [the template](../templates/spec.md).
-3. **Test second:** commit the failing tests for the spec scenarios (`test(...)`, red).
-4. **Code third:** commit the implementation (`feat(...)` / `fix(...)`, green), in small steps.
-5. Run the pre-push check (below); push only when green. Every PR is also checked on the phone ([device-check](../../.claude/skills/device-check/SKILL.md)).
-6. Open one PR into `develop`, assigned to the repository owner. **Title: `[ISSUE-<number>] <description>`**; body from the PR template with every checkbox ticked only after it was verified. The issue is linked through its branch (no `Closes #`), and closes when the PR is merged.
-7. Update docs/templates in the same PR when a rule or decision changes.
-8. Merge after self-review; delete the branch.
+2. **Test first:** commit the failing tests for the issue's scenarios (`test(...)`, red).
+3. **Code second:** commit the implementation (`feat(...)` / `fix(...)`, green), in small steps.
+4. Run the pre-push check (below); push only when green. Every PR is also checked on the phone ([device check](testing.md#verification-on-a-physical-device)).
+5. Open one PR into `develop`, assigned to the repository owner. **Title: `[ISSUE-<number>] <description>`**; body from the PR template with every checkbox ticked only after it was verified. The issue is linked through its branch (no `Closes #`), and closes when the PR is merged.
+6. Update the docs in the same PR when a rule or decision changes.
+7. Merge after self-review; delete the branch.
 
 Releases: issue "release vx.y.z" → branch `release/x.y.z` from `develop` → PR `[ISSUE-<number>] Release vx.y.z` into `main` → tag `vx.y.z` → merge back into `develop`.
 
 ## Pre-push check (no CI)
 ```
-./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
+./gradlew spotlessCheck detekt detektMain detektTest testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
 ```
-Run before every push and push only when green. Then check the PR on the connected phone with [device-check](../../.claude/skills/device-check/SKILL.md) (E2E tests included when the PR has them).
+Run before every push and push only when green. Then check the PR on the connected phone as in [testing](testing.md#verification-on-a-physical-device) (E2E tests included when the PR has them).
 
 ## Rules
 - MUST follow one issue → one branch → one PR into `develop`.

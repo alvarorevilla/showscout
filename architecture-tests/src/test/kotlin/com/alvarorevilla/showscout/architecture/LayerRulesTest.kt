@@ -1,19 +1,34 @@
 package com.alvarorevilla.showscout.architecture
 
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 import com.lemonappdev.konsist.api.ext.list.withNameEndingWith
 import com.lemonappdev.konsist.api.verify.assertFalse
+import kotlin.test.assertEquals
 import org.junit.Test
+
+/** Samples: presentation importing a domain repository port, and importing a use case. */
+private const val REPOSITORY_IMPORT = "RepositoryImport"
+private const val USE_CASE_IMPORT = "UseCaseImport"
+
+/**
+ * Samples: data importing presentation, `:core:ui`, `:core:designsystem`, and a package only named
+ * like `core.ui`.
+ */
+private const val PRESENTATION_IMPORT = "PresentationImport"
+private const val CORE_UI_IMPORT = "CoreUiImport"
+private const val DESIGN_SYSTEM_IMPORT = "DesignSystemImport"
+private const val CORE_UI_LOOKALIKE_IMPORT = "CoreUiLookalikeImport"
 
 /** Dependency direction `presentation → domain ← data`, checked import by import. */
 class LayerRulesTest {
 
     @Test
-    fun `GIVEN domain files WHEN inspecting imports THEN no data, presentation, Android or Compose`() {
+    fun `GIVEN domain files WHEN imports inspected THEN no data, presentation, Android, Compose`() {
         // Given
         val domainFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DOMAIN_LAYER) }
 
         // Then
-        domainFiles.assertFalse(strict = false) { file ->
+        domainFiles.assertFalse(strict = true) { file ->
             file.imports.any { import ->
                 val name = import.name
                 name.isOwnLayerImport(DATA_LAYER) ||
@@ -31,9 +46,65 @@ class LayerRulesTest {
             productionScope.files.filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
 
         // Then
-        presentationFiles.assertFalse(strict = false) { file ->
+        presentationFiles.assertFalse(strict = true) { file ->
             file.imports.any { it.name.isOwnLayerImport(DATA_LAYER) }
         }
+    }
+
+    /**
+     * Presentation reaches the domain through use cases only: a repository port called from a
+     * ViewModel would skip the rules the use case applies (the query parse, the highly rated
+     * ranking). Strict: the rule fails if no presentation file is found.
+     */
+    @Test
+    fun `GIVEN presentation files WHEN inspecting imports THEN no domain repository`() {
+        // Given
+        val presentationFiles =
+            productionScope.files.filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
+
+        // Then
+        presentationFiles.assertFalse(strict = true) { it.importsDomainRepository() }
+    }
+
+    @Test
+    fun `GIVEN a repository import and a use case import WHEN checked THEN only the first`() {
+        // When
+        val found = listOf(
+            sampleFile(REPOSITORY_IMPORT),
+            sampleFile(USE_CASE_IMPORT)
+        ).map { it.importsDomainRepository() }
+
+        // Then
+        assertEquals(listOf(true, false), found)
+    }
+
+    /**
+     * Data hands domain values to the domain only: what the screen shows (UI models, error texts
+     * of `:core:ui`, the theme and `AppLocale` of `:core:designsystem`) is presentation's choice.
+     * Gradle already keeps those modules off the data modules' classpath; this rule keeps the
+     * intent if someone adds the dependency.
+     */
+    @Test
+    fun `GIVEN data files WHEN inspecting imports THEN no presentation, ui or design system`() {
+        // Given
+        val dataFiles = productionScope.files.filter { it.packagee?.name.isInLayer(DATA_LAYER) }
+
+        // Then
+        dataFiles.assertFalse(strict = true) { it.importsUi() }
+    }
+
+    @Test
+    fun `GIVEN UI and lookalike imports WHEN checked THEN all but the lookalike`() {
+        // When
+        val found = listOf(
+            sampleFile(PRESENTATION_IMPORT),
+            sampleFile(CORE_UI_IMPORT),
+            sampleFile(DESIGN_SYSTEM_IMPORT),
+            sampleFile(CORE_UI_LOOKALIKE_IMPORT)
+        ).map { it.importsUi() }
+
+        // Then
+        assertEquals(listOf(true, true, true, false), found)
     }
 
     /**
@@ -61,5 +132,19 @@ class LayerRulesTest {
                 identifier.findAll(type).any { token -> token.value in domainModels }
             }
         }
+    }
+
+    /** Whether the file imports a repository port of a domain (`….domain.repository.X`). */
+    private fun KoFileDeclaration.importsDomainRepository(): Boolean = imports.any { import ->
+        import.name.isOwnLayerImport(DOMAIN_LAYER) && import.name.isInLayer(REPOSITORY_PACKAGE)
+    }
+
+    /**
+     * Whether the file imports presentation code of any module, `:core:ui` or `:core:designsystem`.
+     */
+    private fun KoFileDeclaration.importsUi(): Boolean = imports.any { import ->
+        import.name.isOwnLayerImport(PRESENTATION_LAYER) ||
+            import.name.isInPackage(CORE_UI_PACKAGE) ||
+            import.name.isInPackage(CORE_DESIGN_SYSTEM_PACKAGE)
     }
 }

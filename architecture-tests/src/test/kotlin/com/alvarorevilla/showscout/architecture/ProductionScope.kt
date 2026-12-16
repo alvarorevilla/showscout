@@ -10,6 +10,17 @@ internal const val ROOT_PACKAGE = "com.alvarorevilla.showscout"
 /** Package of every feature module. */
 internal const val FEATURE_PACKAGE = "$ROOT_PACKAGE.feature"
 
+/** Package of every core module (`core.common`, `core.architecture.data`…). */
+internal const val CORE_PACKAGE = "$ROOT_PACKAGE.core"
+
+/** Package of `:core:ui` (screen states, error texts): UI, so data never imports it. */
+internal const val CORE_UI_PACKAGE = "$CORE_PACKAGE.ui"
+
+/**
+ * Package of `:core:designsystem` (theme, components, `AppLocale`): UI, so data never imports it.
+ */
+internal const val CORE_DESIGN_SYSTEM_PACKAGE = "$CORE_PACKAGE.designsystem"
+
 /**
  * Layer names as they appear as package segments (`feature.shows.domain`,
  * `core.architecture.data`).
@@ -22,10 +33,6 @@ internal const val PRESENTATION_LAYER = "presentation"
 internal const val ANDROID_PACKAGE = "android."
 internal const val COMPOSE_PACKAGE = "androidx.compose"
 
-/** UI libraries features never import: they use the `Scout*` components instead. */
-internal const val MATERIAL3_PACKAGE = "androidx.compose.material3"
-internal const val COIL_PACKAGE = "coil3"
-
 /** Name suffixes and base types of the archetype. */
 internal const val REPOSITORY_SUFFIX = "Repository"
 internal const val IMPL_SUFFIX = "Impl"
@@ -35,12 +42,16 @@ internal const val VIEW_MODEL_SUFFIX = "ViewModel"
 internal const val BASE_MVI_VIEW_MODEL = "BaseMviViewModel"
 internal const val REMOTE_DATA_SOURCE_IMPL_SUFFIX = "RemoteDataSourceImpl"
 internal const val BASE_DATA_SOURCE = "BaseDataSource"
+internal const val BASE_REPOSITORY = "BaseRepository"
 internal const val CACHE_DATA_SOURCE_SUFFIX = "CacheDataSource"
 internal const val CACHE_PACKAGE_PATTERN = "..cache.."
 internal const val UI_MODEL_SUFFIX = "UiModel"
 
 /** Package segment of the domain entities (`feature.shows.domain.model`). */
 internal const val MODEL_PACKAGE = "model"
+
+/** Package segment of the domain's repository ports (`feature.shows.domain.repository`). */
+internal const val REPOSITORY_PACKAGE = "repository"
 
 /** Separates a simple name from its package in an import. */
 internal const val PACKAGE_SEPARATOR = '.'
@@ -66,7 +77,7 @@ internal const val EVENT_SUFFIX = "Event"
 internal const val EFFECT_SUFFIX = "Effect"
 internal const val CONTENT_SUFFIX = "Content"
 internal const val RESULT_SUFFIX = "Result"
-internal val MVI_TYPE_SUFFIXES =
+internal val mviTypeSuffixes =
     listOf(STATE_SUFFIX, EVENT_SUFFIX, RESULT_SUFFIX, EFFECT_SUFFIX, CONTENT_SUFFIX)
 
 /**
@@ -79,6 +90,10 @@ internal val productionScope: KoScope
 /** True when the package belongs to the given layer, e.g. `….feature.shows.domain.usecase`. */
 internal fun String?.isInLayer(layer: String): Boolean =
     this?.split(PACKAGE_SEPARATOR)?.contains(layer) == true
+
+/** True when this package is [root] or one of its subpackages (`core.ui`, not `core.uikit`). */
+internal fun String?.isInPackage(root: String): Boolean =
+    this == root || this?.startsWith(root + PACKAGE_SEPARATOR) == true
 
 /** True for imports of our own packages of the given layer. */
 internal fun String.isOwnLayerImport(layer: String): Boolean =

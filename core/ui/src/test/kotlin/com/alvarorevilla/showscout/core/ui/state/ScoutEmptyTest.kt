@@ -32,6 +32,6 @@ class ScoutEmptyTest {
     }
 
     private companion object {
-        const val MESSAGE = "No shows found"
+        const val MESSAGE = "No shows found."
     }
 }

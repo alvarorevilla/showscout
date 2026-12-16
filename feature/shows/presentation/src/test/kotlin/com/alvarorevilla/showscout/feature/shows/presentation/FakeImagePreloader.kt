@@ -10,10 +10,12 @@ import kotlinx.coroutines.delay
  */
 class FakeImagePreloader(var delayMs: Long = NO_DELAY) : ImagePreloader {
     /** Each call's URLs, in order. */
-    val batches = mutableListOf<List<String>>()
+    val batches: List<List<String>>
+        get() = recordedBatches.toList()
+    private val recordedBatches = mutableListOf<List<String>>()
 
     override suspend fun preload(urls: List<String>) {
-        batches += urls
+        recordedBatches += urls
         delay(delayMs)
     }
 

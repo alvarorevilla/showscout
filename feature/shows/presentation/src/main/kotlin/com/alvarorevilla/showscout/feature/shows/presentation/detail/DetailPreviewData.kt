@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
+import com.alvarorevilla.showscout.feature.shows.presentation.R
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -13,7 +14,6 @@ private const val HORROR = "Horror"
 private const val SCIENCE_FICTION = "Science-Fiction"
 private const val SUMMARY =
     "FROM unravels the mystery of a nightmarish town that traps all those who enter."
-private const val STATUS = "Running"
 private const val LANGUAGE = "English"
 private const val RUNTIME = 51
 private const val SITE = "https://www.mgmplus.com/series/from"
@@ -31,7 +31,7 @@ internal val PreviewShow = ShowDetailUiModel(
     network = NETWORK,
     genres = listOf(DRAMA, HORROR, SCIENCE_FICTION),
     summary = SUMMARY,
-    status = STATUS,
+    status = ShowDetailUiModel.StatusText.Resource(R.string.status_running),
     premiered = LocalDate.parse(PREMIERED),
     ended = null,
     language = LANGUAGE,

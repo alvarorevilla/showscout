@@ -15,7 +15,7 @@ class NamingRulesTest {
         val caches = productionScope.classes().withNameEndingWith(CACHE_DATA_SOURCE_SUFFIX)
 
         // Then
-        caches.assertTrue(strict = false) { it.resideInPackage(CACHE_PACKAGE_PATTERN) }
+        caches.assertTrue(strict = true) { it.resideInPackage(CACHE_PACKAGE_PATTERN) }
     }
 
     /**
@@ -32,14 +32,14 @@ class NamingRulesTest {
     }
 
     @Test
-    fun `GIVEN MVI State, Event, Result, Effect and Content types WHEN inspected THEN one file each`() {
+    fun `GIVEN MVI State, Event, Result, Effect, Content WHEN inspected THEN one file each`() {
         // Given
         val mviTypes = productionScope.classesAndInterfacesAndObjects()
             .filter { it.packagee?.name.isInLayer(PRESENTATION_LAYER) }
-            .filter { type -> MVI_TYPE_SUFFIXES.any { type.name.endsWith(it) } }
+            .filter { type -> mviTypeSuffixes.any { type.name.endsWith(it) } }
             .filter { it.isTopLevel }
 
         // Then
-        mviTypes.assertTrue(strict = false) { it.containingFile.name == it.name }
+        mviTypes.assertTrue(strict = true) { it.containingFile.name == it.name }
     }
 }

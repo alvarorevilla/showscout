@@ -11,12 +11,12 @@ internal object ShowScoutBuildConfig {
     /** Root package and application id. Module namespaces derive from it and the module path. */
     const val BASE_PACKAGE = "com.alvarorevilla.showscout"
 
-    /** Latest stable Android API, as Google recommends for compiling and targeting. */
+    /** A stable Android API, the newest the project builds with, as Google recommends. */
     const val COMPILE_SDK = 37
 
     /**
-     * Minor API level of the compile SDK (Android 37.2). Current Compose artifacts require at least
-     * 37.1. It only changes the APIs available at compile time; runtime behaviour follows
+     * Minor API level of the compile SDK (Android 37.2). The Compose artifacts in use require at
+     * least 37.1. It only changes the APIs available at compile time; runtime behavior follows
      * [TARGET_SDK].
      */
     const val COMPILE_SDK_MINOR = 2

@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,22 +19,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButton
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutLinkButtonDefaults
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSectionTitle
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.locale.appPluralStringResource
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.common.LARGE_FONT_SCALE
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
-import com.alvarorevilla.showscout.feature.shows.presentation.common.statusText
 
-// The sections below the header: summary, details and links. The header and its skeleton live in
-// DetailScreen.kt because they share sizes.
+// The sections below the header (summary, details) and the header's links. The header and its
+// skeleton live in DetailScreen.kt because they share sizes.
 private val SectionLineSpacing = 4.dp
 private val LabelWidth = 112.dp
 
-/** From this font scale the label column no longer fits its words. */
-private const val LARGE_FONT_SCALE = 1.5f
+/** Between two links: with the end padding of the first, the gap a pair of text buttons has. */
+private val LinkSpacing = 12.dp
 
 /**
  * Label/value rows; a missing value hides its row, never "null" or an empty label. A value is one
@@ -44,26 +45,78 @@ private const val LARGE_FONT_SCALE = 1.5f
 internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifier) {
     // The phone's 12/24 h setting, read when the section is composed.
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    val schedule = remember(show.scheduleDays, show.airTime, is24Hour) {
-        scheduleParts(show.scheduleDays, show.airTime, is24Hour)
-    }
-    val rows = listOfNotNull(
-        show.status?.let { stringResource(R.string.detail_status) to listOf(statusText(it)) },
-        show.premiered?.let { stringResource(R.string.detail_premiered) to listOf(it.formatted()) },
-        show.ended?.let { stringResource(R.string.detail_ended) to listOf(it.formatted()) },
-        show.language?.let { stringResource(R.string.detail_language) to listOf(it) },
-        show.runtimeMinutes?.let {
-            stringResource(R.string.detail_runtime) to
-                listOf(appPluralStringResource(R.plurals.detail_minutes, it, it))
-        },
-        schedule.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.detail_schedule) to it }
-    )
+    val rows = remember(show, is24Hour) { detailRows(show, is24Hour) }
     if (rows.isEmpty()) return
     Section(title = stringResource(R.string.detail_details), modifier = modifier) {
-        rows.forEach { (label, parts) -> DetailRow(label, parts) }
+        rows.forEach { row -> DetailRow(stringResource(row.label), row.value.parts()) }
     }
 }
 
+/**
+ * The detail rows of [show], in order, only for the values it has: what is shown is decided here,
+ * without composition, so it is tested as a plain function; the section only resolves resources.
+ * [is24Hour] is the phone's 12/24 h setting for the air time.
+ */
+internal fun detailRows(show: ShowDetailUiModel, is24Hour: Boolean): List<DetailRowData> =
+    listOfNotNull(
+        show.status?.let { status -> DetailRowData(R.string.detail_status, status.toValue()) },
+        show.premiered?.let { date ->
+            DetailRowData(
+                R.string.detail_premiered,
+                DetailValue.Parts(listOf(mediumDateText(date)))
+            )
+        },
+        show.ended?.let { date ->
+            DetailRowData(R.string.detail_ended, DetailValue.Parts(listOf(mediumDateText(date))))
+        },
+        show.language?.let { language ->
+            DetailRowData(R.string.detail_language, DetailValue.Parts(listOf(language)))
+        },
+        show.runtimeMinutes?.let { minutes ->
+            DetailRowData(R.string.detail_runtime, DetailValue.Minutes(minutes))
+        },
+        scheduleParts(show.scheduleDays, show.airTime, is24Hour)
+            .takeIf { parts -> parts.isNotEmpty() }
+            ?.let { parts -> DetailRowData(R.string.detail_schedule, DetailValue.Parts(parts)) }
+    )
+
+/** One detail row: its [label] and its [value]. */
+internal data class DetailRowData(@StringRes val label: Int, val value: DetailValue)
+
+/** A row's value, as far as it is known without resources. */
+internal sealed interface DetailValue {
+    /** Text ready to show; several parts are shown with a separator ("Sunday · 22:00"). */
+    data class Parts(val parts: List<String>) : DetailValue
+
+    /** A string resource (a status the app knows). */
+    data class Resource(@StringRes val id: Int) : DetailValue
+
+    /** A runtime, in the plural of minutes. */
+    data class Minutes(val count: Int) : DetailValue
+}
+
+/** A known status is a resource; one the app does not know, as received, never hidden. */
+private fun ShowDetailUiModel.StatusText.toValue(): DetailValue = when (this) {
+    is ShowDetailUiModel.StatusText.Resource -> DetailValue.Resource(id)
+    is ShowDetailUiModel.StatusText.Received -> DetailValue.Parts(listOf(text))
+}
+
+/** The parts to show for this value. */
+@Composable
+private fun DetailValue.parts(): List<String> = when (this) {
+    is DetailValue.Parts -> parts
+
+    is DetailValue.Resource -> listOf(stringResource(id))
+
+    is DetailValue.Minutes -> listOf(
+        appPluralStringResource(R.plurals.detail_minutes, count, count)
+    )
+}
+
+/**
+ * The official site and IMDb, in the header under the genres. The first link has no padding before
+ * its text, so it starts where the header's text starts; each keeps a 48 dp touch target.
+ */
 @Composable
 internal fun Links(
     show: ShowDetailUiModel,
@@ -76,9 +129,14 @@ internal fun Links(
     )
     if (links.isEmpty()) return
     // Wraps to a second line when the labels do not fit (large text, narrow screens).
-    FlowRow(modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(LinkSpacing)) {
         links.forEach { (label, url) ->
-            ScoutLinkButton(text = label, url = url, onLinkError = onLinkError)
+            ScoutLinkButton(
+                text = label,
+                url = url,
+                onLinkError = onLinkError,
+                contentPadding = ScoutLinkButtonDefaults.StartAlignedContentPadding
+            )
         }
     }
 }
@@ -101,8 +159,8 @@ internal fun Section(
  * 200 %), so the label goes above the value instead.
  */
 @Composable
-private fun DetailRow(label: String, parts: List<String>) {
-    val merged = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+private fun DetailRow(label: String, parts: List<String>, modifier: Modifier = Modifier) {
+    val merged = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
     val value = parts.joinToString(PART_SEPARATOR)
     val spoken = Modifier.readAsParts(parts)
     if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {

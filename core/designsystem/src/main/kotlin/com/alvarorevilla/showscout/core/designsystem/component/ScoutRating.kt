@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -24,9 +25,9 @@ private val Spacing = 4.dp
 
 /**
  * A show's rating: star + value with one decimal in [AppLocale] ("8.0" on any phone), read by
- * TalkBack as "Rating 8.0" instead of a bare number. Used by the result row and the detail, so it
- * lives here: a component used in two places belongs to the design system, so it has one look and
- * one accessibility label everywhere.
+ * TalkBack as "Rating 8.0 out of 10" instead of a bare number. Used by the result row and the
+ * detail, so it lives here: a component used in two places belongs to the design system, so it has
+ * one look and one accessibility label everywhere.
  */
 @Composable
 fun ScoutRating(
@@ -34,7 +35,8 @@ fun ScoutRating(
     modifier: Modifier = Modifier,
     style: TextStyle = ScoutTheme.typography.bodySmall
 ) {
-    val text = String.format(AppLocale, RATING_FORMAT, rating)
+    // Formatted once per rating, not on every recomposition.
+    val text = remember(rating) { String.format(AppLocale, RATING_FORMAT, rating) }
     val label = stringResource(R.string.scout_rating, text)
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = label },

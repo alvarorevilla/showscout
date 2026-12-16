@@ -41,14 +41,14 @@ internal fun Project.moduleNamespace(): String =
     ShowScoutBuildConfig.BASE_PACKAGE + path.replace(GRADLE_PATH_SEPARATOR, PACKAGE_SEPARATOR)
 
 /** Base test stack of every module: JUnit 4, kotlin.test assertions and coroutine test APIs. */
-private val BASE_TEST_LIBRARIES = listOf(
+private val baseTestLibraries = listOf(
     CatalogLibrary.JUNIT,
     CatalogLibrary.KOTLIN_TEST,
     CatalogLibrary.COROUTINES_TEST
 )
 
 internal fun Project.addBaseTestLibraries() {
-    BASE_TEST_LIBRARIES.forEach { alias ->
+    baseTestLibraries.forEach { alias ->
         dependencies.add(Configuration.TEST_IMPLEMENTATION, libs.library(alias))
     }
 }

@@ -6,7 +6,6 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.testing.Capture
 import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 import com.alvarorevilla.showscout.feature.shows.presentation.ScreenshotShows
 import org.junit.Rule
 import org.junit.Test
@@ -18,7 +17,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * One reference per search state, light and dark. The start screen and the results use real TVMaze
  * data and posters ([ScreenshotShows], as in the README); the rows' edge cases (no rating, genres
- * or poster, a name too long) have their own reference.
+ * or poster, a name too long) and the results at 200 % font have their own reference.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -30,11 +29,13 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     fun `GIVEN no rated shows WHEN rendered THEN matches the reference`() =
-        capture(TOP_RATED_EMPTY, SearchState(content = SearchContent.TopRated(emptyList())))
+        capture(HIGHLY_RATED_EMPTY, SearchState(content = SearchContent.HighlyRated(emptyList())))
 
     @Test
-    fun `GIVEN TopRated WHEN rendered THEN matches the reference`() =
-        capture(TOP_RATED, SearchState(content = SearchContent.TopRated(ScreenshotShows.TOP_RATED)))
+    fun `GIVEN HighlyRated WHEN rendered THEN matches the reference`() = capture(
+        HIGHLY_RATED,
+        SearchState(content = SearchContent.HighlyRated(ScreenshotShows.HIGHLY_RATED))
+    )
 
     @Test
     fun `GIVEN TooShort WHEN rendered THEN matches the reference`() =
@@ -51,14 +52,28 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     )
 
     @Test
-    fun `GIVEN Error WHEN rendered THEN matches the reference`() = capture(
+    fun `GIVEN a network error while offline WHEN rendered THEN matches the reference`() = capture(
         ERROR,
-        SearchState(query = QUERY, content = SearchContent.Error(DataError.Network.toErrorUi()))
+        SearchState(
+            query = QUERY,
+            content = SearchContent.Error(DataError.Network),
+            isOffline = true
+        )
     )
 
     @Test
     fun `GIVEN Success WHEN rendered THEN matches the reference`() = capture(
         SUCCESS,
+        SearchState(
+            query = QUERY,
+            content = SearchContent.Success(ScreenshotShows.DARK_RESULTS)
+        )
+    )
+
+    @Test
+    @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS, fontScale = LARGE_FONT)
+    fun `GIVEN Success at 200 percent font WHEN rendered THEN matches the reference`() = capture(
+        SUCCESS_LARGE_FONT,
         SearchState(
             query = QUERY,
             content = SearchContent.Success(ScreenshotShows.DARK_RESULTS)
@@ -79,13 +94,15 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         @ParameterizedRobolectricTestRunner.Parameters(name = ScoutScreenshots.THEME_PARAMETER)
         fun themes() = ScoutScreenshots.THEMES
 
-        private const val TOP_RATED_EMPTY = "search_top_rated_empty"
-        private const val TOP_RATED = "search_top_rated"
+        private const val HIGHLY_RATED_EMPTY = "search_highly_rated_empty"
+        private const val HIGHLY_RATED = "search_highly_rated"
         private const val TOO_SHORT = "search_too_short"
         private const val LOADING = "search_loading"
         private const val EMPTY = "search_empty"
         private const val ERROR = "search_error"
         private const val SUCCESS = "search_success"
+        private const val SUCCESS_LARGE_FONT = "search_success_font_200"
+        private const val LARGE_FONT = 2.0f
         private const val QUERY = ScreenshotShows.DARK_QUERY
         private const val FROM_QUERY = "from"
         private const val EDGE_CASES = "search_rows_edge_cases"

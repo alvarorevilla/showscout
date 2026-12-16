@@ -3,5 +3,8 @@
     <string name="settings_theme_light">light</string>
     <string name="settings_theme_dark">dark</string>
     <!-- %1$s: the theme shown; %2$s: the one a tap switches to. -->
-    <string name="settings_cd_theme">Theme: %1$s. Switch to %2$s</string>
+    <string name="settings_theme_switch">Theme: %1$s. Switch to %2$s.</string>
+    <!-- The switch's state, read by TalkBack after its role. -->
+    <string name="settings_theme_dark_on">Dark theme on</string>
+    <string name="settings_theme_dark_off">Dark theme off</string>
 </resources>

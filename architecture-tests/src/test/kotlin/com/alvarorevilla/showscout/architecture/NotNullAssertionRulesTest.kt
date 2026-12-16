@@ -12,16 +12,17 @@ private const val TEMPLATE_EXPRESSION_PATTERN = "(?<!\\\\)\\$\\{[^}]*\\}"
 private const val VIOLATIONS_MESSAGE =
     "`!!` is forbidden (use ?:, a nullable type, checkNotNull or assertNotNull):\n"
 private const val VIOLATION_SEPARATOR = "\n"
-private const val LOCATION_FORMAT = "%s:%d"
+private const val LOCATION_SEPARATOR = ":"
 
 private val assertion = Regex(Regex.escape(NOT_NULL_ASSERTION))
 private val templateExpression = Regex(TEMPLATE_EXPRESSION_PATTERN)
 
 /**
  * No `!!` anywhere, tests and build scripts included. A `!!` turns an unexpected null into a crash
- * without context (in tests, an NPE instead of a failure message). detekt's rule needs type
- * resolution, which does not run here, so this test enforces it: every `.kt` and `.kts` file,
- * ignoring strings, char literals and comments.
+ * without context (in tests, an NPE instead of a failure message). detekt's typed rule
+ * (`UnsafeCallOnNullableType`) sees production sources only: it skips tests by default and never
+ * reads build scripts, so this test enforces it everywhere: every `.kt` and `.kts` file, ignoring
+ * strings, char literals and comments.
  */
 class NotNullAssertionRulesTest {
 
@@ -34,7 +35,7 @@ class NotNullAssertionRulesTest {
         // When
         val violations = files.flatMap { file ->
             notNullAssertionLines(file.readText()).map {
-                LOCATION_FORMAT.format(file.relativeTo(repoRoot), it)
+                "${file.relativeTo(repoRoot)}$LOCATION_SEPARATOR$it"
             }
         }
 

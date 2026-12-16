@@ -22,6 +22,7 @@ dependencies {
     // Only the APIs needed to configure extensions; the real plugins come from the root build.
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
+    compileOnly(libs.compose.compiler.gradlePlugin)
     compileOnly(libs.detekt.gradlePlugin)
     compileOnly(libs.kover.gradlePlugin)
     compileOnly(libs.roborazzi.gradlePlugin)

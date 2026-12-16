@@ -43,7 +43,7 @@ class ScoutTopAppBarTest {
     val composeRule = createComposeRule()
 
     private val backDescription =
-        ApplicationProvider.getApplicationContext<Context>().getString(R.string.scout_cd_back)
+        ApplicationProvider.getApplicationContext<Context>().getString(R.string.scout_back)
 
     @Test
     fun `GIVEN light WHEN switched to dark THEN the bar is dark on the next frame, not fading`() {
@@ -81,14 +81,23 @@ class ScoutTopAppBarTest {
 
         // Then
         assertEquals(1, backs)
-        // Touch target, not drawn size: Material draws the icon button at 40 dp and extends
-        // its touch area to the 48 dp accessibility minimum.
-        val back = composeRule.onNodeWithContentDescription(backDescription)
-        back.assertTouchTargetIsAtLeast(composeRule.density)
     }
 
     @Test
-    fun `GIVEN a top bar without back WHEN rendered THEN no back button, the title a heading`() {
+    fun `GIVEN a top bar with back WHEN rendered THEN back has a 48 dp touch target`() {
+        // When
+        composeRule.setContent {
+            ScoutTheme { ScoutTopAppBar(title = TITLE, onBack = {}) }
+        }
+
+        // Then: touch target, not drawn size: Material draws the icon button at 40 dp and extends
+        // its touch area to the 48 dp accessibility minimum
+        composeRule.onNodeWithContentDescription(backDescription)
+            .assertTouchTargetIsAtLeast(composeRule.density)
+    }
+
+    @Test
+    fun `GIVEN a top bar without back WHEN rendered THEN no back button`() {
         // When
         composeRule.setContent {
             ScoutTheme { ScoutTopAppBar(title = TITLE) }
@@ -96,8 +105,18 @@ class ScoutTopAppBarTest {
 
         // Then
         composeRule.onNodeWithContentDescription(backDescription).assertDoesNotExist()
-        val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
-        composeRule.onNodeWithText(TITLE).assert(isHeading)
+    }
+
+    @Test
+    fun `GIVEN a top bar WHEN read by TalkBack THEN the title is a heading`() {
+        // When
+        composeRule.setContent {
+            ScoutTheme { ScoutTopAppBar(title = TITLE) }
+        }
+
+        // Then
+        composeRule.onNodeWithText(TITLE)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     }
 
     private companion object {

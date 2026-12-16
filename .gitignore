@@ -10,3 +10,20 @@ build/
 *.hprof
 # Kotlin 2.x compiler session data
 .kotlin
+
+# Secrets and signing: never in a public repository
+*.jks
+*.keystore
+*.p12
+google-services.json
+.env
+
+# Build outputs attached to releases, not committed
+*.apk
+*.aab
+
+# Local tool settings
+.claude/settings.local.json
+
+# Local agent worktrees: other branches checked out inside this one.
+.claude/worktrees/

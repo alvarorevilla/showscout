@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,32 +21,38 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.height
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetTopRatedShowsUseCase
+import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
+import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
+import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Every user action becomes the right event; accessibility of rows and loading; effects never wait
- * for the snackbar; a row's click action is labelled.
+ * for the snackbar; a row's click action is labeled.
  */
 @RunWith(AndroidJUnit4::class)
 class SearchScreenTest {
@@ -53,6 +61,10 @@ class SearchScreenTest {
     val composeRule = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    /** The note that a network error retries by itself when the connection comes back. */
+    private val retryNote get() =
+        context.getString(CoreUiR.string.error_retry_when_connection_returns)
     private val events = mutableListOf<SearchEvent>()
     private val record: (SearchEvent) -> Unit = { events += it }
 
@@ -75,16 +87,72 @@ class SearchScreenTest {
 
     @Test
     fun `GIVEN results of a query WHEN the field already shows another text THEN none of them`() {
-        // Given: the field changed at once; the state still holds the answer to the previous text
+        // Given: the route of a real ViewModel showing the rows of a restored query
+        val repository = FakeShowRepository().apply {
+            defaultSearchResult = Outcome.Success(listOf(aShow(id = ROW.id, name = ROW.name)))
+        }
+        val viewModel = SearchViewModel(
+            SavedStateHandle(mapOf(KEY_QUERY to QUERY)),
+            SearchShowsUseCase(repository),
+            GetHighlyRatedShowsUseCase(repository),
+            TestNetworkMonitor(),
+            FakeImagePreloader()
+        )
+        composeRule.setContent {
+            ScoutTheme { SearchRoute(onShowClick = { _, _ -> }, viewModel = viewModel) }
+        }
+        composeRule.onNodeWithText(ROW.name).assertExists()
+        composeRule.mainClock.autoAdvance = false
+
+        // When: another text, and one frame
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(NEWER_TEXT)
+        composeRule.mainClock.advanceTimeByFrame()
+
+        // Then: the frame that shows the new text shows what a new search shows, never the
+        // previous text's rows
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).assert(hasText(NEWER_TEXT))
+        composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
+            .assertExists()
+    }
+
+    @Test
+    fun `GIVEN rows of a query WHEN the field shows another text THEN the skeleton, no row`() {
+        // Given: the state not yet following the field (it does at the snapshot apply)
         field = TextFieldState(NEWER_TEXT)
 
         // When
         renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
-        // Then: what a new search shows, never the previous text's rows
+        // Then: what a new search of the field's text shows while it waits
         composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
             .assertExists()
+    }
+
+    @Test
+    fun `GIVEN rows of a query WHEN the field shows one character THEN the hint, no row`() {
+        // Given
+        field = TextFieldState(LETTER)
+
+        // When
+        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
+        composeRule.onNodeWithText(TOO_SHORT_EN).assertExists()
+    }
+
+    @Test
+    fun `GIVEN rows of a query WHEN the field shows it with other spaces THEN the rows`() {
+        // Given: the same search, so nothing is withheld
+        field = TextFieldState(SPACED_QUERY)
+
+        // When
+        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        composeRule.onNodeWithText(ROW.name).assertExists()
     }
 
     @Test
@@ -201,7 +269,7 @@ class SearchScreenTest {
         val viewModel = SearchViewModel(
             SavedStateHandle(),
             SearchShowsUseCase(repository),
-            GetTopRatedShowsUseCase(repository),
+            GetHighlyRatedShowsUseCase(repository),
             TestNetworkMonitor(),
             FakeImagePreloader()
         )
@@ -239,7 +307,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN a row with year and genres WHEN read by TalkBack THEN without the visual separator`() {
+    fun `GIVEN a row with year and genres WHEN read by TalkBack THEN no visual separator`() {
         // When
         render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
 
@@ -250,17 +318,70 @@ class SearchScreenTest {
     }
 
     @Test
+    @Config(fontScale = LARGE_FONT)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `GIVEN 200 percent font WHEN a row is shown THEN its subtitle wraps, not cut`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        assertTrue(subtitleToNameHeight() > 1)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `GIVEN normal font WHEN a row is shown THEN its subtitle on one line`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+
+        // Then
+        assertTrue(subtitleToNameHeight() < 1)
+    }
+
+    @Test
+    fun `GIVEN a network error while offline WHEN rendered THEN it says it retries by itself`() {
+        // When
+        render(
+            SearchState(
+                query = QUERY,
+                content = SearchContent.Error(DataError.Network),
+                isOffline = true
+            )
+        )
+
+        // Then
+        composeRule.onNodeWithText(retryNote)
+            .assertExists()
+    }
+
+    @Test
+    fun `GIVEN a network error while online WHEN rendered THEN no promise to retry by itself`() {
+        // When: no reconnection is coming, so nothing would retry
+        render(
+            SearchState(
+                query = QUERY,
+                content = SearchContent.Error(DataError.Network),
+                isOffline = false
+            )
+        )
+
+        // Then
+        composeRule.onNodeWithText(retryNote)
+            .assertDoesNotExist()
+    }
+
+    @Test
     fun `GIVEN an error WHEN Retry THEN Retry event`() {
         // Given
         render(
-            SearchState(query = QUERY, content = SearchContent.Error(DataError.Network.toErrorUi()))
+            SearchState(query = QUERY, content = SearchContent.Error(DataError.Network))
         )
 
         // When
         composeRule.onNodeWithText(context.getString(CoreUiR.string.action_retry)).performClick()
 
         // Then
-        assertEquals(listOf<SearchEvent>(SearchEvent.Retry), events)
+        assertEquals(listOf<SearchEvent>(SearchEvent.RetryClicked), events)
     }
 
     @Test
@@ -275,20 +396,56 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `GIVEN the top-rated list WHEN rendered THEN heading, rows and the credit`() {
+    fun `GIVEN loading WHEN read by TalkBack THEN Loading results is a polite live region`() {
         // When
-        render(TOP_RATED)
+        render(SearchState(query = QUERY, content = SearchContent.Loading))
+
+        // Then: it replaces the content as the user types, so TalkBack says it without moving focus
+        composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
+    }
+
+    @Test
+    fun `GIVEN results WHEN shown THEN a polite live region says how many`() {
+        // When
+        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW, OTHER_ROW))))
 
         // Then
-        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertTextEquals(HEADING_EN)
+        composeRule.onNodeWithContentDescription(TWO_SHOWS_EN)
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
+    }
+
+    @Test
+    fun `GIVEN the highly rated list WHEN shown THEN a polite live region says how many`() {
+        // When
+        render(HIGHLY_RATED)
+
+        // Then: one show, in the singular
+        composeRule.onNodeWithContentDescription(ONE_SHOW_EN)
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
+    }
+
+    @Test
+    fun `GIVEN the highly rated list WHEN rendered THEN heading, rows and the credit`() {
+        // When
+        render(HIGHLY_RATED)
+
+        // Then
+        composeRule.onNodeWithTag(SearchTestTags.HIGHLY_RATED_HEADING).assertTextEquals(HEADING_EN)
         composeRule.onNodeWithText(ROW.name).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
     }
 
     @Test
-    fun `GIVEN the top-rated list WHEN a row is tapped THEN ShowClicked with its id and name`() {
+    fun `GIVEN the highly rated list WHEN a row is tapped THEN ShowClicked with its id and name`() {
         // Given
-        render(TOP_RATED)
+        render(HIGHLY_RATED)
 
         // When
         composeRule.onNodeWithText(ROW.name).performClick()
@@ -300,21 +457,21 @@ class SearchScreenTest {
     @Test
     fun `GIVEN no rated shows WHEN rendered THEN the hint and the credit, no heading`() {
         // When
-        render(SearchState(content = SearchContent.TopRated(emptyList())))
+        render(SearchState(content = SearchContent.HighlyRated(emptyList())))
 
         // Then
         composeRule.onNodeWithText(
             context.getString(R.string.search_no_rated_shows_hint)
         ).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).assertExists()
-        composeRule.onNodeWithTag(SearchTestTags.TOP_RATED_HEADING).assertDoesNotExist()
+        composeRule.onNodeWithTag(SearchTestTags.HIGHLY_RATED_HEADING).assertDoesNotExist()
     }
 
     @Test
-    fun `GIVEN the top-rated list WHEN the credit is tapped THEN TVMaze opens`() {
+    fun `GIVEN the highly rated list WHEN the credit is tapped THEN TVMaze opens`() {
         // Given
         val uriHandler = RecordingUriHandler()
-        render(TOP_RATED, uriHandler)
+        render(HIGHLY_RATED, uriHandler)
 
         // When
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).performClick()
@@ -327,7 +484,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN no app for links WHEN the credit is tapped THEN LinkFailed, no crash`() {
         // Given
-        render(TOP_RATED, uriHandler = FailingUriHandler)
+        render(HIGHLY_RATED, uriHandler = FailingUriHandler)
 
         // When
         composeRule.onNodeWithText(context.getString(R.string.search_credit)).performClick()
@@ -366,8 +523,8 @@ class SearchScreenTest {
         composeRule.onNodeWithText(
             context.resources.getQuantityString(
                 R.plurals.search_too_short,
-                SearchShowsUseCase.MIN_QUERY_LENGTH,
-                SearchShowsUseCase.MIN_QUERY_LENGTH
+                SearchQuery.MIN_LENGTH,
+                SearchQuery.MIN_LENGTH
             )
         ).assert(
             SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
@@ -382,6 +539,16 @@ class SearchScreenTest {
 
         // Then
         composeRule.onNodeWithText(TOO_SHORT_EN).assertExists()
+    }
+
+    /**
+     * The row's subtitle height over its one-line name's: the subtitle's line is shorter than the
+     * name's, so above 1 only when it wraps.
+     */
+    private fun subtitleToNameHeight(): Float {
+        fun height(text: String) = composeRule.onNodeWithText(text, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().height.value
+        return height(SUBTITLE_SPOKEN) / height(NAME)
     }
 
     private companion object {
@@ -400,9 +567,11 @@ class SearchScreenTest {
         const val LETTERS = 90
         const val QUERY = "from"
         const val NEWER_TEXT = "lost"
+        const val SPACED_QUERY = " from "
         const val MORE_TEXT = " and"
         const val ARABIC = "ar"
-        const val TOO_SHORT_EN = "Type at least 2 characters"
+        const val LARGE_FONT = 2.0f
+        const val TOO_SHORT_EN = "Type at least 2 characters."
         const val HEADING_EN = "Highly rated"
         const val RATING_EN = "7.8"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
@@ -413,6 +582,18 @@ class SearchScreenTest {
         const val UNKNOWN_GENRE = "Telenovela"
         const val SUBTITLE_SPOKEN = "2022, Drama, Horror, Telenovela"
         const val RATING = 7.8
+        const val ONE_SHOW_EN = "1 show"
+        const val TWO_SHOWS_EN = "2 shows"
+        const val OTHER_ID = 4771
+        const val OTHER_NAME = "From Darkness"
+        val OTHER_ROW = ShowUiModel(
+            id = OTHER_ID,
+            name = OTHER_NAME,
+            year = null,
+            genres = emptyList(),
+            rating = null,
+            posterUrl = null
+        )
         val ROW =
             ShowUiModel(
                 id = 54723,
@@ -422,6 +603,6 @@ class SearchScreenTest {
                 rating = RATING,
                 posterUrl = null
             )
-        val TOP_RATED = SearchState(content = SearchContent.TopRated(listOf(ROW)))
+        val HIGHLY_RATED = SearchState(content = SearchContent.HighlyRated(listOf(ROW)))
     }
 }

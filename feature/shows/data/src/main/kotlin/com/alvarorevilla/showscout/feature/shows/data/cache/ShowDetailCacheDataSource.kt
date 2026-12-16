@@ -7,14 +7,14 @@ import javax.inject.Singleton
 import kotlin.time.TimeSource
 
 /**
- * Show details by id, kept for [CACHE_TTL]. Separate from the search cache: different key and
+ * Show details by id, kept for [cacheTtl]. Separate from the search cache: different key and
  * value, and a search result never stands in for a detail.
  */
 @Singleton
 internal class ShowDetailCacheDataSource @Inject constructor(
     timeSource: TimeSource.WithComparableMarks
 ) {
-    private val cache = InMemoryCache<Int, Show>(ttl = CACHE_TTL, timeSource = timeSource)
+    private val cache = InMemoryCache<Int, Show>(ttl = cacheTtl, timeSource = timeSource)
 
     /** `null` when absent or expired; the repository then fetches from the network. */
     suspend fun get(id: Int): Show? = cache.get(id)

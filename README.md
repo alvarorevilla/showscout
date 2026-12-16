@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="docs/images/showscout-demo.gif" height="520"
-       alt="Cold start, top-rated list, searching &quot;dark&quot;, opening the show Dark and going back">
+       alt="Cold start, highly rated list, searching &quot;dark&quot;, opening the show Dark and going back">
   <img src="feature/shows/presentation/src/test/screenshots/search_success_light.png" height="520" alt="Results, light">
   <img src="feature/shows/presentation/src/test/screenshots/detail_full_dark.png" height="520" alt="Detail, dark">
 </p>
@@ -20,8 +20,9 @@
 | Detail | `GET https://api.tvmaze.com/shows/{id}` |
 
 ## How to run
-To try it without building, install the debug APK attached to the
-[latest release](https://github.com/alvarorevilla/showscout/releases/latest).
+To try it without building, install the APK attached to the
+[latest release](https://github.com/alvarorevilla/showscout/releases/latest): a **debug build**, for trying the app; it logs
+its requests (search URLs included) to Logcat.
 
 To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), Android SDK Platform 37.2 and JDK 21
 (Gradle downloads it if missing).
@@ -31,7 +32,7 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 ./gradlew installDebug
 
 # Full check, run before every push (there is no CI)
-./gradlew spotlessCheck detekt testDebugUnitTest -Proborazzi.test.verify=true koverVerify
+./gradlew spotlessCheck detekt detektMain detektTest testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
 
 # End-to-end tests on a connected device
 ./gradlew connectedDebugAndroidTest
@@ -40,20 +41,22 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 ## Decisions
 
 ### Cancellation
-- Every change of the normalized text (trimmed, single spaces), a keyboard Search or a Retry starts a new load.
+- Every change of the normalized text (trimmed, single spaces), a keyboard Search (unless that search already
+  succeeded) or a Retry starts a new load.
 - `flatMapLatest` cancels the running load at once, its HTTP call included.
 - Only typing waits for the 350 ms debounce; Search and Retry run at once.
 - Each result carries its query and the reducer drops any other; the screen also shows content only for the text in
   the field, so a stale result never shows, not even for a frame.
 
-More in [cancellation](docs/architecture/cancellation.md).
+More in [cancellation](docs/architecture/cancellation.md), which follows one search step by step and names the extras
+beyond the brief (theme, automatic retry, image preload, highly rated list).
 
 ### Cache
 - In memory, one entry per normalized query, case ignored.
 - Valid for 5 minutes on `SystemClock.elapsedRealtimeNanos`: time asleep counts, changes to the device clock do not.
 - While valid, no network call. Once expired, the next request for that query fetches again and the screen updates.
 - Only successes are stored, at most 50 entries (least recently used out). The detail and the start list have
-  their own caches, with the same rules.
+  their own caches, with the same rules; an empty start list is not stored.
 
 More in [cache](docs/architecture/cache.md).
 
@@ -73,9 +76,9 @@ Each requirement and the test that proves it: [requirements](docs/requirements.m
 ## Beyond the statement
 - English only: TVMaze has no Spanish, so a Spanish interface read half translated. If the API served Spanish, the
   app would ship both languages with a language selector.
-- Top-rated shows on the start screen, a light and dark switch that is remembered, and accessibility (TalkBack,
+- Highly rated shows on the start screen, a light and dark switch that is remembered, and accessibility (TalkBack,
   48 dp targets, 200 % text). All of them in [extras](docs/screenshots.md#beyond-the-statement).
 
 ## License
-MIT, see [LICENSE](LICENSE). Show data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the
+MIT, see [LICENSE](LICENSE). Data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the
 SIL Open Font License 1.1 ([core/designsystem/fonts/Manrope-OFL.txt](core/designsystem/fonts/Manrope-OFL.txt)).

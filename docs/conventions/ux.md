@@ -7,7 +7,7 @@ Screens are stateless functions of `State`, so each state below has a preview an
 ## Theme
 - Material 3 with the brand palette on every Android version (no dynamic color), Manrope titles; light and dark (`ScoutTheme`, `:core:designsystem`).
 - Colors and typography come only from `ScoutTheme.colors` / `ScoutTheme.typography` (the `MaterialTheme` roles, read without importing Material); no hardcoded colors or text sizes in features.
-- Light and dark switch in one frame, as the system's own switch does: a per-color fade turned the whole screen grey half-way.
+- Light and dark switch in one frame, as the system's own switch does: a per-color fade would turn the whole screen gray halfway.
 
 ## Design system
 Every visual building block comes from the design system, prefixed `Scout` (as Now in Android prefixes its components with `Nia`). **A component used in two places moves to the design system** (owner rule):
@@ -16,85 +16,91 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 |---|---|---|
 | `ScoutTheme` | `:core:designsystem` | `MaterialTheme` with the brand palette and type scale, light/dark |
 | `ScoutTopAppBar` | `:core:designsystem` | `TopAppBar` with back navigation and title semantics |
-| `ScoutSearchField` | `:core:designsystem` | State-based `OutlinedTextField(TextFieldState)` configured for search (single line, IME search, clear button, optional `InputTransformation`: search passes the 100-character cap); width and test tag come from the caller's modifier |
+| `ScoutSearchField` | `:core:designsystem` | State-based `OutlinedTextField(TextFieldState)` configured for search (single line, IME search, clear button that leaves the focus on the field, the placeholder also as accessibility hint text, optional `InputTransformation`: search passes the 100-character cap); width and test tag come from the caller's modifier |
 | `ScoutButton` | `:core:designsystem` | `Button`; Material's touch target (≥ 48 dp) asserted by `ScoutButtonTest` |
-| `ScoutAsyncImage` | `:core:designsystem` | Coil's `rememberAsyncImagePainter` in an `Image`, with a poster placeholder (loading or no URL), a broken-image icon on error, and an optional content description |
+| `ScoutAsyncImage` | `:core:designsystem` | Coil's `rememberAsyncImagePainter` in an `Image`, on the shared `posterRequest` (the preload's size, so a preloaded poster comes from memory), with a poster placeholder (loading or no URL), a broken-image icon on error, and an optional content description |
 | `ScoutIcons` / `ScoutIcon` | `:core:designsystem` | The icon set used by the app, and the icon composable |
 | `ScoutText` / `ScoutTheme.typography` / `ScoutTheme.colors` | `:core:designsystem` | Text and the theme's text styles and color roles, without importing Material |
-| `ScoutTextButton` | `:core:designsystem` | `TextButton`: low-emphasis action with a 48 dp target |
-| `ScoutLinkButton` | `:core:designsystem` | A `ScoutTextButton` that opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb) |
+| `ScoutLinkButton` | `:core:designsystem` | Drawn like a text button, read as a link (its accessibility text carries the URL as a `LinkAnnotation.Url`); opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb); `ScoutLinkButtonDefaults.StartAlignedContentPadding` lines its text up with the text above |
 | `ScoutIconButton` | `:core:designsystem` | `IconButton` for top-bar actions (the theme switch), 48 dp target |
-| `AppLocale` / `appResources()` / `appPluralStringResource` | `:core:designsystem` | Not a component: the one formatting locale (`Locale.US`) and the app's resources resolved with it, for every string with a number |
+| `AppLocale` / `appPluralStringResource` | `:core:designsystem` | Not a component: the one formatting locale (`Locale.US`) and the plural strings resolved with it (through the private `appResources()`), for every string with a number |
 | `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
-| `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0" (search row and detail) |
+| `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0 out of 10" (search row and detail) |
 | `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
-| `ScoutSkeleton` | `:core:designsystem` | Grey block with shimmer: the building block of every loading skeleton |
+| `ScoutSkeleton` | `:core:designsystem` | Gray block with shimmer: the building block of every loading skeleton |
 | `ScoutEmpty` / `ScoutError` | `:core:ui` | Empty and error-with-Retry screen states |
 
-Why: one place for look and behaviour, own components distinguishable from Material at a glance, and consistent screens. Features never import `androidx.compose.material3` directly; the architecture tests enforce it. Only wrap what the app uses.
+Why: one place for look and behavior, own components distinguishable from Material at a glance, and consistent screens. Features never import `androidx.compose.material3` directly; the architecture tests enforce it. Only wrap what the app uses.
 
 ## States
 ### Top bar of the search screen
-One action at the top right (`SettingsActions`, #64): the icon of the current theme (sun/moon, light ↔ dark). There is
-no language switch: the app is English only, like TVMaze's content. Its label says the state and what a tap does ("Theme: light. Switch to dark"); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
+One action at the top right (the theme switch, `ThemeSettings.ThemeSwitch`): the icon of the current theme (sun/moon, light ↔ dark). There is
+no language switch: the app is English only, like TVMaze's content. Its label says the state and what a tap does ("Theme: light. Switch to dark."), and TalkBack reads it as a switch with its state ("Dark theme off", `Role.Switch`); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
 happens in one frame.
 
 ### Search (`SearchContent`)
 | State | When | UI |
 |---|---|---|
-| `TopRated` | Query empty (first launch, cleared field) | "Highly rated" heading, the top-rated shows of the first page of the TVMaze index, TVMaze credit at the end; the hint "Find any TV show by its name" if none has a rating |
-| `TooShort` | 1 character | Hint "Type at least 2 characters" |
-| `Loading` | Request (and the posters on screen, at most 3 s) ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in grey `ScoutSkeleton` blocks |
+| `HighlyRated` | Query empty (first launch, cleared field) | "Highly rated" heading, the highly rated shows of the first page of the TVMaze index, TVMaze credit at the end; the hint "Find any TV show by its name." if none has a rating |
+| `TooShort` | 1 character | Hint "Type at least 2 characters." |
+| `Loading` | Request (and the posters on screen, at most 3 s) ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in gray `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
-| `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`) |
+| `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`); a network error adds the offline icon and the automatic-retry note only while the device is offline (`SearchState.isOffline`), the generic error icon otherwise |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
 
 ### Detail
 Owner decisions: the poster beside the header (name, years, rating · network, genres); the summary in full; years in
 the header ("2012–2017"; "Since 2022" only while running; the premiere year alone when there is no end date and the
 show is not running, or it ended the year it started) and full dates in English ("Feb 20, 2022") under Details. Starting (nothing, first
-150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists) · Success.
+150 ms) · Loading (the detail's own skeleton, line for line, until the data and the poster are ready, at most 3 s) · Error (message + Retry, or Back when the show no longer exists; the offline icon and the automatic-retry note only while offline, `DetailState.isOffline`) · Success.
 
 ### Content
 - **List row:** small poster + name + year · genres + rating.
-- **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links.
+- **Detail:** large poster, name, genres, premiere–end, status, rating, network, language, runtime, schedule, summary, official site and IMDb links. The links sit in the header, under the genres, starting where the header text starts.
+- Links come only from valid data: an official site only if it is http(s), the IMDb link only if the id is `tt` and digits (the mapper drops anything else).
 - Missing optional fields are hidden, not shown as "null" or empty labels; a blank string from TVMaze counts as missing (the mapper turns it into `null`).
 - Posters use `ScoutAsyncImage` with placeholder and error images; a missing poster shows the placeholder.
-- TVMaze is credited in the app (data licensed CC BY-SA): a "Show data from TVMaze" link at the end of the
-  top-rated list (owner decision). A link no app can open shows a snackbar.
+- TVMaze is credited in the app (data licensed CC BY-SA): a "Data from TVMaze" link at the end of the
+  highly rated list (owner decision). A link no app can open shows a snackbar.
 
 ## Errors and edge cases by element
-| Element | Situation | Behaviour |
+| Element | Situation | Behavior |
 |---|---|---|
-| Search field | Empty / 1 character | Top-rated list (cache-first) / "Type at least 2 characters", no request |
-| Search field | Only spaces | Trimmed → treated as empty |
-| Search field | More than 100 characters | Capped at 100 while typing (`SearchQueryCap`, the domain's limit) and in every request (`SearchShowsUseCase.cap`): a surrogate pair (most emoji) across the limit is dropped whole, never cut in half; an emoji of several code points (flags, skin tones) may lose its last ones |
+| Search field | Empty / 1 character | Highly rated list (cache-first) / "Type at least 2 characters.", no request |
+| Search field | Only spaces | Normalized to empty → treated as empty |
+| Search field | More than 100 characters | Capped at 100 while typing (`SearchQueryCap`, the domain's limit) and in every request (`SearchQuery.parse`): a surrogate pair (most emoji) across the limit is dropped whole, never cut in half; an emoji of several code points (flags, skin tones) may lose its last ones |
 | Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
 | Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
-| Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the top-rated list over a typed query |
+| Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the highly rated list over a typed query |
 | Loading | Answer in < 150 ms (cache) | No skeleton; result shown directly |
 | Loading | New query while loading | Previous request cancelled; its result never shown |
-| Error | No connection | Message + Retry; **retries automatically when back online** |
+| Error | No connection (the monitor reports offline) | "Can’t reach the network. Check your connection.", the note "We’ll try again automatically when the connection comes back." and Retry; **retries automatically when back online** |
+| Error | A connection failed while the device reports online | The same message and Retry, no note: no reconnection is coming, so nothing would retry by itself |
 | Error | Rate limited (429), server (5xx), unknown | Message + Retry |
 | Error | Show not found (404) | Message + **Back** (no Retry that cannot succeed); on the start screen, with nowhere to go back, Retry |
 | Error | A new search fails after previous results | Error replaces the old results (they belonged to another query) |
 | Retry button | Tapped repeatedly | Only the last attempt counts (`flatMapLatest`) |
 | List row | Double tap / two rows quickly | Only one detail is opened |
 | Poster | Missing or fails to load | Placeholder / error image, never an empty box |
-| Detail link | No app can open it | Snackbar "No app can open this link"; no crash |
+| Detail link | No app can open it | Snackbar "No app can open this link."; no crash |
+| Detail link | Official site not http(s), or IMDb id not `tt` and digits | That link is not shown |
 | Any | Unexpected bug outside the data layer | Not caught on purpose: a crash shows the bug; catching it would hide it |
 
 ## Accessibility checklist
 - [ ] `contentDescription` on meaningful images; `null` on decorative ones (row posters next to the name are decorative).
 - [ ] Touch targets ≥ 48 dp (rows, Retry, links, back), measured on the touch bounds: Material draws icon buttons at
   40 dp and extends their touch area.
-- [ ] Headings marked with `semantics { heading() }` (detail title, section titles).
+- [ ] Headings marked with `semantics { heading() }` (top bar title, section titles), each once: the detail header repeats
+  the name as plain text, so TalkBack's heading list does not have it twice.
 - [ ] Errors announced through a live region (`liveRegion = LiveRegionMode.Polite`).
-- [ ] Messages that replace the content without moving focus are polite live regions too: "No results"
+- [ ] Messages that replace the content without moving focus are polite live regions too: "No shows found for “…”."
   (`ScoutEmpty`) and the search hints ("type at least 2 characters", no rated shows), so TalkBack reads them after
-  the typed letter.
+  the typed letter. So are "Loading results", the detail's "Loading show" and the lists, which say how many shows they hold ("10 shows",
+  `search_results_count`) from a box around the list: the list itself changes on every scroll.
+- [ ] The search field keeps a name with text in it (the placeholder is its hint text) and keeps the focus after Clear.
+- [ ] Links are read as links, not buttons (`ScoutLinkButton`).
 - [ ] Text in `sp`, scalable; layouts survive 200% font scale without clipping or broken words (detail rows put the
-  label above the value from 1.5×; checked by a 200 % screenshot).
+  label above the value and the row subtitle wraps from 1.5×, `LARGE_FONT_SCALE`; checked by 200 % screenshots).
 - [ ] Visual separators ("·") are hidden from TalkBack: the header's mark is cleared, and a line of parts (the row's
   "2022 · Drama", the schedule's "Sunday · 22:00") is read with a pause instead (`readAsParts`); related lines are one
   merged item.
@@ -104,21 +110,23 @@ show is not running, or it ended the year it started) and full dates in English 
   open details" (`onClickLabel`, `search_open_details`).
 
 ## i18n
-- English only (owner decision, #103): `values/` alone, and the APK keeps only English resources
+- English only (owner decision): `values/` alone, and the APK keeps only English resources
   (`androidResources.localeFilters += "en"`), so library strings (Material, Compose, TalkBack labels) are English too.
   Why: the API has no Spanish (TVMaze has no language parameter; summaries and most titles come in English), so a
   Spanish interface read half translated. If the API served Spanish, the app would ship both languages with a
   language selector.
 - No hardcoded user-facing text: strings live in resources (`contentDescription` included); placeholders (`%1$s`,
   `%1$d`) for dynamic values, never concatenated fragments; `<plurals>` for counts (runtime minutes).
-- Strings with a number (`<plurals>`: runtime minutes, the too-short hint) go through `appPluralStringResource`
-  (`appResources()`, the resources resolved with `AppLocale`): the plural category and the digits of `%d` come from
+- Strings with a number (`<plurals>`: runtime minutes, the too-short hint, the results count) go through
+  `appPluralStringResource` (the resources resolved with `AppLocale`, by the private `appResources()`): the plural category and the digits of `%d` come from
   the resources' locale, so a phone in Russian would read "51 minute" and one in Arabic non-Latin digits. The
   activity's locale is not overridden, because the air time reads the phone's 12/24 h setting from it.
 - State stores `@StringRes`, not resolved strings: the reducer stays free of `Context`.
 - Names, summaries, genres, statuses and languages from TVMaze are shown as received. Only three title-case spellings
   go through strings in sentence case ("Science-Fiction" → "Science fiction", "To Be Determined" → "To be determined",
-  "In Development" → "In development"); any other value, known or not, is shown as received.
+  "In Development" → "In development"); any other value, known or not, is shown as received. Statuses are typed in
+  the domain (`ShowStatus`), so each known one has its string ("Running", "Ended") and an unknown one is
+  `Other`, shown as TVMaze sends it.
 - Dates, day names, times and numbers are formatted by the UI with one constant locale, `AppLocale` (`Locale.US`,
   `:core:designsystem`), whatever the phone's language: "Feb 20, 2022", "Sunday", rating "7.8". UI models keep the raw
   value; the detail's years ("2008–2013", "Since 2022") are written with `Int.toString`, never `String.format` (the phone's locale).
@@ -132,12 +140,12 @@ show is not running, or it ended the year it started) and full dates in English 
 Each screen has its own skeleton, shaped like its content (owner decision). The common skeleton guidance of design
 systems is that a skeleton imitates the real layout; when it cannot, a progress indicator is used instead.
 - A content composable that can be loading gets a `<Name>Skeleton` **in the same file** (`ShowRowSkeleton` next to
-  `ShowRow`), drawing a grey `ScoutSkeleton` block where each real component goes.
+  `ShowRow`), drawing a gray `ScoutSkeleton` block where each real component goes.
 - Both share the same size constants (poster size, paddings, spacing), so they cannot drift apart.
 - A skeleton line is as tall as the text it stands for: the height comes from the theme's type scale
   (`lineHeight` of the style, in dp at the current font scale), not from a copied number. The row and the detail
-  skeletons share one helper (`SkeletonLine` + `lineHeightDp`, the presentation module's `common` package): a bar
-  centred in a box of that height, so the row skeleton's title, subtitle and rating bars sit where those lines do.
+  skeletons share one helper (`SkeletonLine` + `lineHeightOf`, the presentation module's `common` package): a bar
+  centered in a box of that height, so the row skeleton's name, subtitle and rating bars sit where those lines do.
 - The screen's loading state repeats the row skeleton (lists) or composes section skeletons (detail).
 - The whole skeleton is one accessibility node with a "Loading" description (`clearAndSetSemantics`).
 - Every skeleton has a screenshot test next to its real counterpart's.
@@ -150,24 +158,30 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 
 ## Known limits
 - **Automatic retry** reacts only to the device *going* back online (the monitor's first value, the current state, is
-  ignored: it would repeat a request that just failed while online). If connectivity returns before the failed request
-  answers, the error stays until the user retries (keyboard Search or Retry); retrying on every error while online
-  could loop.
-- **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centred on screen (an
-  error's Retry) stays above the keyboard. Found on the device check of #12.
-- **Edge-to-edge lists** (owner decision, #86): the search list and the detail content scroll under the navigation
+  ignored: it would repeat a request that just failed while online). If connectivity returns while a request is in
+  flight and that request then fails with a connectivity error, it is retried once at once; if it settles any other
+  way, or another request starts before its answer (a new text, a cleared field), the retry is dropped, so a
+  network error that happens later while online is never repeated by itself. Each
+  reconnection allows one automatic retry only: a retry that fails the same way while the connection looks online
+  waits for the next reconnection (or a tap), since retrying on every error while online could loop.
+- **Keyboard:** screens draw edge to edge, so `ScoutScaffold` adds the IME inset; content centered on screen (an
+  error's Retry) stays above the keyboard.
+- **Edge-to-edge lists** (owner decision): the search list and the detail content scroll under the navigation
   bar; the bottom inset (bar or keyboard) is their content padding, so the last item clears it. Empty, error and
   hint states pad by it outside their own scroll. The JVM screenshots have no system bars, so this is checked on the phone
   (gesture and 3-button navigation, keyboard open).
-- **Automatic retry only while the screen is observed** (#86): a reconnection while the app is in the background
+- **Automatic retry only while the screen is observed**: a reconnection while the app is in the background
   (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it
-  retries once at once (`NetworkMonitor.retryWhenOnline`), so "we'll try again when you're back online" holds.
+  retries once at once (`retryConnectivityErrors`, over `NetworkMonitor.retryWhenOnline`). The note "We’ll try again
+  automatically when the connection comes back." shows only while the device is offline, when a reconnection is the
+  next thing that can happen, so it always holds.
+  A return keeps no retry for later: an error that happens after it while online waits for a reconnection or a tap.
 
 ## Pitfalls
 - Showing a spinner instead of the skeleton makes the layout jump when results arrive.
-- Showing `Empty` for a query shorter than 2 chars: that is `TooShort` (or the top-rated list when blank).
+- Showing `Empty` for a query shorter than 2 chars: that is `TooShort` (or the highly rated list when blank).
 - A Retry button without a 48 dp target or label is unusable with TalkBack.
 - A hardcoded string in a preview leaks into production when the preview code is reused.
 
 ## Related
-[presentation layer](../layers/presentation.md) · [errors](../architecture/errors.md) · templates: [screen](../templates/classes/screen.md) · [state](../templates/classes/state.md) · [ui model](../templates/classes/ui-model.md)
+[presentation layer](../layers/presentation.md) · [errors](../architecture/errors.md)

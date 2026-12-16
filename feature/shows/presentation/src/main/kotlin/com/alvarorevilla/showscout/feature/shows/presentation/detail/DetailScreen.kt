@@ -14,18 +14,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,18 +37,17 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
+import com.alvarorevilla.showscout.core.designsystem.component.framePadding
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
-import com.alvarorevilla.showscout.core.designsystem.component.withoutBottom
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
-import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.core.ui.effect.rememberMessageShower
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
 import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
-import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightDp
-import kotlinx.coroutines.launch
+import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightOf
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
 private val ScreenPadding = 16.dp
@@ -59,9 +58,9 @@ private val PosterWidth = 120.dp
 private val PosterHeight = 176.dp
 private val PosterShape = RoundedCornerShape(8.dp)
 
-private val TitleBarHeight = 24.dp
+private val NameBarHeight = 24.dp
 private val BodyBarHeight = 14.dp
-private val TitleBarWidth = 160.dp
+private val NameBarWidth = 160.dp
 private val SkeletonLineWidth = 96.dp
 private const val SKELETON_SUMMARY_LINES = 3
 private const val HEADER_LINES = 3
@@ -77,7 +76,7 @@ private val ParagraphLineWidth = Modifier.fillMaxWidth(SKELETON_WIDE_LINE)
 @Composable
 internal fun DetailRoute(
     showId: Int,
-    title: String,
+    knownName: String,
     onBack: () -> Unit,
     viewModel: DetailViewModel = hiltViewModel<DetailViewModel, DetailViewModel.Factory>(
         creationCallback = { factory -> factory.create(showId) }
@@ -85,19 +84,15 @@ internal fun DetailRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberScoutSnackbarState()
-    val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
+    val showMessage = rememberMessageShower(snackbar)
     ObserveEffects(viewModel.effect) { effect ->
         when (effect) {
             DetailEffect.NavigateBack -> onBack()
-
-            is DetailEffect.ShowMessage ->
-                // Its own coroutine: the snackbar waits until dismissed, the next effect must not.
-                scope.launch { snackbar.show(resources.getString(effect.messageRes)) }
+            is DetailEffect.DisplayMessage -> showMessage(effect.messageRes)
         }
     }
     DetailScreen(
-        title = title,
+        knownName = knownName,
         state = state,
         onEvent = viewModel::onEvent,
         snackbarState = snackbar
@@ -105,13 +100,13 @@ internal fun DetailRoute(
 }
 
 /**
- * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent]. [title]
- * is the name known from the tapped row: the top bar shows it until the loaded show's name is
- * there.
+ * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent].
+ * [knownName] is the name known from the tapped row: the top bar shows it until the loaded show's
+ * name is there.
  */
 @Composable
 internal fun DetailScreen(
-    title: String,
+    knownName: String,
     state: DetailState,
     onEvent: (DetailEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -122,7 +117,7 @@ internal fun DetailScreen(
         modifier = modifier,
         topBar = {
             ScoutTopAppBar(
-                title = (content as? DetailContent.Success)?.show?.name ?: title,
+                title = (content as? DetailContent.Success)?.show?.name ?: knownName,
                 onBack = { onEvent(DetailEvent.BackClicked) }
             )
         },
@@ -131,7 +126,7 @@ internal fun DetailScreen(
         // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes
         // inside the scroll; the error pads by it outside its own scroll.
         val bottomInset = padding.calculateBottomPadding()
-        Box(Modifier.padding(padding.withoutBottom()).fillMaxSize()) {
+        Box(Modifier.padding(framePadding(padding)).fillMaxSize()) {
             when (content) {
                 // The loading delay: nothing, so a cached show appears without a skeleton flash.
                 DetailContent.Starting -> Unit
@@ -139,42 +134,68 @@ internal fun DetailScreen(
                 DetailContent.Loading -> DetailSkeleton()
 
                 is DetailContent.Error -> ScoutError(
-                    error = content.error,
-                    onRetry = { onEvent(DetailEvent.Retry) },
+                    error = content.errorUi,
+                    isOffline = state.isOffline,
+                    onRetry = { onEvent(DetailEvent.RetryClicked) },
                     modifier = Modifier.padding(bottom = bottomInset),
                     onBack = { onEvent(DetailEvent.BackClicked) }
                 )
 
-                is DetailContent.Success -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(ScreenPadding)
-                        .padding(bottom = bottomInset),
-                    verticalArrangement = Arrangement.spacedBy(SectionSpacing)
-                ) {
-                    val show = content.show
-                    Header(show)
-                    show.summary?.let { summary ->
-                        Section(title = stringResource(R.string.detail_summary)) {
-                            DetailText(summary)
-                        }
-                    }
-                    DetailsSection(show)
-                    Links(show, onLinkError = { onEvent(DetailEvent.LinkFailed) })
-                }
+                is DetailContent.Success -> DetailBody(
+                    show = content.show,
+                    onLinkError = { onEvent(DetailEvent.LinkFailed) },
+                    bottomInset = bottomInset
+                )
             }
         }
     }
 }
 
 /**
- * Poster beside name, years, rating · network and genres: the important data fits on the first
- * screen, also in landscape and at 200 % font.
+ * The loaded show: header, summary and details, scrolling edge to edge, so [bottomInset] pads the
+ * end of the scroll, not the screen.
  */
 @Composable
-private fun Header(show: ShowDetailUiModel) {
-    Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
+private fun DetailBody(
+    show: ShowDetailUiModel,
+    onLinkError: () -> Unit,
+    bottomInset: Dp,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(ScreenPadding)
+            .padding(bottom = bottomInset),
+        verticalArrangement = Arrangement.spacedBy(SectionSpacing)
+    ) {
+        Header(show, onLinkError = onLinkError)
+        show.summary?.let { summary -> SummarySection(summary) }
+        DetailsSection(show)
+    }
+}
+
+/** The show's summary under its heading. */
+@Composable
+private fun SummarySection(summary: String, modifier: Modifier = Modifier) =
+    Section(title = stringResource(R.string.detail_summary), modifier = modifier) {
+        DetailText(summary)
+    }
+
+/**
+ * Poster beside name, years, rating · network, genres and the links: the important data fits on
+ * the first screen, also in landscape and at 200 % font. The links start where the text above
+ * them starts. *Rejected:* the links at the end of the screen, below the details, where they
+ * would be found only by scrolling.
+ */
+@Composable
+private fun Header(
+    show: ShowDetailUiModel,
+    onLinkError: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
         ScoutAsyncImage(
             url = show.posterUrl,
             // Decorative: the name next to it says what it is.
@@ -184,15 +205,14 @@ private fun Header(show: ShowDetailUiModel) {
                 .clip(PosterShape)
         )
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
+            // Not a heading: the top bar's title already is, and TalkBack's heading list would
+            // have the name twice.
             ScoutText(
                 text = show.name,
-                modifier = Modifier
-                    .semantics { heading() }
-                    .testTag(DetailTestTags.TITLE),
+                modifier = Modifier.testTag(DetailTestTags.NAME),
                 style = ScoutTheme.typography.headlineSmall
             )
-            // Years, rating · network and genres: one TalkBack item; the title stays its own
-            // heading.
+            // Years, rating · network and genres: one TalkBack item; the name stays its own item.
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.spacedBy(LineSpacing)
@@ -201,17 +221,19 @@ private fun Header(show: ShowDetailUiModel) {
                 RatingAndNetwork(show)
                 genresText(show.genres)?.let { DetailText(secondary = true, text = it) }
             }
+            Links(show, onLinkError)
         }
     }
 }
 
 /** "★ 7.8 · MGM+"; the separator is visual only, TalkBack skips it. */
 @Composable
-private fun RatingAndNetwork(show: ShowDetailUiModel) {
+private fun RatingAndNetwork(show: ShowDetailUiModel, modifier: Modifier = Modifier) {
     val rating = show.rating
     val network = show.network
     if (rating == null && network == null) return
     Row(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(LineSpacing),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -232,26 +254,30 @@ private fun RatingAndNetwork(show: ShowDetailUiModel) {
  * Loading version of the detail, line for line: the header's poster and its four lines, then the
  * "Summary" heading and its text. Each bar sits in a box as tall as the real line (the line height
  * of the text style it stands for, read from the theme), so nothing moves when the data replaces
- * it. One "Loading show" node for TalkBack.
+ * it. One "Loading show" node for TalkBack, a polite live region as in search: it replaces the
+ * content without moving focus, so TalkBack says it on its own.
  */
 @Composable
-private fun DetailSkeleton() {
+private fun DetailSkeleton(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.detail_loading)
     val typography = ScoutTheme.typography
-    val titleLine = typography.headlineSmall.lineHeightDp()
-    val sectionLine = typography.titleMedium.lineHeightDp()
-    val bodyLine = typography.bodyMedium.lineHeightDp()
+    val nameLine = lineHeightOf(typography.headlineSmall)
+    val sectionLine = lineHeightOf(typography.titleMedium)
+    val bodyLine = lineHeightOf(typography.bodyMedium)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .padding(ScreenPadding)
-            .clearAndSetSemantics { contentDescription = description },
+            .clearAndSetSemantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = description
+            },
         verticalArrangement = Arrangement.spacedBy(SectionSpacing)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
             ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
             Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-                SkeletonLine(titleLine, TitleBarHeight, Modifier.width(TitleBarWidth))
+                SkeletonLine(nameLine, NameBarHeight, Modifier.width(NameBarWidth))
                 repeat(HEADER_LINES) { SkeletonLine(bodyLine, BodyBarHeight, ValueLineWidth) }
             }
         }
@@ -279,7 +305,7 @@ private fun DetailErrorPreview() = ScoutTheme {
     DetailScreen(
         PreviewShow.name,
         DetailState(
-            DetailContent.Error(DataError.NotFound.toErrorUi())
+            DetailContent.Error(DataError.NotFound)
         ),
         onEvent = {}
     )

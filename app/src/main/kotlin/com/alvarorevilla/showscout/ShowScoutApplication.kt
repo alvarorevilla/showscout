@@ -15,7 +15,7 @@ import okhttp3.OkHttpClient
  * [OkHttpClient] (one connection pool and one configuration for API calls and posters).
  */
 @HiltAndroidApp
-class ShowScoutApplication :
+internal class ShowScoutApplication :
     Application(),
     SingletonImageLoader.Factory {
 

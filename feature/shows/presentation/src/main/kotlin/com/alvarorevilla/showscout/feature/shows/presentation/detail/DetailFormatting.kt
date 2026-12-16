@@ -18,7 +18,7 @@ import java.time.format.TextStyle
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
-// Formatting in [AppLocale], whatever the phone's language; the UI model keeps raw values, so
+// Formatting in `AppLocale`, whatever the phone's language; the UI model keeps raw values, so
 // what is shown and what is tested come from one place.
 
 /**
@@ -32,9 +32,15 @@ internal fun yearsText(years: Years): String = when (years) {
     is Years.Since -> stringResource(R.string.detail_years_since, years.year.toString())
 }
 
-/** "Feb 20, 2022". */
-internal fun LocalDate.formatted(): String =
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(AppLocale).format(this)
+/** "Feb 20, 2022". Immutable and thread-safe, so built once instead of per date. */
+private val mediumDateFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(AppLocale)
+
+/**
+ * [date] as "Feb 20, 2022". A function, not a `LocalDate` extension: the format is the detail's,
+ * not something every date in the module should offer.
+ */
+internal fun mediumDateText(date: LocalDate): String = mediumDateFormatter.format(date)
 
 /**
  * The schedule's parts: the days ("Monday, Thursday") and the time ("10:00 PM" / "22:00"), shown as
