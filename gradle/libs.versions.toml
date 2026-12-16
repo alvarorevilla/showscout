@@ -7,14 +7,16 @@ androidGradlePlugin = "9.5.3"
 kotlin = "2.5.0"
 ksp = "2.3.14"
 hilt = "2.60.1"
-# Hilt 2.60.1 reads Kotlin metadata with kotlin-metadata-jvm 2.3; Kotlin 2.5 classes need the matching version.
+# Hilt 2.60.1 reads Kotlin metadata with kotlin-metadata-jvm 2.3; Kotlin 2.5 classes need the
+# matching version.
 kotlinMetadataJvm = "2.5.0"
 
 # Quality tooling (configured once in build-logic)
 composeRules = "0.6.10"
-# detekt 2 (alpha) on purpose: its type resolution runs on Kotlin 2.5's own analysis. detekt 1.23.8 embeds the
-# Kotlin 2.0.21 compiler, which cannot read the metadata of Kotlin 2.2+ libraries (coroutines 1.11), so with
-# type resolution it reports false findings (a `suspend` function calling `collect` flagged as redundant).
+# detekt 2 (alpha) on purpose: its type resolution runs on Kotlin 2.5's own analysis. detekt 1.23.8
+# embeds the Kotlin 2.0.21 compiler, which cannot read the metadata of Kotlin 2.2+ libraries
+# (coroutines 1.11), so with type resolution it reports false findings (a `suspend` function calling
+# `collect` flagged as redundant).
 detekt = "2.0.0-alpha.8"
 kover = "0.9.11"
 ktlint = "1.8.0"
@@ -109,9 +111,10 @@ roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi
 roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule", version.ref = "roborazzi" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 
-# Gradle plugin APIs used by build-logic to configure extensions (compileOnly: the build provides them at runtime).
-# Plugins that are only applied by id (KSP, Hilt) need no compile dependency; quality plugins and the
-# Compose compiler (stability configuration, reports) are configured through their extensions, so their APIs are needed.
+# Gradle plugin APIs used by build-logic to configure extensions (compileOnly: the build provides
+# them at runtime). Plugins that are only applied by id (KSP, Hilt) need no compile dependency;
+# quality plugins and the Compose compiler (stability configuration, reports) are configured
+# through their extensions, so their APIs are needed.
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-compiler-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }

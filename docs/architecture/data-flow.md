@@ -43,7 +43,7 @@ Tapping a row sends `ShowClicked(id, name)`, which becomes `SearchEffect.Navigat
 
 ## Why
 - **The ViewModel normalizes, the planner only runs loads**: what counts as a new search is decided once, against the state, so the planner can be tested without the text rules.
-- **Results come back as `SearchResult`s, not direct state writes**, so every state transition lives in one pure `reduce` and is testable without coroutines.
+- **Results come back as `SearchResult`s, not direct state writes**, so every state transition lives in one pure `reduce`, testable as a plain function.
 - **Map at each boundary** so a TVMaze schema change touches only DTOs and mappers, and the UI never sees a DTO or a domain entity. The UI model keeps raw values and the composables format them with `AppLocale` (decision "Numbers in the UI").
 - **Cache below the repository interface**: domain and presentation do not know a cache exists; it can change without touching them.
 
