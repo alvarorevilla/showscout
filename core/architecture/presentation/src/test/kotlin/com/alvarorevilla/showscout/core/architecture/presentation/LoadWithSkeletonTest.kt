@@ -4,6 +4,7 @@ import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import kotlin.test.assertEquals
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -13,60 +14,58 @@ import org.junit.Test
 
 /**
  * The one load of every screen: the skeleton only after the loading delay, images of a success
- * preloaded before it is shown, and the outcome folded into the screen's result.
+ * preloaded before it is shown, and the outcome folded into the screen's result, as one flow.
  */
 class LoadWithSkeletonTest {
 
     private val preloader = RecordingPreloader()
-    private var loadings = 0
 
     @Test
     fun `GIVEN a success with images WHEN loaded THEN they are preloaded, then its result`() =
         runTest {
             // When
-            val result = preloader.loadWithSkeleton(
+            val results = preloader.loadWithSkeleton(
                 request = { Outcome.Success(IMAGES) },
                 imagesOf = { it },
-                onLoading = { loadings++ },
+                loading = LOADING,
                 onSuccess = { SUCCESS },
                 onFailure = { FAILURE }
-            )
+            ).toList()
 
             // Then
-            assertEquals(SUCCESS, result)
+            assertEquals(listOf(SUCCESS), results)
             assertEquals(listOf(IMAGES), preloader.batches)
-            assertEquals(0, loadings)
         }
 
     @Test
     fun `GIVEN a success without images WHEN loaded THEN no preload call`() = runTest {
         // When
-        val result = preloader.loadWithSkeleton(
+        val results = preloader.loadWithSkeleton(
             request = { Outcome.Success(emptyList<String>()) },
             imagesOf = { it },
-            onLoading = { loadings++ },
+            loading = LOADING,
             onSuccess = { SUCCESS },
             onFailure = { FAILURE }
-        )
+        ).toList()
 
         // Then
-        assertEquals(SUCCESS, result)
+        assertEquals(listOf(SUCCESS), results)
         assertEquals(emptyList(), preloader.batches)
     }
 
     @Test
     fun `GIVEN a failure WHEN loaded THEN nothing preloaded and the failure result`() = runTest {
         // When
-        val result = preloader.loadWithSkeleton(
+        val results = preloader.loadWithSkeleton(
             request = { Outcome.Failure(DataError.Network) },
             imagesOf = { _: List<String> -> IMAGES },
-            onLoading = { loadings++ },
+            loading = LOADING,
             onSuccess = { SUCCESS },
             onFailure = { error -> if (error == DataError.Network) FAILURE else SUCCESS }
-        )
+        ).toList()
 
         // Then
-        assertEquals(FAILURE, result)
+        assertEquals(listOf(FAILURE), results)
         assertEquals(emptyList(), preloader.batches)
     }
 
@@ -75,27 +74,26 @@ class LoadWithSkeletonTest {
         runTest {
             // Given
             preloader.delayMs = SLOW_MS
-            var result: String? = null
+            val results = mutableListOf<String>()
             launch {
-                result = preloader.loadWithSkeleton(
+                preloader.loadWithSkeleton(
                     request = { Outcome.Success(IMAGES) },
                     imagesOf = { it },
-                    onLoading = { loadings++ },
+                    loading = LOADING,
                     onSuccess = { SUCCESS },
                     onFailure = { FAILURE }
-                )
+                ).collect { results += it }
             }
 
             // When
             advanceTimeBy(LOADING_DELAY_MS + 1)
             runCurrent()
-            val whilePreloading = listOf(loadings, result)
+            val whilePreloading = results.toList()
             advanceUntilIdle()
 
             // Then
-            assertEquals(listOf<Any?>(1, null), whilePreloading)
-            assertEquals(SUCCESS, result)
-            assertEquals(1, loadings)
+            assertEquals(listOf(LOADING), whilePreloading)
+            assertEquals(listOf(LOADING, SUCCESS), results)
         }
 
     /** Records each batch and takes [delayMs] of virtual time. */
@@ -112,6 +110,7 @@ class LoadWithSkeletonTest {
     private companion object {
         const val IMAGE = "https://static.tvmaze.com/poster"
         val IMAGES = listOf(IMAGE)
+        const val LOADING = "skeleton"
         const val SUCCESS = "shown"
         const val FAILURE = "failed"
         const val SLOW_MS = 1_000L

@@ -15,12 +15,11 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.common.linkFailedEffect
+import com.alvarorevilla.showscout.feature.shows.presentation.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -114,7 +113,11 @@ internal class SearchViewModel @Inject constructor(
             // that already ran and succeeded is not sent again.
             SearchEvent.Submitted -> {
                 followField(fieldText)
-                planner.submit(failed = currentState.content is SearchContent.Error)
+                if (currentState.content is SearchContent.Error) {
+                    planner.retry()
+                } else {
+                    planner.submit()
+                }
             }
 
             // The field's text again, now, canceling whatever is in flight.
@@ -124,7 +127,10 @@ internal class SearchViewModel @Inject constructor(
                 SearchEffect.NavigateToDetail(event.showId, event.name)
             )
 
-            SearchEvent.LinkFailed -> sendEffect(linkFailedEffect(SearchEffect::DisplayMessage))
+            // A link no app could open: a message instead of a crash, one string for both screens.
+            SearchEvent.LinkFailed -> sendEffect(
+                SearchEffect.DisplayMessage(R.string.error_no_app_for_link)
+            )
         }
     }
 
@@ -224,16 +230,13 @@ internal class SearchViewModel @Inject constructor(
         query: String,
         request: suspend () -> ShowOutcome<List<Show>>,
         loaded: (List<Show>) -> SearchResult
-    ): Flow<SearchResult> = channelFlow {
-        val result = imagePreloader.loadWithSkeleton(
-            request = request,
-            imagesOf = { shows -> shows.take(VISIBLE_ROWS).mapNotNull(Show::posterSmallUrl) },
-            onLoading = { send(SearchResult.Loading(query)) },
-            onSuccess = loaded,
-            onFailure = { error -> SearchResult.Failed(query, error) }
-        )
-        send(result)
-    }
+    ): Flow<SearchResult> = imagePreloader.loadWithSkeleton(
+        request = request,
+        imagesOf = { shows -> shows.take(VISIBLE_ROWS).mapNotNull(Show::posterSmallUrl) },
+        loading = SearchResult.Loading(query),
+        onSuccess = loaded,
+        onFailure = { error -> SearchResult.Failed(query, error) }
+    )
 
     /**
      * One write to the field, as `snapshotFlow` reports it. A plain class, so two are never equal:

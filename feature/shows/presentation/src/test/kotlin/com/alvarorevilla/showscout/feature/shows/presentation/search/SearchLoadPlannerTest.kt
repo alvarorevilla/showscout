@@ -133,7 +133,7 @@ class SearchLoadPlannerTest {
             planner.type(QUERY)
 
             // When
-            planner.submit(failed = false)
+            planner.submit()
             runCurrent()
             val immediately = started.toList()
             settle()
@@ -144,31 +144,17 @@ class SearchLoadPlannerTest {
         }
 
     @Test
-    fun `GIVEN a search that ran and succeeded WHEN submitted THEN no new load`() = runTest {
+    fun `GIVEN a search that ran WHEN submitted THEN no new load`() = runTest {
         // Given
         val planner = plannerFor(QUERY)
         settle()
 
         // When
-        planner.submit(failed = false)
+        planner.submit()
         settle()
 
         // Then
         assertEquals(listOf(QUERY), started)
-    }
-
-    @Test
-    fun `GIVEN a failed search WHEN submitted THEN the same text again, at once`() = runTest {
-        // Given
-        val planner = plannerFor(QUERY)
-        settle()
-
-        // When
-        planner.submit(failed = true)
-        runCurrent()
-
-        // Then
-        assertEquals(listOf(QUERY, QUERY), started)
     }
 
     @Test

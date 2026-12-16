@@ -8,7 +8,7 @@ import com.alvarorevilla.showscout.core.architecture.presentation.loadWithSkelet
 import com.alvarorevilla.showscout.core.architecture.presentation.retryConnectivityErrors
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.common.linkFailedEffect
+import com.alvarorevilla.showscout.feature.shows.presentation.R
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -16,7 +16,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -97,7 +96,10 @@ internal class DetailViewModel @AssistedInject constructor(
         // Also the recovery of NotFound: going back is the only thing that can help.
         DetailEvent.BackClicked -> sendEffect(DetailEffect.NavigateBack)
 
-        DetailEvent.LinkFailed -> sendEffect(linkFailedEffect(DetailEffect::DisplayMessage))
+        // A link no app could open: a message instead of a crash, one string for both screens.
+        DetailEvent.LinkFailed -> sendEffect(
+            DetailEffect.DisplayMessage(R.string.error_no_app_for_link)
+        )
     }
 
     override fun reduce(state: DetailState, result: DetailResult): DetailState = when (result) {
@@ -119,16 +121,13 @@ internal class DetailViewModel @AssistedInject constructor(
      * poster is ready too (the preloader caps the wait), and shows only if both take longer than
      * the loading delay. Errors arrive as `Outcome.Failure`: nothing is caught here.
      */
-    private fun loadShow(id: Int): Flow<DetailResult> = channelFlow {
-        val result = imagePreloader.loadWithSkeleton(
-            request = { getShow(id) },
-            imagesOf = { show -> listOfNotNull(show.posterLargeUrl) },
-            onLoading = { send(DetailResult.Loading) },
-            onSuccess = DetailResult::Loaded,
-            onFailure = DetailResult::Failed
-        )
-        send(result)
-    }
+    private fun loadShow(id: Int): Flow<DetailResult> = imagePreloader.loadWithSkeleton(
+        request = { getShow(id) },
+        imagesOf = { show -> listOfNotNull(show.posterLargeUrl) },
+        loading = DetailResult.Loading,
+        onSuccess = DetailResult::Loaded,
+        onFailure = DetailResult::Failed
+    )
 
     /** Used by the navigation entry through `hiltViewModel(creationCallback = …)`. */
     @AssistedFactory
