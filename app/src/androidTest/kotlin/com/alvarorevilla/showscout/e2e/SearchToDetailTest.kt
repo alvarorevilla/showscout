@@ -27,10 +27,7 @@ import mockwebserver3.MockResponse
 import org.junit.Rule
 import org.junit.Test
 
-/**
- * The app as in production, with MockWebServer serving real TVMaze responses as the only fake.
- * Not covered: the app's image loader (HiltTestApplication replaces ShowScoutApplication).
- */
+/** The app as in production; MockWebServer serving real TVMaze responses is the only fake. */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
 internal class SearchToDetailTest {

@@ -66,7 +66,8 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
 
     /**
      * Work only while the screen is observed: canceled 5 s after the last observer leaves, run
-     * again for the next one, with [isReturning] true.
+     * again for the next one, with [isReturning] true. Overriders suspend while the work runs and
+     * launch only inside `coroutineScope`.
      */
     protected open suspend fun whileObserved(isReturning: Boolean): Unit = Unit
 

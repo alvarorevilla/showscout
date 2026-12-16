@@ -104,10 +104,10 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 - Previews: one per state, light and dark where colors matter.
 
 ## Comments
-- **KDoc states intent in 1–2 lines**, and only where the name and signature do not already say it: a KDoc that
+- **KDoc states intent in 1–3 lines**, and only where the name and signature do not already say it: a KDoc that
   restates the name goes, and obvious private helpers get none. A grader skims any file and sees its intent in seconds.
-- **Rejected alternatives live only in [decisions](../architecture/decisions.md)**, never in KDoc. A KDoc may end with
-  `See decision "X".` when the reason is not obvious from the code.
+- **Rejected alternatives never go in code** (KDoc or comments); they live in docs, mainly
+  [decisions](../architecture/decisions.md). A KDoc may end with `See decision "X".` when the reason is not obvious.
 - **Inline `//` comments only for a non-obvious why**, in one line where possible. The guard labels stay as written:
   `// required by the brief: …` marks what the statement asks for, `// hardening: …` a protection beyond it.
 - Tests: one KDoc line per class saying what it proves; a test's name is its documentation. A comment explains only a

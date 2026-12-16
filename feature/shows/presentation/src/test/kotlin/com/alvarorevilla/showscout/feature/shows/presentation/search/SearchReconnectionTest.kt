@@ -126,7 +126,7 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
             reconnectDuringTheLoad()
 
             // When: the field is cleared before the answer, and the start list fails online
-            type(EMPTY_QUERY)
+            type(BLANK_QUERY)
             advanceUntilIdle()
 
             // Then: the start list was loaded once; its error waits for a reconnection or a tap

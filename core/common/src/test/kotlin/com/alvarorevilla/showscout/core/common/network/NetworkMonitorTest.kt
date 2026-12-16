@@ -12,10 +12,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * A reconnection retries once: the error waiting for it, or the outcome of the load in flight
- * across it. A return to the screen retries only an error already on it.
- */
+/** A reconnection retries once; a return to the screen retries only an error already on it. */
 class NetworkMonitorTest {
 
     private val online = MutableStateFlow(true)

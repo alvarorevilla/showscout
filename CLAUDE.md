@@ -10,7 +10,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 2. **Dependencies point inward.** `presentation → domain ← data`; `core` never depends on a feature; features never depend on each other. → [modules](docs/architecture/modules.md)
 3. **Never swallow cancellation.** `CancellationException` is always rethrown; no `runCatching` in suspend code. → [cancellation](docs/architecture/cancellation.md)
 4. **Errors are values.** Repositories and use cases return `Outcome<T, DataError>`; nothing throws for control flow. → [errors](docs/architecture/errors.md)
-5. **KDoc states intent in 1–2 lines**, and only where the name and signature do not already say it; obvious private helpers get none. Rejected alternatives live only in [decisions](docs/architecture/decisions.md): a KDoc may end with `See decision "X".` when the reason is not obvious. Inline `//` comments only for a non-obvious why; the guard labels (`// required by the brief: …`, `// hardening: …`) stay. → [code style](docs/conventions/code-style.md#comments)
+5. **KDoc states intent in 1–3 lines**, and only where the name and signature do not already say it; obvious private helpers get none. Rejected alternatives never go in code (KDoc or comments); they live in docs, mainly [decisions](docs/architecture/decisions.md): a KDoc may end with `See decision "X".` when the reason is not obvious. Inline `//` comments only for a non-obvious why; the guard labels (`// required by the brief: …`, `// hardening: …`) stay. → [code style](docs/conventions/code-style.md#comments)
 6. **Commits and PRs are authored by the repository owner only**, with no co-author trailers or tool footers.
 7. **Never push red.** No CI exists: run the pre-push check below before every push.
 

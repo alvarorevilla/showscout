@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout.buildlogic
 
-/** Class and annotation patterns excluded from coverage. */
 internal object KoverExclusion {
     const val COMPOSABLE = "androidx.compose.runtime.Composable"
     const val PREVIEW = "androidx.compose.ui.tooling.preview.Preview"

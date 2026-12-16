@@ -8,7 +8,7 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 
-// Only "Science-Fiction" is rewritten. See decision "TVMaze values in the UI".
+// "Science-Fiction" is the only genre rewritten. See decision "TVMaze values in the UI".
 private const val GENRE_SCIENCE_FICTION = "Science-Fiction"
 
 private val genreNames = mapOf(GENRE_SCIENCE_FICTION to R.string.genre_science_fiction)

@@ -13,7 +13,6 @@ internal object ModulePath {
     const val FEATURE_SHOWS_PRESENTATION = ":feature:shows:presentation"
 }
 
-/** Gradle dependency configurations. */
 internal object Configuration {
     const val ANDROID_TEST_IMPLEMENTATION = "androidTestImplementation"
     const val ANNOTATION_PROCESSOR = "annotationProcessor"

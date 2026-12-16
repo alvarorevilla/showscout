@@ -14,7 +14,10 @@ interface ImagePreloader {
     suspend fun preload(urls: List<String>)
 }
 
-/** [load] each distinct URL in parallel, for at most [IMAGE_WAIT_MS]; it returns on failure. */
+/**
+ * [load] each distinct URL in parallel, for at most [IMAGE_WAIT_MS]. [load] must return, not
+ * throw, on a failed image.
+ */
 suspend fun preloadImages(urls: List<String>, load: suspend (String) -> Unit) {
     if (urls.isEmpty()) return
     withTimeoutOrNull(IMAGE_WAIT_MS) {

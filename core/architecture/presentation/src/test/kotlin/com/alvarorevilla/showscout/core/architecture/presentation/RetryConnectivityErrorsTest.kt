@@ -10,10 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * A connectivity error is retried once per reconnection while observed: on screen then, or the
- * outcome of the load in flight across it; anything else drops the retry.
- */
+/** A connectivity error is retried once per reconnection, only while observed. */
 class RetryConnectivityErrorsTest {
 
     private val monitor = TestNetworkMonitor(online = true)

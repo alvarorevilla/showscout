@@ -120,7 +120,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceTimeBy(DEBOUNCE_MS + LOADING_DELAY_MS + 1)
 
             // When
-            type(EMPTY_QUERY)
+            type(BLANK_QUERY)
             advanceUntilIdle()
 
             // Then: the search was canceled; its results never reached the screen

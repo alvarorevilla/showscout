@@ -98,7 +98,7 @@ class SearchFieldWritesTest {
         ).performClick()
 
         // Then: the field is blank and the rows are gone in the same frame
-        assertNextFrameShows(EMPTY_QUERY, QUERY_ROW)
+        assertNextFrameShows(BLANK_QUERY, QUERY_ROW)
     }
 
     @Test
@@ -113,8 +113,8 @@ class SearchFieldWritesTest {
         settle()
 
         // Then: state and saved copy follow the field, the start list shows, loaded once
-        assertEquals(EMPTY_QUERY, viewModel.state.value.query)
-        assertEquals(EMPTY_QUERY, handle[KEY_QUERY])
+        assertEquals(BLANK_QUERY, viewModel.state.value.query)
+        assertEquals(BLANK_QUERY, handle[KEY_QUERY])
         composeRule.onNodeWithText(TOP_ROW).assertExists()
         assertEquals(1, repository.indexRequestCount)
     }
@@ -183,19 +183,18 @@ class SearchFieldWritesTest {
         startOnRows()
 
         // When: blank, then keyboard Search, both before the field's change is applied
-        field.performTextReplacement(EMPTY_QUERY)
+        field.performTextReplacement(BLANK_QUERY)
         field.performImeAction()
         settle()
 
         // Then: never left on the skeleton
-        assertEquals(EMPTY_QUERY, viewModel.state.value.query)
+        assertEquals(BLANK_QUERY, viewModel.state.value.query)
         composeRule.onNodeWithText(TOP_ROW).assertExists()
         composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
             .assertDoesNotExist()
     }
 
     private companion object {
-        const val EMPTY_QUERY = ""
         const val QUERY = "from"
         const val MORE_TEXT = " x"
         const val LONGER_QUERY = "from x"

@@ -65,13 +65,13 @@ attempts                                    // MutableStateFlow<Attempt(request,
             emitAll(run(attempt.request).map { Answer(attempt, it) })
         }
     }
-    .filter { it.attempt == attempts.value } // an answer of a replaced attempt never arrives
+    .filter { it.attempt == attempts.value } // drops an answer of a replaced attempt, should one arrive after its cancel
 ```
 | Input | Load | Effect |
 |---|---|---|
 | Typed text (normalized text changed) | waits for the debounce | The running load is canceled now; the new one waits 350 ms, so fast typing sends one request |
 | Same normalized text (a trailing space) | none | Nothing restarts, no state is emitted; `followField` decides it against the state's query |
-| Keyboard Search | immediate | Follows the field, then searches its text now; ignored if that search already ran and succeeded |
+| Keyboard Search | immediate | Follows the field, then searches its text now; ignored once that search has started; after an error it acts as Retry |
 | Retry, back online after a connectivity error | immediate, next attempt | Follows the field, then runs its text again now (the runner's attempt number makes it a new value) |
 | Restored query (process death) | immediate | Runs once, at start |
 
@@ -99,7 +99,7 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - **Cancel at the keystroke, debounce inside the load.** With `debounce` before `flatMapLatest`, the running search would stay alive for 350 ms after the text changes, and an answer landing then would show under the new text. *Rejected:* canceling only when the debounce emits.
 - **Retry and keyboard Search as new loads** instead of a separate `launch`: they are canceled by a new text exactly like any other load. A side `launch` could finish after a newer query and show stale data.
 - **One owner of the text.** The field's `TextFieldState` holds it; the saved copy, the normalized query (`SearchState.query`, the query the content belongs to) and the load are derived from it by `followField`. Search, Retry and every result follow the field first, so none acts on an older copy. *Rejected:* copies in the state, the saved handle, the requested and the started load, kept in step by a snapshot counter (`fieldSyncs`).
-- **Nothing runs inside an edit; one `snapshotFlow` follows every committed write.** The field's `InputTransformation` only caps the length. It is an API to change or reject input: it runs before the edit commits (a load answering inside it re-followed the old text and left the state on it, or on the skeleton for good), it also runs on cursor moves, and the clear button, undo and programmatic writes skip it. `snapshotFlow` sees every write, of any kind, once committed. *Rejected:* following edits from the transformation.
+- **Nothing runs inside an edit; one `snapshotFlow` follows every committed write.** The field's `InputTransformation` only caps the length. It is an API to change or reject input: it runs before the edit commits (a load answering inside it would re-follow the old text and leave the state on it, or on the skeleton for good), it also runs on cursor moves, and the clear button, undo and programmatic writes skip it. `snapshotFlow` sees every write, of any kind, once committed. *Rejected:* following edits from the transformation.
 - **The state moves before the load.** `followField` dispatches `QueryChanged` before `planner.type`: on `Dispatchers.Main.immediate` a load whose answer needs no suspension (cached list, posters in memory) runs inside `type`, and its result must find the state already on its query. *Rejected:* deferring every answer with `yield()` (an unconfined dispatcher does not defer it, and on the phone it costs a frame).
 - **The screen withholds content of another text.** The state follows at the snapshot apply, which can come a frame after the field draws a write; `SearchScreen` draws `SearchState.contentFor(field text)` in a `derivedStateOf`, the waiting content when the state's query is not the field's. It is the one guarantee of "never a frame of another text's content" for every kind of write, and it recomposes the content only when its answer changes, not per keystroke. The reducer still owns the content. *Rejected:* routing the clear button through the ViewModel (undo and programmatic writes would still need the check, and the field would get a second write path).
 - **`snapshotFlow` of a never-equal value** (`FieldWrite`). `snapshotFlow` drops a value equal to the last it emitted, but Search, Retry and each result follow the field ahead of it, before the apply: the field can return to the last emitted text ("from" → "lost", Search, → "from" within one apply) while the state and the load are "lost".

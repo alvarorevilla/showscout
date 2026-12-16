@@ -8,10 +8,7 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The air time follows the phone's 12/24 h setting, in English whatever the phone's language.
- * Robolectric for Android's ICU data; a 12 h time is checked by parts (narrow no-break space).
- */
+/** The air time follows the phone's 12/24 h setting, in English whatever the phone's language. */
 @RunWith(AndroidJUnit4::class)
 class DetailFormattingTest {
 
