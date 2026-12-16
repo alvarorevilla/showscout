@@ -31,7 +31,7 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 # Install on a connected device or emulator
 ./gradlew installDebug
 
-# Unit tests
+# Unit tests (full pre-push check: docs/conventions/git-workflow.md)
 ./gradlew testDebugUnitTest
 
 # End-to-end tests on a connected device

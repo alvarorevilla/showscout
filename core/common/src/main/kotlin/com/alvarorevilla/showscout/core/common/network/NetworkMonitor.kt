@@ -31,7 +31,7 @@ suspend fun NetworkMonitor.retryWhenOnline(
                 retryForLoad = null
                 if (online && (index > 0 || isReturning)) {
                     if (status == ContentStatus.WaitingForNetwork) retry()
-                    // Not on a return: that load started online; an online error is never retried.
+                    // On a return no reconnection was seen: no load in flight is owed a retry.
                     if (index > 0) retryForLoad = status as? ContentStatus.Loading
                 }
             } else if (retryForLoad != null && status != retryForLoad) {

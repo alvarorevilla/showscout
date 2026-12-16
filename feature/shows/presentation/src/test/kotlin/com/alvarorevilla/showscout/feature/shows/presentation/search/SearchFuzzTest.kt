@@ -42,7 +42,7 @@ class SearchFuzzTest {
 
     /** Moved on by each new search shown and each Retry; no older epoch's request completes. */
     private var epoch = 0
-    private var shownQuery = EMPTY_QUERY
+    private var shownQuery = BLANK_QUERY
 
     /** A typed text whose snapshot apply waits for the next frame, as Compose sends it. */
     private var applyPending = false
@@ -62,7 +62,7 @@ class SearchFuzzTest {
             listOf(QUEUED, EAGER).forEach { eager ->
                 violations.clear()
                 epoch = 0
-                shownQuery = EMPTY_QUERY
+                shownQuery = BLANK_QUERY
                 applyPending = false
                 val main = if (eager) UnconfinedTestDispatcher() else StandardTestDispatcher()
                 Dispatchers.setMain(main)
@@ -250,7 +250,6 @@ class SearchFuzzTest {
         const val MAX_INDEX_MS = 400L
         const val FAILURE_ODDS = 4
         const val DEFERRED_APPLY_ODDS = 3
-        const val EMPTY_QUERY = ""
         const val RESULT_PREFIX = "R:"
         const val HIGHLY_RATED_NAME = "TOP"
         const val EMITTED = "emitted"
@@ -266,7 +265,7 @@ class SearchFuzzTest {
 
         /** With spaces, a no-break space, one character and blank, as typed or pasted. */
         val TEXTS = listOf(
-            EMPTY_QUERY,
+            BLANK_QUERY,
             SPACE,
             ONE_CHARACTER,
             TWO_CHARACTERS,

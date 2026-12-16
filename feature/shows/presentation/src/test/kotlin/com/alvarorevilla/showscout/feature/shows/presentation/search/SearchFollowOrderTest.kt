@@ -39,7 +39,7 @@ class SearchFollowOrderTest {
      * Runs [scenario] on a fresh ViewModel for each main dispatcher and answer delay; fails with
      * every combination that broke, by name.
      */
-    private fun everywhere(saved: String = EMPTY_QUERY, scenario: TestScope.() -> Unit) {
+    private fun everywhere(saved: String = BLANK_QUERY, scenario: TestScope.() -> Unit) {
         val failures = mutableMapOf<String, String?>()
         listOf(QUEUED, EAGER).forEach { eager ->
             listOf(NO_DELAY, SLOW_MS).forEach { answerMs ->
@@ -110,16 +110,16 @@ class SearchFollowOrderTest {
             val before = states.size
 
             // When
-            writeAndApply(EMPTY_QUERY)
+            writeAndApply(BLANK_QUERY)
 
             // Then: every later state and the saved copy are the blank field's; one more list load
             assertEquals(
-                listOf(EMPTY_QUERY),
+                listOf(BLANK_QUERY),
                 states.drop(before).map(SearchState::query).distinct()
             )
             assertEquals(listOf(HIGHLY_RATED_NAME), shownNames())
             assertEquals(INDEX_REQUESTS_AFTER_CLEAR, repository.indexRequestCount)
-            assertEquals(EMPTY_QUERY, handle[KEY_QUERY])
+            assertEquals(BLANK_QUERY, handle[KEY_QUERY])
         }
 
     @Test
@@ -129,7 +129,7 @@ class SearchFollowOrderTest {
             writeAndApply(QUERY)
 
             // When
-            write(EMPTY_QUERY)
+            write(BLANK_QUERY)
             viewModel.onEvent(SearchEvent.Submitted)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
@@ -152,7 +152,7 @@ class SearchFollowOrderTest {
             advanceUntilIdle()
 
             // Then
-            assertEquals(EMPTY_QUERY, viewModel.state.value.query)
+            assertEquals(BLANK_QUERY, viewModel.state.value.query)
             assertIs<SearchContent.HighlyRated>(viewModel.state.value.content)
         }
 
@@ -195,7 +195,6 @@ class SearchFollowOrderTest {
         }
 
     private companion object {
-        const val EMPTY_QUERY = ""
         const val SPACE = " "
         const val QUERY = "from"
         const val NEWER_QUERY = "lost"

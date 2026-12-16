@@ -27,7 +27,7 @@ class SearchLoadPlannerTest {
         emit(query)
     }
 
-    private fun TestScope.plannerFor(initialQuery: String = EMPTY_QUERY): SearchLoadPlanner {
+    private fun TestScope.plannerFor(initialQuery: String = BLANK_QUERY): SearchLoadPlanner {
         val planner = SearchLoadPlanner(initialQuery)
         backgroundScope.launch { planner.results(::fetch).collect { answered += it } }
         runCurrent()
@@ -64,8 +64,8 @@ class SearchLoadPlannerTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(EMPTY_QUERY), beforeDebounce)
-        assertEquals(listOf(EMPTY_QUERY, QUERY), started)
+        assertEquals(listOf(BLANK_QUERY), beforeDebounce)
+        assertEquals(listOf(BLANK_QUERY, QUERY), started)
     }
 
     @Test
@@ -81,7 +81,7 @@ class SearchLoadPlannerTest {
         settle()
 
         // Then
-        assertEquals(listOf(EMPTY_QUERY, QUERY), started)
+        assertEquals(listOf(BLANK_QUERY, QUERY), started)
     }
 
     @Test
@@ -93,11 +93,11 @@ class SearchLoadPlannerTest {
         // When
         planner.type(ONE_CHARACTER)
         runCurrent()
-        planner.type(EMPTY_QUERY)
+        planner.type(BLANK_QUERY)
         runCurrent()
 
         // Then: both started at once, as typed
-        assertEquals(listOf(QUERY, ONE_CHARACTER, EMPTY_QUERY), started)
+        assertEquals(listOf(QUERY, ONE_CHARACTER, BLANK_QUERY), started)
     }
 
     @Test
@@ -132,8 +132,8 @@ class SearchLoadPlannerTest {
             settle()
 
             // Then
-            assertEquals(listOf(EMPTY_QUERY, QUERY), immediately)
-            assertEquals(listOf(EMPTY_QUERY, QUERY), started)
+            assertEquals(listOf(BLANK_QUERY, QUERY), immediately)
+            assertEquals(listOf(BLANK_QUERY, QUERY), started)
         }
 
     @Test
@@ -226,7 +226,6 @@ class SearchLoadPlannerTest {
         }
 
     private companion object {
-        const val EMPTY_QUERY = ""
         const val ONE_CHARACTER = "f"
         const val PARTIAL_QUERY = "fr"
         const val QUERY = "from"
