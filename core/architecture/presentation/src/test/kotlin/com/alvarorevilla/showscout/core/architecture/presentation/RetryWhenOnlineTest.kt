@@ -1,8 +1,9 @@
-package com.alvarorevilla.showscout.core.common.network
+package com.alvarorevilla.showscout.core.architecture.presentation
 
-import com.alvarorevilla.showscout.core.common.network.ContentStatus.Loading
-import com.alvarorevilla.showscout.core.common.network.ContentStatus.Settled
-import com.alvarorevilla.showscout.core.common.network.ContentStatus.WaitingForNetwork
+import com.alvarorevilla.showscout.core.architecture.presentation.ContentStatus.Loading
+import com.alvarorevilla.showscout.core.architecture.presentation.ContentStatus.Settled
+import com.alvarorevilla.showscout.core.architecture.presentation.ContentStatus.WaitingForNetwork
+import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 /** A reconnection retries once; a return to the screen retries only an error already on it. */
-class NetworkMonitorTest {
+class RetryWhenOnlineTest {
 
     private val online = MutableStateFlow(true)
     private val content = MutableStateFlow<ContentStatus>(WaitingForNetwork)

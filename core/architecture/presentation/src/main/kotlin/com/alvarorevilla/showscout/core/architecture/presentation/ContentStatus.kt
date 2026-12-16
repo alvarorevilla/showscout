@@ -1,7 +1,7 @@
-package com.alvarorevilla.showscout.core.common.network
+package com.alvarorevilla.showscout.core.architecture.presentation
 
 /** What a screen's content means for [retryWhenOnline]. See decision "Back-online retry". */
-sealed interface ContentStatus {
+internal sealed interface ContentStatus {
     data object WaitingForNetwork : ContentStatus
 
     /** A load in flight; [load] identifies it by `equals`, so another load drops its retry. */
