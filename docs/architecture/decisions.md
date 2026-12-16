@@ -42,7 +42,7 @@ Changing any row is an architectural change: update this table and the affected 
 | Quality | Spotless + ktlint, detekt with type resolution (+ Compose rules), Kover | Style, static analysis and coverage enforced locally | Review-only enforcement |
 | Tests | JUnit 4, MockK, Turbine, coroutines-test; fakes over mocks; E2E on the connected phone with MockWebServer | Fast deterministic units; real stack in E2E without the live API | Mock-heavy tests; E2E against the live TVMaze API (flaky) |
 | SDK levels | compileSdk 37 (minor API 2), targetSdk 37, minSdk 26 | Google recommends the latest API; current Compose requires compiling against 37.1+ | Staying on 36 |
-| Build JDK | Gradle daemon pinned to JDK 21 (daemon JVM criteria + Foojay resolver); bytecode JVM 17 | Same JDK for every clone, downloaded if missing; reproducible builds | Whatever JDK each machine has |
+| Build JDK | Gradle daemon pinned to JDK 21 (daemon JVM criteria + Foojay resolver); bytecode JVM 17, and the pure JVM modules compile against the Java 17 class library (`-Xjdk-release=17`, #156) | Same JDK for every clone, downloaded if missing; reproducible builds. These modules run on Android, so an API only Java 21 has fails the build instead of crashing on an older phone | Whatever JDK each machine has; JVM 17 bytecode alone, which still resolves calls against the JDK 21 library |
 | Gradle wrapper | 9.9.3 with `distributionSha256Sum` | The downloaded distribution is verified | Unverified wrapper |
 | Compiler warnings | `allWarningsAsErrors` in every module | The codebase never accumulates warnings; deprecations are fixed when they appear | Warnings tolerated |
 | Build speed | Configuration cache, build cache, parallel | Fast incremental builds across 14 modules | Defaults |

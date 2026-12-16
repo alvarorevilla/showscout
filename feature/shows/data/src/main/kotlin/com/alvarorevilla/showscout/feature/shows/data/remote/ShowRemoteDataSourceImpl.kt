@@ -11,7 +11,9 @@ import javax.inject.Inject
 private const val INVALID_SHOW = "The API returned a show without id or name"
 private const val TAG = "ShowRemoteDataSourceImpl"
 private const val ITEMS_DROPPED = "Invalid TVMaze items dropped: "
-private const val OF = " of "
+
+/** Between the dropped count and the total in the log line ("3 of 5"). */
+private const val DROPPED_OF_TOTAL = " of "
 
 /**
  * TVMaze-backed [ShowRemoteDataSource]. Every call runs inside `safeCall` (io dispatcher, errors
@@ -50,7 +52,7 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
     private fun <T> List<T>.toValidShows(toShow: (T) -> Show?): List<Show> {
         val shows = mapNotNull(toShow)
         val dropped = size - shows.size
-        if (dropped > 0) logger.warn(TAG, "$ITEMS_DROPPED$dropped$OF$size")
+        if (dropped > 0) logger.warn(TAG, "$ITEMS_DROPPED$dropped$DROPPED_OF_TOTAL$size")
         return shows.distinctBy(Show::id)
     }
 }

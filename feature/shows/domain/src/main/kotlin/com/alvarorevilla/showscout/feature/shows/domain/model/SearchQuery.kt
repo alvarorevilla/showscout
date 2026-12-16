@@ -5,7 +5,7 @@ package com.alvarorevilla.showscout.feature.shows.domain.model
  * a space. *Rejected:* the `(?U)` flag: Android's regex engine does not support it.
  */
 private const val WHITESPACE_PATTERN = "[\\s\\p{Z}]+"
-private const val SPACE = " "
+private const val WORD_SEPARATOR = " "
 private val whitespace = Regex(WHITESPACE_PATTERN)
 
 /**
@@ -64,7 +64,7 @@ value class SearchQuery private constructor(val value: String) {
          * included) collapsed to one space. Public: two texts are the same search exactly when
          * their normalized forms are equal, the rule [parse] applies before capping.
          */
-        fun normalize(text: String): String = text.trim().replace(whitespace, SPACE)
+        fun normalize(text: String): String = text.trim().replace(whitespace, WORD_SEPARATOR)
 
         /**
          * [text] cut to [MAX_LENGTH] characters, never splitting a surrogate pair (most emoji) at
