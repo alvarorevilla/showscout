@@ -21,7 +21,8 @@
 
 ## How to run
 To try it without building, install the APK attached to the
-[latest release](https://github.com/alvarorevilla/showscout/releases/latest): a **debug build**, for trying the app.
+[latest release](https://github.com/alvarorevilla/showscout/releases/latest): a **debug build**, for trying the app; it logs
+its requests (search URLs included) to Logcat.
 
 To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), Android SDK Platform 37.2 and JDK 21
 (Gradle downloads it if missing).
@@ -40,20 +41,22 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 ## Decisions
 
 ### Cancellation
-- Every change of the normalized text (trimmed, single spaces), a keyboard Search or a Retry starts a new load.
+- Every change of the normalized text (trimmed, single spaces), a keyboard Search (unless that search already
+  succeeded) or a Retry starts a new load.
 - `flatMapLatest` cancels the running load at once, its HTTP call included.
 - Only typing waits for the 350 ms debounce; Search and Retry run at once.
 - Each result carries its query and the reducer drops any other; the screen also shows content only for the text in
   the field, so a stale result never shows, not even for a frame.
 
-More in [cancellation](docs/architecture/cancellation.md).
+More in [cancellation](docs/architecture/cancellation.md), which follows one search step by step and names the extras
+beyond the brief (theme, automatic retry, image preload, highly rated list).
 
 ### Cache
 - In memory, one entry per normalized query, case ignored.
 - Valid for 5 minutes on `SystemClock.elapsedRealtimeNanos`: time asleep counts, changes to the device clock do not.
 - While valid, no network call. Once expired, the next request for that query fetches again and the screen updates.
 - Only successes are stored, at most 50 entries (least recently used out). The detail and the start list have
-  their own caches, with the same rules.
+  their own caches, with the same rules; an empty start list is not stored.
 
 More in [cache](docs/architecture/cache.md).
 

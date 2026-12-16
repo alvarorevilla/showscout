@@ -12,7 +12,7 @@ Navigation uses Navigation 3: the back stack is plain state, routes are serializ
 
 fun EntryProviderScope<NavKey>.showsEntries(
     backStack: NavBackStack<NavKey>,
-    searchActions: @Composable RowScope.() -> Unit = {} // top-right actions given by :app (#64)
+    searchActions: @Composable RowScope.() -> Unit = {} // top-right actions given by :app
 ) {
     entry<SearchKey> { SearchRoute(onShowClick = backStack::navigateToDetail, actions = searchActions) }
     entry<DetailKey> { key ->
@@ -31,7 +31,7 @@ NavDisplay(backStack, onBack = { backStack.popUnlessRoot() },
 Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.NavigateToDetail(id, name)` → `SearchRoute` calls
 `onShowClick(id, name)` → `backStack.navigateToDetail(id, name)`.
 - The id and the name known from the tapped row are passed. Detail loads the `Show` through `GetShowUseCase`
-  (cache-first by id); the name is only for the top bar until the data arrives (#67).
+  (cache-first by id); the name is only for the top bar until the data arrives.
 - The ViewModel-store entry decorator scopes one ViewModel per back-stack entry, so popping Detail clears its ViewModel.
 - Transitions (`:app`, `ScreenTransitions.kt`): screens slide side by side, the reverse on back and on the predictive
   back gesture (`ScreenTransitionsTest`).
@@ -42,7 +42,7 @@ Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.Navigate
 - **Feature-owned entries vs a central graph in `:app`.** If `:app` declared every screen, it would need the screens public and would hold route logic. With `showsEntries(backStack)` the feature owns its keys and wiring; `:app` only hosts. A second feature adds one line in `:app`.
 - **Navigation as an `Effect`** keeps the ViewModel free of navigation APIs and makes "tap → navigate" a unit test on effects.
 - **Pass the id, plus the name for the top bar**: keys stay small and serializable for saved state; the data is
-  loaded by id, so it is never duplicated or stale. The name only fills the bar while loading (#67).
+  loaded by id, so it is never duplicated or stale. The name only fills the bar while loading.
 - **Assisted injection vs `SavedStateHandle`.** `SavedStateHandle["showId"]` is an untyped string lookup coupled to navigation args. An assisted `showId: Int` is a typed constructor parameter, so the test simply constructs `DetailViewModel(SHOW_ID, GetShowUseCase(repository), networkMonitor, imagePreloader)`.
 
 ## Guards
@@ -69,6 +69,3 @@ Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.Navigate
 - An effect still queued when its entry is disposed would be delivered when the entry returns; the collector
   delivers immediately while composed, so in practice the window is a frame.
 - Effects are fire-once: collect them with `ObserveEffects` (`repeatOnLifecycle(STARTED)`), not in a bare `LaunchedEffect` that may miss them.
-
-## Related
-Templates: [navigation-entries](../templates/classes/navigation-entries.md) · [viewmodel](../templates/classes/viewmodel.md) · [effect](../templates/classes/effect.md) · [screen](../templates/classes/screen.md) · tests: [test-e2e](../templates/tests/test-e2e.md)

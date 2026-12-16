@@ -5,6 +5,7 @@ import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -430,6 +431,18 @@ class DetailScreenTest {
         composeRule.onNodeWithContentDescription(
             context.getString(R.string.detail_loading)
         ).assertExists()
+    }
+
+    @Test
+    fun `GIVEN loading WHEN read by TalkBack THEN Loading show is a polite live region`() {
+        // When
+        render(DetailState(DetailContent.Loading))
+
+        // Then: it replaces the content without moving focus, so TalkBack says it on its own
+        composeRule.onNodeWithContentDescription(context.getString(R.string.detail_loading))
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
     }
 
     @Test

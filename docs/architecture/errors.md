@@ -75,4 +75,4 @@ Screen: ScoutError(message, Retry | Back); errors with isConnectivity (Network) 
 - Comparing errors by message text in tests; assert on the `Outcome` value instead.
 
 ## Related
-Templates: [outcome](../templates/archetype/outcome.md) · [data-error](../templates/archetype/data-error.md) · [error-ui](../templates/archetype/error-ui.md) · [network-monitor](../templates/archetype/network-monitor.md) · [logger](../templates/archetype/logger.md) · [base-data-source](../templates/archetype/base-data-source.md) · [state](../templates/classes/state.md) · [cancellation](cancellation.md) · [ux](../conventions/ux.md)
+[cancellation](cancellation.md) · [ux](../conventions/ux.md)

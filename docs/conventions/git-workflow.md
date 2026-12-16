@@ -69,13 +69,12 @@ build: add kover convention plugin
 
 ## Pull requests
 1. Create the issue with its SDD spec (requirements + GIVEN/WHEN/THEN scenarios); create the branch from the issue.
-2. **Spec first:** commit `specs/<n>-<slug>/spec.md` (`docs(spec): …`), from [the template](../templates/spec.md).
-3. **Test second:** commit the failing tests for the spec scenarios (`test(...)`, red).
-4. **Code third:** commit the implementation (`feat(...)` / `fix(...)`, green), in small steps.
-5. Run the pre-push check (below); push only when green. Every PR is also checked on the phone ([device-check](../../.claude/skills/device-check/SKILL.md)).
-6. Open one PR into `develop`, assigned to the repository owner. **Title: `[ISSUE-<number>] <description>`**; body from the PR template with every checkbox ticked only after it was verified. The issue is linked through its branch (no `Closes #`), and closes when the PR is merged.
-7. Update docs/templates in the same PR when a rule or decision changes.
-8. Merge after self-review; delete the branch.
+2. **Test first:** commit the failing tests for the issue's scenarios (`test(...)`, red).
+3. **Code second:** commit the implementation (`feat(...)` / `fix(...)`, green), in small steps.
+4. Run the pre-push check (below); push only when green. Every PR is also checked on the phone ([device check](testing.md#verification-on-a-physical-device)).
+5. Open one PR into `develop`, assigned to the repository owner. **Title: `[ISSUE-<number>] <description>`**; body from the PR template with every checkbox ticked only after it was verified. The issue is linked through its branch (no `Closes #`), and closes when the PR is merged.
+6. Update the docs in the same PR when a rule or decision changes.
+7. Merge after self-review; delete the branch.
 
 Releases: issue "release vx.y.z" → branch `release/x.y.z` from `develop` → PR `[ISSUE-<number>] Release vx.y.z` into `main` → tag `vx.y.z` → merge back into `develop`.
 
@@ -83,7 +82,7 @@ Releases: issue "release vx.y.z" → branch `release/x.y.z` from `develop` → P
 ```
 ./gradlew spotlessCheck detekt detektMain detektTest testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
 ```
-Run before every push and push only when green. Then check the PR on the connected phone with [device-check](../../.claude/skills/device-check/SKILL.md) (E2E tests included when the PR has them).
+Run before every push and push only when green. Then check the PR on the connected phone as in [testing](testing.md#verification-on-a-physical-device) (E2E tests included when the PR has them).
 
 ## Rules
 - MUST follow one issue → one branch → one PR into `develop`.

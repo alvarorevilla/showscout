@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
  * type.
  */
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity() {
+internal class MainActivity : AppCompatActivity() {
 
     /** The app's settings: the theme of the whole app comes from here. */
     private val themeSettings: ThemeSettings by ThemeSettings.of(this)

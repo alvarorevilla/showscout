@@ -26,7 +26,7 @@ import org.junit.Test
  */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
-class ThemeSwitchTest {
+internal class ThemeSwitchTest {
 
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)

@@ -7,6 +7,34 @@ and by the detail) plus cooperative cancellation all the way down to Retrofit; `
 answers are dropped on delivery; as a safety net, each result carries its query and the reducer drops any that is not
 the state's.
 
+## Follow one search
+From a keystroke to the screen, in order:
+
+1. The field's text lives in a `TextFieldState` held by [`SearchViewModel`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchViewModel.kt). Every committed
+   write reaches `followField`, through one `snapshotFlow`.
+2. `followField` normalizes the text (`SearchQuery.normalize`) and, if it changed, sets the state's query and
+   calls `type` on [`SearchLoadPlanner`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchLoadPlanner.kt).
+3. The planner calls `replace` on [`LatestAttemptRunner`](../../core/architecture/presentation/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/LatestAttemptRunner.kt).
+   That call **cancels the running load at once**, and `flatMapLatest` starts the new one.
+4. The new load waits 350 ms if it was typed, then runs `resultsFor`, which calls `SearchShowsUseCase` with a
+   `SearchQuery`.
+5. [`ShowRepositoryImpl`](../../feature/shows/data/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/data/repository/ShowRepositoryImpl.kt) answers from the cache while it is valid, otherwise from
+   [`ShowRemoteDataSourceImpl`](../../feature/shows/data/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/data/remote/ShowRemoteDataSourceImpl.kt). Retrofit cancels the HTTP call
+   together with the load, and `safeCall` rethrows the cancellation instead of turning it into an error.
+6. The answer reaches the state only if its attempt is still the current one. The reducer applies it only if it
+   belongs to the state's query (`ifCurrent`).
+7. The screen draws `contentFor(field text)` from [`SearchState`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchState.kt).
+
+**What the brief needs:** steps 3 and 6. The cancellation in the call stops the old request; the attempt filter drops
+an answer that was already on its way. **What hardens it:** `ifCurrent` in the reducer, and `contentFor` on the
+screen, which closes the one frame between a keystroke and the state update.
+
+**Extras beyond the brief**, each in its own piece (a module, a class or an interface):
+- the theme switch, in its own `:feature:settings` modules;
+- the automatic retry when the connection comes back (`NetworkMonitor.retryWhenOnline`, `RetryConnectivityErrors`);
+- the image preload behind the `ImagePreloader` interface (`loadWithSkeleton`);
+- the highly rated start list (`GetHighlyRatedShowsUseCase`).
+
 ## How it works
 One owner of the text, the field's `TextFieldState`; one command that follows it, `followField(text)`; one planner
 that runs the loads.
@@ -68,7 +96,7 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 ## Why
 - **`flatMapLatest` vs manual `Job` cancellation.** `job?.cancel(); job = launch { ... }` needs mutable state, can race between cancel and dispatch, and must be repeated for debounce and retry. `flatMapLatest` states the rule declaratively ("only the latest load matters") and is testable with virtual time. *Rejected:* manual `Job` handling, also in the detail.
 - **Strict about superseded loads, on any dispatcher.** `flatMapLatest` cancels the running load only when its collector next runs: on a queued main dispatcher a request answering at the instant of a Retry would complete first, and an answer already in its buffer would still be delivered. So `LatestAttemptRunner` also cancels the running attempt in `replace()`, in the call, and pairs each answer with its attempt, dropping it on delivery unless that attempt is still the requested one. Dropping by query alone cannot tell two attempts of the same query apart. The planner and the detail share the runner: a flow of attempt numbers with `flatMapLatest` alone would let an answer being delivered when the user taps Retry land after it. *Rejected:* launching each load by hand (the debounce, the started load and the cancellation spread over the ViewModel again); a copy of the two protections in each screen.
-- **Cancel at the keystroke, debounce inside the load.** With `debounce` before `flatMapLatest`, the running search would stay alive for 350 ms after the text changes, and an answer landing then would show under the new text. *Rejected:* cancelling only when the debounce emits.
+- **Cancel at the keystroke, debounce inside the load.** With `debounce` before `flatMapLatest`, the running search would stay alive for 350 ms after the text changes, and an answer landing then would show under the new text. *Rejected:* canceling only when the debounce emits.
 - **Retry and keyboard Search as new loads** instead of a separate `launch`: they are cancelled by a new text exactly like any other load. A side `launch` could finish after a newer query and show stale data.
 - **One owner of the text.** The field's `TextFieldState` holds it; the saved copy, the normalized query (`SearchState.query`, the query the content belongs to) and the load are derived from it by `followField`. Search, Retry and every result follow the field first, so none acts on an older copy. *Rejected:* copies in the state, the saved handle, the requested and the started load, kept in step by a snapshot counter (`fieldSyncs`).
 - **Nothing runs inside an edit; one `snapshotFlow` follows every committed write.** The field's `InputTransformation` only caps the length. It is an API to change or reject input: it runs before the edit commits (a load answering inside it re-followed the old text and left the state on it, or on the skeleton for good), it also runs on cursor moves, and the clear button, undo and programmatic writes skip it. `snapshotFlow` sees every write, of any kind, once committed. *Rejected:* following edits from the transformation.
@@ -89,13 +117,13 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - Dispatchers MUST come from `AppDispatchers` so tests run on a `TestDispatcher`.
 
 ## Proven at every level
-- Planner: debounce only for typed loads, Search and Retry at once, each load cancelling the previous one (`SearchLoadPlannerTest`).
+- Planner: debounce only for typed loads, Search and Retry at once, each load canceling the previous one (`SearchLoadPlannerTest`).
 - ViewModel: a keystroke, a keyboard Search, a Retry or a reconnection cancels the load in flight; the cancelled queries are asserted on the repository and their results never reach the state (`SearchCancellationTest`, `SearchImmediateMainTest`); the detail's Retry cancels its load (`DetailViewModelTest`).
 - Planner: a replaced load is cancelled in the call, also when its answer is due at that instant, and its buffered answers never arrive (`SearchLoadPlannerTest`).
 - Order: on a queued and an eager main, with answers that suspend and answers that do not, a cleared field shows the highly rated list without a detour and Search before the apply never leaves the skeleton (`SearchFollowOrderTest`).
 - Randomized: typing (its snapshot apply sometimes late), waits, Retry, Search, reconnections and failures over 256 fixed seeds, on a queued and an eager main dispatcher: every state belongs to the field, no superseded request completes (no exemption at the instant of a Retry), the final content is the field's (`SearchFuzzTest`).
 - Screen: content that is not the field's text's is withheld (`SearchScreenTest`); through the real field, typing, paste, the clear button, undo and a programmatic write never show another text's rows in the next frame (`SearchFieldWritesTest`); random writes of every kind, Search and waits, checked frame by frame (`SearchScreenFuzzTest`).
-- Network: cancelling the search coroutine cancels the **OkHttp call** itself, observed with an `EventListener`
+- Network: canceling the search coroutine cancels the **OkHttp call** itself, observed with an `EventListener`
   (`ShowRemoteDataSourceImplTest`); making the call non-cancellable fails that test.
 - Phone: the E2E holds the old answer on the server and checks the new results appear first and the old ones never
   do (`SearchToDetailTest`).
@@ -109,4 +137,4 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - Tests that use `runBlocking` or real delays are slow and flaky; use `runTest`, `advanceTimeBy` and `advanceUntilIdle`.
 
 ## Related
-Tests that prove it: [test-viewmodel](../templates/tests/test-viewmodel.md) (fast typing, cancellation at the keystroke, retry) · templates: [viewmodel](../templates/classes/viewmodel.md) · [base-data-source](../templates/archetype/base-data-source.md) · [errors](errors.md)
+Tests that prove it: [SearchViewModelTest](../../feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchViewModelTest.kt) and [SearchCancellationTest](../../feature/shows/presentation/src/test/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchCancellationTest.kt) (fast typing, cancellation at the keystroke, retry) · [errors](errors.md)

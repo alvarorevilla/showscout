@@ -2,7 +2,6 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import com.alvarorevilla.showscout.core.testing.recordingCancellation
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -204,7 +203,7 @@ class SearchLoadPlannerTest {
 
         // Then
         assertEquals(listOf(QUERY, NEWER_QUERY), started)
-        assertTrue(QUERY in cancelled)
+        assertEquals(listOf(QUERY), cancelled)
     }
 
     @Test

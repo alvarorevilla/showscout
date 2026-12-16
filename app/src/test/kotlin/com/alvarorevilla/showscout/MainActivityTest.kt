@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class)
-class MainActivityTest {
+internal class MainActivityTest {
 
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)

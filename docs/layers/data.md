@@ -63,7 +63,7 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 Data **maps** errors, once: `safeCall` turns exceptions into `DataError` (HTTP 404 → `NotFound`, 429 → `RateLimited`, 5xx → `Server(code)`, a timeout → `Timeout`, other `IOException` → `Network`, else → `Unknown`) and logs the original exception through `Logger` (debug builds only). Failures are never cached. → [errors](../architecture/errors.md)
 
 ## Enforced by architecture tests
-Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:
+Konsist ([architecture-tests](../../architecture-tests)) fails the build when:
 - a `*RepositoryImpl` is not `internal` or does not implement a domain `*Repository` port;
 - a remote data source does not extend `BaseDataSource`;
 - a `*CacheDataSource` lives outside a `cache` package or is not `@Singleton`.
@@ -74,4 +74,4 @@ Other rules on this page are checked in review.
 - Mapper tests: invalid items dropped, HTML stripped, `webChannel` fallback, blank strings as `null`.
 
 ## Related
-Templates: [dto](../templates/classes/dto.md) · [mapper](../templates/classes/mapper.md) · [api](../templates/classes/api.md) · [remote data source](../templates/classes/remote-data-source.md) · [cache data source](../templates/classes/cache-data-source.md) · [repository](../templates/classes/repository.md) · [di module](../templates/classes/di-module.md) · tests: [test-repository](../templates/tests/test-repository.md) · architecture: [cache](../architecture/cache.md) · [errors](../architecture/errors.md)
+architecture: [cache](../architecture/cache.md) · [errors](../architecture/errors.md)

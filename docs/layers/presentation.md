@@ -76,7 +76,7 @@ and the `ThemeSwitch` composable are `internal`, and the ViewModel has no effect
 Presentation **renders** errors: the reducer stores the `DataError` in state and the screen draws its `errorUi` (`DataError.toErrorUi()`: a `@StringRes` message, plus the recovery) with `ScoutError`: Retry, or Back for `NotFound`. Errors whose `DataError.isConnectivity` is true (`Network`) are also retried automatically when `NetworkMonitor` reports the device back online; the ViewModel decides that from the domain error, never from `ErrorUi`. Edge cases per element: [ux](../conventions/ux.md#errors-and-edge-cases-by-element). → [errors](../architecture/errors.md)
 
 ## Enforced by architecture tests
-Konsist ([test-architecture](../templates/tests/test-architecture.md)) fails the build when:
+Konsist ([architecture-tests](../../architecture-tests)) fails the build when:
 - a presentation file imports anything from data;
 - a feature imports `androidx.compose.material3` instead of `Scout*` components;
 - a ViewModel does not extend `BaseMviViewModel`;
@@ -88,7 +88,7 @@ Other rules on this page are checked in review.
 - `SearchLoadPlannerTest`: the planner alone (debounce, immediate Search and Retry, cancellation). `SearchViewModelTest` with `FakeShowRepository` and `MainDispatcherRule(StandardTestDispatcher())`: debounce, retry, state mapping, navigation effect; `SearchCancellationTest` and `SearchImmediateMainTest`: cancellation at the keystroke and stale results dropped; `SearchFuzzTest`: random use over 256 fixed seeds.
 - `DetailViewModelTest`: assisted id is loaded; success and error states; a newer Retry cancels the older load.
 - `SettingsViewModelTest` with `FakeSettingsRepository`: stored theme, one-frame switch.
-- `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest`, `ThemeSwitchScreenshotTest` (Roborazzi): every content state in light and dark → [test-screenshot](../templates/tests/test-screenshot.md).
+- `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest`, `ThemeSwitchScreenshotTest` (Roborazzi): every content state in light and dark.
 
 ## Related
-Templates: [state](../templates/classes/state.md) · [event](../templates/classes/event.md) · [effect](../templates/classes/effect.md) · [viewmodel](../templates/classes/viewmodel.md) · [screen](../templates/classes/screen.md) · [navigation entries](../templates/classes/navigation-entries.md) · [ui model](../templates/classes/ui-model.md) · tests: [test-viewmodel](../templates/tests/test-viewmodel.md) · architecture: [cancellation](../architecture/cancellation.md) · [navigation](../architecture/navigation.md) · conventions: [ux](../conventions/ux.md)
+architecture: [cancellation](../architecture/cancellation.md) · [navigation](../architecture/navigation.md) · conventions: [ux](../conventions/ux.md)

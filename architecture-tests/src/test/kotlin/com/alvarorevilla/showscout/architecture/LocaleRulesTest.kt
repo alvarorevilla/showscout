@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import org.junit.Test
 
-/** Package of `AppLocale` and `appResources`: the only place that chooses a locale. */
+/** Package of `AppLocale` and `appPluralStringResource`: the only place that chooses a locale. */
 private const val LOCALE_PACKAGE = "$CORE_DESIGN_SYSTEM_PACKAGE.locale"
 
 /**
@@ -29,8 +29,8 @@ private val localeUses = listOf(
 
 /**
  * The app is English only, so every date, time and number is formatted with `AppLocale` and every
- * string with a number comes from `appResources()`. Reading the phone's locale anywhere else would
- * bring "20 feb 2022" or "8,0" back into English screens.
+ * string with a number comes from `appPluralStringResource`. Reading the phone's locale anywhere
+ * else would bring "20 feb 2022" or "8,0" back into English screens.
  */
 class LocaleRulesTest {
 

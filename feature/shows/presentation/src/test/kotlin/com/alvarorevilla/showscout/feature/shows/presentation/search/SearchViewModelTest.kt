@@ -127,7 +127,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
     }
 
     @Test
-    fun `GIVEN a failure WHEN searched THEN Error with its message and recovery`() = runTest {
+    fun `GIVEN a failure WHEN searched THEN Error with that failure`() = runTest {
         // Given
         repository.defaultSearchResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
         subscribe()
@@ -297,7 +297,8 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             subscribe()
             advanceUntilIdle()
 
-            // Then: the screen's promise ("we'll try again when you're back online") is kept
+            // Then: the screen's promise is kept ("We’ll try again automatically when the
+            // connection comes back.")
             assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
             assertIs<SearchContent.Success>(content)
         }
@@ -608,7 +609,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
     fun `GIVEN many results WHEN they arrive THEN only the posters of the first 8 rows`() =
         runTest {
             // Given: 10 rows, the second without a poster
-            val shows = (1..TEN).map { id ->
+            val shows = (1..MAX_RESULTS).map { id ->
                 val poster = (POSTER + id).takeIf { id != NO_POSTER_ID }
                 aShow(id = id, posterSmallUrl = poster)
             }
@@ -676,6 +677,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
             // Then
             assertEquals(SearchEffect.DisplayMessage(R.string.error_no_app_for_link), awaitItem())
+            expectNoEvents()
         }
     }
 }

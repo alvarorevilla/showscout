@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout.feature.settings.presentation
 
-import android.content.Context
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -8,12 +7,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.settings.domain.model.ThemeMode
-import com.alvarorevilla.showscout.feature.settings.presentation.testing.themeSwitchLabel
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +26,6 @@ class ThemeSwitchTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context = ApplicationProvider.getApplicationContext<Context>()
     private val events = mutableListOf<SettingsEvent>()
 
     private fun render(darkTheme: Boolean) = composeRule.setContent {
@@ -39,7 +35,7 @@ class ThemeSwitchTest {
     }
 
     private fun switch(darkTheme: Boolean) =
-        composeRule.onNodeWithContentDescription(themeSwitchLabel(context, darkTheme))
+        composeRule.onNodeWithContentDescription(if (darkTheme) DARK_LABEL else LIGHT_LABEL)
 
     @Test
     fun `GIVEN light shown WHEN rendered THEN labeled light, switching to dark`() {
@@ -106,6 +102,8 @@ class ThemeSwitchTest {
     }
 
     private companion object {
+        const val LIGHT_LABEL = "Theme: light. Switch to dark."
+        const val DARK_LABEL = "Theme: dark. Switch to light."
         const val DARK_ON = "Dark theme on"
         const val DARK_OFF = "Dark theme off"
     }

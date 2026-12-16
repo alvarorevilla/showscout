@@ -46,6 +46,3 @@ ShowRepositoryImpl (extends BaseRepository)
 - Normalizing the key but not the request (or the reverse) breaks hits for `"FROM "` vs `"from"`.
 - Two concurrent identical queries both miss and both fetch; request de-duplication is out of scope.
 - TTL is strict: an entry read at exactly 5 minutes is expired (`elapsedNow() < ttl`).
-
-## Related
-Templates: [in-memory-cache](../templates/archetype/in-memory-cache.md) · [cache-data-source](../templates/classes/cache-data-source.md) · [base-repository](../templates/archetype/base-repository.md) · [repository](../templates/classes/repository.md) · tests: [test-cache](../templates/tests/test-cache.md) · [test-repository](../templates/tests/test-repository.md)

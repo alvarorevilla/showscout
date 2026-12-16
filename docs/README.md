@@ -10,7 +10,6 @@ When code and docs disagree, fix one of them in the same PR.
 4. [architecture/data-flow](architecture/data-flow.md) — one search, end to end.
 5. The layer doc for the code you are touching: [domain](layers/domain.md) · [data](layers/data.md) · [presentation](layers/presentation.md).
 6. [conventions/testing](conventions/testing.md) and [conventions/git-workflow](conventions/git-workflow.md) before your first commit.
-7. The matching template in [templates](templates/README.md) before writing any new class or module.
 
 ## Requirements
 [requirements](requirements.md): every requirement of the statement, where it is solved and the test that proves it.
@@ -44,11 +43,6 @@ When code and docs disagree, fix one of them in the same PR.
 | [git-workflow](conventions/git-workflow.md) | GitFlow branches, Conventional Commits, PR flow, the local pre-push check |
 | [ux](conventions/ux.md) | Screen states, accessibility checklist, i18n rules, theme |
 
-## Templates
-| Doc | What you learn |
-|---|---|
-| [templates](templates/README.md) | Copy-ready code for every base class, feature class, test and module type |
-
 ## Quick reference
 ```
 ./gradlew spotlessApply      # format
@@ -59,6 +53,6 @@ When code and docs disagree, fix one of them in the same PR.
 ```
 
 ## Rules for these docs
-- Keep names identical to the code and templates; rename both together.
+- Keep names identical to the code; rename both together.
 - A changed decision MUST update [decisions](architecture/decisions.md) and the affected doc in the same PR.
 - Use relative links only, and keep each doc short and scannable.

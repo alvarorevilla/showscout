@@ -272,7 +272,7 @@ class SearchScreenFuzzTest(seed: Int) {
         private const val UNDO_NAME = "undo"
         private const val SEARCH_NAME = "search"
         private const val RETRY_NAME = "retry"
-        private const val QUOTE = "\""
+        private const val QUOTE = "“"
         private const val EMPTY_TEXT = ""
         private const val SPACE = " "
         private const val ONE_CHARACTER = "f"

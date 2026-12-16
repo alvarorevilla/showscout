@@ -11,8 +11,8 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 private const val TEST_COMPILATION_SUFFIX = "TestKotlin"
 
 /**
- * Coroutine test APIs (`advanceUntilIdle`, `advanceTimeBy`, `runCurrent`, `setMain`) are still
- * marked experimental, yet they are the standard way to test coroutines. Tests opt in once here;
+ * Coroutine test APIs (`advanceUntilIdle`, `advanceTimeBy`, `runCurrent`, `setMain`) are marked
+ * experimental, yet they are the standard way to test coroutines. Tests opt in once here;
  * production code must opt in explicitly where it uses experimental APIs.
  */
 private const val EXPERIMENTAL_COROUTINES_API = "kotlinx.coroutines.ExperimentalCoroutinesApi"

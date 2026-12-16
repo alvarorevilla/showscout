@@ -42,6 +42,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
         // Then: the old search started, was cancelled, and its result never reached the screen
         assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
+        assertEquals(listOf(QUERY), repository.cancelledQueries)
         assertEquals(NEWER_SHOW_NAME, assertIs<SearchContent.Success>(content).shows.single().name)
         val successes = contents.filterIsInstance<SearchContent.Success>()
         val shownNames = successes.map { it.shows.single().name }
@@ -377,6 +378,29 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         assertTrue(QUERY !in repository.cancelledQueries)
         assertTrue(states.none { it.shows() == listOf(SHOW_NAME) })
         assertEquals(NEWER_QUERY, state.query)
+    }
+
+    @Test
+    fun `GIVEN a new text WHEN an older failure arrives THEN it is never shown`() = runTest {
+        // Given: "from" fails at the very instant "lost" is typed, as in the test above
+        repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
+        repository.searchResultsByQuery = mapOf(
+            QUERY to Outcome.Failure(DataError.Network),
+            NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
+        )
+        val states = subscribeStates()
+        advanceUntilIdle()
+        type(QUERY)
+        advanceTimeBy(DEBOUNCE_MS + SLOW_MS)
+
+        // When
+        launch { type(NEWER_QUERY) }
+        advanceUntilIdle()
+
+        // Then: "from" failed (it was not cancelled), yet no error reached the screen
+        assertTrue(QUERY !in repository.cancelledQueries)
+        assertTrue(states.none { it.content is SearchContent.Error })
+        assertEquals(listOf(NEWER_SHOW_NAME), state.shows())
     }
 
     @Test

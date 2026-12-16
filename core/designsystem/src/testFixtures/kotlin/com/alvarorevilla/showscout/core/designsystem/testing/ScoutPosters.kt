@@ -15,16 +15,11 @@ private const val POSTER_CACHE_BYTES = 64L * 1024 * 1024
 
 /**
  * Real posters for the screenshot tests, read from the test resources, never downloaded: the
- * references show the screens as on the phone and the tests need no network. Each poster is put in
- * Coil's memory cache under its resource path, which the test data uses as the image URL;
- * `ScoutAsyncImage` then draws it on the first frame, as after a preload in the app. A path that is
- * not seeded shows the error icon, so a missing poster is visible in the reference.
- *
- * Every capture installs its own image loader with a memory cache of a fixed size, so a capture
- * never depends on the tests that ran before it in the same JVM. *Rejected:* seeding the shared
- * loader built on first use: its cache is sized from the device's memory and keeps what earlier
- * tests put in it, so under a full run it could evict the first posters of a list before the
- * capture.
+ * references show the screens as on the phone with no network. Each is put in Coil's memory cache
+ * under its resource path, the image URL of the test data, so `ScoutAsyncImage` draws it on the
+ * first frame; a path not seeded shows the error icon. Each capture installs its own loader with a
+ * fixed-size cache. *Rejected:* seeding the shared loader, whose cache is sized from the device
+ * and keeps earlier tests' posters, so a full run could evict a list's first posters.
  */
 internal object ScoutPosters {
 

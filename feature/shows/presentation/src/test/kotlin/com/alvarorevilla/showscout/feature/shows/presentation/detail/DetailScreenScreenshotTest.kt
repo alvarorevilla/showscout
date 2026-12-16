@@ -49,7 +49,7 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
 
     @Test
     @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS, fontScale = LARGE_FONT)
-    fun `GIVEN a full show at 200 percent font WHEN rendered THEN no word is broken`() =
+    fun `GIVEN a full show at 200 percent font WHEN rendered THEN matches the reference`() =
         capture(FULL_LARGE_FONT, DetailState(DetailContent.Success(ScreenshotShows.DARK_DETAIL)))
 
     private fun capture(name: String, state: DetailState) =

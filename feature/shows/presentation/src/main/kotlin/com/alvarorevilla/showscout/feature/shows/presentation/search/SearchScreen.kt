@@ -96,15 +96,12 @@ internal fun SearchRoute(
  * [query] directly, capped by [SearchQueryCap]; every other user action is reported as a
  * [SearchEvent].
  *
- * The content is [SearchState.contentFor] the field's text: the reducer's content when it belongs
- * to that text, else the waiting one. The ViewModel follows a write at the snapshot apply, which
- * can come a frame after the field draws it, and the clear button, undo and programmatic writes
- * never pass through an edit hook; this check is the one guarantee that no frame draws another
- * text's content, whatever wrote the field. A `derivedStateOf`, so a keystroke recomposes the
- * content only when the check's answer changes, not on every character. *Rejected:* following
- * each edit from the field's `InputTransformation` (runs before the edit commits and misses those
- * writes); routing the clear button through the ViewModel (undo and programmatic writes would still
- * need this check, and the field would get a second write path).
+ * The content is [SearchState.contentFor] the field's text: the ViewModel follows a write at the
+ * snapshot apply, which can come a frame after the field draws it, so this check keeps every frame
+ * from drawing another text's content, whatever wrote the field. A `derivedStateOf`, so a
+ * keystroke recomposes the content only when the check's answer changes. *Rejected:* following
+ * each edit from the field's `InputTransformation`, which runs before the edit commits and misses
+ * the clear button, undo and programmatic writes.
  */
 @Composable
 internal fun SearchScreen(
@@ -273,8 +270,8 @@ private fun NoRatedShowsContent(onLinkError: () -> Unit, modifier: Modifier = Mo
 
 /**
  * Why there is nothing to list. It replaces the content as the user types, so it is a polite live
- * region (as errors and "No results" are): TalkBack reads it after the typed letter, without moving
- * focus off the field.
+ * region (as errors and the empty state are): TalkBack reads it after the typed letter, without
+ * moving focus off the field.
  */
 @Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) {

@@ -16,7 +16,7 @@ import org.junit.runner.Description
  * delays and cancellation are deterministic. Pass the same dispatcher to `runTest` to share its
  * scheduler.
  *
- * `setMain`/`resetMain` are still marked experimental in kotlinx-coroutines-test, but they are the
+ * `setMain`/`resetMain` are marked experimental in kotlinx-coroutines-test, but they are the
  * official way to replace `Dispatchers.Main` in tests (the Android testing guide uses them).
  */
 @OptIn(ExperimentalCoroutinesApi::class)

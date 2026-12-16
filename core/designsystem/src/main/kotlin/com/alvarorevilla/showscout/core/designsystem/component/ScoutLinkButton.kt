@@ -30,11 +30,11 @@ private const val PREVIEW_URL = "https://www.tvmaze.com/"
 private val MinTouchSize = 48.dp
 private val LinkHorizontalPadding = 12.dp
 
-/** Paddings of a [ScoutLinkButton]. */
-object ScoutLinkButtonDefaults {
-    /** Room on both sides, as a text button has: for a link standing on its own (centered). */
-    internal val ContentPadding: PaddingValues = PaddingValues(horizontal = LinkHorizontalPadding)
+/** Room on both sides, as a text button has: for a link standing on its own (centered). */
+private val ContentPadding: PaddingValues = PaddingValues(horizontal = LinkHorizontalPadding)
 
+/** The padding another module can pick for a [ScoutLinkButton]. */
+object ScoutLinkButtonDefaults {
     /**
      * No room before the text, so it starts where the text above it starts (the detail header).
      * The touch target still reaches 48 dp after the text.
@@ -61,7 +61,7 @@ fun ScoutLinkButton(
     url: String,
     onLinkError: () -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = ScoutLinkButtonDefaults.ContentPadding
+    contentPadding: PaddingValues = ContentPadding
 ) {
     val uriHandler = LocalUriHandler.current
     val open = {

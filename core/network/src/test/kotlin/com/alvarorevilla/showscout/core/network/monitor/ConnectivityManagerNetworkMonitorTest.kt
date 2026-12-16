@@ -240,21 +240,20 @@ class ConnectivityManagerNetworkMonitorTest {
     }
 
     @Test
-    fun `GIVEN no ConnectivityManager WHEN collecting THEN online, unknown, then the flow ends`() =
-        runTest {
-            // Given
-            val contextWithoutConnectivity = object : ContextWrapper(context) {
-                override fun getSystemService(name: String): Any? =
-                    if (name == Context.CONNECTIVITY_SERVICE) null else super.getSystemService(name)
-            }
-
-            // When: the source the monitor shares
-            validatedDefaultNetwork(contextWithoutConnectivity, logger).test {
-                // Then: nothing can report a reconnection, so no screen may claim offline
-                assertTrue(awaitItem())
-                awaitComplete()
-            }
+    fun `GIVEN no ConnectivityManager WHEN collecting THEN online, then the flow ends`() = runTest {
+        // Given
+        val contextWithoutConnectivity = object : ContextWrapper(context) {
+            override fun getSystemService(name: String): Any? =
+                if (name == Context.CONNECTIVITY_SERVICE) null else super.getSystemService(name)
         }
+
+        // When: the source the monitor shares
+        validatedDefaultNetwork(contextWithoutConnectivity, logger).test {
+            // Then: nothing can report a reconnection, so no screen may claim offline
+            assertTrue(awaitItem())
+            awaitComplete()
+        }
+    }
 
     @Test
     fun `GIVEN a failing registration WHEN collecting THEN it ends online, with a warning`() =

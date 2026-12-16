@@ -44,7 +44,9 @@ internal object ScoutAsyncImageTestTags {
  */
 @Composable
 fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier) {
-    val painter = rememberAsyncImagePainter(model = url)
+    val context = LocalContext.current
+    val request = remember(url, context) { url?.let { posterRequest(context, it) } }
+    val painter = rememberAsyncImagePainter(model = request)
     val state by painter.state.collectAsStateWithLifecycle()
     val inMemory = rememberInMemory(url)
     Box(
