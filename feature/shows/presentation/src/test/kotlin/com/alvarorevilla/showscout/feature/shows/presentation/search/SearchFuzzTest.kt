@@ -2,7 +2,6 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
@@ -11,8 +10,6 @@ import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.random.Random
@@ -88,12 +85,10 @@ class SearchFuzzTest {
         val random = Random(seed)
         val repository = SpyRepository(Random(seed * SEED_SPREAD + SEED_OFFSET))
         val networkMonitor = TestNetworkMonitor(online = true)
-        viewModel = SearchViewModel(
-            SavedStateHandle(),
-            SearchShowsUseCase(repository),
-            GetHighlyRatedShowsUseCase(repository),
-            networkMonitor,
-            FakeImagePreloader(delayMs = random.nextLong(0, MAX_PRELOAD_MS))
+        viewModel = searchViewModel(
+            repository,
+            networkMonitor = networkMonitor,
+            imagePreloader = FakeImagePreloader(delayMs = random.nextLong(0, MAX_PRELOAD_MS))
         )
         // Unconfined: sees each state the screen would get, as it gets it.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {

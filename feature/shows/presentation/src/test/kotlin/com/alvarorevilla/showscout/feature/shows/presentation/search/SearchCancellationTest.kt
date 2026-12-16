@@ -39,9 +39,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
         assertEquals(listOf(QUERY), repository.cancelledQueries)
         assertEquals(NEWER_SHOW_NAME, assertIs<SearchContent.Success>(content).shows.single().name)
-        val successes = contents.filterIsInstance<SearchContent.Success>()
-        val shownNames = successes.map { it.shows.single().name }
-        assertTrue(SHOW_NAME !in shownNames)
+        assertTrue(contents.none { SHOW_NAME in it.shownNames() })
     }
 
     @Test
@@ -155,9 +153,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
                 NEWER_SHOW_NAME,
                 assertIs<SearchContent.Success>(content).shows.single().name
             )
-            val shownNames = contents.filterIsInstance<SearchContent.Success>()
-                .map { it.shows.single().name }
-            assertTrue(SHOW_NAME !in shownNames)
+            assertTrue(contents.none { SHOW_NAME in it.shownNames() })
         }
 
     @Test
@@ -180,8 +176,8 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             // Then: "from" was canceled by the keystroke, and its results never showed
             assertEquals(listOf(QUERY), repository.cancelledQueries)
             advanceUntilIdle()
-            assertTrue(states.none { it.shows().contains(SHOW_NAME) })
-            assertEquals(listOf(NEWER_SHOW_NAME), state.shows())
+            assertTrue(states.none { it.content.shownNames().contains(SHOW_NAME) })
+            assertEquals(listOf(NEWER_SHOW_NAME), content.shownNames())
         }
 
     @Test
@@ -351,7 +347,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
         // Then
         assertEquals(listOf(QUERY), repository.searchedQueries)
-        assertEquals(listOf(SHOW_NAME), state.shows())
+        assertEquals(listOf(SHOW_NAME), content.shownNames())
     }
 
     @Test
@@ -371,7 +367,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
         // Then: "from" answered (it was not canceled), yet its shows never reached the screen
         assertTrue(QUERY !in repository.cancelledQueries)
-        assertTrue(states.none { it.shows() == listOf(SHOW_NAME) })
+        assertTrue(states.none { it.content.shownNames() == listOf(SHOW_NAME) })
         assertEquals(NEWER_QUERY, state.query)
     }
 
@@ -395,7 +391,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         // Then: "from" failed (it was not canceled), yet no error reached the screen
         assertTrue(QUERY !in repository.cancelledQueries)
         assertTrue(states.none { it.content is SearchContent.Error })
-        assertEquals(listOf(NEWER_SHOW_NAME), state.shows())
+        assertEquals(listOf(NEWER_SHOW_NAME), content.shownNames())
     }
 
     @Test
@@ -409,7 +405,8 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
                 viewModel.state.collect { emitted ->
                     val field = viewModel.searchField.text.toString()
-                    if (emitted.shows() == listOf(SHOW_NAME) && field != QUERY) mismatches += field
+                    val shown = emitted.content.shownNames()
+                    if (shown == listOf(SHOW_NAME) && field != QUERY) mismatches += field
                 }
             }
             advanceUntilIdle()
@@ -441,7 +438,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
         // Then
         assertEquals(listOf(QUERY), repository.searchedQueries)
-        assertEquals(listOf(SHOW_NAME), state.shows())
+        assertEquals(listOf(SHOW_NAME), content.shownNames())
     }
 
     @Test
@@ -457,7 +454,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         runCurrent()
 
         // Then: no skeleton flash, no new request
-        assertEquals(listOf(SHOW_NAME), state.shows())
+        assertEquals(listOf(SHOW_NAME), content.shownNames())
         advanceUntilIdle()
         assertEquals(listOf(TWO_WORDS), repository.searchedQueries)
     }
@@ -479,7 +476,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
         // Then
         assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
-        assertEquals(listOf(SHOW_NAME), state.shows())
+        assertEquals(listOf(SHOW_NAME), content.shownNames())
     }
 
     @Test
@@ -519,7 +516,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the results of that text come back; the skeleton of the edit does not stay
-            assertEquals(listOf(SHOW_NAME), state.shows())
+            assertEquals(listOf(SHOW_NAME), content.shownNames())
         }
 
     @Test
@@ -545,6 +542,6 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             assertEquals(QUERY, repository.searchedQueries.last())
             assertEquals(2, repository.searchedQueries.count { it == QUERY })
             assertEquals(QUERY, state.query)
-            assertEquals(listOf(SHOW_NAME), state.shows())
+            assertEquals(listOf(SHOW_NAME), content.shownNames())
         }
 }

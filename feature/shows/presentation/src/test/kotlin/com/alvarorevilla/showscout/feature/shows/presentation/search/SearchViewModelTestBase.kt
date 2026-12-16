@@ -3,17 +3,45 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
+import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
+import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.testing.collectStates
+import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Rule
+
+/** The one way the search tests build the ViewModel: online and preloading at once by default. */
+internal fun searchViewModel(
+    repository: ShowRepository,
+    handle: SavedStateHandle = SavedStateHandle(),
+    networkMonitor: NetworkMonitor = TestNetworkMonitor(),
+    imagePreloader: ImagePreloader = FakeImagePreloader()
+) = SearchViewModel(
+    handle,
+    SearchShowsUseCase(repository),
+    GetHighlyRatedShowsUseCase(repository),
+    networkMonitor,
+    imagePreloader
+)
+
+/** The names of the rows on screen: search results or the highly rated list. */
+internal fun SearchContent.shownNames(): List<String> = when (this) {
+    is SearchContent.Success -> shows.map(ShowUiModel::name)
+    is SearchContent.HighlyRated -> shows.map(ShowUiModel::name)
+    else -> emptyList()
+}
 
 /** The fakes, ViewModel, helpers and values shared by the search ViewModel tests. */
 abstract class SearchViewModelTestBase {
@@ -31,13 +59,8 @@ abstract class SearchViewModelTestBase {
         viewModel = createViewModel(SavedStateHandle())
     }
 
-    internal fun createViewModel(handle: SavedStateHandle) = SearchViewModel(
-        handle,
-        SearchShowsUseCase(repository),
-        GetHighlyRatedShowsUseCase(repository),
-        networkMonitor,
-        imagePreloader
-    )
+    internal fun createViewModel(handle: SavedStateHandle) =
+        searchViewModel(repository, handle, networkMonitor, imagePreloader)
 
     internal val state get() = viewModel.state.value
     internal val content get() = state.content
@@ -54,10 +77,24 @@ abstract class SearchViewModelTestBase {
 
     internal fun TestScope.subscribeStates(): List<SearchState> = collectStates(viewModel.state)
 
-    internal fun SearchState.shows(): List<String> = when (val body = content) {
-        is SearchContent.Success -> body.shows.map(ShowUiModel::name)
-        is SearchContent.HighlyRated -> body.shows.map(ShowUiModel::name)
-        else -> emptyList()
+    /** [query] searched while the screen watched, then the screen left past the 5 s timeout. */
+    protected fun TestScope.searchThenLeave(query: String) {
+        val screen = launch { viewModel.state.collect {} }
+        runCurrent()
+        type(query)
+        advanceUntilIdle()
+        screen.cancel()
+        advanceTimeBy(UPSTREAM_STOPPED_MS)
+    }
+
+    /** The connection drops (at 100 ms) and returns (at 200 ms) while the first load runs. */
+    protected fun TestScope.reconnectDuringTheLoad() {
+        advanceTimeBy(FAST_MS)
+        networkMonitor.setOnline(false)
+        runCurrent()
+        advanceTimeBy(FAST_MS)
+        networkMonitor.setOnline(true)
+        runCurrent()
     }
 
     protected companion object {

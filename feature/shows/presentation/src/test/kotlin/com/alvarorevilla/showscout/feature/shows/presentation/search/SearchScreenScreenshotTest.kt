@@ -77,11 +77,10 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     )
 
     @Test
-    fun `GIVEN rows missing optional fields WHEN rendered THEN matches the reference`() =
-        capture(
-            EDGE_CASES,
-            SearchState(query = EDGE_CASES_QUERY, content = SearchContent.Success(ROWS))
-        )
+    fun `GIVEN rows missing optional fields WHEN rendered THEN matches the reference`() = capture(
+        EDGE_CASES,
+        SearchState(query = EDGE_CASES_QUERY, content = SearchContent.Success(ROWS))
+    )
 
     private fun capture(name: String, state: SearchState) =
         composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {

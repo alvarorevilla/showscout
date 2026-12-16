@@ -11,7 +11,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -260,12 +259,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         runTest {
             // Given: the screen saw the error, then left more than 5 s ago (state no longer shared)
             repository.defaultSearchResult = Outcome.Failure(DataError.Network)
-            val screen = launch { viewModel.state.collect {} }
-            runCurrent()
-            type(QUERY)
-            advanceUntilIdle()
-            screen.cancel()
-            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            searchThenLeave(QUERY)
             repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
 
             // When
@@ -281,12 +275,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         runTest {
             // Given: the error seen, the screen left, and the connection back while nobody watched
             repository.defaultSearchResult = Outcome.Failure(DataError.Network)
-            val screen = launch { viewModel.state.collect {} }
-            runCurrent()
-            type(QUERY)
-            advanceUntilIdle()
-            screen.cancel()
-            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            searchThenLeave(QUERY)
             networkMonitor.reconnect(this)
             runCurrent()
             repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
@@ -305,12 +294,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         runTest {
             // Given: the error seen and the screen left past the 5 s timeout, never offline
             repository.defaultSearchResult = Outcome.Failure(DataError.Network)
-            val screen = launch { viewModel.state.collect {} }
-            runCurrent()
-            type(QUERY)
-            advanceUntilIdle()
-            screen.cancel()
-            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            searchThenLeave(QUERY)
             runCurrent()
             repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
 
@@ -331,12 +315,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             repository.searchDelayMsByQuery = mapOf(QUERY to IN_FLIGHT_MS)
             viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
             subscribe()
-            advanceTimeBy(FAST_MS)
-            networkMonitor.setOnline(false)
-            runCurrent()
-            advanceTimeBy(FAST_MS)
-            networkMonitor.setOnline(true)
-            runCurrent()
+            reconnectDuringTheLoad()
 
             // When: its network error lands after the reconnection, and the retry fails too
             advanceUntilIdle()

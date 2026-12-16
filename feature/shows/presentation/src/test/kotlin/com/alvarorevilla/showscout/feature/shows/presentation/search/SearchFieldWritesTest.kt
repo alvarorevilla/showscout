@@ -3,7 +3,6 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.os.Looper
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
@@ -25,19 +24,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
-import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
-import java.time.Duration
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 
 /** Whatever writes the field, the first frame of a new text never shows another text's rows. */
 @RunWith(AndroidJUnit4::class)
@@ -56,13 +49,7 @@ class SearchFieldWritesTest {
         indexResult = Outcome.Success(listOf(aShow(id = TOP_ID, name = TOP_ROW)))
     }
     private val handle = SavedStateHandle(mapOf(KEY_QUERY to QUERY))
-    private val viewModel = SearchViewModel(
-        handle,
-        SearchShowsUseCase(repository),
-        GetHighlyRatedShowsUseCase(repository),
-        TestNetworkMonitor(),
-        FakeImagePreloader()
-    )
+    private val viewModel = searchViewModel(repository, handle)
     private val field get() = composeRule.onNodeWithTag(SearchTestTags.FIELD)
 
     /** The route on the restored query's rows; from here on, frames advance only on request. */
@@ -79,12 +66,6 @@ class SearchFieldWritesTest {
         composeRule.nextDeviceFrame()
         field.assert(hasText(text))
         staleRows.forEach { row -> composeRule.onNodeWithText(row).assertDoesNotExist() }
-    }
-
-    /** Advances both clocks: the ViewModel's delays run on the main looper. */
-    private fun settle() = repeat(SETTLE_ROUNDS) {
-        composeRule.mainClock.advanceTimeBy(SETTLE_MS)
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS))
     }
 
     @Test
@@ -110,7 +91,7 @@ class SearchFieldWritesTest {
         composeRule.onNodeWithContentDescription(
             context.getString(DesignSystemR.string.scout_clear_search)
         ).performClick()
-        settle()
+        composeRule.settle()
 
         // Then: state and saved copy follow the field, the start list shows, loaded once
         assertEquals(BLANK_QUERY, viewModel.state.value.query)
@@ -165,7 +146,7 @@ class SearchFieldWritesTest {
         field.performClick()
         field.performTextInputSelection(TextRange(QUERY.length))
         field.performTextInput(MORE_TEXT)
-        settle()
+        composeRule.settle()
         composeRule.onNodeWithText(LONGER_ROW).assertExists()
 
         // When: undo (what Ctrl+Z runs), which no edit hook sees, announced by the next frame
@@ -173,7 +154,7 @@ class SearchFieldWritesTest {
 
         // Then: the frame that shows the restored text shows none of the longer text's rows
         assertNextFrameShows(QUERY, LONGER_ROW)
-        settle()
+        composeRule.settle()
         composeRule.onNodeWithText(QUERY_ROW).assertExists()
     }
 
@@ -185,7 +166,7 @@ class SearchFieldWritesTest {
         // When: blank, then keyboard Search, both before the field's change is applied
         field.performTextReplacement(BLANK_QUERY)
         field.performImeAction()
-        settle()
+        composeRule.settle()
 
         // Then: never left on the skeleton
         assertEquals(BLANK_QUERY, viewModel.state.value.query)
@@ -208,11 +189,5 @@ class SearchFieldWritesTest {
         const val SECOND_ID = 2
         const val THIRD_ID = 3
         const val TOP_ID = 4
-
-        /** Past the debounce, the request and the loading delay. */
-        const val SETTLE_MS = 2_000L
-
-        /** Frames, then the ViewModel's delays, then the frames that draw their result. */
-        const val SETTLE_ROUNDS = 3
     }
 }

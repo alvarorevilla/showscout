@@ -15,18 +15,13 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
-import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as UiR
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
@@ -59,13 +54,7 @@ class SearchScreenFuzzTest(seed: Int) {
         indexResult = Outcome.Success(listOf(aShow(name = HIGHLY_RATED_NAME)))
         indexDelayMs = random.nextLong(0, MAX_ANSWER_MS)
     }
-    private val viewModel = SearchViewModel(
-        SavedStateHandle(),
-        SearchShowsUseCase(repository),
-        GetHighlyRatedShowsUseCase(repository),
-        TestNetworkMonitor(),
-        FakeImagePreloader()
-    )
+    private val viewModel = searchViewModel(repository)
     private val field get() = composeRule.onNodeWithTag(SearchTestTags.FIELD)
     private val fieldQuery get() = SearchQuery.normalize(viewModel.searchField.text.toString())
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -92,7 +81,7 @@ class SearchScreenFuzzTest(seed: Int) {
             repeat(waitedFrames) { frame(step, operation) }
             waitedFrames = 0
         }
-        settle()
+        composeRule.settle()
 
         // Then
         assertEquals(emptyList(), violations.take(SHOWN_FAILURES))
@@ -147,14 +136,6 @@ class SearchScreenFuzzTest(seed: Int) {
     }
 
     private fun randomText() = TEXTS.random(random)
-
-    /** Moves both clocks: the frames' and the main looper's, where the ViewModel's delays run. */
-    private fun advance(ms: Long) {
-        composeRule.mainClock.advanceTimeBy(ms)
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
-    }
-
-    private fun settle() = repeat(SETTLE_ROUNDS) { advance(SETTLE_MS) }
 
     /** The field's last text layout: its semantics read the state live, ahead of the frame. */
     private fun drawnFieldText(): String {
@@ -236,8 +217,6 @@ class SearchScreenFuzzTest(seed: Int) {
 
         /** One answer in four is a network error. */
         private const val FAILURE_ODDS = 4
-        private const val SETTLE_MS = 2_000L
-        private const val SETTLE_ROUNDS = 3
         private const val SHOWN_FAILURES = 5
         private const val SEPARATOR = " | "
         private const val RESULT_PREFIX = "R:"
@@ -248,7 +227,7 @@ class SearchScreenFuzzTest(seed: Int) {
         private const val RETRY_NAME = "retry"
         private const val QUOTE = "“"
         private const val BLANK_TEXT = " "
-        private const val TYPED_SPACE = " "
+        private const val TYPED_SPACE = BLANK_TEXT
         private const val ONE_CHARACTER = "f"
         private const val TWO_CHARACTERS = "fr"
         private const val QUERY = "from"

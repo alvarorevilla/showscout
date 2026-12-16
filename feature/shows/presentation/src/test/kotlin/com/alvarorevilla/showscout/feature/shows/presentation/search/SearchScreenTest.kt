@@ -33,12 +33,8 @@ import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
-import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
@@ -88,13 +84,7 @@ class SearchScreenTest {
         val repository = FakeShowRepository().apply {
             defaultSearchResult = Outcome.Success(listOf(aShow(id = ROW.id, name = ROW.name)))
         }
-        val viewModel = SearchViewModel(
-            SavedStateHandle(mapOf(KEY_QUERY to QUERY)),
-            SearchShowsUseCase(repository),
-            GetHighlyRatedShowsUseCase(repository),
-            TestNetworkMonitor(),
-            FakeImagePreloader()
-        )
+        val viewModel = searchViewModel(repository, SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
         composeRule.setContent {
             ScoutTheme { SearchRoute(onShowClick = { _, _ -> }, viewModel = viewModel) }
         }
@@ -262,13 +252,7 @@ class SearchScreenTest {
     fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation at once`() {
         // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
         val repository = FakeShowRepository()
-        val viewModel = SearchViewModel(
-            SavedStateHandle(),
-            SearchShowsUseCase(repository),
-            GetHighlyRatedShowsUseCase(repository),
-            TestNetworkMonitor(),
-            FakeImagePreloader()
-        )
+        val viewModel = searchViewModel(repository)
         val opened = mutableListOf<Int>()
         composeRule.setContent {
             ScoutTheme {
