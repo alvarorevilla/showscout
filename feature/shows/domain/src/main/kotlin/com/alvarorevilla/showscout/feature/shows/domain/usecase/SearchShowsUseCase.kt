@@ -7,13 +7,6 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import javax.inject.Inject
 
-/**
- * Searches shows by free text. The rules on the text (normalized, 2 to 100 characters) are
- * [SearchQuery]'s: a query too short to search cannot be built, so it never reaches the repository
- * or the network. *Rejected:* taking a `String` and returning an empty success for a short one,
- * which would keep the rule here and a copy of it in the screen. Failures from the repository are
- * propagated untouched; this class never catches.
- */
 class SearchShowsUseCase @Inject constructor(private val repository: ShowRepository) :
     UseCase<SearchQuery, ShowOutcome<List<Show>>> {
 

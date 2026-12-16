@@ -19,10 +19,7 @@ private const val RUNTIME = 51
 private const val SITE = "https://www.mgmplus.com/series/from"
 private const val IMDB = "https://www.imdb.com/title/tt9813792/"
 
-/**
- * A complete show for previews only (the real FROM: still running, and TVMaze gives no air time);
- * screens get real data from the ViewModel.
- */
+/** The real FROM for previews: still running, with no air time from TVMaze. */
 internal val PreviewShow = ShowDetailUiModel(
     name = NAME,
     posterUrl = null,

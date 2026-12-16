@@ -6,10 +6,7 @@ import androidx.navigation3.runtime.NavKey
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailRoute
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchRoute
 
-/**
- * Entries owned by the shows feature: `:app` calls this inside its `entryProvider` and knows
- * nothing about the screens. The only place that changes the back stack for this feature.
- */
+/** The shows feature's entries; `:app` knows nothing about the screens. */
 fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
     entry<SearchKey> {
         SearchRoute(onShowClick = backStack::navigateToDetail)
@@ -21,19 +18,12 @@ fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
     }
 }
 
-/**
- * Opens a detail only from search. A double tap, or two rows tapped before the transition ends,
- * would otherwise push several details; the first one wins.
- */
+/** Only from search, so a double tap opens one detail. See decision "Duplicate navigation". */
 internal fun NavBackStack<NavKey>.navigateToDetail(showId: Int, name: String) {
     if (lastOrNull() is SearchKey) add(DetailKey(showId, name))
 }
 
-/**
- * Leaves a detail. Back is a queued effect and the detail stays tappable during its exit
- * transition, so two quick backs (top bar twice, or after the system back) must not pop search
- * too: Navigation 3 cannot show an empty back stack.
- */
+/** Only from a detail, so two quick backs never empty the stack (Navigation 3 crashes). */
 internal fun NavBackStack<NavKey>.navigateBack() {
     if (lastOrNull() is DetailKey) removeLastOrNull()
 }

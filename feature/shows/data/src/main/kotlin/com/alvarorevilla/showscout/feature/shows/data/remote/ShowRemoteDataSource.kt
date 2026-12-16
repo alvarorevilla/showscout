@@ -3,10 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.data.remote
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 
-/**
- * Remote source of shows. An interface so the repository is tested with a fake, without HTTP.
- * Returns domain models: DTOs never leave this source.
- */
+/** An interface so the repository is tested with a fake; DTOs never leave this source. */
 internal interface ShowRemoteDataSource {
     suspend fun searchShows(query: String): ShowOutcome<List<Show>>
 
