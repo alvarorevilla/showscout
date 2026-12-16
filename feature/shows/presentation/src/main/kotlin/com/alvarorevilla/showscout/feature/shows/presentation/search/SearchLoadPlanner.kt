@@ -16,8 +16,8 @@ internal const val DEBOUNCE_MS = 350L
  *
  * - [type]: a new search replaces the load at once, canceling the one in flight, its HTTP request
  *   included; only a long-enough text then waits [DEBOUNCE_MS], so fast typing sends one request.
- * - [submit] (keyboard Search): runs the requested search now if its debounce is still pending or
- *   it failed; a search that already ran and succeeded is not sent again.
+ * - [submit] (keyboard Search): runs the requested search now if its debounce is still pending; a
+ *   search that already ran is not sent again (on an error the ViewModel calls [retry] instead).
  * - [retry] (Retry button, back online): runs the requested search now, always.
  *
  * The ViewModel decides what a new search is and passes the normalized query; the planner keeps
@@ -39,11 +39,14 @@ internal class SearchLoadPlanner(initialQuery: String) {
         Load(query, waitsDebounce = SearchQuery.parse(query) is SearchQuery.Parsed.Valid)
     )
 
-    /** Keyboard Search: now, if the requested search has not run yet or [failed]. */
-    fun submit(failed: Boolean) {
+    /**
+     * Keyboard Search: now, if the requested search has not run yet. Two calls instead of a
+     * `failed` flag, so each caller says what it wants. *Rejected:* `submit(failed: Boolean)`, a
+     * flag that hid a second action ([retry]) behind a parameter.
+     */
+    fun submit() {
         val requested = loads.requested
-        val debouncePending = requested != started
-        if (debouncePending || failed) loads.replace(Load(requested.query, waitsDebounce = false))
+        if (requested != started) loads.replace(Load(requested.query, waitsDebounce = false))
     }
 
     /** Retry: the requested search again, now. */

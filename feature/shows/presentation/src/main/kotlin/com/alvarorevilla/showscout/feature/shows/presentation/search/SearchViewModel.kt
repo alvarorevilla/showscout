@@ -114,7 +114,11 @@ internal class SearchViewModel @Inject constructor(
             // that already ran and succeeded is not sent again.
             SearchEvent.Submitted -> {
                 followField(fieldText)
-                planner.submit(failed = currentState.content is SearchContent.Error)
+                if (currentState.content is SearchContent.Error) {
+                    planner.retry()
+                } else {
+                    planner.submit()
+                }
             }
 
             // The field's text again, now, canceling whatever is in flight.
