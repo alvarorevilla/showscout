@@ -63,32 +63,43 @@ class ConnectivityManagerNetworkMonitorTest {
     }
 
     @Test
-    fun `GIVEN collection WHEN a validated network appears and is lost THEN online then offline`() =
-        runTest {
-            // Given
-            setActiveNetworkValidated(false)
+    fun `GIVEN offline collection WHEN a validated network appears THEN online`() = runTest {
+        // Given
+        setActiveNetworkValidated(false)
 
-            monitor.isOnline.test {
-                assertFalse(awaitItem())
+        monitor.isOnline.test {
+            assertFalse(awaitItem())
 
-                // When
-                callbacks().forEach { it.onAvailable(wifi) }
-                callbacks().forEach {
-                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
-                }
+            // When
+            callbacks().forEach { it.onAvailable(wifi) }
+            callbacks().forEach { it.onCapabilitiesChanged(wifi, capabilities(validated = true)) }
 
-                // Then
-                assertTrue(awaitItem())
-
-                // When: the system still reports the old network as active (stale state)
-                setActiveNetworkValidated(true)
-                callbacks().forEach { it.onLost(wifi) }
-
-                // Then
-                assertFalse(awaitItem())
-                cancelAndIgnoreRemainingEvents()
-            }
+            // Then
+            assertTrue(awaitItem())
+            cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `GIVEN online on a validated network WHEN it is lost THEN offline`() = runTest {
+        // Given
+        setActiveNetworkValidated(false)
+
+        monitor.isOnline.test {
+            assertFalse(awaitItem())
+            callbacks().forEach { it.onAvailable(wifi) }
+            callbacks().forEach { it.onCapabilitiesChanged(wifi, capabilities(validated = true)) }
+            assertTrue(awaitItem())
+
+            // When: the system still reports the old network as active (stale state)
+            setActiveNetworkValidated(true)
+            callbacks().forEach { it.onLost(wifi) }
+
+            // Then
+            assertFalse(awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test
     fun `GIVEN the default moved from Wi-Fi to mobile WHEN mobile is lost THEN offline`() =

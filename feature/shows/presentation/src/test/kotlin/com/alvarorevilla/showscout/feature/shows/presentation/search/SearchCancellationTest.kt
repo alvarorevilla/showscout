@@ -353,7 +353,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
     }
 
     @Test
-    fun `GIVEN a new text WHEN an older result arrives THEN the reducer drops it`() = runTest {
+    fun `GIVEN a new text WHEN an older result arrives THEN it never shows`() = runTest {
         // Given: "from" answers as "lost" is typed, so the answer is buffered when it is canceled
         repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
         repository.searchResultsByQuery =
