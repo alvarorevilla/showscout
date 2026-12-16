@@ -113,8 +113,8 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
     @Test
     fun `GIVEN icon buttons WHEN rendered THEN match the reference`() = capture(ICON_BUTTONS) {
         Row {
-            ScoutIconButton(ScoutIcons.LightMode, contentDescription = LABEL, onClick = {})
-            ScoutIconButton(ScoutIcons.DarkMode, contentDescription = LABEL, onClick = {})
+            ScoutIconButton(ScoutIcons.Back, contentDescription = LABEL, onClick = {})
+            ScoutIconButton(ScoutIcons.Clear, contentDescription = LABEL, onClick = {})
         }
     }
 
@@ -167,7 +167,7 @@ private fun ScoutIconsSample() {
     val icons = with(ScoutIcons) {
         listOf(
             Search, Clear, Back, Offline, Error, NoResults,
-            Star, Poster, BrokenImage, LightMode, DarkMode
+            Star, Poster, BrokenImage
         )
     }
     Row { icons.forEach { icon -> Icon(icon, contentDescription = null) } }

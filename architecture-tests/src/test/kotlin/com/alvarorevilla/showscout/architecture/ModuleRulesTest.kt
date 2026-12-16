@@ -51,7 +51,7 @@ class ModuleRulesTest {
         val found = referencedFeatures(OTHER_FEATURES)
 
         // Then
-        assertEquals(setOf(SHOWS, SETTINGS), found)
+        assertEquals(setOf(SHOWS, WATCHLIST), found)
     }
 
     @Test
@@ -71,12 +71,12 @@ class ModuleRulesTest {
 
     private companion object {
         const val SHOWS = "shows"
-        const val SETTINGS = "settings"
+        const val WATCHLIST = "watchlist"
         const val OTHER_FEATURES =
             "import com.alvarorevilla.showscout.feature.shows.domain.model.Show\n" +
-                "val theme = com.alvarorevilla.showscout.feature.settings.domain.Theme.Dark\n"
+                "val entry = com.alvarorevilla.showscout.feature.watchlist.domain.Entry\n"
         const val NOT_A_REFERENCE =
             "// com.alvarorevilla.showscout.feature.shows in a comment\n" +
-                "val name = \"com.alvarorevilla.showscout.feature.settings\"\n"
+                "val name = \"com.alvarorevilla.showscout.feature.watchlist\"\n"
     }
 }
