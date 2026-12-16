@@ -185,6 +185,29 @@ internal class SearchToDetailTest {
         composeRule.onAllNodesWithText(LOST).onFirst().assertExists()
     }
 
+    @Test
+    fun GIVEN_a_query_searched_before_WHEN_searched_again_THEN_its_results_without_a_request() {
+        // Given: "from", then "lost", both answered by the server
+        serve { target ->
+            when (target) {
+                FROM_TARGET -> ok(FROM_FIXTURE)
+                LOST_TARGET -> ok(LOST_FIXTURE)
+                else -> NOT_FOUND
+            }
+        }
+        search(FROM_QUERY)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        search(LOST_QUERY)
+        composeRule.waitUntilAtLeastOneExists(hasText(LOST), TIMEOUT_MS)
+
+        // When: "from" again, within the cache's 5 minutes
+        search(FROM_QUERY)
+
+        // Then: its results, from the cache
+        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        assertEquals(listOf(INDEX_TARGET, FROM_TARGET, LOST_TARGET), recorded())
+    }
+
     private companion object {
         const val FROM_FIXTURE = "search_from.json"
         const val LOST_FIXTURE = "search_lost.json"
