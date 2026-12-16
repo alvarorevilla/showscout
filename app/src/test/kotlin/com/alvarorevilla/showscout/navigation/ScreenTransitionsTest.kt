@@ -77,6 +77,21 @@ class ScreenTransitionsTest {
     }
 
     @Test
+    fun `GIVEN the list WHEN a detail opens THEN it still moves just before 300 ms`() {
+        // Given
+        render()
+        composeRule.mainClock.autoAdvance = false
+
+        // When
+        backStack.add(DETAIL)
+        Snapshot.sendApplyNotifications()
+        composeRule.mainClock.advanceTimeBy(SLIDE_MS - FRAME_MS)
+
+        // Then
+        assertTrue(left(DETAIL) > TOLERANCE_PX, DETAIL_STILL_MOVING)
+    }
+
+    @Test
     fun `GIVEN a detail WHEN going back THEN it slides out to the right, side by side`() {
         // Given: the detail opened from the list, as on the phone (push first, then back)
         render()
@@ -100,7 +115,7 @@ class ScreenTransitionsTest {
         const val DETAIL = "detail"
         const val HALF_WAY_MS = 150L
 
-        /** The 300 ms slide, pinned: halfway it still moves, at its end it is in place. */
+        /** The 300 ms slide, pinned: a frame before its end it moves; after it, it is in place. */
         const val SLIDE_MS = 300L
 
         /** The slide starts on the frame after the change. */
@@ -112,5 +127,6 @@ class ScreenTransitionsTest {
         const val LIST_RETURNS = "the list comes back from the left"
         const val NO_OVERLAP = "no overlap"
         const val DETAIL_IN_PLACE = "the detail has arrived"
+        const val DETAIL_STILL_MOVING = "the detail is still on its way"
     }
 }
