@@ -40,7 +40,6 @@ class ScoutErrorTest {
     private fun text(@StringRes id: Int) =
         ApplicationProvider.getApplicationContext<Context>().getString(id)
 
-    /** The note that a network error retries by itself when the connection comes back. */
     private val retryNote get() = text(R.string.error_retry_when_connection_returns)
 
     private fun render(error: DataError, isOffline: Boolean = false) = composeRule.setContent {
@@ -143,8 +142,7 @@ class ScoutErrorTest {
 
     @Test
     fun `GIVEN a window too short for the state WHEN scrolled to Retry THEN shown, it retries`() {
-        // Given: landscape with a large font leaves less height than the icon, texts and button
-        // need
+        // Given: landscape with a large font, less height than the content needs
         composeRule.setContent {
             ScoutTheme {
                 Box(Modifier.height(SHORT_WINDOW)) {

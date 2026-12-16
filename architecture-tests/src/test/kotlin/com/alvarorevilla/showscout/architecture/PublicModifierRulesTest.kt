@@ -17,14 +17,7 @@ private const val BLANK = " "
 private val publicModifier = Regex(PUBLIC_PATTERN)
 private val backtickedName = Regex(BACKTICKED_NAME_PATTERN)
 
-/**
- * `public` is never written, anywhere: it is Kotlin's default, so it only repeats what the code
- * already says; a declaration is public by leaving the modifier out, or narrowed to `internal` or
- * `private`. Every `.kt` and `.kts` file is scanned, ignoring strings, chars, comments and
- * backticked names. *Rejected:* detekt `RedundantVisibilityModifier`, which reports nothing in the
- * detekt version the project runs (checked with a written `public` in main, test-fixture and
- * instrumented sources); Kotlin explicit API mode, which requires `public` instead.
- */
+/** `public` is never written in any `.kt` or `.kts` file. See decision "Visibility modifiers". */
 class PublicModifierRulesTest {
 
     @Test
@@ -65,9 +58,6 @@ class PublicModifierRulesTest {
         assertEquals(emptyList(), lines)
     }
 
-    /**
-     * 1-based lines with `public` in code: outside strings, chars, comments and backticked names.
-     */
     private fun publicModifierLines(text: String): List<Int> {
         val code = text.codeOnly().replace(backtickedName) { BLANK.repeat(it.value.length) }
         return publicModifier.findAll(code)

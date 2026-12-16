@@ -19,11 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
-/**
- * The quick-return case with an eager main dispatcher, as `Dispatchers.Main.immediate` is on a
- * phone: the pipeline runs inside each call instead of at the next dispatch, so the order of
- * reads differs from the queued dispatcher of the other search tests.
- */
+/** A quick return to the shown text on an eager main dispatcher, as on a phone. */
 class SearchImmediateMainTest {
 
     @get:Rule
@@ -56,8 +52,7 @@ class SearchImmediateMainTest {
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
 
-            // When: "lost" typed and sent by keyboard Search, then back to "from", all before the
-            // next snapshot apply
+            // When: "lost" typed and searched, then back to "from", before the next snapshot apply
             viewModel.searchField.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
             viewModel.onEvent(SearchEvent.Submitted)
             viewModel.searchField.setTextAndPlaceCursorAtEnd(QUERY)

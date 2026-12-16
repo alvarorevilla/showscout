@@ -11,10 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The back stack goes through `rememberNavBackStack`'s real saver (the one used on rotation and
- * process death) and comes back with the same screens.
- */
+/** The back stack survives `rememberNavBackStack`'s real saver (rotation, process death). */
 @RunWith(AndroidJUnit4::class)
 class BackStackRestorationTest {
 

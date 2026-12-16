@@ -17,10 +17,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/**
- * The base's contract (reduce, lazy start, effects, observed work), through a minimal counter
- * ViewModel.
- */
+/** The base's contract (reduce, lazy start, effects, observed work) on a counter ViewModel. */
 class BaseMviViewModelTest {
 
     @get:Rule
@@ -34,9 +31,7 @@ class BaseMviViewModelTest {
     private var observing = 0
     private lateinit var viewModel: CounterViewModel
 
-    /**
-     * Created after the rule has replaced Dispatchers.Main, so viewModelScope uses the test one.
-     */
+    /** Created after the rule replaces Dispatchers.Main, so viewModelScope uses the test one. */
     @Before
     fun setUp() {
         viewModel = CounterViewModel()
@@ -241,7 +236,6 @@ class BaseMviViewModelTest {
         data object ReportCount : CounterEvent
     }
 
-    /** What the counter's work produces; only the ViewModel dispatches it. */
     private sealed interface CounterResult {
         data object Incremented : CounterResult
     }
@@ -252,7 +246,6 @@ class BaseMviViewModelTest {
         data class Count(val value: Int) : CounterEffect
     }
 
-    /** Counts its initializations in the test so the tests can see when `onInitialize` runs. */
     private inner class CounterViewModel :
         BaseMviViewModel<Int, CounterEvent, CounterResult, CounterEffect>(INITIAL) {
         override fun onInitialize() {
@@ -293,10 +286,7 @@ class BaseMviViewModelTest {
         const val FIRST_ID = 1
         const val SECOND_ID = 2
 
-        /**
-         * Around the 5 s `WhileSubscribed` timeout of the base class (one second before / after
-         * it).
-         */
+        /** One second either side of the base's 5 s `WhileSubscribed` timeout. */
         const val UPSTREAM_ALIVE_MS = 4_000L
         const val UPSTREAM_STOPPED_MS = 6_000L
     }

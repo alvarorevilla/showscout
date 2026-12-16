@@ -10,14 +10,8 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
 /**
- * Replaces `Dispatchers.Main` (used by `viewModelScope`) with [testDispatcher] for each test.
- *
- * A `StandardTestDispatcher` runs nothing until the test advances virtual time, so debounce,
- * delays and cancellation are deterministic. Pass the same dispatcher to `runTest` to share its
- * scheduler.
- *
- * `setMain`/`resetMain` are marked experimental in kotlinx-coroutines-test, but they are the
- * official way to replace `Dispatchers.Main` in tests (the Android testing guide uses them).
+ * Replaces `Dispatchers.Main` with [testDispatcher] for each test; pass the same dispatcher to
+ * `runTest` to share its scheduler.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule(val testDispatcher: TestDispatcher = StandardTestDispatcher()) :

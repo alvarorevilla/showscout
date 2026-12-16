@@ -12,10 +12,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The one load of every screen: the skeleton only after the loading delay, images of a success
- * preloaded before it is shown, and the outcome folded into the screen's result, as one flow.
- */
+/** The skeleton only after the delay, a success's images preloaded first, as one result flow. */
 class LoadWithSkeletonTest {
 
     private val preloader = RecordingPreloader()

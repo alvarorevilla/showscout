@@ -20,10 +20,7 @@ private val defaultPremiered: LocalDate = LocalDate.of(2022, 2, 20)
 private const val NOT_A_VALID_QUERY = "Not a valid search query: "
 private val defaultSchedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null)
 
-/**
- * A valid [Show] based on the real data of FROM (TVMaze 54723); override only what the test is
- * about. Like the real show it is still running (no end date) and TVMaze gives no air time.
- */
+/** A valid [Show] from FROM's real data (running, no air time); override what the test is about. */
 fun aShow(
     id: Int = DEFAULT_ID,
     name: String = DEFAULT_NAME,
@@ -60,10 +57,7 @@ fun aShow(
     summary = summary
 )
 
-/**
- * [text] parsed as the app parses the search field; fails the test at once if it is not a query
- * worth a request, since the constructor is private on purpose.
- */
+/** [text] parsed as the search field is; fails the test if it is not a query worth a request. */
 fun aSearchQuery(text: String): SearchQuery {
     val parsed = SearchQuery.parse(text)
     return checkNotNull((parsed as? SearchQuery.Parsed.Valid)?.query) { NOT_A_VALID_QUERY + text }

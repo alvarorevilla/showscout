@@ -18,10 +18,6 @@ class NamingRulesTest {
         caches.assertTrue(strict = true) { it.resideInPackage(CACHE_PACKAGE_PATTERN) }
     }
 
-    /**
-     * App-scoped caches survive screen recreation. Strict: the rule fails if no cache exists, so it
-     * can never pass by checking nothing.
-     */
     @Test
     fun `GIVEN cache data sources WHEN inspected THEN they are Singleton`() {
         // Given

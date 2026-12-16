@@ -40,21 +40,8 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 /**
- * The search pipeline under random use through the real field and a real ViewModel, frame by
- * frame, for a fixed list of seeds: edits and typing (the field's edit path), the clear button,
- * undo and programmatic writes (no edit path), keyboard Search, Retry and random waits, with random
- * answer delays and some network errors. The ViewModel fuzz (`SearchFuzzTest`) covers many more
- * seeds without a screen; this one checks what is drawn.
- *
- * Frames advance only on request, and the oracle runs after every one of them, waits included.
- * After each operation the next frame comes first ([nextDeviceFrame]): it sees the write, and the
- * ViewModel follows it only after the frame is drawn, the worst order a device can produce; the
- * main looper (the ViewModel's delays) runs only between frames. One seed per test
- * (parameterized), so a failure names its seed.
- *
- * Oracles, after every frame: every row, "no results" message and network error drawn is the drawn
- * field text's (an error only under a text whose search fails), and the highly rated list shows
- * only under a blank field. Once settled: the field's own content.
+ * Under random writes of every kind, no frame draws content of another text than the field's.
+ * Each frame is drawn before the ViewModel follows the write, the worst order a device produces.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class SearchScreenFuzzTest(seed: Int) {
@@ -172,10 +159,7 @@ class SearchScreenFuzzTest(seed: Int) {
 
     private fun settle() = repeat(SETTLE_ROUNDS) { advance(SETTLE_MS) }
 
-    /**
-     * The text the field drew in this frame: its last text layout. The field's semantics read the
-     * state live, ahead of the frame, so they cannot tell what was drawn.
-     */
+    /** The field's last text layout: its semantics read the state live, ahead of the frame. */
     private fun drawnFieldText(): String {
         val layouts = mutableListOf<TextLayoutResult>()
         val laidOut = field.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult]
@@ -183,10 +167,7 @@ class SearchScreenFuzzTest(seed: Int) {
         return if (laidOut) layouts.first().layoutInput.text.text else EMPTY_TEXT
     }
 
-    /**
-     * What this frame draws that is not the field's: rows, a "no results" message or a network
-     * error of another text, or the start list.
-     */
+    /** Rows, a "no results" message, an error or the start list drawn for another text. */
     private fun frameViolations(): List<String> {
         val query = SearchQuery.normalize(drawnFieldText())
         val wrongRows = drawnRows().filter { row -> row != RESULT_PREFIX + query }
@@ -197,11 +178,7 @@ class SearchScreenFuzzTest(seed: Int) {
             .map { listOf(it, query).joinToString(SEPARATOR) }
     }
 
-    /**
-     * Whether [query]'s search answers a network error: the only error this test injects. Limit:
-     * the error text does not name its query, so another text's error drawn under [query] passes
-     * when both searches fail. Only an error under a text whose search succeeds is caught.
-     */
+    /** Limit: an error names no query, so another text's error passes when both searches fail. */
     private fun failsWithNetwork(query: String) =
         repository.searchResultsByQuery[query] == Outcome.Failure(DataError.Network)
 

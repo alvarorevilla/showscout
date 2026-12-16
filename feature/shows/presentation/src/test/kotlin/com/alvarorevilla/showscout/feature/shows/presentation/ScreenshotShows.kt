@@ -47,10 +47,8 @@ private const val DARK_SUMMARY =
         "relationships among four families."
 
 /**
- * Real TVMaze data and posters for the screenshot tests: the shows the README's demo GIF shows
- * (start screen, a search for "dark" and the detail of Dark), so the references and the README look
- * like the app on the phone. Posters are test resources (`src/test/resources/posters`), never
- * downloaded; their paths are the image URLs, which `captureScout` seeds into Coil's memory cache.
+ * The real TVMaze data and posters of the README's demo GIF, for the screenshot tests. Poster
+ * paths are test resources used as image URLs, which `captureScout` seeds into Coil's cache.
  */
 internal object ScreenshotShows {
     const val DARK = "Dark"
@@ -102,7 +100,6 @@ internal object ScreenshotShows {
         summary = DARK_SUMMARY
     ).toDetailUiModel()
 
-    /** Every poster above, for `captureScout(posters = …)`. */
     val POSTERS: List<String> =
         (HIGHLY_RATED + DARK_RESULTS).mapNotNull(ShowUiModel::posterUrl) +
             listOfNotNull(DARK_DETAIL.posterUrl)

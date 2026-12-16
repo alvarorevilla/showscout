@@ -10,7 +10,6 @@ internal const val KOTLIN_EXTENSION = "kt"
 internal const val SCRIPT_EXTENSION = "kts"
 internal const val MARKDOWN_EXTENSION = "md"
 
-/** Generated or tool folders: not our code. */
 private const val BUILD_DIR = "build"
 private const val GRADLE_DIR = ".gradle"
 private const val KOTLIN_DIR = ".kotlin"
@@ -25,14 +24,10 @@ private val skippedDirectories =
 private const val NEW_LINE = '\n'
 private const val BLANK = ' '
 
-/** The repository root. */
 internal val repoRoot: File
     get() = File(checkNotNull(System.getProperty(ROOT_DIR_PROPERTY)))
 
-/**
- * Every file of the repository with one of [extensions], skipping build output, tool state and
- * agent worktrees. One walk for every rule that reads files, so they all skip the same folders.
- */
+/** Every file with one of [extensions], skipping build output, tool state and worktrees. */
 internal fun sourceFiles(vararg extensions: String): List<File> = repoRoot.walkTopDown()
     .onEnter { it.name !in skippedDirectories }
     .filter { it.isFile && it.extension in extensions }
@@ -42,5 +37,4 @@ internal fun sourceFiles(vararg extensions: String): List<File> = repoRoot.walkT
 internal fun String.blanked(): String =
     map { char -> if (char == NEW_LINE) NEW_LINE else BLANK }.joinToString(String())
 
-/** The 1-based line of [offset] in [this]. */
 internal fun String.lineAt(offset: Int): Int = substring(0, offset).count { it == NEW_LINE } + 1

@@ -12,14 +12,8 @@ internal const val INDEX_TARGET = "/shows?page=0"
 private const val NOT_FOUND_CODE = 404
 
 /**
- * A fresh MockWebServer per test, started before the activity triggers injection (rule order)
- * and closed afterwards, so responses and recorded requests never leak between tests.
- *
- * One recording dispatcher is installed before the server starts, so the start screen's request,
- * sent as the activity launches and before the test body runs, is always answered ([startScreen])
- * and recorded. Every other request goes to [answer], which each test sets before it acts.
- * *Rejected:* each test installing its own dispatcher in its body: the start screen's request could
- * arrive first and wait in the default queue, so it could be missed or recorded late.
+ * A fresh MockWebServer per test, started before injection. Its dispatcher, installed before the
+ * start, answers the start screen ([startScreen]) and sends every other request to [answer].
  */
 class MockWebServerRule(private val startScreen: () -> MockResponse) : ExternalResource() {
     val server = MockWebServer()

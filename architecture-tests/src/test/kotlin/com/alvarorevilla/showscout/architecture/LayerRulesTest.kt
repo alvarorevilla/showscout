@@ -10,10 +10,7 @@ import org.junit.Test
 private const val REPOSITORY_IMPORT = "RepositoryImport"
 private const val USE_CASE_IMPORT = "UseCaseImport"
 
-/**
- * Samples: data importing presentation, `:core:ui`, `:core:designsystem`, and a package only named
- * like `core.ui`.
- */
+/** Samples: data importing presentation, `:core:ui`, `:core:designsystem`, or a lookalike. */
 private const val PRESENTATION_IMPORT = "PresentationImport"
 private const val CORE_UI_IMPORT = "CoreUiImport"
 private const val DESIGN_SYSTEM_IMPORT = "DesignSystemImport"
@@ -51,11 +48,6 @@ class LayerRulesTest {
         }
     }
 
-    /**
-     * Presentation reaches the domain through use cases only: a repository port called from a
-     * ViewModel would skip the rules the use case applies (the query parse, the highly rated
-     * ranking). Strict: the rule fails if no presentation file is found.
-     */
     @Test
     fun `GIVEN presentation files WHEN inspecting imports THEN no domain repository`() {
         // Given
@@ -78,12 +70,6 @@ class LayerRulesTest {
         assertEquals(listOf(true, false), found)
     }
 
-    /**
-     * Data hands domain values to the domain only: what the screen shows (UI models, error texts
-     * of `:core:ui`, the theme and `AppLocale` of `:core:designsystem`) is presentation's choice.
-     * Gradle already keeps those modules off the data modules' classpath; this rule keeps the
-     * intent if someone adds the dependency.
-     */
     @Test
     fun `GIVEN data files WHEN inspecting imports THEN no presentation, ui or design system`() {
         // Given
@@ -107,11 +93,7 @@ class LayerRulesTest {
         assertEquals(listOf(true, true, true, false), found)
     }
 
-    /**
-     * A UI model is what composables receive, so it holds presentation values only. Checked on the
-     * types of its properties, not on its file's imports: the mapper next to it reads the domain
-     * entity on purpose. Strict: the rule fails if no UI model is found.
-     */
+    /** Checked on property types, not imports: the mapper in the same file reads the entity. */
     @Test
     fun `GIVEN UI models WHEN inspecting their properties THEN no domain model type`() {
         // Given
@@ -134,14 +116,10 @@ class LayerRulesTest {
         }
     }
 
-    /** Whether the file imports a repository port of a domain (`….domain.repository.X`). */
     private fun KoFileDeclaration.importsDomainRepository(): Boolean = imports.any { import ->
         import.name.isOwnLayerImport(DOMAIN_LAYER) && import.name.isInLayer(REPOSITORY_PACKAGE)
     }
 
-    /**
-     * Whether the file imports presentation code of any module, `:core:ui` or `:core:designsystem`.
-     */
     private fun KoFileDeclaration.importsUi(): Boolean = imports.any { import ->
         import.name.isOwnLayerImport(PRESENTATION_LAYER) ||
             import.name.isInPackage(CORE_UI_PACKAGE) ||

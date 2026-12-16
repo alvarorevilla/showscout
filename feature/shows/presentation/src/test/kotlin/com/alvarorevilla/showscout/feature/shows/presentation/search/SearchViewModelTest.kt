@@ -17,10 +17,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The search pipeline with virtual time. The repository is a fake with per-query results and
- * delays, so cancellation and timing are observable without real waits.
- */
+/** The search pipeline under virtual time, over a fake repository with per-query delays. */
 class SearchViewModelTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN fast typing WHEN the debounce elapses THEN only the last query runs`() = runTest {
@@ -297,8 +294,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             subscribe()
             advanceUntilIdle()
 
-            // Then: the screen's promise is kept ("We’ll try again automatically when the
-            // connection comes back.")
+            // Then: the screen's promise of an automatic retry is kept
             assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
             assertIs<SearchContent.Success>(content)
         }
@@ -341,8 +337,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             networkMonitor.setOnline(true)
             runCurrent()
 
-            // When: its network error lands after the reconnection, and the retry fails the same
-            // way
+            // When: its network error lands after the reconnection, and the retry fails too
             advanceUntilIdle()
 
             // Then: retried once, then it waits for the next reconnection (no loop while online)

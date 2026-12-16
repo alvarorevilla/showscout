@@ -9,10 +9,7 @@ import kotlin.test.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The colors Android draws outside Compose (window, system bars, splash, launcher icon) belong to
- * the theme, not to MainActivity, and must never drift from it.
- */
+/** The colors drawn outside Compose (window, bars, splash, icon) never drift from the theme. */
 @RunWith(AndroidJUnit4::class)
 class ScoutSystemColorsTest {
 

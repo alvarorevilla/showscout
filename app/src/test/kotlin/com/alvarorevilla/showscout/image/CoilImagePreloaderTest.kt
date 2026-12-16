@@ -18,10 +18,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * The adapter warms the app's own image cache, a failed image does not block it, a huge poster is
- * not decoded at full size, and a small one is not scaled up.
- */
+/** The app's image cache is warmed, failures never block, and posters are capped, not scaled up. */
 @OptIn(DelicateCoilApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real PNG encoding and decoding
@@ -51,8 +48,7 @@ class CoilImagePreloaderTest {
         }.toURI().toString()
         val missing = folder.root.resolve(MISSING_PNG).toURI().toString()
 
-        // When: returns although one image fails. runBlocking, not runTest: Coil works on its own
-        // dispatchers, which virtual time does not wait for.
+        // When: returns although one image fails (runBlocking: Coil runs on its own dispatchers)
         runBlocking { preloader.preload(listOf(huge, missing)) }
 
         // Then

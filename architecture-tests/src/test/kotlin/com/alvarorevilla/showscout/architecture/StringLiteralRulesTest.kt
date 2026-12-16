@@ -25,11 +25,8 @@ private const val PURE_TEMPLATE = "val key = \"\$NAME\${index}\""
 private val interpolation = Regex(INTERPOLATION_PATTERN)
 
 /**
- * Every string in code is a named constant, tests included; user-visible text lives in
- * `strings.xml`. detekt only catches duplicates, so this test enforces the rule itself.
- *
- * A literal is allowed only inside a `const val` declaration, or when it is a pure template of
- * other values (`"$KEY$index"`). Comments and char literals are ignored.
+ * Every string in code is a `const val` or a pure template of other values (`"$KEY$index"`);
+ * detekt only finds duplicates. Comments and char literals are ignored.
  */
 class StringLiteralRulesTest {
 
@@ -76,7 +73,6 @@ class StringLiteralRulesTest {
         assertEquals(emptyList(), found)
     }
 
-    /** Locations of the literals in [file] that are neither constants nor pure templates. */
     private fun literalsOutsideConstants(file: KoFileDeclaration): List<String> {
         val constants = file.properties(includeNested = true)
             .filter { it.hasConstModifier }
@@ -86,7 +82,6 @@ class StringLiteralRulesTest {
         }
     }
 
-    /** Line and text of each literal in [text] outside [constants] that is not a pure template. */
     private fun literalsOutside(text: String, constants: List<String>): List<Pair<Int, String>> {
         // Blank out constant declarations, keeping offsets and line breaks for line numbers.
         val code = constants.fold(text) { code, constant ->

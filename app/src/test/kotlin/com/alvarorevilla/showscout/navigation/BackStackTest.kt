@@ -6,10 +6,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.navigation.SearchK
 import kotlin.test.assertEquals
 import org.junit.Test
 
-/**
- * The host's system Back never pops the last screen: system back pressed together with the detail's
- * top-bar back must not empty the stack (NavDisplay crashes on an empty one).
- */
+/** System Back never pops the last screen, so a double back cannot empty the stack. */
 class BackStackTest {
 
     @Test

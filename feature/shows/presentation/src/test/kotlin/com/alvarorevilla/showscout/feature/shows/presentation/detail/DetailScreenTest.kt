@@ -47,10 +47,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/**
- * Actions become events, links open (or fail gracefully); labels, dates and numbers are in English
- * whatever the phone's language; going back never waits for the snackbar.
- */
+/** Actions become events, links open or fail gracefully, and text is English on any phone. */
 @RunWith(AndroidJUnit4::class)
 class DetailScreenTest {
 
@@ -167,10 +164,7 @@ class DetailScreenTest {
         assertEquals(2, composeRule.onAllNodesWithText(NAME).fetchSemanticsNodes().size)
     }
 
-    /**
-     * The route of a real ViewModel with the clock stopped, so the snackbar never times out; a
-     * link failure and then Back are sent. Returns the backs counted before any frame was drawn.
-     */
+    /** Sends a link failure, then Back, with the clock stopped; returns backs before any frame. */
     private fun sendMessageThenBack(): Int {
         val viewModel = DetailViewModel(
             SHOW_ID,
@@ -362,7 +356,6 @@ class DetailScreenTest {
         assertEquals(listOf<DetailEvent>(DetailEvent.BackClicked), events)
     }
 
-    /** Taps the official site and then IMDb. */
     private fun tapBothLinks() {
         listOf(R.string.detail_official_site, R.string.detail_imdb).forEach { label ->
             composeRule.onNodeWithText(context.getString(label)).performScrollTo().performClick()

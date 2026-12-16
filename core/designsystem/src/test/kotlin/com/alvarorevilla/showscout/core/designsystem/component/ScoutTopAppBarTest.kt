@@ -31,10 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * Light/dark change in one frame (transparent bar), back navigation, heading semantics and touch
- * targets.
- */
+/** Light/dark change in one frame, back navigation, heading semantics and touch targets. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real pixels for the light/dark change
 class ScoutTopAppBarTest {
@@ -90,8 +87,7 @@ class ScoutTopAppBarTest {
             ScoutTheme { ScoutTopAppBar(title = TITLE, onBack = {}) }
         }
 
-        // Then: touch target, not drawn size: Material draws the icon button at 40 dp and extends
-        // its touch area to the 48 dp accessibility minimum
+        // Then: the 48 dp touch target, not the drawn size (Material draws 40 dp)
         composeRule.onNodeWithContentDescription(backDescription)
             .assertTouchTargetIsAtLeast(composeRule.density)
     }

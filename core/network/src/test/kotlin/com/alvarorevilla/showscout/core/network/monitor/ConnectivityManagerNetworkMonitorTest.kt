@@ -31,11 +31,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
-/**
- * On Robolectric, the tests fire the callbacks by hand (`onCapabilitiesChanged`, `onLost`; once
- * with `onAvailable` first, as Android does) while the system state is left stale on purpose: the
- * monitor must trust the callback arguments, not query `ConnectivityManager` inside them.
- */
+/** Callbacks fired by hand over stale system state: the monitor trusts the callback arguments. */
 @RunWith(AndroidJUnit4::class)
 class ConnectivityManagerNetworkMonitorTest {
 
@@ -43,10 +39,7 @@ class ConnectivityManagerNetworkMonitorTest {
     private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
     private val logger = RecordingLogger()
 
-    /**
-     * The monitor on an app scope that ends with the test. Unconfined on the test scheduler, so a
-     * callback fired by the test reaches collectors before the next line, as with a cold flow.
-     */
+    /** Unconfined on the test scheduler, so a fired callback reaches collectors at once. */
     private val TestScope.monitor: ConnectivityManagerNetworkMonitor
         get() = ConnectivityManagerNetworkMonitor(
             context,
@@ -278,8 +271,7 @@ class ConnectivityManagerNetworkMonitorTest {
             // When: the source the monitor shares, collected to its end
             val values = validatedDefaultNetwork(refusingContext, logger).toList()
 
-            // Then: it ends online, since no change can be followed from here (the seed may be
-            // conflated away: only the last value is promised)
+            // Then: online at the end (the seed may be conflated away)
             assertTrue(values.last())
             assertEquals(listOf(failure), logger.warnings.map { it.throwable })
         }
@@ -344,8 +336,7 @@ class ConnectivityManagerNetworkMonitorTest {
 
             // When
             refusing.isOnline.test {
-                // Then: the shared flow replays online for good, so no screen promises a retry; it
-                // never throws
+                // Then: online, so no screen promises a retry; it never throws
                 assertTrue(expectMostRecentItem())
                 expectNoEvents()
                 cancelAndIgnoreRemainingEvents()

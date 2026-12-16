@@ -22,10 +22,7 @@ private const val DARK = "_dark.png"
 private const val SCHEME_PATTERN = "^[a-z]+:"
 private val externalLink = Regex(SCHEME_PATTERN, RegexOption.IGNORE_CASE)
 
-/**
- * `[text](target)` and `![alt](target)` (the target ends at the first space or `)`), and the
- * `src` of an HTML `<img>`, which the README uses to size the demo GIF.
- */
+/** Markdown link and image targets, and the `src` of an HTML `<img>` (the README's GIF). */
 private const val LINK_PATTERN = """\]\(([^)\s]+)|<img[^>]*\ssrc="([^"]+)""""
 private val markdownLink = Regex(LINK_PATTERN)
 private const val ARROW = " → "
@@ -39,10 +36,7 @@ private const val HTML_IMAGE_NOT_READ = "An <img src> was not read as a link: "
 private val shownScreens = listOf(SEARCH_HIGHLY_RATED, SEARCH_SUCCESS, DETAIL_FULL, SEARCH_ERROR)
 private val themes = listOf(LIGHT, DARK)
 
-/**
- * The README and the docs never point to a file that does not exist, and the UI the screenshot
- * tests verify is one link away from the README: the screenshots page shows their reference images.
- */
+/** Docs never link a missing file, and the screenshots page shows the reference images. */
 class DocsLinksTest {
 
     @Test

@@ -10,13 +10,8 @@ private const val RUN_CATCHING_PATTERN = "\\brunCatching\\b"
 private val runCatchingCall = Regex(RUN_CATCHING_PATTERN)
 
 /**
- * `runCatching` catches `CancellationException` too: in a coroutine it turns the cancellation of a
- * superseded search into a value, and the cancelled work goes on. Errors are classified once, in
- * `safeCall`, which rethrows cancellation.
- *
- * Checked on every production file, not only on `suspend` functions: a lambda given to `launch`,
- * `flow { }` or a Flow operator is suspend code without the keyword, which a text scan cannot tell
- * apart. No production file needs `runCatching`, so there is no allowlist.
+ * No `runCatching` in production code: it catches `CancellationException`. Every file is checked,
+ * since a lambda given to `launch` or `flow { }` is suspend code without the keyword.
  */
 class CancellationRulesTest {
 
@@ -47,7 +42,6 @@ class CancellationRulesTest {
         assertFalse(found)
     }
 
-    /** Whether the code of [text] (strings and comments left out) calls `runCatching`. */
     private fun usesRunCatching(text: String): Boolean =
         runCatchingCall.containsMatchIn(text.codeOnly())
 

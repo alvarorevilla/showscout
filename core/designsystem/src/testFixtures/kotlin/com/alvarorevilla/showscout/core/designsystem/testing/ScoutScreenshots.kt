@@ -24,10 +24,7 @@ private const val CAPTURED = "captured"
 private const val SHIMMER_HALF_SWEEP_MS = 600L
 private val ComponentPadding = 8.dp
 
-/**
- * Shared setup of the screenshot tests: one fixed device, light and dark, and the capture itself.
- * Every screenshot test is a `ParameterizedRobolectricTestRunner` over [THEMES].
- */
+/** Shared setup of the screenshot tests: one fixed device, light and dark, and the capture. */
 object ScoutScreenshots {
     /** Fixed device: deterministic output. */
     const val DEVICE_QUALIFIERS: String = "w411dp-h891dp-xxhdpi"
@@ -40,10 +37,8 @@ object ScoutScreenshots {
 }
 
 /**
- * Renders [content] in `ScoutTheme` (light or dark, fixed by [darkTheme], never the machine's
- * setting) with the clock frozen half a shimmer sweep in (deterministic, the highlight visible)
- * and the [posters] in the memory cache, and saves `src/test/screenshots/<name>_<light|dark>.png`.
- * Coil's loader is process-wide, so it is reset after the capture: no later test inherits it.
+ * Renders [content] in `ScoutTheme` with the clock frozen half a shimmer sweep in and [posters]
+ * cached, and saves `src/test/screenshots/<name>_<light|dark>.png`.
  */
 @OptIn(DelicateCoilApi::class) // SingletonImageLoader.reset
 fun ComposeContentTestRule.captureScout(

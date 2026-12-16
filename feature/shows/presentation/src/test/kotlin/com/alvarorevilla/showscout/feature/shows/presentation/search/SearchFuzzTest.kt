@@ -35,41 +35,19 @@ import org.junit.After
 import org.junit.Test
 
 /**
- * The whole search pipeline under random use, with virtual time: typing (texts with spaces, a
- * no-break space, one character, blank; its snapshot apply sometimes one operation late, as Compose
- * sends it at the next frame), random waits, Retry, keyboard Search, reconnections and random
- * failures and delays, for a fixed list of seeds (deterministic, and fast in virtual time).
- *
- * Each seed runs twice, each time on a fresh main dispatcher, so nothing of one run leaks into the
- * next:
- * - queued, as the other search tests: every coroutine waits for its turn;
- * - eager, as `Dispatchers.Main.immediate` is on a phone: each state reaches the screen before the
- *   next input, so it can be checked against the field at that very moment.
- *
- * Oracles:
- * - every state's content belongs to its own query; with the eager dispatcher, also to the field's
- *   text at the moment the screen receives it;
- * - no superseded request completes: a newer search or a Retry cancelled it;
- * - once idle, the content is the field's: the highly rated list, the hint, or the answer to the
- *   last request, which was for the field's text.
+ * Under random use, on a queued and an eager main dispatcher, every content belongs to the field's
+ * text, no superseded request completes, and the idle content is the field's.
  */
 class SearchFuzzTest {
 
     private val violations = mutableListOf<String>()
     private lateinit var viewModel: SearchViewModel
 
-    /**
-     * Each new search the screen shows, and each Retry, moves the epoch on: a request of an older
-     * epoch must not complete afterwards, not even at the very instant the epoch moved.
-     */
+    /** Moved on by each new search shown and each Retry; no older epoch's request completes. */
     private var epoch = 0
     private var shownQuery = EMPTY_QUERY
 
-    /**
-     * A text typed whose snapshot apply is not sent yet: Compose sends it at the next frame, so
-     * results, Retry or Search can come first. Sent after the next wait, or with the next text
-     * typed and applied at once.
-     */
+    /** A typed text whose snapshot apply waits for the next frame, as Compose sends it. */
     private var applyPending = false
 
     private val fieldQuery get() = SearchQuery.normalize(viewModel.searchField.text.toString())

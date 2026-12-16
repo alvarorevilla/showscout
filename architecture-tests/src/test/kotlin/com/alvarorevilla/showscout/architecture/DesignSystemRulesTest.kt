@@ -5,19 +5,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import org.junit.Test
 
-/**
- * Material 3 and Coil written in code: an import and a fully qualified use both contain the
- * package. Spaces around the dots are allowed by the language, so they are matched too.
- */
+/** Material 3 in code, imported or fully qualified, with any spaces around the dots. */
 private const val MATERIAL3_PATTERN = "\\bandroidx\\s*\\.\\s*compose\\s*\\.\\s*material3\\b"
 private const val COIL_PATTERN = "\\bcoil3\\s*\\."
 private val uiLibraries = listOf(MATERIAL3_PATTERN, COIL_PATTERN).map(::Regex)
 
-/**
- * Features build UI only with `Scout*` components: they never use Material 3 or Coil, imported or
- * fully qualified. Checked on the code text (strings and comments left out) rather than on the
- * imports, which a qualified `androidx.compose.material3.Text(...)` would slip past.
- */
+/** Features never use Material 3 or Coil, even fully qualified: only `Scout*` components. */
 class DesignSystemRulesTest {
 
     @Test
@@ -49,7 +42,6 @@ class DesignSystemRulesTest {
         assertFalse(found)
     }
 
-    /** Whether the code of [text] (strings and comments left out) uses Material 3 or Coil. */
     private fun usesUiLibrary(text: String): Boolean {
         val code = text.codeOnly()
         return uiLibraries.any { it.containsMatchIn(code) }

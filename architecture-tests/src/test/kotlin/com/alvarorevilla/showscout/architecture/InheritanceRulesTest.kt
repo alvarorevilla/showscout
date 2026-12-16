@@ -42,10 +42,6 @@ class InheritanceRulesTest {
         classes.assertTrue(strict = true) { it.hasParentNamed(BASE_DATA_SOURCE) }
     }
 
-    /**
-     * One base for every repository that returns `Outcome`: a policy added to it (as `cacheFirst`
-     * is) reaches all of them, and a repository is recognizable by its type.
-     */
     @Test
     fun `GIVEN repository implementations WHEN inspected THEN they extend BaseRepository`() {
         // Given
@@ -68,12 +64,7 @@ class InheritanceRulesTest {
         assertEquals(listOf(WITH_BASE), extending)
     }
 
-    /**
-     * The repositories the rule covers, every `*RepositoryImpl`. Shared, with
-     * [extendsBaseRepository], by the production test and its sample test so both run the same
-     * code. *Rejected:* each test with its own copy (a change to one would leave the self-test
-     * proving a rule that no longer runs).
-     */
+    /** Every `*RepositoryImpl`; shared by the production test and its sample test. */
     private fun List<KoClassDeclaration>.repositoryImplementations(): List<KoClassDeclaration> =
         withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
 

@@ -20,11 +20,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/**
- * The app follows the system's light or dark mode, live: a change redraws the screen in place. The
- * activity is not recreated, so nothing flickers and the typed query stays, and the system bars
- * follow too. The device's own mode is changed with `cmd uimode` and put back afterwards.
- */
+/** The app follows the system's light or dark mode live, without recreating the activity. */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
 internal class SystemThemeTest {
