@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -61,6 +62,21 @@ class ScreenTransitionsTest {
     }
 
     @Test
+    fun `GIVEN the list WHEN a detail opens THEN it is in place after 300 ms`() {
+        // Given
+        render()
+        composeRule.mainClock.autoAdvance = false
+
+        // When
+        backStack.add(DETAIL)
+        Snapshot.sendApplyNotifications()
+        composeRule.mainClock.advanceTimeBy(SLIDE_MS + FRAME_MS)
+
+        // Then
+        assertEquals(0f, left(DETAIL), TOLERANCE_PX, DETAIL_IN_PLACE)
+    }
+
+    @Test
     fun `GIVEN a detail WHEN going back THEN it slides out to the right, side by side`() {
         // Given: the detail opened from the list, as on the phone (push first, then back)
         render()
@@ -83,11 +99,18 @@ class ScreenTransitionsTest {
         const val LIST = "list"
         const val DETAIL = "detail"
         const val HALF_WAY_MS = 150L
+
+        /** The 300 ms slide, pinned: halfway it still moves, at its end it is in place. */
+        const val SLIDE_MS = 300L
+
+        /** The slide starts on the frame after the change. */
+        const val FRAME_MS = 16L
         const val TOLERANCE_PX = 1f
         const val LIST_LEAVES = "the list moves out to the left"
         const val DETAIL_ENTERS = "the detail comes in from the right"
         const val DETAIL_LEAVES = "the detail moves out to the right"
         const val LIST_RETURNS = "the list comes back from the left"
         const val NO_OVERLAP = "no overlap"
+        const val DETAIL_IN_PLACE = "the detail has arrived"
     }
 }

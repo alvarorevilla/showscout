@@ -2,7 +2,7 @@ package com.alvarorevilla.showscout.core.architecture.data.cache
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,8 +20,8 @@ class ElapsedRealtimeTimeSourceTest {
         // When: six minutes pass, as during deep sleep
         ShadowSystemClock.advanceBy(Duration.ofMinutes(SLEEP_MINUTES))
 
-        // Then
-        assertTrue(mark.elapsedNow() >= SLEEP_MINUTES.minutes)
+        // Then: exactly that time
+        assertEquals(SLEEP_MINUTES.minutes, mark.elapsedNow())
     }
 
     private companion object {
