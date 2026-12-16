@@ -68,9 +68,10 @@ class InheritanceRulesTest {
     }
 
     /**
-     * The repositories the rule covers, every `*RepositoryImpl`. Shared, with [extendsBaseRepository], by the production test and its sample test so both
-     * run the same code. *Rejected:* each test with its own copy (a change to one would leave the
-     * self-test proving a rule that no longer runs).
+     * The repositories the rule covers, every `*RepositoryImpl`. Shared, with
+     * [extendsBaseRepository], by the production test and its sample test so both run the same
+     * code. *Rejected:* each test with its own copy (a change to one would leave the self-test
+     * proving a rule that no longer runs).
      */
     private fun List<KoClassDeclaration>.repositoryImplementations(): List<KoClassDeclaration> =
         withNameEndingWith(REPOSITORY_IMPL_SUFFIX)
