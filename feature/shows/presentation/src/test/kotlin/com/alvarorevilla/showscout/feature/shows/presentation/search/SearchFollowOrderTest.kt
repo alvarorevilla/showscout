@@ -92,13 +92,14 @@ class SearchFollowOrderTest {
         everywhere {
             // Given
             writeAndApply(QUERY)
-            assertEquals(listOf(SHOW_NAME), shownNames())
+            val shownBefore = shownNames()
             val before = states.size
 
             // When
             writeAndApply(BLANK_QUERY)
 
             // Then: every later state and the saved copy are the blank field's; one more list load
+            assertEquals(listOf(SHOW_NAME), shownBefore)
             assertEquals(
                 listOf(BLANK_QUERY),
                 states.drop(before).map(SearchState::query).distinct()

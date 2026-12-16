@@ -110,10 +110,11 @@ class SearchLoadPlannerTest {
             // When
             planner.type(NEWER_QUERY)
             runCurrent()
+            val cancelledAtOnce = cancelled.toList()
+            settle()
 
             // Then
-            assertEquals(listOf(QUERY), cancelled)
-            settle()
+            assertEquals(listOf(QUERY), cancelledAtOnce)
             assertEquals(listOf(NEWER_QUERY), answered)
         }
 

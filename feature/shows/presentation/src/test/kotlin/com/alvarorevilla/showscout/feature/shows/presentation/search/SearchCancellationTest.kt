@@ -172,10 +172,11 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             // When: a new text while "from" is still running, before its own debounce ends
             type(NEWER_QUERY)
             runCurrent()
+            val cancelledAtOnce = repository.cancelledQueries
+            advanceUntilIdle()
 
             // Then: "from" was canceled by the keystroke, and its results never showed
-            assertEquals(listOf(QUERY), repository.cancelledQueries)
-            advanceUntilIdle()
+            assertEquals(listOf(QUERY), cancelledAtOnce)
             assertTrue(states.none { it.content.shownNames().contains(SHOW_NAME) })
             assertEquals(listOf(NEWER_SHOW_NAME), content.shownNames())
         }
@@ -213,10 +214,11 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             type(NEWER_QUERY)
             viewModel.onEvent(SearchEvent.Submitted)
             runCurrent()
+            val searchedAtOnce = repository.searchedQueries
+            advanceUntilIdle()
 
             // Then: the new text is searched now; the failed one is not re-run
-            assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
-            advanceUntilIdle()
+            assertEquals(listOf(QUERY, NEWER_QUERY), searchedAtOnce)
             assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
         }
 
@@ -452,10 +454,11 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         // When: the same search once normalized (`SearchQuery` collapses the spaces)
         type(TWO_WORDS_SPACED)
         runCurrent()
+        val shownAtOnce = content.shownNames()
+        advanceUntilIdle()
 
         // Then: no skeleton flash, no new request
-        assertEquals(listOf(SHOW_NAME), content.shownNames())
-        advanceUntilIdle()
+        assertEquals(listOf(SHOW_NAME), shownAtOnce)
         assertEquals(listOf(TWO_WORDS), repository.searchedQueries)
     }
 

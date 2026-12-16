@@ -408,14 +408,13 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
     @Test
     fun `GIVEN first launch WHEN created THEN Loading, the index is the only request`() = runTest {
-        // Then: no cache yet, so a request is certain
-        assertEquals(SearchContent.Loading, content)
-
         // When
+        val initial = content
         subscribe()
         advanceUntilIdle()
 
-        // Then
+        // Then: no cache yet, so a request is certain
+        assertEquals(SearchContent.Loading, initial)
         assertEquals(1, repository.indexRequestCount)
         assertEquals(emptyList(), repository.searchedQueries)
     }
@@ -460,7 +459,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         repository.indexResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
         subscribe()
         advanceUntilIdle()
-        assertEquals(SearchContent.Error(DataError.Server(SERVER_ERROR)), content)
+        val beforeRetry = content
         repository.indexResult = Outcome.Success(listOf(aShow()))
 
         // When
@@ -468,6 +467,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // Then
+        assertEquals(SearchContent.Error(DataError.Server(SERVER_ERROR)), beforeRetry)
         assertEquals(2, repository.indexRequestCount)
         assertIs<SearchContent.HighlyRated>(content)
     }
@@ -554,12 +554,13 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             // Given
             repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
             viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to BLANK_QUERY)))
-            assertEquals(SearchContent.Loading, content)
+            val initial = content
 
             // When
             subscribe()
 
             // Then
+            assertEquals(SearchContent.Loading, initial)
             val ids = assertIs<SearchContent.HighlyRated>(content).shows.map(ShowUiModel::id)
             assertEquals(listOf(SECOND_ID), ids)
             assertEquals(emptyList(), repository.searchedQueries)

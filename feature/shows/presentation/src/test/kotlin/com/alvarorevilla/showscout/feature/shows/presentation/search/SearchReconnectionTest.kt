@@ -188,13 +188,14 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
             subscribe()
             type(QUERY)
             advanceUntilIdle()
-            assertTrue(state.isOffline)
+            val whileOffline = state.isOffline
 
             // When
             networkMonitor.setOnline(true)
             advanceUntilIdle()
 
             // Then
+            assertTrue(whileOffline)
             assertFalse(state.isOffline)
         }
 

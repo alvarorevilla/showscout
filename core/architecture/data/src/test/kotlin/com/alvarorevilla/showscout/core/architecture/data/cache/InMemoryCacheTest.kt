@@ -159,12 +159,13 @@ class InMemoryCacheTest {
         timeSource += TTL
         small.put(OTHER_KEY, SECOND_VALUE)
         small.put(THIRD_KEY, FIRST_VALUE)
-        assertNull(small.get(KEY))
 
         // When
+        val expired = small.get(KEY)
         small.put(FOURTH_KEY, SECOND_VALUE)
 
         // Then: the expired entry was dropped on read, so no valid value was evicted
+        assertNull(expired)
         assertEquals(SECOND_VALUE, small.get(OTHER_KEY))
     }
 

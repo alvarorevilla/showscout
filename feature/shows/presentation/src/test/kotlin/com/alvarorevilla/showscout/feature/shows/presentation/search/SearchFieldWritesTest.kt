@@ -61,6 +61,16 @@ class SearchFieldWritesTest {
         composeRule.mainClock.autoAdvance = false
     }
 
+    /** The route on the rows of "from x", typed after the restored "from". */
+    private fun startOnLongerRows() {
+        startOnRows()
+        field.performClick()
+        field.performTextInputSelection(TextRange(QUERY.length))
+        field.performTextInput(MORE_TEXT)
+        composeRule.settle()
+        composeRule.onNodeWithText(LONGER_ROW).assertExists()
+    }
+
     /** The next frame shows [text] in the field and none of [staleRows]. */
     private fun assertNextFrameShows(text: String, vararg staleRows: String) {
         composeRule.nextDeviceFrame()
@@ -142,19 +152,25 @@ class SearchFieldWritesTest {
     @Test
     fun `GIVEN rows of a longer text WHEN undo restores the shorter one THEN none of them`() {
         // Given: "from" then " x" typed, searched and shown
-        startOnRows()
-        field.performClick()
-        field.performTextInputSelection(TextRange(QUERY.length))
-        field.performTextInput(MORE_TEXT)
-        composeRule.settle()
-        composeRule.onNodeWithText(LONGER_ROW).assertExists()
+        startOnLongerRows()
 
         // When: undo (what Ctrl+Z runs), which no edit hook sees, announced by the next frame
         composeRule.runOnIdle { viewModel.searchField.undoState.undo() }
 
         // Then: the frame that shows the restored text shows none of the longer text's rows
         assertNextFrameShows(QUERY, LONGER_ROW)
+    }
+
+    @Test
+    fun `GIVEN rows of a longer text WHEN undo restores the shorter one THEN its rows, settled`() {
+        // Given
+        startOnLongerRows()
+
+        // When
+        composeRule.runOnIdle { viewModel.searchField.undoState.undo() }
         composeRule.settle()
+
+        // Then
         composeRule.onNodeWithText(QUERY_ROW).assertExists()
     }
 
