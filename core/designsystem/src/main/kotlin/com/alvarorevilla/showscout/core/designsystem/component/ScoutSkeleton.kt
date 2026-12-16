@@ -21,22 +21,17 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 private const val SHIMMER_LABEL = "shimmer"
 private const val SHIMMER_DURATION_MS = 1_200
 
-/** The shimmer's progress runs from 0 to 1 on every pass. */
 private const val PROGRESS_START = 0f
 private const val PROGRESS_END = 1f
 
-/** The highlight travels from one band-width before the start to one after the end. */
+/** The highlight starts one band-width before the block and ends one after it. */
 private const val TRAVEL = 3f
 private const val BAND = 1f
 private val Corner = 4.dp
 private val PreviewWidth = 240.dp
 private val PreviewHeight = 16.dp
 
-/**
- * Placeholder block with a shimmer, for skeleton layouts that keep the shape of the content (no
- * layout jump when results arrive, unlike a spinner). Built with Compose animation only, no
- * external library. The animated value is read in the draw phase, so it never recomposes.
- */
+/** A shimmering block for skeletons; the animation is read in the draw phase, never recomposing. */
 @Composable
 fun ScoutSkeleton(modifier: Modifier = Modifier) {
     val base = ScoutTheme.colors.surfaceVariant

@@ -8,14 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 
-/**
- * The app's resources resolved with [AppLocale]; the rest of the configuration (font scale, night
- * mode, screen) is the phone's. Strings with a number go through it: the plural category and the
- * digits of `%d` come from the resources' locale, so on a phone in Russian "51 minutes" would read
- * "51 minute" and on a phone in Arabic the digits would not be Latin. *Rejected:* overriding the
- * activity's locale, because `DateFormat.is24HourFormat` reads that context and the air time must
- * keep following the phone's 12/24 h setting.
- */
+/** The phone's resources with [AppLocale] as their locale. */
 @Composable
 private fun appResources(): Resources {
     val context = LocalContext.current

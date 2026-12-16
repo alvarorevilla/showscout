@@ -24,12 +24,8 @@ private const val TAG = "ConnectivityManagerNetworkMonitor"
 private const val REGISTRATION_FAILED = "Default-network callback refused; automatic retry is off"
 
 /**
- * [NetworkMonitor] backed by one `ConnectivityManager` default-network callback for the whole app:
- * a `@Singleton` sharing [validatedDefaultNetwork] on the [ApplicationScope], so each screen adds a
- * subscriber, not a system callback (Android caps callbacks per app). `WhileSubscribed` registers
- * the callback only while someone collects; `distinctUntilChanged` after sharing drops the repeat a
- * restarted upstream can send, which [NetworkMonitor.isOnline] promises never to send.
- * *Rejected:* a cold flow per collector, one system callback per screen.
+ * One system callback for the whole app, registered only while someone collects. See decision
+ * "Shared network monitor".
  */
 @Singleton
 internal class ConnectivityManagerNetworkMonitor @Inject constructor(
@@ -42,18 +38,13 @@ internal class ConnectivityManagerNetworkMonitor @Inject constructor(
         scope = scope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0),
         replay = 1
-    ).distinctUntilChanged()
+    ).distinctUntilChanged() // a restarted upstream can repeat the replayed value
 }
 
 /**
- * Whether the default network is validated, as a cold flow: the seeded value, then every change.
- * Only a *validated* connection counts (a captive portal does not), read from the callback
- * arguments ([DefaultNetworkCallback]). The callback is registered while the flow is collected. If
- * Android refuses it (too many callbacks, a denied permission on some OEM builds), the failure is
- * logged and the flow ends with `true`, as with no `ConnectivityManager`: a network nobody can
- * follow is reported online, so no screen promises an automatic retry that cannot come, and the
- * shared flow replays that last value for good. *Rejected:* ending after the seed, whose `false`
- * the shared flow would replay forever.
+ * Whether the default network is validated (a captive portal is not): the current value, then each
+ * change. A network nobody can follow ends as online, so no screen promises a retry that never
+ * comes. See decision "Network callback failure".
  */
 internal fun validatedDefaultNetwork(context: Context, logger: Logger): Flow<Boolean> =
     callbackFlow {
@@ -64,8 +55,7 @@ internal fun validatedDefaultNetwork(context: Context, logger: Logger): Flow<Boo
             return@callbackFlow
         }
         val callback = DefaultNetworkCallback(manager) { validated -> trySend(validated) }
-        // The seeded value first, then the callbacks: a callback fired while registering is never
-        // overtaken by the older seed.
+        // Seed before registering, so a callback fired while registering is never overtaken by it.
         send(callback.validated)
         if (!manager.registerOrWarn(callback, logger)) {
             send(true)
@@ -74,13 +64,10 @@ internal fun validatedDefaultNetwork(context: Context, logger: Logger): Flow<Boo
         }
         awaitClose { manager.unregisterNetworkCallback(callback) }
     }
-        // conflate first, so trySend never fails on a full buffer; then drop repeated values.
+        // conflate first, so trySend never fails on a full buffer.
         .conflate()
         .distinctUntilChanged()
 
-/**
- * Registers [callback] for the default network; `false` (and a warning) if Android refuses it.
- */
 private fun ConnectivityManager.registerOrWarn(
     callback: ConnectivityManager.NetworkCallback,
     logger: Logger
@@ -93,14 +80,8 @@ private fun ConnectivityManager.registerOrWarn(
 }
 
 /**
- * Follows the default network and whether it is validated, reporting each change to [onChange].
- *
- * - State comes from the callback arguments. Android advises against querying
- *   `ConnectivityManager` inside callbacks: in `onLost` the lost network can still be reported as
- *   active.
- * - Only the current default network counts: when the default moves (Wi-Fi to mobile data)
- *   Android sends no `onLost` for the old one, so a per-network record would keep it online
- *   forever.
+ * Follows only the current default network, from the callback arguments alone. See decision
+ * "Connectivity source".
  */
 private class DefaultNetworkCallback(
     manager: ConnectivityManager,

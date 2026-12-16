@@ -13,11 +13,6 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
 private const val PREVIEW_TEXT = "FROM"
 
-/**
- * Text of the app. Wraps Material's [Text] so features get the theme's content color and text
- * styles (`ScoutTheme.typography`) without importing Material. Sizes are in `sp`: they scale with
- * the user's font size.
- */
 @Composable
 fun ScoutText(
     text: String,

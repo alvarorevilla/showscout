@@ -10,10 +10,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
-/**
- * An icon from [ScoutIcons]. [contentDescription] is `null` for decorative icons (next to a text
- * that already says the same); the tint defaults to the surrounding content color.
- */
 @Composable
 fun ScoutIcon(
     imageVector: ImageVector,

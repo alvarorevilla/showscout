@@ -12,11 +12,6 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
 private const val PREVIEW_LABEL = "Preview"
 
-/**
- * Icon-only action, such as the top bar's back or the search field's clear (48 dp touch target
- * from Material). [contentDescription] says what the button is and does, since the icon alone
- * does not.
- */
 @Composable
 internal fun ScoutIconButton(
     icon: ImageVector,

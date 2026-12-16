@@ -7,7 +7,6 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** Exposes the Android monitor behind the pure-Kotlin contract used by ViewModels. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface NetworkMonitorModule {
