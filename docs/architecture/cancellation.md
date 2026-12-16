@@ -30,7 +30,6 @@ an answer that was already on its way. **What hardens it:** `ifCurrent` in the r
 screen, which closes the one frame between a keystroke and the state update.
 
 **Extras beyond the brief**, each in its own piece (a module, a class or an interface):
-- the theme switch, in its own `:feature:settings` modules;
 - the automatic retry when the connection comes back (`NetworkMonitor.retryWhenOnline`, `RetryConnectivityErrors`);
 - the image preload behind the `ImagePreloader` interface (`loadWithSkeleton`);
 - the highly rated start list (`GetHighlyRatedShowsUseCase`).

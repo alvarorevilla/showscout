@@ -49,7 +49,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
   noun (`DisplayMessage`, `NavigateBack`).
 - **Booleans:** a flag with an `is` form keeps it wherever it is passed (`isReturning`, `isRunning`, `isDebug`).
 - **Log tags:** the logging class's name (`TAG = "ShowRemoteDataSourceImpl"`).
-- **String keys:** feature or module prefix and what the text is, no abbreviations (`scout_back`, `settings_theme_switch`;
+- **String keys:** feature or module prefix and what the text is, no abbreviations (`scout_back`, `search_title`;
   no `cd_` for content descriptions).
 - **Fakes:** names say how a value is chosen or counted (`defaultSearchResult`, `searchResultsByQuery`,
   `searchDelayMsByQuery`, `indexRequestCount`, `writesFail`).
@@ -66,12 +66,12 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 - Prefer `val` and immutable collections in public APIs; `MutableStateFlow` / `Channel` stay `private`. Test doubles too:
   they record into a private `MutableList` and expose a `List` copy (`RecordingLogger.warnings`,
   `FakeShowRepository.searchedQueries`).
-- **One entry point per presentation module** for `:app`: `showsEntries` for shows, `ThemeSettings` for settings; the
+- **One entry point per presentation module** for `:app`: `showsEntries` for shows; the
   ViewModels, states, events and results are `internal`.
 - **Built only where the invariant is checked:** a data class whose `copy()` could pair values wrongly gets an `internal
   constructor` and `@ConsistentCopyVisibility` (`ErrorUi`, built only by `toErrorUi()`).
 - **Internal for tests:** a declaration its own module's tests read is `internal` instead of `private` (`buildOkHttpClient`,
-  `loggerFor`, `appCompatNightMode`, `KEY_QUERY`, `ScoutAsyncImageTestTags`): `internal` already keeps it out of other
+  `loggerFor`, `KEY_QUERY`, `ScoutAsyncImageTestTags`): `internal` already keeps it out of other
   modules, so no `@VisibleForTesting` (lint-only, and absent from the JVM modules). One that another module's tests read
   stays public and its KDoc says which (`NetworkJson`, `LOADING_DELAY_MS`, `SearchTestTags`, `DetailTestTags`).
 - **Extensions only on receivers they belong to:** a helper for one caller is a plain function (`framePadding(padding)`,

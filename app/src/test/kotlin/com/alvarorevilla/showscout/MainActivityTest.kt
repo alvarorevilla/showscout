@@ -46,7 +46,7 @@ internal class MainActivityTest {
         // Given
         val appName = composeRule.activity.getString(R.string.app_name)
 
-        // When: launched by the rule; it draws once DataStore has read the settings
+        // When: launched by the rule
         composeRule.waitUntil(TIMEOUT_MS) {
             composeRule.onAllNodesWithText(appName).fetchSemanticsNodes().isNotEmpty()
         }

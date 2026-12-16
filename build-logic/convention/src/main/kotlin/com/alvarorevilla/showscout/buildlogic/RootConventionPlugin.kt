@@ -28,10 +28,7 @@ private val coveredModules = listOf(
     ModulePath.CORE_ARCHITECTURE_PRESENTATION,
     ModulePath.FEATURE_SHOWS_DOMAIN,
     ModulePath.FEATURE_SHOWS_DATA,
-    ModulePath.FEATURE_SHOWS_PRESENTATION,
-    ModulePath.FEATURE_SETTINGS_DOMAIN,
-    ModulePath.FEATURE_SETTINGS_DATA,
-    ModulePath.FEATURE_SETTINGS_PRESENTATION
+    ModulePath.FEATURE_SHOWS_PRESENTATION
 )
 
 /** Minimum line coverage of the logic, in percent. */

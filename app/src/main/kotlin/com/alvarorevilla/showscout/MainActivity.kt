@@ -2,66 +2,32 @@ package com.alvarorevilla.showscout
 
 import android.content.res.Configuration
 import android.os.Bundle
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
-import com.alvarorevilla.showscout.feature.settings.domain.model.AppSettings
-import com.alvarorevilla.showscout.feature.settings.presentation.ThemeSettings
-import com.alvarorevilla.showscout.theme.WindowTheme
+import com.alvarorevilla.showscout.theme.applyWindowTheme
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.launch
 
 /**
- * Single activity. It only hosts Compose; screens and navigation live in the features. An
- * `AppCompatActivity` for its own day/night mode (`localNightMode`), which follows the app's theme.
- * Public, unlike the application class: the tests' JUnit rules, which must be public, carry its
- * type.
+ * Single activity. It only hosts Compose; screens and navigation live in the features. The theme
+ * follows the system's light or dark mode.
  */
 @AndroidEntryPoint
-internal class MainActivity : AppCompatActivity() {
-
-    /** The app's settings: the theme of the whole app comes from here. */
-    private val themeSettings: ThemeSettings by ThemeSettings.of(this)
-
-    /** The app's theme on the window and the system bars (outside Compose). */
-    private val windowTheme = WindowTheme(this)
-
-    /** Set once the stored theme is applied to the window and the system bars. */
-    private var themeApplied = false
+internal class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Before super.onCreate: swaps the splash theme for the app theme. The splash stays until
-        // the stored theme is applied, so the app never shows the other one.
-        installSplashScreen().setKeepOnScreenCondition { !themeApplied }
+        // Before super.onCreate: swaps the splash theme for the app theme once the first frame is
+        // ready.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
-        // Applied by the activity, not from Compose: the splash must not wait for a frame it is
-        // holding back. It also turns on edge-to-edge, with the theme's system bars. Not tied to
-        // the lifecycle on purpose: applying the theme is idempotent and must happen while stopped
-        // too, so the app returns in the chosen theme.
-        lifecycleScope.launch {
-            themeSettings.settings.filterNotNull().collect(::applyTheme)
-        }
+        // Edge-to-edge, with the system bars and the window in the system's theme.
+        applyWindowTheme()
         setContent {
-            val settings by themeSettings.settings.collectAsStateWithLifecycle()
-            // Nothing is drawn before the settings are read: the splash covers those few ms.
-            val stored = settings ?: return@setContent
-            val darkTheme = stored.isDark(systemDark = isSystemInDarkTheme())
-            ScoutTheme(darkTheme = darkTheme) {
-                // The theme switch shows the theme applied here, and a tap shows on the next frame.
-                ShowScoutApp(searchActions = { themeSettings.ThemeSwitch(darkTheme) })
+            ScoutTheme {
+                ShowScoutApp()
             }
         }
-    }
-
-    private fun applyTheme(settings: AppSettings) {
-        windowTheme.applyTo(settings)
-        themeApplied = true
     }
 
     /**
@@ -70,9 +36,9 @@ internal class MainActivity : AppCompatActivity() {
      */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        // The system theme may have changed (uiMode is handled here too). Posted: AppCompat
-        // restyles the window after this call, which could leave the system bars in the other
-        // theme.
-        window.decorView.post { themeSettings.settings.value?.let(::applyTheme) }
+        // The system theme may have changed (uiMode is handled here too): Compose follows it on
+        // its own, the system bars and the window do not. Posted: the window is restyled after
+        // this call, which would leave the status bar icons in the old mode.
+        window.decorView.post { applyWindowTheme() }
     }
 }

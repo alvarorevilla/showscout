@@ -1,14 +1,14 @@
 # Architecture — modules
 
 ## Summary
-18 Gradle modules: `:app`, eight `:core:*` modules, four `:feature:shows:*` modules, four `:feature:settings:*`
-modules (feature × layer + core) and `:architecture-tests`.
+14 Gradle modules: `:app`, eight `:core:*` modules, four `:feature:shows:*` modules (feature × layer + core) and
+`:architecture-tests`.
 Dependencies point inward, `:app` is the composition root, and `core` never depends on a feature (Gradle, and `ModuleRulesTest` on the code: no core file and no other feature references a feature's package).
 
 ## How it works
 | Module | Type | Contents |
 |---|---|---|
-| `:app` | android application | `ShowScoutApplication` (Hilt root, Coil image loader), `MainActivity` and `WindowTheme` (apply the stored theme), `ShowScoutApp` (`NavDisplay` host, screen transitions), `Logger` and `ImagePreloader` adapters |
+| `:app` | android application | `ShowScoutApplication` (Hilt root, Coil image loader), `MainActivity` and `applyWindowTheme` (system bars and window in the system's light or dark mode), `ShowScoutApp` (`NavDisplay` host, screen transitions), `Logger` and `ImagePreloader` adapters |
 | `:core:common` | kotlin-jvm | `AppDispatchers` (+ `DefaultAppDispatchers`), `NetworkMonitor` (+ `retryWhenOnline`, `ContentStatus`) and `Logger` interfaces; the `@ApplicationScope` qualifier |
 | `:core:architecture:domain` | kotlin-jvm | `Outcome`, `DataError`, `UseCase` |
 | `:core:architecture:data` | android-library + hilt | `BaseDataSource`, `BaseRepository`, `InMemoryCache`, core bindings (dispatchers, clock) |
@@ -21,21 +21,14 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:feature:shows:data` | android-library + hilt | API, DTOs, mappers, data sources, caches, repository, DI |
 | `:feature:shows:presentation` | android feature | State/Event/Effect, ViewModels, screens, navigation entries |
 | `:feature:shows:testing` | kotlin-jvm | `FakeShowRepository`, `Show` fixtures |
-| `:feature:settings:domain` | kotlin-jvm | `AppSettings` (with the theme rule `isDark`), `SettingsRepository`, theme use cases |
-| `:feature:settings:testing` | kotlin-jvm | `FakeSettingsRepository` |
-| `:feature:settings:data` | android-library + hilt | Stored theme (DataStore), repository, DI |
-| `:feature:settings:presentation` | android feature | `ThemeSettings` (public entry point), `SettingsViewModel` and `ThemeSwitch` (the theme switch) |
 | `:architecture-tests` | kotlin-jvm | Konsist tests that verify layer, naming, inheritance and visibility rules across all modules |
 
 ### Dependency graph
 ```
-:app ──► :feature:shows:{presentation, data}, :feature:settings:{presentation, data, domain}, :core:{designsystem, common, architecture:presentation}
+:app ──► :feature:shows:{presentation, data}, :core:{designsystem, common, architecture:presentation}
 :feature:shows:presentation ──► domain, :core:architecture:{domain, presentation}, :core:ui, :core:designsystem, :core:common
 :feature:shows:data ─────────► domain, :core:architecture:data, :core:network, :core:common
 :feature:shows:domain ───────► :core:architecture:domain
-:feature:settings:presentation ► domain, :core:architecture:presentation, :core:designsystem
-:feature:settings:data ──────► domain, :core:common (Logger); DataStore from the catalog
-:feature:settings:domain ────► :core:architecture:domain
 :core:architecture:data ─────► :core:architecture:domain, :core:common
 :core:architecture:presentation ► lifecycle-viewmodel, :core:architecture:domain (Outcome, DataError), :core:common (NetworkMonitor)
 :core:ui ────────────────────► :core:designsystem, :core:architecture:domain
@@ -51,13 +44,10 @@ Module types map 1:1 to convention plugins (`showscout.*`) in `build-logic`; see
 - **`:feature:shows:testing`** shares `FakeShowRepository` and `Show` fixtures between domain and presentation tests. *Rejected:* duplicating the fake in each `src/test`, which drifts.
 - **Every `domain` and `testing` module is pure Kotlin/JVM** (owner decision). The compiler rejects an `android.*` import in the domain, and their tests run on the plain JVM. The testing modules follow because a JVM module cannot depend on an Android one, and they only hold fakes, fixtures and coroutine rules. *Rejected:* Android libraries for uniformity, with only the Konsist rule keeping Android out.
 - **`:architecture-tests`** turns the architecture rules into tests (Konsist scans the whole project from one JVM module, as recommended for multi-module builds). *Rejected:* rules only in documentation.
-- **Settings is a feature of its own**: the theme affects the whole app, not the shows. Its switches
-  reach the search top bar through a slot (`showsEntries(searchActions = …)`), so shows knows nothing about settings.
-  Four modules, like shows: its fake lives in `:feature:settings:testing`.
 - **Each feature adds its layer modules and touches no existing one** beyond the line that wires it in `:app`.
 
 ## Rules
-Among project modules (libraries such as DataStore or Navigation 3 are added where used):
+Among project modules (libraries such as Retrofit or Navigation 3 are added where used):
 - Feature `domain` MUST depend only on `:core:architecture:domain`.
 - Feature `data` MUST depend only on its feature's `domain`, `:core:architecture:data`, `:core:network`, `:core:common`.
 - Feature `presentation` MUST depend only on its feature's `domain`, `:core:architecture:{domain, presentation}`, `:core:ui`, `:core:designsystem`, `:core:common`.

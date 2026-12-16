@@ -41,12 +41,4 @@ object ScoutIcons {
     /** Poster that failed to load. */
     internal val BrokenImage: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_broken_image)
-
-    /** Light theme shown (the theme switch shows the current theme). */
-    val LightMode: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_light_mode)
-
-    /** Dark theme shown. */
-    val DarkMode: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_dark_mode)
 }

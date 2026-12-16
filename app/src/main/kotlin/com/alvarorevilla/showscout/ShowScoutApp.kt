@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout
 
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -16,10 +15,9 @@ import com.alvarorevilla.showscout.navigation.pushTransition
 /**
  * App shell: hosts the features' navigation entries and knows nothing about their screens. The
  * back stack is saved state (serializable keys), so it survives rotation and process death.
- * [searchActions] (the theme switch) come from the activity, which owns the settings.
  */
 @Composable
-internal fun ShowScoutApp(searchActions: @Composable RowScope.() -> Unit) {
+internal fun ShowScoutApp() {
     val backStack = rememberNavBackStack(SearchKey)
     NavDisplay(
         backStack = backStack,
@@ -33,9 +31,6 @@ internal fun ShowScoutApp(searchActions: @Composable RowScope.() -> Unit) {
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator()
         ),
-        entryProvider = entryProvider {
-            // The theme switch goes at the top right of the search screen.
-            showsEntries(backStack, searchActions = searchActions)
-        }
+        entryProvider = entryProvider { showsEntries(backStack) }
     )
 }

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- allowBackup=false: the only value on disk is the theme choice (DataStore), not worth
-         restoring on another phone; the cache lives in memory.
+    <!-- allowBackup=false: the app keeps nothing worth restoring on another phone; the cache
+         lives in memory.
          supportsRtl=false: the app is English only, so it is always left to right; mirrored on an
          Arabic or Hebrew phone, its English text would sit in a right-to-left layout. -->
     <application
