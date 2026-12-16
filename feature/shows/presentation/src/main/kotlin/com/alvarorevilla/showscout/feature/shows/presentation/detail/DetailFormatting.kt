@@ -46,8 +46,8 @@ internal fun scheduleParts(
 )
 
 /**
- * ICU formats the pattern it generated, on a UTC day so no time zone shifts it. See decision "Air
- * time format".
+ * ICU's best 12/24 h pattern for AppLocale, applied on a UTC day so no time zone shifts the time.
+ * See decision "Air time format".
  */
 private fun LocalTime.formatted(is24Hour: Boolean): String {
     val skeleton = if (is24Hour) SKELETON_24_HOUR else SKELETON_12_HOUR

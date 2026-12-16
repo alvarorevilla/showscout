@@ -9,10 +9,7 @@ import org.junit.Test
 private const val RUN_CATCHING_PATTERN = "\\brunCatching\\b"
 private val runCatchingCall = Regex(RUN_CATCHING_PATTERN)
 
-/**
- * No `runCatching` in production code: it catches `CancellationException`. Every file is checked,
- * since a lambda given to `launch` or `flow { }` is suspend code without the keyword.
- */
+/** No `runCatching` in production code, any file: it catches `CancellationException`. */
 class CancellationRulesTest {
 
     @Test

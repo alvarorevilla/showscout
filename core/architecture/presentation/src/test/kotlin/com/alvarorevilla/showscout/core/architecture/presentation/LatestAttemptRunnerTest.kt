@@ -17,10 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.Test
 
-/**
- * On a queued dispatcher, each attempt cancels the running one in the call, and nothing of a
- * replaced attempt reaches the collector, at any interleaving.
- */
+/** A replaced attempt is canceled and never delivered, at every interleaving 0 to INTERLEAVINGS. */
 class LatestAttemptRunnerTest {
 
     private val started = mutableListOf<String>()

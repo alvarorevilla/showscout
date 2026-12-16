@@ -33,8 +33,7 @@ internal const val VISIBLE_ROWS = 8
 
 /**
  * Search screen, also the start screen (a blank query shows the highly rated shows). [searchField]
- * owns the text; [followField] derives the saved copy, the state and the load. The runner's cancel
- * in the call is required by the brief; the `hardening` guards go beyond it. See decision "Search
+ * owns the text; [followField] derives the saved copy, the state and the load. See decision "Search
  * text owner".
  */
 @HiltViewModel
@@ -200,6 +199,6 @@ private fun initialState(text: String): SearchState {
     return SearchState(query = query, content = waitingContent(query))
 }
 
-/** Applies [change] only for the state's [query]; hardening: drops another query's result. */
+// hardening: change applies only for the state's query; another query's result is dropped.
 private inline fun SearchState.ifCurrent(query: String, change: SearchState.() -> SearchState) =
     if (query == this.query) change() else this

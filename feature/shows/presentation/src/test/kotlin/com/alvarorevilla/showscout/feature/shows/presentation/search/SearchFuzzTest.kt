@@ -34,10 +34,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Test
 
-/**
- * Under random use, on a queued and an eager main dispatcher, every content belongs to the field's
- * text, no superseded request completes, and the idle content is the field's.
- */
+/** Under random use, content always matches the field's text; no superseded request completes. */
 class SearchFuzzTest {
 
     private val violations = mutableListOf<String>()

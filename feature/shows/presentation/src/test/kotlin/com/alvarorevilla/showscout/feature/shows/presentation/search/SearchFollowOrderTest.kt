@@ -24,10 +24,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Test
 
-/**
- * On a queued or eager main dispatcher, with or without a suspending answer, a load answering
- * inside its own call finds the state on its query, and Search never leaves the skeleton for good.
- */
+/** A load answering inside its own call finds the state on its query, on any main dispatcher. */
 class SearchFollowOrderTest {
 
     private lateinit var repository: FakeShowRepository

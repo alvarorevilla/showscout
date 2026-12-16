@@ -24,10 +24,7 @@ private const val PURE_TEMPLATE = "val key = \"\$NAME\${index}\""
 
 private val interpolation = Regex(INTERPOLATION_PATTERN)
 
-/**
- * Every string in code is a `const val` or a pure template of other values (`"$KEY$index"`);
- * detekt only finds duplicates. Comments and char literals are ignored.
- */
+/** Every string in code is a `const val` or a pure template of other values. */
 class StringLiteralRulesTest {
 
     @Test

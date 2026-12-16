@@ -39,10 +39,7 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/**
- * Under random writes of every kind, no frame draws content of another text than the field's.
- * Each frame is drawn before the ViewModel follows the write, the worst order a device produces.
- */
+/** Under random writes of every kind, no frame draws content of another text than the field's. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class SearchScreenFuzzTest(seed: Int) {
 

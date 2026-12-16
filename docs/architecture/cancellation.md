@@ -65,7 +65,7 @@ attempts                                    // MutableStateFlow<Attempt(request,
             emitAll(run(attempt.request).map { Answer(attempt, it) })
         }
     }
-    .filter { it.attempt == attempts.value } // an answer of a replaced attempt never arrives
+    .filter { it.attempt == attempts.value } // drops an answer of a replaced attempt, should one arrive after its cancel
 ```
 | Input | Load | Effect |
 |---|---|---|

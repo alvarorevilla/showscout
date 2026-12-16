@@ -8,7 +8,6 @@ class RecordingLogger : Logger {
 
     private val recorded = mutableListOf<Warning>()
 
-    /** Warnings in the order they were logged. */
     val warnings: List<Warning>
         get() = recorded.toList()
 
