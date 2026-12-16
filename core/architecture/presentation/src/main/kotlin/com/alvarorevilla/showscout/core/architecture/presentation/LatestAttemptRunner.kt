@@ -35,7 +35,7 @@ class LatestAttemptRunner<T>(first: T) {
     /** A new attempt running [request]; the running one is cancelled now. */
     @MainThread
     fun replace(request: T) {
-        // required by the brief: the old request is canceled in the call, not at the next dispatch
+        // required by the brief: cancels the running request, here in the call
         running?.cancel()
         attempts.update { last -> Attempt(request, last.number + 1) }
     }

@@ -129,9 +129,9 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * The field committed [text]: saves it and, for a new search (another normalized query; a
-     * trailing space is the same search), moves the state first, then asks the planner for the
-     * load. See decision "Search text owner".
+     * The field committed [text]: saves it and, for a new search (another normalized query; any
+     * extra space is the same search; the same text twice does nothing), moves the state first,
+     * then asks the planner for the load. See decision "Search text owner".
      */
     private fun followField(text: String) {
         savedStateHandle[KEY_QUERY] = text
@@ -162,7 +162,6 @@ internal class SearchViewModel @Inject constructor(
         is SearchResult.QueryChanged ->
             state.copy(query = result.query, content = waitingContent(result.query))
 
-        // hardening: ifCurrent drops a result of another query, should one slip past the runner
         is SearchResult.HighlyRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
             copy(content = SearchContent.HighlyRated(result.shows.map(Show::toUiModel)))
         }
@@ -242,6 +241,9 @@ private fun initialState(text: String): SearchState {
     return SearchState(query = query, content = waitingContent(query))
 }
 
-/** Applies [change] only if the result belongs to the state's [query]; another one is dropped. */
+/**
+ * Applies [change] only if the result belongs to the state's [query]; another one is dropped.
+ * Hardening: it catches a result of another query, should one slip past the runner.
+ */
 private inline fun SearchState.ifCurrent(query: String, change: SearchState.() -> SearchState) =
     if (query == this.query) change() else this

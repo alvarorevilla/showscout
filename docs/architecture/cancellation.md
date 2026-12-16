@@ -26,7 +26,7 @@ From a keystroke to the screen, in order:
 7. The screen draws `contentFor(field text)` from [`SearchState`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchState.kt).
 
 **What the brief needs:** steps 3 and 6. The cancellation in the call stops the old request; the attempt filter drops
-an answer that was already on its way. **What hardens it:** `ifCurrent` in the reducer, and `contentFor` on the
+an answer that was already on its way. **What hardens it:** `followField` before each result, `ifCurrent` in the reducer, and `contentFor` on the
 screen, which closes the one frame between a keystroke and the state update.
 
 **Extras beyond the brief**, each in its own piece (a module, a class or an interface):

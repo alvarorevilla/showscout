@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
  * reconnection can fix ([DataError.isConnectivity], the domain's rule) is retried through the same
  * path as the Retry button, by [retryWhenOnline]'s rules. See decision "Retry when online".
  *
- * @param isReturning `whileObserved`'s `isReturning`.
+ * @param isReturning true when the user comes back to the screen (from `whileObserved`).
  * @param visibleContent what the screen shows, as a stream with the current value first.
  * @param errorOf the error [visibleContent] shows, or `null`.
  * @param loadInFlight the identity of the load in flight in [visibleContent], or `null` if none
