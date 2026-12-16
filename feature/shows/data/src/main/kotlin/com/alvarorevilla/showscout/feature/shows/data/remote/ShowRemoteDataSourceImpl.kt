@@ -6,6 +6,7 @@ import com.alvarorevilla.showscout.core.common.log.Logger
 import com.alvarorevilla.showscout.feature.shows.data.mapper.toDomain
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import java.util.Locale
 import javax.inject.Inject
 
 private const val INVALID_SHOW = "The API returned a show without id or name"
@@ -49,7 +50,7 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
     private fun <T> List<T>.toValidShows(toShow: (T) -> Show?): List<Show> {
         val shows = mapNotNull(toShow)
         val dropped = size - shows.size
-        if (dropped > 0) logger.warn(TAG, ITEMS_DROPPED_FORMAT.format(dropped, size))
+        if (dropped > 0) logger.warn(TAG, ITEMS_DROPPED_FORMAT.format(Locale.ROOT, dropped, size))
         return shows.distinctBy(Show::id)
     }
 }
