@@ -55,7 +55,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Detail labels, dates, schedule and rating in English, also on a phone in Spanish; plurals and digits in English on a phone in Russian or Arabic; links open or report failure | `DetailScreenTest`, `SearchScreenTest` (hint on a phone in Arabic) | presentation |
 | Only the locale package reads or picks a locale | `LocaleRulesTest` | architecture tests |
 | Rating with a decimal point and a label ("Rating 8.5 out of 10"), also on a phone in Spanish | `ScoutRatingTest` | design system |
-| Highly rated: by rating, unrated out, ties in index order, at most 50 | `GetHighlyRatedShowsUseCaseTest` | domain |
+| Highly rated: by rating, unrated out (a 0 rating kept), ties in index order, at most 50 | `GetHighlyRatedShowsUseCaseTest` | domain |
 | Blank query = highly rated list: at once on launch, after clearing, retried, cancelled by typing (asserted on `cancelledIndexRequestCount`) | `SearchViewModelTest`, `SearchCancellationTest` | presentation |
 | Image preloading: parallel, once per URL, at most 3 s | `PreloadImagesTest` | core presentation |
 | Skeleton until the posters on screen are ready (search, highly rated, detail) | `SearchViewModelTest`, `DetailViewModelTest` | presentation |
@@ -87,7 +87,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Edge-to-edge split of the scaffold padding (the bottom goes to the scrolling content) | `ScoutScaffoldTest` | design system |
 | Each screen state looks right (HighlyRated, TooShort, Loading, Empty, Error, Success; detail) in light and dark | `SearchScreenScreenshotTest`, `DetailScreenScreenshotTest` | presentation |
 | Design system components; shared states | `DesignSystemScreenshotTest`, `CoreUiScreenshotTest` | core designsystem, core ui |
-| Whole flow on a real device | `SearchToDetailTest` | app |
+| Whole flow on a real device, the cache included (a repeated query makes no request) | `SearchToDetailTest` | app |
 
 ## Screenshot tests
 Roborazzi (the tool Now in Android uses) renders composables on the JVM with Robolectric, saves a reference PNG and fails when a later render differs. It covers what logic tests cannot see: colors, spacing, truncated text, dark theme.
