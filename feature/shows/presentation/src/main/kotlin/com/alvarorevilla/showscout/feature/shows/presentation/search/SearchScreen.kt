@@ -80,7 +80,7 @@ internal fun SearchRoute(
         }
     }
     SearchScreen(
-        query = viewModel.query,
+        searchField = viewModel.searchField,
         state = state,
         onEvent = viewModel::onEvent,
         snackbarState = snackbar
@@ -89,7 +89,7 @@ internal fun SearchRoute(
 
 /**
  * Stateless rendering of [SearchState]: previewable and testable without DI. The field edits
- * [query] directly, capped by [SearchQueryCap]; every other user action is reported as a
+ * [searchField] directly, capped by [SearchQueryCap]; every other user action is reported as a
  * [SearchEvent].
  *
  * The content is [SearchState.contentFor] the field's text: the ViewModel follows a write at the
@@ -101,13 +101,15 @@ internal fun SearchRoute(
  */
 @Composable
 internal fun SearchScreen(
-    query: TextFieldState,
+    searchField: TextFieldState,
     state: SearchState,
     onEvent: (SearchEvent) -> Unit,
     modifier: Modifier = Modifier,
     snackbarState: ScoutSnackbarState? = null
 ) {
-    val content by remember(query, state) { derivedStateOf { state.contentFor(query.text) } }
+    val content by remember(searchField, state) {
+        derivedStateOf { state.contentFor(searchField.text) }
+    }
     ScoutScaffold(
         modifier = modifier,
         topBar = { ScoutTopAppBar(title = stringResource(R.string.search_title)) },
@@ -117,7 +119,7 @@ internal fun SearchScreen(
         // it.
         Column(Modifier.padding(framePadding(padding)).fillMaxSize()) {
             ScoutSearchField(
-                state = query,
+                state = searchField,
                 onSearch = { onEvent(SearchEvent.Submitted) },
                 placeholder = stringResource(R.string.search_placeholder),
                 modifier = Modifier

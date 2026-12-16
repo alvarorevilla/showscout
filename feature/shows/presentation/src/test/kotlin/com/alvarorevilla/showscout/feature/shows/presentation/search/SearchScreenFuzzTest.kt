@@ -83,7 +83,7 @@ class SearchScreenFuzzTest(seed: Int) {
         FakeImagePreloader()
     )
     private val field get() = composeRule.onNodeWithTag(SearchTestTags.FIELD)
-    private val fieldQuery get() = SearchQuery.normalize(viewModel.query.text.toString())
+    private val fieldQuery get() = SearchQuery.normalize(viewModel.searchField.text.toString())
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val clearLabel = context.getString(DesignSystemR.string.scout_clear_search)
     private val networkError = context.getString(UiR.string.error_network)
@@ -148,18 +148,18 @@ class SearchScreenFuzzTest(seed: Int) {
 
     /** The clear button, shown only while the field holds text. */
     private fun clear() {
-        if (viewModel.query.text.isEmpty()) return
+        if (viewModel.searchField.text.isEmpty()) return
         composeRule.onNodeWithContentDescription(clearLabel).performClick()
     }
 
     /** A programmatic write, announced by the next frame, as on a device. */
     private fun writeByCode(text: String) = composeRule.runOnIdle {
-        viewModel.query.setTextAndPlaceCursorAtEnd(text)
+        viewModel.searchField.setTextAndPlaceCursorAtEnd(text)
     }
 
     /** What Ctrl+Z runs: the field's undo, which no edit hook sees. */
     private fun undo() = composeRule.runOnIdle {
-        if (viewModel.query.undoState.canUndo) viewModel.query.undoState.undo()
+        if (viewModel.searchField.undoState.canUndo) viewModel.searchField.undoState.undo()
     }
 
     private fun randomText() = TEXTS.random(random)

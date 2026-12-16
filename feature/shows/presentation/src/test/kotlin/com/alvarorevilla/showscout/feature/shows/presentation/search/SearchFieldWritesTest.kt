@@ -161,7 +161,7 @@ class SearchFieldWritesTest {
         startOnRows()
 
         // When: a programmatic write, which no edit hook sees, announced by the next frame
-        composeRule.runOnIdle { viewModel.query.setTextAndPlaceCursorAtEnd(NEWER_QUERY) }
+        composeRule.runOnIdle { viewModel.searchField.setTextAndPlaceCursorAtEnd(NEWER_QUERY) }
 
         // Then
         assertNextFrameShows(NEWER_QUERY, QUERY_ROW)
@@ -179,7 +179,7 @@ class SearchFieldWritesTest {
 
         // When: undo (what Ctrl+Z runs), which restores the text without any edit hook, announced
         // by the next frame
-        composeRule.runOnIdle { viewModel.query.undoState.undo() }
+        composeRule.runOnIdle { viewModel.searchField.undoState.undo() }
 
         // Then: the frame that shows the restored text shows none of the longer text's rows
         assertNextFrameShows(QUERY, LONGER_ROW)

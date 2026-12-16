@@ -52,15 +52,15 @@ class SearchImmediateMainTest {
         runTest {
             // Given: "from" searched and shown
             backgroundScope.launch { viewModel.state.collect {} }
-            viewModel.query.setTextAndPlaceCursorAtEnd(QUERY)
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(QUERY)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
 
             // When: "lost" typed and sent by keyboard Search, then back to "from", all before the
             // next snapshot apply
-            viewModel.query.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
             viewModel.onEvent(SearchEvent.Submitted)
-            viewModel.query.setTextAndPlaceCursorAtEnd(QUERY)
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(QUERY)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
 

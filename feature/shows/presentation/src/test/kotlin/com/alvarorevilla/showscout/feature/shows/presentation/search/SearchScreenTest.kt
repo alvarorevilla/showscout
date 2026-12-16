@@ -80,7 +80,7 @@ class SearchScreenTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
-                    SearchScreen(query = field, state = state, onEvent = record)
+                    SearchScreen(searchField = field, state = state, onEvent = record)
                 }
             }
         }

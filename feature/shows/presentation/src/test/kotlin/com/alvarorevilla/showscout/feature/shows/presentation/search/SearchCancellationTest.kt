@@ -414,7 +414,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             val mismatches = mutableListOf<String>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
                 viewModel.state.collect { emitted ->
-                    val field = viewModel.query.text.toString()
+                    val field = viewModel.searchField.text.toString()
                     if (emitted.shows() == listOf(SHOW_NAME) && field != QUERY) mismatches += field
                 }
             }
@@ -424,7 +424,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
             // When: the field already holds "lost", but its snapshot apply has not been sent yet
             // (Compose sends it at the next frame), and the answer to "from" arrives now
-            viewModel.query.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
             runCurrent()
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
@@ -545,7 +545,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
             // When: back to "from" before the next snapshot apply, so the field's reader never
             // sees "lost": its last text and the new one are both "from"
-            viewModel.query.setTextAndPlaceCursorAtEnd(QUERY)
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(QUERY)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
 

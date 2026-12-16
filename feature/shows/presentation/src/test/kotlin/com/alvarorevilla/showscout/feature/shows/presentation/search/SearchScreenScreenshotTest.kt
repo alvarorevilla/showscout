@@ -86,7 +86,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
 
     private fun capture(name: String, state: SearchState) =
         composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
-            SearchScreen(query = TextFieldState(state.query), state = state, onEvent = {})
+            SearchScreen(searchField = TextFieldState(state.query), state = state, onEvent = {})
         }
 
     companion object {
