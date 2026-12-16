@@ -79,7 +79,7 @@ show is not running, or it ended the year it started) and full dates in English 
 | Error | Rate limited (429), server (5xx), unknown | Message + Retry |
 | Error | Show not found (404) | Message + **Back** (no Retry that cannot succeed); on the start screen, with nowhere to go back, Retry |
 | Error | A new search fails after previous results | Error replaces the old results (they belonged to another query) |
-| Retry button | Tapped repeatedly | Only the last attempt counts (`flatMapLatest`) |
+| Retry button | Tapped repeatedly | Only the last attempt counts (`LatestAttemptRunner.replace` cancels the previous one) |
 | List row | Double tap / two rows quickly | Only one detail is opened |
 | Poster | Missing or fails to load | Placeholder / error image, never an empty box |
 | Detail link | No app can open it | Snackbar "No app can open this link."; no crash |

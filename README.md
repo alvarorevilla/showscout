@@ -83,4 +83,4 @@ Each requirement and the test that proves it: [requirements](docs/requirements.m
 ## License
 MIT, see [LICENSE](LICENSE). Data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the
 SIL Open Font License 1.1 ([core/designsystem/fonts/Manrope-OFL.txt](core/designsystem/fonts/Manrope-OFL.txt)).
-Posters and show data belong to their owners via TVMaze and are not covered by the MIT license.
+Posters belong to their owners and are not covered by the MIT license.
