@@ -116,7 +116,9 @@ internal class SearchViewModel @Inject constructor(
     }
 
     private fun onResult(result: SearchResult) {
-        // hardening: a text typed while the answer was on its way becomes the query first
+        // hardening: a text typed while the answer was on its way becomes the query first.
+        // Safe inside the collector: a new search cancels only the running load, not this
+        // collector, and ifCurrent then drops this result of the old query.
         followField(fieldText)
         dispatch(result)
     }
