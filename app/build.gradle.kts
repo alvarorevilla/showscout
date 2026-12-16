@@ -32,10 +32,6 @@ android {
 dependencies {
     implementation(projects.feature.shows.presentation) // screens and navigation entries
     implementation(projects.feature.shows.data) // Hilt modules binding ShowRepository
-    // The theme switch, and the theme of the whole app.
-    implementation(projects.feature.settings.presentation)
-    implementation(projects.feature.settings.data) // Hilt module binding SettingsRepository
-    implementation(projects.feature.settings.domain) // AppSettings, read by MainActivity
     implementation(libs.androidx.appcompat) // AppCompatActivity: its localNightMode follows the app
     implementation(libs.androidx.lifecycle.runtime.compose) // collectAsStateWithLifecycle
     implementation(projects.core.designsystem) // ScoutTheme
@@ -72,8 +68,6 @@ dependencies {
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(projects.core.network) // BaseUrlModule, replaced by TestBaseUrlModule
     androidTestImplementation(projects.core.ui) // Retry label
-    // The theme switch's label.
-    androidTestImplementation(testFixtures(projects.feature.settings.presentation))
     // The test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose
     // convention plugin.
 }
