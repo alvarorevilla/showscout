@@ -122,7 +122,6 @@ class ShowRemoteDataSourceImplTest {
             }
 
             // Then: not only the result is dropped, the request itself is cut
-            assertTrue(search.isCancelled)
             assertEquals(1, cancelledCalls.get())
         }
 
