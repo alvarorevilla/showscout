@@ -1,7 +1,7 @@
 # Architecture — overview
 
 ## Summary
-ShowScout is a multi-module, layered Android app (Jetpack Compose) that searches TV shows over the public TVMaze API: search → list → detail, with the highly rated shows on the start screen and a light/dark switch.
+ShowScout is a multi-module, layered Android app (Jetpack Compose) that searches TV shows over the public TVMaze API: search → list → detail, with the highly rated shows on the start screen, in the system's light or dark mode.
 It follows the official Android architecture guidance and the Now in Android reference app, plus a small **archetype** of base classes that every feature reuses.
 
 ## How it works
