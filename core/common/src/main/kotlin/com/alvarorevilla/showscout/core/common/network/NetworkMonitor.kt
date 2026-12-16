@@ -18,20 +18,10 @@ interface NetworkMonitor {
 }
 
 /**
- * Automatic retry while a screen is observed: one [retry] per reconnection at most, for content a
- * reconnection can fix.
- * - A reconnection (a change to online after the first value) retries at once if the [content]
- *   is [ContentStatus.WaitingForNetwork]. If a load is in flight then ([ContentStatus.Loading]),
- *   the retry belongs to that exact load's outcome: the first content after it that is not that
- *   load uses it if it waits for the network, else drops it.
- * - A return to the screen ([isReturning]) while online is caught up once, but only for content
- *   that already waits for the network. It never keeps a retry for later content.
- * - Going offline drops any retry: the coming reconnection brings a new one.
- *
- * Not on the first observation: the first value is the current state, not a reconnection. A retry
- * that fails the same way while online waits for the next reconnection, so nothing loops. One
- * subscription: index 0 is the current state, every later index a change, also when two values
- * reach `combine` at once. *Rejected:* see decision "Back-online retry".
+ * Automatic retry while a screen is observed: at most one [retry] per reconnection, for content
+ * waiting for the network then or for the outcome of the load in flight across it. A return to the
+ * screen ([isReturning]) retries only content already waiting; the first value is the current
+ * state, never a reconnection. See decision "Back-online retry".
  *
  * @param content what the visible content means for the retry, current value first.
  */

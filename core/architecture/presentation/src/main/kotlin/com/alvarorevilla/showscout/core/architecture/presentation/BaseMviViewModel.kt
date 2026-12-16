@@ -21,13 +21,8 @@ private const val STOP_TIMEOUT_MS = 5_000L
 /**
  * Base for MVI ViewModels: one [state] changed only by the pure [reduce], one entry point for the
  * UI ([onEvent]) and one-off [effect]s. Screen work starts on first observation ([onInitialize]);
- * work that must stop when nobody looks runs in [whileObserved]. 5 s after the last observer
- * leaves, `WhileSubscribed` stops the upstream (that observed work) but keeps the state; work
- * launched in `viewModelScope` from [onInitialize] or [onEvent] is not stopped.
- *
- * User events ([E]) and results ([R]) are two types, so the screen cannot inject a result and a
- * ViewModel can keep its results `internal`. *Rejected:* one event type for both, with results the
- * UI must not send by convention.
+ * work that must stop when nobody looks runs in [whileObserved]. See decisions "Internal results"
+ * and "Observed work".
  *
  * @param S immutable screen state.
  * @param E user events: the only input the UI can send.
@@ -108,10 +103,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
 
     /**
      * [this] as a `StateFlow` with [state]'s lifetime: started by the first collector, stopped
-     * 5 s after the last one leaves, so it survives a rotation without restarting. For a value a
-     * subclass derives from [state] for a caller that reads only that value (the theme the app
-     * shows). *Rejected:* each subclass with its own copy of the timeout, which could drift from
-     * [state]'s.
+     * 5 s after the last one leaves, so it survives a rotation without restarting.
      */
     protected fun <T> Flow<T>.stateWhileObserved(initialValue: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialValue)

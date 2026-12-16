@@ -22,13 +22,11 @@ internal data class SearchState(
 
 /**
  * What the screen draws under a field showing [fieldText]: [SearchState.content] when it belongs
- * to that text, else what a new search of it shows while waiting ([waitingContent]). The state
- * follows the field at the snapshot apply, after the field already shows a write; this closes
- * that frame for every kind of write (typing, paste, the clear button, undo, a programmatic text),
- * so the screen never draws another text's content. The reducer still owns the content: this only
- * withholds it, it never makes one of its own beyond the waiting one.
+ * to that text, else what a new search of it shows while waiting ([waitingContent]). See decision
+ * "Content under the field".
  */
 internal fun SearchState.contentFor(fieldText: CharSequence): SearchContent {
+    // hardening: closes the one-frame gap between a write to the field and the state following it
     val fieldQuery = SearchQuery.normalize(fieldText.toString())
     return if (fieldQuery == query) content else waitingContent(fieldQuery)
 }

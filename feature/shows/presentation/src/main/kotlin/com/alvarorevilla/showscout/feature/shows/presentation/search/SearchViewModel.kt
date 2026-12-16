@@ -36,15 +36,10 @@ internal const val VISIBLE_ROWS = 8
 /**
  * Search screen, also the start screen: a blank query shows the highly rated shows.
  *
- * One owner of the text: the field's [searchField]. [followField] derives the rest from its
- * committed text, in order: the saved copy (process death), the state (through [reduce], for a new
- * search) and the [SearchLoadPlanner] load. It runs after every write to the field (one
- * `snapshotFlow`) and before keyboard Search, Retry and every result, so each acts on the text the
- * user sees.
- *
- * The screen draws `SearchState.contentFor` for the frame before the state follows a write;
- * [reduce] drops a result of another query. The screen sends only [SearchEvent]s. Internal, like
- * its results: only this module's route creates it. *Rejected:* see decision "Search text owner".
+ * The field's [searchField] owns the text; [followField] derives the saved copy, the state and the
+ * [SearchLoadPlanner] load from it. Guards against stale results: the planner's runner (required by
+ * the brief), and [reduce]'s `ifCurrent`, `SearchState.contentFor` and [followField] before each
+ * result (hardening). See decision "Search text owner".
  */
 @HiltViewModel
 internal class SearchViewModel @Inject constructor(
@@ -80,11 +75,9 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * Automatic recovery: back online after a connectivity error → the same Retry as the button,
-     * so it runs the field's text. Only while the screen is observed: nobody gets a request they
-     * cannot see. The skeleton is the load in flight, named by its query: only that query's
-     * outcome may use a reconnection's retry, so a new text or a cleared field ends it. The state
-     * follows the connectivity, so the error promises a retry only while offline.
+     * Automatic recovery while the screen is observed: back online after a connectivity error runs
+     * the same [retry] as the button. The skeleton is the load in flight, named by its query. See
+     * decisions "Back-online retry" and "Automatic-retry note".
      */
     override suspend fun whileObserved(isReturning: Boolean) = coroutineScope {
         launch { followConnectivity() }
@@ -136,13 +129,9 @@ internal class SearchViewModel @Inject constructor(
     }
 
     /**
-     * The field committed [text]: saves it, and if it is a new search (its normalized query is not
-     * the state's), replaces the content at once, then asks the planner for its load. A trailing
-     * or a second inner space keeps the same search, so the content stays. Idempotent: the same
-     * text twice does nothing the second time.
-     *
-     * The state moves first: on `Dispatchers.Main.immediate` a load answering without suspension
-     * runs inside [SearchLoadPlanner.type], and its result must find the state on its query.
+     * The field committed [text]: saves it and, for a new search (another normalized query; a
+     * trailing space is the same search), moves the state first, then asks the planner for the
+     * load. See decision "Search text owner".
      */
     private fun followField(text: String) {
         savedStateHandle[KEY_QUERY] = text
@@ -152,21 +141,16 @@ internal class SearchViewModel @Inject constructor(
         planner.type(query)
     }
 
-    /**
-     * A [result] from outside the field, a load's answer or the connectivity: the field is
-     * followed first, so a text written while the answer was on its way is already the state's
-     * query and [reduce] drops the older answer, and no state goes out with another text's content.
-     * Never inside an edit: the field's committed text is what it reads.
-     */
+    /** A [result] from outside the field: a load's answer or the connectivity. */
     private fun onResult(result: SearchResult) {
+        // hardening: a text typed while the answer was on its way becomes the query first
         followField(fieldText)
         dispatch(result)
     }
 
     /**
      * The field's text again, now, canceling whatever is in flight: the Retry button and the
-     * automatic retry when the connection comes back. *Rejected:* sending `RetryClicked` from the
-     * automatic retry, an event that says the user tapped.
+     * automatic retry. See decision "Reconnect path".
      */
     private fun retry() {
         followField(fieldText)
@@ -178,6 +162,7 @@ internal class SearchViewModel @Inject constructor(
         is SearchResult.QueryChanged ->
             state.copy(query = result.query, content = waitingContent(result.query))
 
+        // hardening: ifCurrent drops a result of another query, should one slip past the runner
         is SearchResult.HighlyRatedLoaded -> state.ifCurrent(EMPTY_QUERY) {
             copy(content = SearchContent.HighlyRated(result.shows.map(Show::toUiModel)))
         }
@@ -240,12 +225,9 @@ internal class SearchViewModel @Inject constructor(
     )
 
     /**
-     * One write to the field, as `snapshotFlow` reports it. A plain class, so two are never equal:
-     * `snapshotFlow` drops a value equal to the last one it emitted, but keyboard Search, Retry and
-     * every result follow the field ahead of it, before the apply. The field can then return to the
-     * last emitted text ("from" → "lost", Search, → "from" in one frame) while the state and the
-     * load are "lost": that write must still reach [followField]. See decision "Field writes and
-     * the snapshotFlow".
+     * One write to the field, as `snapshotFlow` reports it. A plain class, so two are never equal
+     * and a write back to the last emitted text still reaches [followField]. See decision "Field
+     * writes and the snapshotFlow".
      */
     private class FieldWrite(val text: String)
 }

@@ -1,10 +1,9 @@
 package com.alvarorevilla.showscout.core.common.network
 
 /**
- * What a screen's visible content means for the automatic retry ([retryWhenOnline]). Three states,
- * because a reconnection must tell an error to retry now from a load whose outcome is still to
- * come: only that outcome may use the reconnection's retry. *Rejected:* a `Boolean` (decision
- * "Back-online retry").
+ * What a screen's visible content means for the automatic retry ([retryWhenOnline]): three states,
+ * so a reconnection tells an error to retry now from a load whose outcome is still to come. See
+ * decision "Back-online retry".
  */
 sealed interface ContentStatus {
     /** A connectivity error is on screen: a reconnection can fix it. */

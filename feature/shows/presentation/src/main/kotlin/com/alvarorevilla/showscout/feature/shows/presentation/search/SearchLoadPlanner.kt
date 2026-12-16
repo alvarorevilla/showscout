@@ -11,18 +11,9 @@ import kotlinx.coroutines.flow.flow
 internal const val DEBOUNCE_MS = 350L
 
 /**
- * Decides which search load runs; a [LatestAttemptRunner] runs it, so every new load cancels the
- * previous one and nothing of a replaced load reaches the screen.
- *
- * - [type]: a new search replaces the load at once, canceling the one in flight, its HTTP request
- *   included; only a long-enough text then waits [DEBOUNCE_MS], so fast typing sends one request.
- * - [submit] (keyboard Search): runs the requested search now if its debounce is still pending; a
- *   search that already ran is not sent again (on an error the ViewModel calls [retry] instead).
- * - [retry] (Retry button, back online): runs the requested search now, always.
- *
- * The ViewModel decides what a new search is and passes the normalized query; the planner keeps
- * only the load it asked for. Plain state, no lock: every call comes from the main thread
- * (`viewModelScope`, no `flowOn`). *Rejected:* see decision "Search load planner".
+ * Decides which search load runs; a [LatestAttemptRunner] runs it, so each new load cancels the
+ * previous one. Only a typed valid query waits [DEBOUNCE_MS]; [submit] and [retry] run at once.
+ * Plain state, no lock: every call comes from the main thread. See decision "Search load planner".
  *
  * @param initialQuery the normalized query the field starts with (blank, or restored after process
  *   death): it loads at once, without the debounce.
@@ -39,11 +30,7 @@ internal class SearchLoadPlanner(initialQuery: String) {
         Load(query, waitsDebounce = SearchQuery.parse(query) is SearchQuery.Parsed.Valid)
     )
 
-    /**
-     * Keyboard Search: now, if the requested search has not run yet; the caller asks for [retry]
-     * after an error. *Rejected:* `submit(failed: Boolean)`, a flag that hides a second action
-     * behind a parameter.
-     */
+    /** Keyboard Search: now, if the requested search has not run yet (after an error: [retry]). */
     fun submit() {
         val requested = loads.requested
         if (requested != started) loads.replace(Load(requested.query, waitsDebounce = false))

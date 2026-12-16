@@ -16,18 +16,9 @@ import kotlinx.coroutines.job
 
 /**
  * Runs only the latest requested attempt of a load: each [replace] (a new search, a Retry, a
- * reconnection) is a new attempt that supersedes the one before, even with the same request. The
- * search planner and the detail screen share it, so both screens cancel the same way.
- *
- * Strict about superseded attempts, on any dispatcher:
- * - [replace] cancels the running attempt itself, in the call, not at the collector's next
- *   dispatch;
- * - each answer travels with its attempt and is dropped on delivery unless that attempt is still
- *   the requested one, so an answer already buffered when the user tapped Retry never lands.
- *
- * Plain state, no lock: `running` is only touched on the main thread. Lint flags [replace] or the
- * building of [results] off it; the collector must stay on Main (`viewModelScope`, no downstream
- * `flowOn`). *Rejected:* see decision "Detail retry trigger".
+ * reconnection) supersedes the one before, even with the same request. Search and detail share it.
+ * Plain state, no lock: it runs and is collected on the main thread. See decisions "Search load
+ * planner" and "Detail retry trigger".
  *
  * @param first the request the first attempt runs, as soon as [results] is collected.
  */
@@ -44,6 +35,7 @@ class LatestAttemptRunner<T>(first: T) {
     /** A new attempt running [request]; the running one is cancelled now. */
     @MainThread
     fun replace(request: T) {
+        // required by the brief: the old request is canceled in the call, not at the next dispatch
         running?.cancel()
         attempts.update { last -> Attempt(request, last.number + 1) }
     }
@@ -63,6 +55,7 @@ class LatestAttemptRunner<T>(first: T) {
                 emitAll(run(attempt.request).map { result -> Answer(attempt, result) })
             }
         }
+        // required by the brief: an answer already on its way from a replaced attempt is dropped
         .filter { answer -> answer.attempt == attempts.value }
         .map { answer -> answer.result }
 
