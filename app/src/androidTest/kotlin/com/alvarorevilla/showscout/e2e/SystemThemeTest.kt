@@ -52,7 +52,7 @@ internal class SystemThemeTest {
     /** The device's mode as it was before the test. */
     @After
     fun tearDown() {
-        shell("$NIGHT_MODE $deviceMode")
+        shell(NIGHT_MODE + SPACE + deviceMode)
     }
 
     private fun noShows() = MockResponse.Builder().body(EMPTY_LIST).build()
@@ -101,5 +101,6 @@ internal class SystemThemeTest {
         const val NIGHT_MODE_ON = "cmd uimode night yes"
         const val NIGHT_MODE_OFF = "cmd uimode night no"
         const val NIGHT_MODE_PREFIX = "Night mode:"
+        const val SPACE = " "
     }
 }
