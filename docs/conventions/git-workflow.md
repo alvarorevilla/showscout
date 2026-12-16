@@ -61,7 +61,7 @@ build: add kover convention plugin
 | `v0.5.0` | UI: design system, search, detail, navigation, E2E | #11–#15 |
 | `v0.6.0` | Highly rated shows on the start screen, brand, theme switch, skeletons, polish | #57–#74 |
 | `v1.0.0` | Delivery: cancellation at the keystroke, cache clock and size, docs, final README and release | #16, #56, #79–#125 |
-| `v1.0.1` | Final review: domain types, one owner of the search text, cleanup, strict build, image memory, reliability, accessibility, docs that match the code | #127, #129–#132, #137–#140 |
+| `v1.0.1` | Final review: domain types, one owner of the search text, cleanup, strict build, image memory, reliability, accessibility, docs that match the code, final audit fixes, poster decoded once, process files archived | #127, #129–#132, #137–#140, #145–#148 |
 
 - **Before releasing:** the device checklist in [testing](testing.md#verification-on-a-physical-device) is run on a real phone and its result written in the release PR.
 - **Release flow:** `release/x.y.z` from `develop` → version bump and release notes → merge into `main` and back into `develop` → tag `vx.y.z` on `main`.
