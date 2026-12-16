@@ -161,7 +161,7 @@ class SearchScreenFuzzTest(seed: Int) {
         val layouts = mutableListOf<TextLayoutResult>()
         val laidOut = field.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult]
             .action?.invoke(layouts) == true
-        return if (laidOut) layouts.first().layoutInput.text.text else EMPTY_TEXT
+        return if (laidOut) layouts.first().layoutInput.text.text else BLANK_QUERY
     }
 
     /** Rows, a "no results" message, an error or the start list drawn for another text. */
@@ -184,7 +184,7 @@ class SearchScreenFuzzTest(seed: Int) {
     private fun noResultsFor(query: String) = context.getString(R.string.search_empty, query)
 
     private fun drawnNoResults(): List<String> =
-        namesOf(noResultsFor(EMPTY_TEXT).substringBefore(QUOTE))
+        namesOf(noResultsFor(BLANK_QUERY).substringBefore(QUOTE))
 
     private fun drawnRows(): List<String> = namesOf(RESULT_PREFIX)
 
@@ -247,8 +247,8 @@ class SearchScreenFuzzTest(seed: Int) {
         private const val SEARCH_NAME = "search"
         private const val RETRY_NAME = "retry"
         private const val QUOTE = "“"
-        private const val EMPTY_TEXT = ""
-        private const val SPACE = " "
+        private const val BLANK_TEXT = " "
+        private const val TYPED_SPACE = " "
         private const val ONE_CHARACTER = "f"
         private const val TWO_CHARACTERS = "fr"
         private const val QUERY = "from"
@@ -262,8 +262,8 @@ class SearchScreenFuzzTest(seed: Int) {
         private val QUERIES = listOf(TWO_CHARACTERS, QUERY, NEWER_QUERY, TWO_WORDS)
 
         private val TEXTS = listOf(
-            EMPTY_TEXT,
-            SPACE,
+            BLANK_QUERY,
+            BLANK_TEXT,
             ONE_CHARACTER,
             TWO_CHARACTERS,
             QUERY,
@@ -272,6 +272,6 @@ class SearchScreenFuzzTest(seed: Int) {
             TWO_WORDS,
             TWO_WORDS_TWO_SPACES
         )
-        private val TYPED = listOf(TYPED_LETTER, SPACE)
+        private val TYPED = listOf(TYPED_LETTER, TYPED_SPACE)
     }
 }

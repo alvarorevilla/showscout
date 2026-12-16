@@ -149,7 +149,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             type(NEWER_QUERY)
             advanceUntilIdle()
 
-            // Then: the wait for the older posters was canceled; its results never reached the screen
+            // Then: the older posters' wait was canceled; its results never reached the screen
             assertEquals(listOf(listOf(POSTER)), imagePreloader.cancelledBatches)
             assertEquals(
                 NEWER_SHOW_NAME,
@@ -346,7 +346,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // When
-        type(QUERY + SPACE)
+        type(QUERY + TRAILING_SPACE)
         advanceUntilIdle()
 
         // Then
@@ -474,7 +474,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // When
-        type(QUERY + SPACE)
+        type(QUERY + TRAILING_SPACE)
         advanceUntilIdle()
 
         // Then

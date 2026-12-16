@@ -48,7 +48,7 @@ internal class SystemThemeTest {
     /** The device's mode as it was before the test. */
     @After
     fun tearDown() {
-        shell(NIGHT_MODE + SPACE + deviceMode)
+        shell(NIGHT_MODE + ARGUMENT_SEPARATOR + deviceMode)
     }
 
     private fun noShows() = MockResponse.Builder().body(EMPTY_LIST).build()
@@ -69,7 +69,7 @@ internal class SystemThemeTest {
         assertEquals(DARK_MODE_BARS, lightBarIcons())
     }
 
-    /** Whether the status bar, then the navigation bar, draw dark icons, as on a light background. */
+    /** Whether the status bar, then the navigation bar, draw dark icons (for light backgrounds). */
     private fun lightBarIcons(): List<Boolean> {
         var light = emptyList<Boolean>()
         composeRule.runOnUiThread {
@@ -97,7 +97,7 @@ internal class SystemThemeTest {
         const val NIGHT_MODE_ON = "cmd uimode night yes"
         const val NIGHT_MODE_OFF = "cmd uimode night no"
         const val NIGHT_MODE_PREFIX = "Night mode:"
-        const val SPACE = " "
+        const val ARGUMENT_SEPARATOR = " "
 
         /** Light icons on both bars, over the dark background. */
         val DARK_MODE_BARS = listOf(false, false)

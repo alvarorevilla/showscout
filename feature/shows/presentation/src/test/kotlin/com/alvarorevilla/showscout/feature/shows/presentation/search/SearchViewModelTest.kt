@@ -67,14 +67,14 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             val before = states.size
 
             // When: a trailing space, then a second one; the field changes, the search does not
-            type(QUERY + SPACE)
+            type(QUERY + TRAILING_SPACE)
             runCurrent()
-            type(QUERY + SPACE + SPACE)
+            type(QUERY + TRAILING_SPACE + TRAILING_SPACE)
             advanceUntilIdle()
 
             // Then: nothing for the screen to draw again; the saved copy still follows the field
             assertEquals(before, states.size)
-            assertEquals(QUERY + SPACE + SPACE, handle.get<String>(KEY_QUERY))
+            assertEquals(QUERY + TRAILING_SPACE + TRAILING_SPACE, handle.get<String>(KEY_QUERY))
         }
 
     @Test

@@ -95,12 +95,12 @@ internal class SearchToDetailTest {
 
         // When
         search(FROM_QUERY)
-        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
-        composeRule.onNodeWithText(FROM).performClick()
+        composeRule.waitUntilExactlyOneExists(hasText(FROM_RESULT), TIMEOUT_MS)
+        composeRule.onNodeWithText(FROM_RESULT).performClick()
 
         // Then
         composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
-        composeRule.onNodeWithTag(DetailTestTags.NAME).assertTextEquals(FROM)
+        composeRule.onNodeWithTag(DetailTestTags.NAME).assertTextEquals(FROM_RESULT)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), recorded())
 
         // When: back
@@ -108,7 +108,7 @@ internal class SearchToDetailTest {
 
         // Then: the results, without a new request (the detail, also named "FROM", is gone first)
         composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
-        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM_RESULT), TIMEOUT_MS)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), recorded())
     }
 
@@ -132,7 +132,7 @@ internal class SearchToDetailTest {
         composeRule.onNodeWithText(retry).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM_RESULT), TIMEOUT_MS)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, FROM_TARGET), recorded())
     }
 
@@ -160,16 +160,16 @@ internal class SearchToDetailTest {
             search(LOST_QUERY)
 
             // Then: the first new row while "from" is still held (lower rows may not be composed)
-            composeRule.waitUntilAtLeastOneExists(hasText(LOST), NEW_RESULTS_TIMEOUT_MS)
+            composeRule.waitUntilAtLeastOneExists(hasText(LOST_RESULT), NEW_RESULTS_TIMEOUT_MS)
         } finally {
             releaseFrom.countDown()
         }
 
         // Then: "from" never replaces them (SearchCancellationTest proves its cancellation)
         assertFailsWith<ComposeTimeoutException> {
-            composeRule.waitUntilAtLeastOneExists(hasText(FROM), STALE_WINDOW_MS)
+            composeRule.waitUntilAtLeastOneExists(hasText(FROM_RESULT), STALE_WINDOW_MS)
         }
-        composeRule.onAllNodesWithText(LOST).onFirst().assertExists()
+        composeRule.onAllNodesWithText(LOST_RESULT).onFirst().assertExists()
     }
 
     @Test
@@ -183,15 +183,15 @@ internal class SearchToDetailTest {
             }
         }
         search(FROM_QUERY)
-        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM_RESULT), TIMEOUT_MS)
         search(LOST_QUERY)
-        composeRule.waitUntilAtLeastOneExists(hasText(LOST), TIMEOUT_MS)
+        composeRule.waitUntilAtLeastOneExists(hasText(LOST_RESULT), TIMEOUT_MS)
 
         // When: "from" again, within the cache's 5 minutes
         search(FROM_QUERY)
 
         // Then: its results, from the cache
-        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM_RESULT), TIMEOUT_MS)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, LOST_TARGET), recorded())
     }
 
@@ -213,10 +213,10 @@ internal class SearchToDetailTest {
         const val HIGHLY_RATED_DETAIL_TARGET = "/shows/169"
 
         /** First "from" result, in capitals: no other list row has this exact text. */
-        const val FROM = "FROM"
+        const val FROM_RESULT = "FROM"
 
         /** Name of the first "lost" result (three shows share it). */
-        const val LOST = "Lost"
+        const val LOST_RESULT = "Lost"
         const val TIMEOUT_MS = 10_000L
 
         /** Below OkHttp's 10 s read timeout, so a held uncanceled request cannot time out first. */

@@ -14,8 +14,8 @@ import org.junit.Test
 class ScoutColorsTest {
 
     private val schemes = listOf(
-        LIGHT to (ScoutLightColorScheme to lightColorScheme()),
-        DARK to (ScoutDarkColorScheme to darkColorScheme())
+        LIGHT_SCHEME_NAME to (ScoutLightColorScheme to lightColorScheme()),
+        DARK_SCHEME_NAME to (ScoutDarkColorScheme to darkColorScheme())
     )
 
     @Test
@@ -30,7 +30,7 @@ class ScoutColorsTest {
         }
 
         // Then
-        assertEquals(mapOf(LIGHT to emptyList(), DARK to emptyList<Int>()), leftovers)
+        assertEquals(NONE_PER_SCHEME, leftovers)
     }
 
     @Test
@@ -56,7 +56,7 @@ class ScoutColorsTest {
         }
 
         // Then
-        assertEquals(mapOf(LIGHT to emptyList(), DARK to emptyList<Int>()), tinted)
+        assertEquals(NONE_PER_SCHEME, tinted)
     }
 
     @Test
@@ -89,8 +89,13 @@ class ScoutColorsTest {
     }
 
     private companion object {
-        const val LIGHT = "light"
-        const val DARK = "dark"
+        const val LIGHT_SCHEME_NAME = "light"
+        const val DARK_SCHEME_NAME = "dark"
+
+        /** No offending role in either scheme. */
+        val NONE_PER_SCHEME: Map<String, List<Int>> =
+            mapOf(LIGHT_SCHEME_NAME to emptyList(), DARK_SCHEME_NAME to emptyList())
+
         const val PAIR = " text pair #"
         const val OUTLINE = " outline"
         const val TEXT_CONTRAST = 4.5

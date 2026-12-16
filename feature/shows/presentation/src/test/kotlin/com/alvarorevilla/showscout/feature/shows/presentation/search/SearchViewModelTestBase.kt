@@ -99,7 +99,7 @@ abstract class SearchViewModelTestBase {
 
         /** Still running when the connection drops (at 100 ms) and returns (at 200 ms). */
         const val IN_FLIGHT_MS = 500L
-        const val SPACE = " "
+        const val TRAILING_SPACE = " "
 
         /** Past the 5 s `WhileSubscribed` timeout: the state is no longer shared. */
         const val UPSTREAM_STOPPED_MS = 6_000L

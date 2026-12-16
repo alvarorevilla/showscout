@@ -27,8 +27,8 @@ class ScoutRatingTest {
         render()
 
         // Then
-        composeRule.onNodeWithText(ENGLISH, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithContentDescription(LABEL).assertExists()
+        composeRule.onNodeWithText(SHOWN_RATING, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithContentDescription(SPOKEN_LABEL).assertExists()
     }
 
     @Test
@@ -38,14 +38,14 @@ class ScoutRatingTest {
         render()
 
         // Then
-        composeRule.onNodeWithText(ENGLISH, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithContentDescription(LABEL).assertExists()
+        composeRule.onNodeWithText(SHOWN_RATING, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithContentDescription(SPOKEN_LABEL).assertExists()
     }
 
     private companion object {
         const val RATING = 8.5
-        const val ENGLISH = "8.5"
-        const val LABEL = "Rating 8.5 out of 10"
+        const val SHOWN_RATING = "8.5"
+        const val SPOKEN_LABEL = "Rating 8.5 out of 10"
         const val SPANISH = "es"
     }
 }

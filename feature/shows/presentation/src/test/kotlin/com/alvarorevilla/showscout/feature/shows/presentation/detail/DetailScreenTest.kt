@@ -69,7 +69,7 @@ class DetailScreenTest {
         schedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = null),
         officialSite = OFFICIAL_SITE,
         imdbUrl = IMDB_URL,
-        genres = listOf(DRAMA, HORROR),
+        genres = listOf(FIRST_GENRE, SECOND_GENRE),
         status = ShowStatus.Running,
         language = ENGLISH_LANGUAGE
     ).toDetailUiModel()
@@ -320,7 +320,11 @@ class DetailScreenTest {
     @Test
     fun `GIVEN a schedule with days and time WHEN read by TalkBack THEN without the separator`() {
         // Given: a 24 h phone, so the spoken time has no day period
-        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, HOURS_24)
+        Settings.System.putString(
+            context.contentResolver,
+            Settings.System.TIME_12_24,
+            TIME_FORMAT_24_HOUR
+        )
 
         // When
         render(DetailState(DetailContent.Success(endedShow)))
@@ -601,13 +605,13 @@ class DetailScreenTest {
     @Config(qualifiers = RUSSIAN)
     fun `GIVEN the phone in Russian WHEN a runtime is shown THEN English plural and digits`() {
         // Given
-        val show = aShow(runtimeMinutes = RUNTIME_51).toDetailUiModel()
+        val show = aShow(runtimeMinutes = RUNTIME_MINUTES).toDetailUiModel()
 
         // When
         render(DetailState(DetailContent.Success(show)))
 
         // Then
-        composeRule.onNodeWithText(RUNTIME_51_EN, useUnmergedTree = true)
+        composeRule.onNodeWithText(RUNTIME_EN, useUnmergedTree = true)
             .performScrollTo().assertExists()
     }
 
@@ -655,8 +659,8 @@ class DetailScreenTest {
         const val KNOWN_NAME = "FROM (from the list)"
         const val YEARS = "Since 2022"
         const val NETWORK = "MGM+"
-        const val DRAMA = "Drama"
-        const val HORROR = "Horror"
+        const val FIRST_GENRE = "Drama"
+        const val SECOND_GENRE = "Horror"
         const val RUNNING_STATUS = "Running"
         const val ENDED_STATUS = "Ended"
         const val UNKNOWN_STATUS = "Pilot ordered"
@@ -677,7 +681,7 @@ class DetailScreenTest {
         const val PREMIERED_LABEL_EN = "Premiered"
         const val SCHEDULE_EN = "Sunday"
         const val SCHEDULE_SPOKEN = "Sunday, 21:00"
-        const val HOURS_24 = "24"
+        const val TIME_FORMAT_24_HOUR = "24"
         const val ENDED_NAME = "From Darkness"
         const val ENDED_EN = "Oct 25, 2015"
         const val AIR_HOUR = 21
@@ -687,8 +691,8 @@ class DetailScreenTest {
         const val SPANISH = "es"
         const val RUSSIAN = "ru"
         const val ARABIC = "ar"
-        const val RUNTIME_51 = 51
-        const val RUNTIME_51_EN = "51 minutes"
+        const val RUNTIME_MINUTES = 51
+        const val RUNTIME_EN = "51 minutes"
         const val YEARS_2008_2013 = "2008–2013"
         const val YEAR_2015 = "2015"
         val PREMIERED_2008: LocalDate = LocalDate.of(2008, 1, 20)

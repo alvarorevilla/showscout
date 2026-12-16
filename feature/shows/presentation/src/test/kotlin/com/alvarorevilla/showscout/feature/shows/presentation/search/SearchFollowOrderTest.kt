@@ -146,7 +146,7 @@ class SearchFollowOrderTest {
             writeAndApply(QUERY)
 
             // When
-            write(SPACE)
+            write(BLANK_TEXT)
             viewModel.onEvent(SearchEvent.Submitted)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
@@ -175,11 +175,11 @@ class SearchFollowOrderTest {
 
     @Test
     fun `GIVEN a saved text WHEN recreated THEN searched once and shown`() =
-        everywhere(saved = QUERY + SPACE) {
+        everywhere(saved = QUERY + TRAILING_SPACE) {
             // Then: the restored text, normalized, searched once at start, its results shown
             assertEquals(listOf(QUERY), repository.searchedQueries)
             assertEquals(listOf(SHOW_NAME), shownNames())
-            assertEquals(QUERY + SPACE, viewModel.searchField.text.toString())
+            assertEquals(QUERY + TRAILING_SPACE, viewModel.searchField.text.toString())
         }
 
     @Test
@@ -195,7 +195,8 @@ class SearchFollowOrderTest {
         }
 
     private companion object {
-        const val SPACE = " "
+        const val BLANK_TEXT = " "
+        const val TRAILING_SPACE = " "
         const val QUERY = "from"
         const val NEWER_QUERY = "lost"
         const val SHOW_NAME = "FROM"

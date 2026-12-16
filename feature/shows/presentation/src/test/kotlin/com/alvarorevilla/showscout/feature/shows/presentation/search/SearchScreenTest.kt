@@ -570,8 +570,8 @@ class SearchScreenTest {
         const val TVMAZE_URL = "https://www.tvmaze.com/"
         const val NAME = "FROM"
         const val YEAR = 2022
-        const val DRAMA = "Drama"
-        const val HORROR = "Horror"
+        const val FIRST_GENRE = "Drama"
+        const val SECOND_GENRE = "Horror"
         const val UNKNOWN_GENRE = "Telenovela"
         const val SUBTITLE_SPOKEN = "2022, Drama, Horror, Telenovela"
         const val RATING = 7.8
@@ -592,7 +592,7 @@ class SearchScreenTest {
                 id = 54723,
                 name = NAME,
                 year = YEAR,
-                genres = listOf(DRAMA, HORROR, UNKNOWN_GENRE),
+                genres = listOf(FIRST_GENRE, SECOND_GENRE, UNKNOWN_GENRE),
                 rating = RATING,
                 posterUrl = null
             )

@@ -8,8 +8,8 @@ import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.LocalDate
 
 private const val POSTER_DIR = "posters/"
-private const val JPG = ".jpg"
-private const val LARGE = "_large"
+private const val POSTER_EXTENSION = ".jpg"
+private const val LARGE_POSTER_SUFFIX = "_large"
 
 private const val DRAMA = "Drama"
 private const val CRIME = "Crime"
@@ -51,10 +51,10 @@ private const val DARK_SUMMARY =
  * paths are test resources used as image URLs, which `captureScout` seeds into Coil's cache.
  */
 internal object ScreenshotShows {
-    const val DARK = "Dark"
+    const val DARK_NAME = "Dark"
     const val DARK_QUERY = "dark"
 
-    private fun poster(id: Int) = POSTER_DIR + id + JPG
+    private fun poster(id: Int) = POSTER_DIR + id + POSTER_EXTENSION
 
     private fun row(id: Int, name: String, year: Int, genres: List<String>, rating: Double) =
         ShowUiModel(id, name, year, genres, rating, poster(id))
@@ -72,7 +72,7 @@ internal object ScreenshotShows {
 
     /** A search for "dark", in TVMaze's order. */
     val DARK_RESULTS = listOf(
-        row(DARK_ID, DARK, 2017, listOf(DRAMA, SCIENCE_FICTION, SUPERNATURAL), 8.2),
+        row(DARK_ID, DARK_NAME, 2017, listOf(DRAMA, SCIENCE_FICTION, SUPERNATURAL), 8.2),
         row(61315, DARK_MATTER, 2024, listOf(SCIENCE_FICTION, THRILLER, MYSTERY), 7.5),
         row(56325, DARK_WINDS, 2022, listOf(CRIME, THRILLER, MYSTERY), 7.5),
         row(1819, DARK_MATTER, 2015, listOf(ACTION, ADVENTURE, SCIENCE_FICTION), 8.2),
@@ -84,13 +84,13 @@ internal object ScreenshotShows {
     /** The detail of Dark, with the larger poster the detail uses. */
     val DARK_DETAIL: ShowDetailUiModel = aShow(
         id = DARK_ID,
-        name = DARK,
+        name = DARK_NAME,
         genres = listOf(DRAMA, SCIENCE_FICTION, SUPERNATURAL),
         premiered = LocalDate.of(2017, 12, 1),
         ended = LocalDate.of(2020, 6, 27),
         rating = 8.2,
         schedule = null,
-        posterLargeUrl = POSTER_DIR + DARK_ID + LARGE + JPG,
+        posterLargeUrl = POSTER_DIR + DARK_ID + LARGE_POSTER_SUFFIX + POSTER_EXTENSION,
         status = ShowStatus.Ended,
         language = DARK_LANGUAGE,
         runtimeMinutes = DARK_RUNTIME,

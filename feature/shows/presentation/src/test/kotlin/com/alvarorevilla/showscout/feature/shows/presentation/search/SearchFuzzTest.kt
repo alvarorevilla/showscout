@@ -266,7 +266,7 @@ class SearchFuzzTest {
         /** With spaces, a no-break space, one character and blank, as typed or pasted. */
         val TEXTS = listOf(
             BLANK_QUERY,
-            SPACE,
+            BLANK_TEXT,
             ONE_CHARACTER,
             TWO_CHARACTERS,
             TWO_CHARACTERS_SPACE,
@@ -278,7 +278,7 @@ class SearchFuzzTest {
             TWO_WORDS_TWO_SPACES,
             TWO_WORDS_NO_BREAK_SPACE
         )
-        const val SPACE = " "
+        const val BLANK_TEXT = " "
         const val ONE_CHARACTER = "f"
         const val TWO_CHARACTERS = "fr"
         const val TWO_CHARACTERS_SPACE = "fr "
