@@ -10,7 +10,7 @@ private const val IMAGE_WAIT_MS = 3_000L
 
 /** Puts a screen's images in the cache before it shows, so no poster pops in. Coil in `:app`. */
 interface ImagePreloader {
-    /** Returns when every image is loaded or failed, or after 3 s. */
+    /** Returns when every image is loaded or failed, or after [IMAGE_WAIT_MS]. */
     suspend fun preload(urls: List<String>)
 }
 

@@ -26,7 +26,7 @@ class FakeShowRepository : ShowRepository {
     var indexRequestCount: Int = 0
         private set
 
-    var cancelledIndexRequestCount: Int = 0
+    var canceledIndexRequestCount: Int = 0
         private set
 
     var detailDelayMs: Long = NO_DELAY
@@ -37,22 +37,22 @@ class FakeShowRepository : ShowRepository {
         get() = recordedSearchedQueries.toList()
     private val recordedSearchedQueries = mutableListOf<String>()
 
-    val cancelledQueries: List<String>
-        get() = recordedCancelledQueries.toList()
-    private val recordedCancelledQueries = mutableListOf<String>()
+    val canceledQueries: List<String>
+        get() = recordedCanceledQueries.toList()
+    private val recordedCanceledQueries = mutableListOf<String>()
 
     val requestedIds: List<Int>
         get() = recordedRequestedIds.toList()
     private val recordedRequestedIds = mutableListOf<Int>()
 
-    val cancelledIds: List<Int>
-        get() = recordedCancelledIds.toList()
-    private val recordedCancelledIds = mutableListOf<Int>()
+    val canceledIds: List<Int>
+        get() = recordedCanceledIds.toList()
+    private val recordedCanceledIds = mutableListOf<Int>()
 
     override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> {
         val text = query.value
         recordedSearchedQueries += text
-        recordingCancellation(onCancelled = { recordedCancelledQueries += text }) {
+        recordingCancellation(onCanceled = { recordedCanceledQueries += text }) {
             delay(searchDelayMsByQuery[text] ?: NO_DELAY)
         }
         return searchResultsByQuery[text] ?: defaultSearchResult
@@ -60,14 +60,14 @@ class FakeShowRepository : ShowRepository {
 
     override suspend fun getById(id: Int): ShowOutcome<Show> {
         recordedRequestedIds += id
-        recordingCancellation(onCancelled = { recordedCancelledIds += id }) { delay(detailDelayMs) }
+        recordingCancellation(onCanceled = { recordedCanceledIds += id }) { delay(detailDelayMs) }
         return detailResult
     }
 
     override suspend fun getIndex(): ShowOutcome<List<Show>> {
         indexRequestCount++
-        recordingCancellation(onCancelled = {
-            cancelledIndexRequestCount++
+        recordingCancellation(onCanceled = {
+            canceledIndexRequestCount++
         }) { delay(indexDelayMs) }
         return indexResult
     }

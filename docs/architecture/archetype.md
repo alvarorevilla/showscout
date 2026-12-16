@@ -51,7 +51,7 @@ SearchViewModel, DetailViewModel ───────────────�
 - Repositories that return `Outcome` MUST extend `BaseRepository` (`InheritanceRulesTest`); cached reads MUST use `cacheFirst`.
 - Caches MUST delegate to `InMemoryCache`; never a raw `MutableMap` in a data source.
 - ViewModels MUST extend `BaseMviViewModel`, do no work in `init {}`, and change state only through `reduce`.
-- A new base class MUST be justified by at least two concrete users.
+- A base type exists for a kind every feature has (data source, repository, ViewModel, use case); any other shared helper MUST have at least two users.
 
 ## Pitfalls
 - Calling `onInitialize()` manually or doing work in `init {}` runs it twice or before the UI subscribes.

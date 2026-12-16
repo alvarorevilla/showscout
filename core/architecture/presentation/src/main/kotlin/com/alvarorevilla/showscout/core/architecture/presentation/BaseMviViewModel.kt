@@ -72,7 +72,7 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
     protected open suspend fun whileObserved(isReturning: Boolean): Unit = Unit
 
     /** [this] as a `StateFlow` with the same lifetime as [state]. */
-    protected fun <T> Flow<T>.stateWhileObserved(initialValue: T): StateFlow<T> =
+    private fun <T> Flow<T>.stateWhileObserved(initialValue: T): StateFlow<T> =
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialValue)
 
     protected fun dispatch(result: R): Unit = _state.update { reduce(it, result) }

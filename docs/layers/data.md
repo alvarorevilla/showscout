@@ -49,7 +49,7 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 - Calling `api` outside `safeCall` leaks raw exceptions to the use case.
 
 ## Concurrency and cancellation
-- Data **carries cancellation to the network**: Retrofit `suspend` calls are canceled cooperatively, so when `flatMapLatest` cancels a search, the HTTP request is dropped.
+- Data **carries cancellation to the network**: Retrofit `suspend` calls are canceled cooperatively, so when a new search cancels the running one (`LatestAttemptRunner.replace`), the HTTP request is dropped.
 - `safeCall` MUST rethrow `CancellationException` before mapping other exceptions; never `runCatching`, never `withContext(NonCancellable)`, never a custom or global scope.
 - Data **guarantees main-safety**: `safeCall` runs on `AppDispatchers.io`, so callers never pick a dispatcher (Google's main-safe recommendation).
 - The cache is thread-safe: `InMemoryCache` guards reads and writes with a `Mutex`.

@@ -52,9 +52,9 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 - **String keys:** feature or module prefix and what the text is, no abbreviations (`scout_back`, `search_title`;
   no `cd_` for content descriptions).
 - **Fakes:** names say how a value is chosen or counted (`defaultSearchResult`, `searchResultsByQuery`,
-  `searchDelayMsByQuery`, `indexRequestCount`, `writesFail`).
+  `searchDelayMsByQuery`, `indexRequestCount`, `searchedQueries`).
 - **US spelling** in code, comments, docs and strings (behavior, labeled, centered, gray, canceled, canceling). API
-  names keep their own spelling (`isCancelled`, `CancellationException`, `cancelledQueries`).
+  names keep their own spelling (`isCancelled`, `CancellationException`).
 
 ## Visibility
 - **`public` is never written** (owner decision): it is Kotlin's default, so a declaration is public by leaving the
@@ -105,7 +105,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 
 ## Comments
 - **KDoc states intent in 1–3 lines**, and only where the name and signature do not already say it: a KDoc that
-  restates the name goes, and obvious private helpers get none. A grader skims any file and sees its intent in seconds.
+  restates the name goes, and obvious private helpers get none. A reader skims any file and sees its intent in seconds.
 - **Rejected alternatives never go in code** (KDoc or comments); they live in docs, mainly
   [decisions](../architecture/decisions.md). A KDoc may end with `See decision "X".` when the reason is not obvious.
 - **Inline `//` comments only for a non-obvious why**, in one line where possible. The guard labels stay as written:

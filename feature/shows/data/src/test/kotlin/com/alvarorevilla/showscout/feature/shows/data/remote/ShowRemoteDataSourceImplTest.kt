@@ -48,12 +48,12 @@ class ShowRemoteDataSourceImplTest {
     private val logger = RecordingLogger()
     private lateinit var dataSource: ShowRemoteDataSourceImpl
 
-    private val cancelledCalls = AtomicInteger()
+    private val canceledCalls = AtomicInteger()
     private val client = OkHttpClient.Builder()
         .eventListener(
             object : EventListener() {
                 override fun canceled(call: Call) {
-                    cancelledCalls.incrementAndGet()
+                    canceledCalls.incrementAndGet()
                 }
             }
         )
@@ -95,7 +95,7 @@ class ShowRemoteDataSourceImplTest {
         }
 
     @Test
-    fun `GIVEN a held response WHEN the search is cancelled THEN the HTTP call is cancelled too`() =
+    fun `GIVEN a held response WHEN the search is canceled THEN the HTTP call is canceled too`() =
         runTest {
             // Given: the server holds the answer; only the test can release it
             val release = CountDownLatch(1)
@@ -122,7 +122,7 @@ class ShowRemoteDataSourceImplTest {
             }
 
             // Then: not only the result is dropped, the request itself is cut
-            assertEquals(1, cancelledCalls.get())
+            assertEquals(1, canceledCalls.get())
         }
 
     @Test
