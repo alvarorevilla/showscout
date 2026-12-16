@@ -40,9 +40,9 @@ internal class SearchLoadPlanner(initialQuery: String) {
     )
 
     /**
-     * Keyboard Search: now, if the requested search has not run yet. Two calls instead of a
-     * `failed` flag, so each caller says what it wants. *Rejected:* `submit(failed: Boolean)`, a
-     * flag that hid a second action ([retry]) behind a parameter.
+     * Keyboard Search: now, if the requested search has not run yet; the caller asks for [retry]
+     * after an error. *Rejected:* `submit(failed: Boolean)`, a flag that hides a second action
+     * behind a parameter.
      */
     fun submit() {
         val requested = loads.requested

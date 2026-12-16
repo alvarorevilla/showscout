@@ -144,7 +144,7 @@ class SearchLoadPlannerTest {
         }
 
     @Test
-    fun `GIVEN a search that ran and succeeded WHEN submitted THEN no new load`() = runTest {
+    fun `GIVEN a search that ran WHEN submitted THEN no new load`() = runTest {
         // Given
         val planner = plannerFor(QUERY)
         settle()
