@@ -55,7 +55,7 @@ class LatestAttemptRunner<T>(first: T) {
                 emitAll(run(attempt.request).map { result -> Answer(attempt, result) })
             }
         }
-        // required by the brief: an answer already on its way from a replaced attempt is dropped
+        // hardening: drops an answer of a replaced attempt, should one arrive after its cancel
         .filter { answer -> answer.attempt == attempts.value }
         .map { answer -> answer.result }
 

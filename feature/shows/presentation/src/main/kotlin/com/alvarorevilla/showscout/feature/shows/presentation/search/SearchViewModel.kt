@@ -37,9 +37,9 @@ internal const val VISIBLE_ROWS = 8
  * Search screen, also the start screen: a blank query shows the highly rated shows.
  *
  * The field's [searchField] owns the text; [followField] derives the saved copy, the state and the
- * [SearchLoadPlanner] load from it. Guards against stale results: the planner's runner (required by
- * the brief), and [reduce]'s `ifCurrent`, `SearchState.contentFor` and [followField] before each
- * result (hardening). See decision "Search text owner".
+ * [SearchLoadPlanner] load from it. Guards against stale results: the runner's cancel in the call
+ * (required by the brief), and its attempt filter, [reduce]'s `ifCurrent`, `SearchState.contentFor`
+ * and [followField] before each result (hardening). See decision "Search text owner".
  */
 @HiltViewModel
 internal class SearchViewModel @Inject constructor(

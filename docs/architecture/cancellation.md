@@ -25,9 +25,10 @@ From a keystroke to the screen, in order:
    belongs to the state's query (`ifCurrent`).
 7. The screen draws `contentFor(field text)` from [`SearchState`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchState.kt).
 
-**What the brief needs:** steps 3 and 6. The cancellation in the call stops the old request; the attempt filter drops
-an answer that was already on its way. **What hardens it:** `followField` before each result, `ifCurrent` in the reducer, and `contentFor` on the
-screen, which closes the one frame between a keystroke and the state update.
+**What the brief needs:** step 3. The cancellation in the call stops the old request, and a canceled load never
+delivers its answer. **What hardens it:** the attempt filter of step 6 (it drops an answer of a replaced attempt,
+should one arrive after its cancel), `followField` before each result, `ifCurrent` in the reducer, and `contentFor` on
+the screen, which closes the one frame between a keystroke and the state update.
 
 **Extras beyond the brief**, each in its own piece (a module, a class or an interface):
 - the automatic retry when the connection comes back (`NetworkMonitor.retryWhenOnline`, `RetryConnectivityErrors`);
