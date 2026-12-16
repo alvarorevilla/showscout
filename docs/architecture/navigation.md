@@ -10,11 +10,8 @@ Navigation uses Navigation 3: the back stack is plain state, routes are serializ
 @Serializable data object SearchKey : NavKey
 @Serializable internal data class DetailKey(val showId: Int, val name: String) : NavKey
 
-fun EntryProviderScope<NavKey>.showsEntries(
-    backStack: NavBackStack<NavKey>,
-    searchActions: @Composable RowScope.() -> Unit = {} // top-right actions given by :app
-) {
-    entry<SearchKey> { SearchRoute(onShowClick = backStack::navigateToDetail, actions = searchActions) }
+fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {
+    entry<SearchKey> { SearchRoute(onShowClick = backStack::navigateToDetail) }
     entry<DetailKey> { key ->
         // DetailRoute obtains its ViewModel with assisted injection: hiltViewModel<DetailViewModel,
         // DetailViewModel.Factory>(creationCallback = { it.create(showId) }), one per entry.
@@ -26,7 +23,7 @@ fun EntryProviderScope<NavKey>.showsEntries(
 val backStack = rememberNavBackStack(SearchKey)
 NavDisplay(backStack, onBack = { backStack.popUnlessRoot() },
     entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-    entryProvider = entryProvider { showsEntries(backStack, searchActions = searchActions) })
+    entryProvider = entryProvider { showsEntries(backStack) })
 ```
 Flow: row tap → `SearchEvent.ShowClicked(id, name)` → `SearchEffect.NavigateToDetail(id, name)` → `SearchRoute` calls
 `onShowClick(id, name)` → `backStack.navigateToDetail(id, name)`.

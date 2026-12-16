@@ -22,14 +22,12 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 
 Who uses what:
 ```
-SearchShowsUseCase, GetHighlyRatedShowsUseCase, GetShowUseCase,
-SetThemeModeUseCase ──────────────────────────────── implements ─► UseCase<P, R>
-ObserveSettingsUseCase ───────────────────────────── plain operator fun invoke(): Flow (decision "Settings observation")
+SearchShowsUseCase, GetHighlyRatedShowsUseCase,
+GetShowUseCase ──────────────────────────────────── implements ─► UseCase<P, R>
 ShowRemoteDataSourceImpl ────────────────────────── extends ───► BaseDataSource
 ShowRepositoryImpl ──────────────────────────────── extends ───► BaseRepository
-SettingsRepositoryImpl ──────────────────────────── implements ─► SettingsRepository only (no cache, no Outcome)
 Show{Search,Detail,Index}CacheDataSource ────────── delegates ─► InMemoryCache<K, V>
-SearchViewModel, DetailViewModel, SettingsViewModel ─ extends ─► BaseMviViewModel<S, E, R, F>
+SearchViewModel, DetailViewModel ────────────────── extends ───► BaseMviViewModel<S, E, R, F>
 ```
 
 ### `BaseMviViewModel` contract
@@ -50,7 +48,7 @@ SearchViewModel, DetailViewModel, SettingsViewModel ─ extends ─► BaseMviVi
 ## Rules
 - Use cases MUST implement `UseCase<P, R>` (use `Unit` for no params) and MUST NOT catch.
 - Remote data sources MUST extend `BaseDataSource` and wrap every call in `safeCall`.
-- Repositories that return `Outcome` MUST extend `BaseRepository` (`InheritanceRulesTest`); cached reads MUST use `cacheFirst`. `SettingsRepositoryImpl` implements its port only: no cache, no `Outcome` (decision "Settings repository base").
+- Repositories that return `Outcome` MUST extend `BaseRepository` (`InheritanceRulesTest`); cached reads MUST use `cacheFirst`.
 - Caches MUST delegate to `InMemoryCache`; never a raw `MutableMap` in a data source.
 - ViewModels MUST extend `BaseMviViewModel`, do no work in `init {}`, and change state only through `reduce`.
 - A new base class MUST be justified by at least two concrete users.

@@ -15,7 +15,7 @@ Dark, back. Re-record the references after an intended visual change with `./gra
 ## Beyond the statement
 What the app does that the statement does not ask for:
 - Highly rated shows on the start screen ([decisions](architecture/decisions.md), "Start screen").
-- Light and dark theme with a switch that is remembered ([decisions](architecture/decisions.md), "Theme switch").
+- Light and dark theme, following the system ([decisions](architecture/decisions.md), "Theme follows the system").
 - A skeleton until the posters on screen are loaded ([ux](conventions/ux.md#loading-skeletons)).
 - Automatic retry when the connection returns ([ux](conventions/ux.md#errors-and-edge-cases-by-element)).
 - Edge-to-edge screens, and screens that slide side by side.

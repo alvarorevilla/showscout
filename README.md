@@ -49,7 +49,7 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
   the field, so a stale result never shows, not even for a frame.
 
 More in [cancellation](docs/architecture/cancellation.md), which follows one search step by step and names the extras
-beyond the brief (theme, automatic retry, image preload, highly rated list).
+beyond the brief (automatic retry, image preload, highly rated list).
 
 ### Cache
 - In memory, one entry per normalized query, case ignored.
@@ -76,8 +76,8 @@ Each requirement and the test that proves it: [requirements](docs/requirements.m
 ## Beyond the statement
 - English only: TVMaze has no Spanish, so a Spanish interface read half translated. If the API served Spanish, the
   app would ship both languages with a language selector.
-- Highly rated shows on the start screen, a light and dark switch that is remembered, and accessibility (TalkBack,
-  48 dp targets, 200 % text). All of them in [extras](docs/screenshots.md#beyond-the-statement).
+- Highly rated shows on the start screen, and accessibility (TalkBack, 48 dp targets, 200 % text). All of them in
+  [extras](docs/screenshots.md#beyond-the-statement).
 
 ## License
 MIT, see [LICENSE](LICENSE). Data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the
