@@ -14,10 +14,8 @@ class HiltConventionPlugin : Plugin<Project> {
         dependencies {
             add(Configuration.IMPLEMENTATION, libs.library(CatalogLibrary.HILT_ANDROID))
             add(Configuration.KSP, libs.library(CatalogLibrary.HILT_COMPILER))
-            // Hilt's processors read Kotlin class metadata. Hilt 2.60.1 ships kotlin-metadata-jvm
-            // 2.3, which reads metadata up to Kotlin 2.4 and rejects 2.5's; providing the matching
-            // version is the fix the Dagger docs give, needed only while Hilt's own copy cannot
-            // read the project's Kotlin.
+            // Hilt 2.60.1's own kotlin-metadata-jvm cannot read Kotlin 2.5; the matching version is
+            // Dagger's documented fix (decision "Hilt + Kotlin 2.5").
             val kotlinMetadata = libs.library(CatalogLibrary.KOTLIN_METADATA_JVM)
             add(Configuration.KSP, kotlinMetadata)
             add(Configuration.ANNOTATION_PROCESSOR, kotlinMetadata)

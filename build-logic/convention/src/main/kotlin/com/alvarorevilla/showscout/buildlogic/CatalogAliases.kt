@@ -50,5 +50,4 @@ internal object CatalogVersion {
     const val KTLINT = "ktlint"
 }
 
-/** Name of the version catalog. */
 internal const val LIBS_CATALOG = "libs"

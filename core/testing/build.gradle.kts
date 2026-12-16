@@ -1,5 +1,4 @@
-// Shared test utilities (rules, test dispatchers, fakes of core contracts).
-// Consumed only from test source sets: testImplementation(projects.core.testing).
+// Shared test utilities, consumed only from test source sets.
 plugins {
     alias(libs.plugins.showscout.jvm.library)
 }

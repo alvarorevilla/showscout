@@ -7,7 +7,6 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.getByType
 
-/** The `libs` version catalog, readable from convention plugins. */
 internal val Project.libs: VersionCatalog
     get() = extensions.getByType<VersionCatalogsExtension>().named(LIBS_CATALOG)
 
@@ -23,7 +22,6 @@ internal fun VersionCatalog.pluginId(alias: String): String =
 internal fun VersionCatalog.versionOf(alias: String): String =
     findVersion(alias).orElseThrow { missing(alias) }.requiredVersion
 
-/** Message when an alias is missing from the catalog; `%s` is the alias. */
 private const val MISSING_ALIAS_MESSAGE = "'%s' not found in libs.versions.toml"
 
 private fun missing(alias: String) = IllegalStateException(MISSING_ALIAS_MESSAGE.format(alias))
@@ -32,11 +30,7 @@ private fun missing(alias: String) = IllegalStateException(MISSING_ALIAS_MESSAGE
 private const val GRADLE_PATH_SEPARATOR = ':'
 private const val PACKAGE_SEPARATOR = '.'
 
-/**
- * Namespace derived from the module path, e.g. `:core:architecture:data` →
- * `com.alvarorevilla.showscout.core.architecture.data`. Modules never declare it, so it cannot
- * drift from the module's location or clash with another module.
- */
+/** Namespace from the module path (`:core:ui` → `….core.ui`), so it cannot drift or clash. */
 internal fun Project.moduleNamespace(): String =
     ShowScoutBuildConfig.BASE_PACKAGE + path.replace(GRADLE_PATH_SEPARATOR, PACKAGE_SEPARATOR)
 

@@ -19,8 +19,7 @@ android {
         testInstrumentationRunner = "com.alvarorevilla.showscout.HiltTestRunner"
     }
     androidResources {
-        // English only, so library strings (Material, Compose, TalkBack labels) match the app's
-        // text on a phone in any language; libraries ship dozens.
+        // English only, so library strings match the app's text on a phone in any language.
         localeFilters += "en"
     }
     buildFeatures {
@@ -49,8 +48,7 @@ dependencies {
     // Robolectric Hilt tests: the real app graph (AppGraphTest, MainActivityTest) on the JVM.
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.compiler)
-    // Same Kotlin metadata fix as the main path (see HiltConventionPlugin, with its removal
-    // condition). Only here: kspTest without a processor fails in modules with no Hilt tests.
+    // Same metadata fix as HiltConventionPlugin; only here, as kspTest fails without Hilt tests.
     kspTest(libs.kotlin.metadata.jvm)
     testImplementation(projects.feature.shows.domain) // ShowRepository, injected by AppGraphTest
     testImplementation(libs.okhttp.mockwebserver) // ImageLoaderTest, TestBaseUrlModule
@@ -66,6 +64,5 @@ dependencies {
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(projects.core.network) // BaseUrlModule, replaced by TestBaseUrlModule
     androidTestImplementation(projects.core.ui) // Retry label
-    // The test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose
-    // convention plugin.
+    // The test stack comes from the Compose convention plugin.
 }

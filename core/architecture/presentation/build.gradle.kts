@@ -1,5 +1,4 @@
-// Presentation archetype: BaseMviViewModel, delayed loading, the ImagePreloader port and the
-// retry of connectivity errors.
+// Presentation archetype: BaseMviViewModel, delayed loading, image preloading, connectivity retry.
 plugins {
     alias(libs.plugins.showscout.android.library)
 }
