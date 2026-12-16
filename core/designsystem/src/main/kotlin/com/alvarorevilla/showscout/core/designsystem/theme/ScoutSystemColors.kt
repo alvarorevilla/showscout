@@ -16,7 +16,7 @@ private const val DARK_SCRIM_ALPHA = 0.5f
  * are brand colors, so they belong here.
  */
 object ScoutSystemColors {
-    /** Behind Compose: the theme's background, so nothing else ever shows (start, theme switch). */
+    /** Behind Compose: the theme's background, so nothing else ever shows (start, dark mode). */
     fun windowBackground(dark: Boolean): Int = (if (dark) Graphite else OffWhite).toArgb()
 
     /** Behind the 3-button navigation bar: the background, translucent, over the content. */

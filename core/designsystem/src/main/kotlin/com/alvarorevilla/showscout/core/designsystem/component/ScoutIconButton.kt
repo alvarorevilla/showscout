@@ -13,11 +13,11 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 private const val PREVIEW_LABEL = "Preview"
 
 /**
- * Icon-only action, such as a top bar action or the search field's clear (48 dp touch target from
- * Material). [contentDescription] says what the button is and does, since the icon alone does not.
+ * Icon-only action, such as the top bar's back or the search field's clear (48 dp touch target
+ * from Material). [contentDescription] says what the button is and does, since the icon alone does not.
  */
 @Composable
-fun ScoutIconButton(
+internal fun ScoutIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
@@ -32,7 +32,7 @@ fun ScoutIconButton(
 @Composable
 private fun ScoutIconButtonsPreview() = ScoutTheme {
     Row {
-        ScoutIconButton(ScoutIcons.LightMode, PREVIEW_LABEL, onClick = {})
-        ScoutIconButton(ScoutIcons.DarkMode, PREVIEW_LABEL, onClick = {})
+        ScoutIconButton(ScoutIcons.Back, PREVIEW_LABEL, onClick = {})
+        ScoutIconButton(ScoutIcons.Clear, PREVIEW_LABEL, onClick = {})
     }
 }
