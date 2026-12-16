@@ -3,7 +3,7 @@
 ## Summary
 A new query cancels the ongoing search at the keystroke, so an earlier response can never reach the screen.
 This comes from `flatMapLatest` over a `StateFlow` of attempts (`LatestAttemptRunner`, used by `SearchLoadPlanner`
-and by the detail) plus cooperative cancellation all the way down to Retrofit; `CancellationException` is always rethrown. A replaced load is cancelled in the call and its
+and by the detail) plus cooperative cancellation all the way down to Retrofit; `CancellationException` is always rethrown. A replaced load is canceled in the call and its
 answers are dropped on delivery; as a safety net, each result carries its query and the reducer drops any that is not
 the state's.
 
@@ -45,7 +45,7 @@ private fun followField(text: String) {     // after every committed write (one 
     val query = SearchQuery.normalize(text)
     if (query == currentState.query) return // the same search: nothing restarts
     dispatch(SearchResult.QueryChanged(query)) // the state first: a load may answer inside type()
-    planner.type(query)                     // replaces the load: the running one is cancelled now
+    planner.type(query)                     // replaces the load: the running one is canceled now
 }
 
 // SearchLoadPlanner
@@ -69,7 +69,7 @@ attempts                                    // MutableStateFlow<Attempt(request,
 ```
 | Input | Load | Effect |
 |---|---|---|
-| Typed text (normalized text changed) | waits for the debounce | The running load is cancelled now; the new one waits 350 ms, so fast typing sends one request |
+| Typed text (normalized text changed) | waits for the debounce | The running load is canceled now; the new one waits 350 ms, so fast typing sends one request |
 | Same normalized text (a trailing space) | none | Nothing restarts, no state is emitted; `followField` decides it against the state's query |
 | Keyboard Search | immediate | Follows the field, then searches its text now; ignored if that search already ran and succeeded |
 | Retry, back online after a connectivity error | immediate, next attempt | Follows the field, then runs its text again now (the runner's attempt number makes it a new value) |
@@ -83,11 +83,11 @@ Timeline for a slow first request:
 ```
 t=0     "from"   → load(from) waits for the debounce
 t=350            → request for "from" starts (slow)
-t=450   "lost"   → load(from) CANCELLED, its HTTP request dropped; skeleton at once
+t=450   "lost"   → load(from) CANCELED, its HTTP request dropped; skeleton at once
 t=800            → request for "lost" starts → Loaded(lost) → results
 "from" results are never dispatched; if one ever were, the reducer would drop it (query ≠ state's query).
 ```
-- Retrofit `suspend` calls are cancelled cooperatively: the HTTP request is dropped.
+- Retrofit `suspend` calls are canceled cooperatively: the HTTP request is dropped.
 - `BaseDataSource.safeCall` catches `CancellationException` first and rethrows it, so cancellation is never turned into a `Failure`.
 - `viewModelScope` cancels the whole pipeline when the ViewModel is cleared.
 - The detail cancels the same way, through the same `LatestAttemptRunner`: a Retry cancels the running load in the
@@ -97,14 +97,14 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - **`flatMapLatest` vs manual `Job` cancellation.** `job?.cancel(); job = launch { ... }` needs mutable state, can race between cancel and dispatch, and must be repeated for debounce and retry. `flatMapLatest` states the rule declaratively ("only the latest load matters") and is testable with virtual time. *Rejected:* manual `Job` handling, also in the detail.
 - **Strict about superseded loads, on any dispatcher.** `flatMapLatest` cancels the running load only when its collector next runs: on a queued main dispatcher a request answering at the instant of a Retry would complete first, and an answer already in its buffer would still be delivered. So `LatestAttemptRunner` also cancels the running attempt in `replace()`, in the call, and pairs each answer with its attempt, dropping it on delivery unless that attempt is still the requested one. Dropping by query alone cannot tell two attempts of the same query apart. The planner and the detail share the runner: a flow of attempt numbers with `flatMapLatest` alone would let an answer being delivered when the user taps Retry land after it. *Rejected:* launching each load by hand (the debounce, the started load and the cancellation spread over the ViewModel again); a copy of the two protections in each screen.
 - **Cancel at the keystroke, debounce inside the load.** With `debounce` before `flatMapLatest`, the running search would stay alive for 350 ms after the text changes, and an answer landing then would show under the new text. *Rejected:* canceling only when the debounce emits.
-- **Retry and keyboard Search as new loads** instead of a separate `launch`: they are cancelled by a new text exactly like any other load. A side `launch` could finish after a newer query and show stale data.
+- **Retry and keyboard Search as new loads** instead of a separate `launch`: they are canceled by a new text exactly like any other load. A side `launch` could finish after a newer query and show stale data.
 - **One owner of the text.** The field's `TextFieldState` holds it; the saved copy, the normalized query (`SearchState.query`, the query the content belongs to) and the load are derived from it by `followField`. Search, Retry and every result follow the field first, so none acts on an older copy. *Rejected:* copies in the state, the saved handle, the requested and the started load, kept in step by a snapshot counter (`fieldSyncs`).
 - **Nothing runs inside an edit; one `snapshotFlow` follows every committed write.** The field's `InputTransformation` only caps the length. It is an API to change or reject input: it runs before the edit commits (a load answering inside it re-followed the old text and left the state on it, or on the skeleton for good), it also runs on cursor moves, and the clear button, undo and programmatic writes skip it. `snapshotFlow` sees every write, of any kind, once committed. *Rejected:* following edits from the transformation.
 - **The state moves before the load.** `followField` dispatches `QueryChanged` before `planner.type`: on `Dispatchers.Main.immediate` a load whose answer needs no suspension (cached list, posters in memory) runs inside `type`, and its result must find the state already on its query. *Rejected:* deferring every answer with `yield()` (an unconfined dispatcher does not defer it, and on the phone it costs a frame).
 - **The screen withholds content of another text.** The state follows at the snapshot apply, which can come a frame after the field draws a write; `SearchScreen` draws `SearchState.contentFor(field text)` in a `derivedStateOf`, the waiting content when the state's query is not the field's. It is the one guarantee of "never a frame of another text's content" for every kind of write, and it recomposes the content only when its answer changes, not per keystroke. The reducer still owns the content. *Rejected:* routing the clear button through the ViewModel (undo and programmatic writes would still need the check, and the field would get a second write path).
 - **`snapshotFlow` of a never-equal value** (`FieldWrite`). `snapshotFlow` drops a value equal to the last it emitted, but Search, Retry and each result follow the field ahead of it, before the apply: the field can return to the last emitted text ("from" → "lost", Search, → "from" within one apply) while the state and the load are "lost".
 - **Results carry their query**, so the reducer can drop one that is not the state's: correct even if a future change lets a stale result slip through. The field is followed before each result is applied (its committed text, never inside an edit), so an answer arriving as the user types is dropped, never shown under the new text.
-- **Rethrowing `CancellationException`**: swallowing it lets a cancelled coroutine keep running and emit an error state for a search the user has abandoned.
+- **Rethrowing `CancellationException`**: swallowing it lets a canceled coroutine keep running and emit an error state for a search the user has abandoned.
 - **Debounce in the planner** (not in the UI) keeps the timing testable with `advanceTimeBy`, on the planner alone (`SearchLoadPlannerTest`).
 
 ## Rules
@@ -118,8 +118,8 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 
 ## Proven at every level
 - Planner: debounce only for typed loads, Search and Retry at once, each load canceling the previous one (`SearchLoadPlannerTest`).
-- ViewModel: a keystroke, a keyboard Search, a Retry or a reconnection cancels the load in flight; the cancelled queries are asserted on the repository and their results never reach the state (`SearchCancellationTest`, `SearchImmediateMainTest`); the detail's Retry cancels its load (`DetailViewModelTest`).
-- Planner: a replaced load is cancelled in the call, also when its answer is due at that instant, and its buffered answers never arrive (`SearchLoadPlannerTest`).
+- ViewModel: a keystroke, a keyboard Search, a Retry or a reconnection cancels the load in flight; the canceled queries are asserted on the repository and their results never reach the state (`SearchCancellationTest`, `SearchImmediateMainTest`); the detail's Retry cancels its load (`DetailViewModelTest`).
+- Planner: a replaced load is canceled in the call, also when its answer is due at that instant, and its buffered answers never arrive (`SearchLoadPlannerTest`).
 - Order: on a queued and an eager main, with answers that suspend and answers that do not, a cleared field shows the highly rated list without a detour and Search before the apply never leaves the skeleton (`SearchFollowOrderTest`).
 - Randomized: typing (its snapshot apply sometimes late), waits, Retry, Search, reconnections and failures over 256 fixed seeds, on a queued and an eager main dispatcher: every state belongs to the field, no superseded request completes (no exemption at the instant of a Retry), the final content is the field's (`SearchFuzzTest`).
 - Screen: content that is not the field's text's is withheld (`SearchScreenTest`); through the real field, typing, paste, the clear button, undo and a programmatic write never show another text's rows in the next frame (`SearchFieldWritesTest`); random writes of every kind, Search and waits, checked frame by frame (`SearchScreenFuzzTest`).

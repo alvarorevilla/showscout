@@ -73,7 +73,7 @@ show is not running, or it ended the year it started) and full dates in English 
 | Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
 | Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the highly rated list over a typed query |
 | Loading | Answer in < 150 ms (cache) | No skeleton; result shown directly |
-| Loading | New query while loading | Previous request cancelled; its result never shown |
+| Loading | New query while loading | Previous request canceled; its result never shown |
 | Error | No connection (the monitor reports offline) | "Can’t reach the network. Check your connection.", the note "We’ll try again automatically when the connection comes back." and Retry; **retries automatically when back online** |
 | Error | A connection failed while the device reports online | The same message and Retry, no note: no reconnection is coming, so nothing would retry by itself |
 | Error | Rate limited (429), server (5xx), unknown | Message + Retry |
