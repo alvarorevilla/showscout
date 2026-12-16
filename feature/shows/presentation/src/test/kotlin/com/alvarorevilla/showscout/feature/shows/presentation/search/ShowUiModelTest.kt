@@ -16,14 +16,15 @@ class ShowUiModelTest {
             id = ID,
             name = NAME,
             premiered = PREMIERED,
-            genres = listOf(DRAMA, HORROR),
+            genres = listOf(FIRST_GENRE, SECOND_GENRE),
             rating = RATING,
             posterSmallUrl = SMALL,
             posterLargeUrl = LARGE
         ).toUiModel()
 
         // Then
-        assertEquals(ShowUiModel(ID, NAME, YEAR, listOf(DRAMA, HORROR), RATING, SMALL), row)
+        val genres = listOf(FIRST_GENRE, SECOND_GENRE)
+        assertEquals(ShowUiModel(ID, NAME, YEAR, genres, RATING, SMALL), row)
     }
 
     @Test
@@ -47,8 +48,8 @@ class ShowUiModelTest {
     private companion object {
         const val ID = 54723
         const val NAME = "FROM"
-        const val DRAMA = "Drama"
-        const val HORROR = "Horror"
+        const val FIRST_GENRE = "Drama"
+        const val SECOND_GENRE = "Horror"
         const val YEAR = 2022
         const val RATING = 7.8
         const val SMALL = "https://static.tvmaze.com/small.jpg"

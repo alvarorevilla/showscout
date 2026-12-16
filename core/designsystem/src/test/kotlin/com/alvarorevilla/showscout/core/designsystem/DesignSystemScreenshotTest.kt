@@ -64,7 +64,7 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         val noSearch: () -> Unit = {}
         Column(Modifier.width(BAR_WIDTH)) {
             ScoutSearchField(
-                TextFieldState(EMPTY),
+                TextFieldState(EMPTY_FIELD),
                 noSearch,
                 placeholder = HINT,
                 Modifier.fillMaxWidth()
@@ -149,7 +149,7 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         private const val RATING = 8.0
         private const val LABEL = "Retry"
         private const val TITLE = "ShowScout"
-        private const val EMPTY = ""
+        private const val EMPTY_FIELD = ""
         private const val QUERY = "from"
         private const val HINT = "Search for a show"
         private val BAR_WIDTH = 360.dp

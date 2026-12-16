@@ -66,7 +66,7 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val MINIMAL = "detail_minimal"
         private const val FULL_LARGE_FONT = "detail_full_font_200"
         private const val LARGE_FONT = 2.0f
-        private const val NAME = ScreenshotShows.DARK
+        private const val NAME = ScreenshotShows.DARK_NAME
         private const val MINIMAL_NAME = "Pictures from..."
         private const val NO_SUMMARY = ""
         private const val MINIMAL_ID = 62698

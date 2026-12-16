@@ -36,16 +36,6 @@ class SearchShowsUseCaseTest {
     }
 
     @Test
-    fun `GIVEN a parsed padded query WHEN searching THEN the repository receives that query`() =
-        runTest {
-            // When
-            searchShows(aSearchQuery(SPACED_QUERY))
-
-            // Then
-            assertEquals(listOf(NORMALIZED_QUERY), repository.searchedQueries)
-        }
-
-    @Test
     fun `GIVEN a repository failure WHEN searching THEN the same failure is returned`() = runTest {
         // Given
         repository.defaultSearchResult = Outcome.Failure(DataError.Network)
@@ -92,8 +82,6 @@ class SearchShowsUseCaseTest {
     }
 
     private companion object {
-        const val SPACED_QUERY = "  the   office "
-        const val NORMALIZED_QUERY = "the office"
         const val QUERY = "from"
         const val PADDED_QUERY = "  from  "
         const val CANCELLED = "superseded by a newer query"

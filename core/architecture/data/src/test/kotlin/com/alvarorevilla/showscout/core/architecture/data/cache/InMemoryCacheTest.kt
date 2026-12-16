@@ -159,30 +159,29 @@ class InMemoryCacheTest {
         timeSource += TTL
         small.put(OTHER_KEY, SECOND_VALUE)
         small.put(THIRD_KEY, FIRST_VALUE)
-        assertNull(small.get(KEY))
 
         // When
+        val expired = small.get(KEY)
         small.put(FOURTH_KEY, SECOND_VALUE)
 
         // Then: the expired entry was dropped on read, so no valid value was evicted
+        assertNull(expired)
         assertEquals(SECOND_VALUE, small.get(OTHER_KEY))
     }
 
     @Test
-    fun `GIVEN the default size WHEN one value more than 50 is put THEN the first is gone`() =
+    fun `GIVEN the default size WHEN one value more than 50 is put THEN only the first is gone`() =
         runTest {
             // Given
-            repeat(InMemoryCache.DEFAULT_MAX_ENTRIES) { cache.put(keyOf(it), it) }
+            repeat(EXPECTED_MAX_ENTRIES) { cache.put(keyOf(it), it) }
 
             // When
             cache.put(OTHER_KEY, SECOND_VALUE)
 
             // Then
+            val kept = (1 until EXPECTED_MAX_ENTRIES).map { cache.get(keyOf(it)) }
             assertNull(cache.get(keyOf(0)))
-            assertEquals(
-                InMemoryCache.DEFAULT_MAX_ENTRIES - 1,
-                cache.get(keyOf(InMemoryCache.DEFAULT_MAX_ENTRIES - 1))
-            )
+            assertEquals((1 until EXPECTED_MAX_ENTRIES).toList(), kept)
         }
 
     @Test
@@ -211,6 +210,9 @@ class InMemoryCacheTest {
 
     private companion object {
         val TTL = 5.minutes
+
+        /** The 50 entries the docs state, pinned: changing the default must fail this test. */
+        const val EXPECTED_MAX_ENTRIES = 50
         const val KEY = "from"
         const val OTHER_KEY = "lost"
         const val THIRD_KEY = "dark"

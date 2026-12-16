@@ -70,7 +70,7 @@ class DetailRowsTest {
         val row = rows.single()
         assertEquals(R.string.detail_schedule, row.label)
         val time = assertIs<DetailValue.Parts>(row.value).parts.single()
-        assertTrue(time.endsWith(PM), time)
+        assertTrue(time.endsWith(DAY_PERIOD_EN), time)
     }
 
     private companion object {
@@ -82,7 +82,7 @@ class DetailRowsTest {
         const val ENDED_EN = "Mar 1, 2024"
         const val DAY_EN = "Sunday"
         const val TIME_24_EN = "22:00"
-        const val PM = "PM"
+        const val DAY_PERIOD_EN = "PM"
         const val YEAR = 2022
         const val PREMIERED_MONTH = 2
         const val PREMIERED_DAY = 20

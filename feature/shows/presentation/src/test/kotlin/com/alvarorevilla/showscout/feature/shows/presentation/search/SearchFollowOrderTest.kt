@@ -4,10 +4,6 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
-import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
@@ -71,13 +67,7 @@ class SearchFollowOrderTest {
             indexDelayMs = answerMs
         }
         handle = SavedStateHandle(mapOf(KEY_QUERY to saved))
-        viewModel = SearchViewModel(
-            handle,
-            SearchShowsUseCase(repository),
-            GetHighlyRatedShowsUseCase(repository),
-            TestNetworkMonitor(),
-            FakeImagePreloader()
-        )
+        viewModel = searchViewModel(repository, handle)
         states.clear()
         // Unconfined: records each state as the screen gets it, none conflated away.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -95,30 +85,27 @@ class SearchFollowOrderTest {
         advanceUntilIdle()
     }
 
-    private fun shownNames(): List<String> = when (val content = viewModel.state.value.content) {
-        is SearchContent.Success -> content.shows.map(ShowUiModel::name)
-        is SearchContent.HighlyRated -> content.shows.map(ShowUiModel::name)
-        else -> emptyList()
-    }
+    private fun shownNames(): List<String> = viewModel.state.value.content.shownNames()
 
     @Test
     fun `GIVEN results WHEN the field is cleared THEN the highly rated list, no detour, once`() =
         everywhere {
             // Given
             writeAndApply(QUERY)
-            assertEquals(listOf(SHOW_NAME), shownNames())
+            val shownBefore = shownNames()
             val before = states.size
 
             // When
             writeAndApply(BLANK_QUERY)
 
             // Then: every later state and the saved copy are the blank field's; one more list load
+            assertEquals(listOf(SHOW_NAME), shownBefore)
             assertEquals(
                 listOf(BLANK_QUERY),
                 states.drop(before).map(SearchState::query).distinct()
             )
             assertEquals(listOf(HIGHLY_RATED_NAME), shownNames())
-            assertEquals(INDEX_REQUESTS_AFTER_CLEAR, repository.indexRequestCount)
+            assertEquals(INDEX_REQUESTS_AFTER_RELOAD, repository.indexRequestCount)
             assertEquals(BLANK_QUERY, handle[KEY_QUERY])
         }
 
@@ -136,7 +123,7 @@ class SearchFollowOrderTest {
 
             // Then
             assertIs<SearchContent.HighlyRated>(viewModel.state.value.content)
-            assertEquals(INDEX_REQUESTS_AFTER_CLEAR, repository.indexRequestCount)
+            assertEquals(INDEX_REQUESTS_AFTER_RELOAD, repository.indexRequestCount)
         }
 
     @Test
@@ -146,7 +133,7 @@ class SearchFollowOrderTest {
             writeAndApply(QUERY)
 
             // When
-            write(SPACE)
+            write(BLANK_TEXT)
             viewModel.onEvent(SearchEvent.Submitted)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
@@ -175,11 +162,11 @@ class SearchFollowOrderTest {
 
     @Test
     fun `GIVEN a saved text WHEN recreated THEN searched once and shown`() =
-        everywhere(saved = QUERY + SPACE) {
+        everywhere(saved = QUERY + TRAILING_SPACE) {
             // Then: the restored text, normalized, searched once at start, its results shown
             assertEquals(listOf(QUERY), repository.searchedQueries)
             assertEquals(listOf(SHOW_NAME), shownNames())
-            assertEquals(QUERY + SPACE, viewModel.searchField.text.toString())
+            assertEquals(QUERY + TRAILING_SPACE, viewModel.searchField.text.toString())
         }
 
     @Test
@@ -191,11 +178,12 @@ class SearchFollowOrderTest {
 
             // Then
             assertEquals(listOf(HIGHLY_RATED_NAME), shownNames())
-            assertEquals(INDEX_REQUESTS_AFTER_CLEAR, repository.indexRequestCount)
+            assertEquals(INDEX_REQUESTS_AFTER_RELOAD, repository.indexRequestCount)
         }
 
     private companion object {
-        const val SPACE = " "
+        const val BLANK_TEXT = "  "
+        const val TRAILING_SPACE = " "
         const val QUERY = "from"
         const val NEWER_QUERY = "lost"
         const val SHOW_NAME = "FROM"
@@ -203,7 +191,7 @@ class SearchFollowOrderTest {
         const val HIGHLY_RATED_NAME = "TOP"
 
         /** The start screen's load, then one more. */
-        const val INDEX_REQUESTS_AFTER_CLEAR = 2
+        const val INDEX_REQUESTS_AFTER_RELOAD = 2
 
         /** An answer that needs no suspension: the whole load runs inside the call. */
         const val NO_DELAY = 0L

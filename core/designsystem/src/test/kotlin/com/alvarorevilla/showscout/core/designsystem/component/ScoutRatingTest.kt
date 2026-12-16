@@ -10,7 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** One decimal, read as "Rating 8.0 out of 10", in English whatever the phone's language. */
+/** One decimal, read as "Rating 8.5 out of 10", in English whatever the phone's language. */
 @RunWith(AndroidJUnit4::class)
 class ScoutRatingTest {
 
@@ -27,8 +27,8 @@ class ScoutRatingTest {
         render()
 
         // Then
-        composeRule.onNodeWithText(ENGLISH, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithContentDescription(LABEL).assertExists()
+        composeRule.onNodeWithText(SHOWN_RATING, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithContentDescription(SPOKEN_LABEL).assertExists()
     }
 
     @Test
@@ -38,14 +38,14 @@ class ScoutRatingTest {
         render()
 
         // Then
-        composeRule.onNodeWithText(ENGLISH, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithContentDescription(LABEL).assertExists()
+        composeRule.onNodeWithText(SHOWN_RATING, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithContentDescription(SPOKEN_LABEL).assertExists()
     }
 
     private companion object {
         const val RATING = 8.5
-        const val ENGLISH = "8.5"
-        const val LABEL = "Rating 8.5 out of 10"
+        const val SHOWN_RATING = "8.5"
+        const val SPOKEN_LABEL = "Rating 8.5 out of 10"
         const val SPANISH = "es"
     }
 }

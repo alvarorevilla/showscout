@@ -30,7 +30,7 @@ class DetailFormattingTest {
 
         // Then
         assertTrue(text.startsWith(TIME_12), text)
-        assertTrue(text.endsWith(PM), text)
+        assertTrue(text.endsWith(DAY_PERIOD_EN), text)
     }
 
     @Test
@@ -47,7 +47,7 @@ class DetailFormattingTest {
         val NO_DAYS = emptyList<DayOfWeek>()
         const val TIME_24 = "21:00"
         const val TIME_12 = "9:00"
-        const val PM = "PM"
+        const val DAY_PERIOD_EN = "PM"
         val DAYS = listOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)
         const val DAYS_EN = "Monday, Thursday"
     }

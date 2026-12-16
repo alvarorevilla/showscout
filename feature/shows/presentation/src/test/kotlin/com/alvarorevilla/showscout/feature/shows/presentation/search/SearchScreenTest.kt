@@ -33,12 +33,8 @@ import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
-import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
@@ -88,13 +84,7 @@ class SearchScreenTest {
         val repository = FakeShowRepository().apply {
             defaultSearchResult = Outcome.Success(listOf(aShow(id = ROW.id, name = ROW.name)))
         }
-        val viewModel = SearchViewModel(
-            SavedStateHandle(mapOf(KEY_QUERY to QUERY)),
-            SearchShowsUseCase(repository),
-            GetHighlyRatedShowsUseCase(repository),
-            TestNetworkMonitor(),
-            FakeImagePreloader()
-        )
+        val viewModel = searchViewModel(repository, SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
         composeRule.setContent {
             ScoutTheme { SearchRoute(onShowClick = { _, _ -> }, viewModel = viewModel) }
         }
@@ -103,7 +93,7 @@ class SearchScreenTest {
 
         // When: another text, and one frame
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(NEWER_TEXT)
-        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.nextDeviceFrame()
 
         // Then: that frame shows what a new search shows, never the previous text's rows
         composeRule.onNodeWithTag(SearchTestTags.FIELD).assert(hasText(NEWER_TEXT))
@@ -262,13 +252,7 @@ class SearchScreenTest {
     fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation at once`() {
         // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
         val repository = FakeShowRepository()
-        val viewModel = SearchViewModel(
-            SavedStateHandle(),
-            SearchShowsUseCase(repository),
-            GetHighlyRatedShowsUseCase(repository),
-            TestNetworkMonitor(),
-            FakeImagePreloader()
-        )
+        val viewModel = searchViewModel(repository)
         val opened = mutableListOf<Int>()
         composeRule.setContent {
             ScoutTheme {
@@ -570,8 +554,8 @@ class SearchScreenTest {
         const val TVMAZE_URL = "https://www.tvmaze.com/"
         const val NAME = "FROM"
         const val YEAR = 2022
-        const val DRAMA = "Drama"
-        const val HORROR = "Horror"
+        const val FIRST_GENRE = "Drama"
+        const val SECOND_GENRE = "Horror"
         const val UNKNOWN_GENRE = "Telenovela"
         const val SUBTITLE_SPOKEN = "2022, Drama, Horror, Telenovela"
         const val RATING = 7.8
@@ -592,7 +576,7 @@ class SearchScreenTest {
                 id = 54723,
                 name = NAME,
                 year = YEAR,
-                genres = listOf(DRAMA, HORROR, UNKNOWN_GENRE),
+                genres = listOf(FIRST_GENRE, SECOND_GENRE, UNKNOWN_GENRE),
                 rating = RATING,
                 posterUrl = null
             )

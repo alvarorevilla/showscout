@@ -10,7 +10,7 @@ import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlinx.coroutines.launch
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -66,14 +66,14 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             val before = states.size
 
             // When: a trailing space, then a second one; the field changes, the search does not
-            type(QUERY + SPACE)
+            type(QUERY + TRAILING_SPACE)
             runCurrent()
-            type(QUERY + SPACE + SPACE)
+            type(QUERY + TRAILING_SPACE + TRAILING_SPACE)
             advanceUntilIdle()
 
             // Then: nothing for the screen to draw again; the saved copy still follows the field
             assertEquals(before, states.size)
-            assertEquals(QUERY + SPACE + SPACE, handle.get<String>(KEY_QUERY))
+            assertEquals(QUERY + TRAILING_SPACE + TRAILING_SPACE, handle.get<String>(KEY_QUERY))
         }
 
     @Test
@@ -259,12 +259,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         runTest {
             // Given: the screen saw the error, then left more than 5 s ago (state no longer shared)
             repository.defaultSearchResult = Outcome.Failure(DataError.Network)
-            val screen = launch { viewModel.state.collect {} }
-            runCurrent()
-            type(QUERY)
-            advanceUntilIdle()
-            screen.cancel()
-            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            searchThenLeave(QUERY)
             repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
 
             // When
@@ -280,12 +275,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         runTest {
             // Given: the error seen, the screen left, and the connection back while nobody watched
             repository.defaultSearchResult = Outcome.Failure(DataError.Network)
-            val screen = launch { viewModel.state.collect {} }
-            runCurrent()
-            type(QUERY)
-            advanceUntilIdle()
-            screen.cancel()
-            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            searchThenLeave(QUERY)
             networkMonitor.reconnect(this)
             runCurrent()
             repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
@@ -304,12 +294,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         runTest {
             // Given: the error seen and the screen left past the 5 s timeout, never offline
             repository.defaultSearchResult = Outcome.Failure(DataError.Network)
-            val screen = launch { viewModel.state.collect {} }
-            runCurrent()
-            type(QUERY)
-            advanceUntilIdle()
-            screen.cancel()
-            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            searchThenLeave(QUERY)
             runCurrent()
             repository.defaultSearchResult = Outcome.Success(listOf(aShow()))
 
@@ -330,12 +315,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             repository.searchDelayMsByQuery = mapOf(QUERY to IN_FLIGHT_MS)
             viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
             subscribe()
-            advanceTimeBy(FAST_MS)
-            networkMonitor.setOnline(false)
-            runCurrent()
-            advanceTimeBy(FAST_MS)
-            networkMonitor.setOnline(true)
-            runCurrent()
+            reconnectDuringTheLoad()
 
             // When: its network error lands after the reconnection, and the retry fails too
             advanceUntilIdle()
@@ -379,13 +359,21 @@ class SearchViewModelTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN a saved query WHEN recreated THEN it starts loading, never the highly rated list`() =
         runTest {
+            // Given
+            repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
+            repository.defaultSearchResult = Outcome.Success(listOf(aShow(id = FIRST_ID)))
+
             // When
             viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
+            val initial = state
+            val contents = subscribe()
+            advanceUntilIdle()
 
             // Then: the in-memory cache died with the process, so a request is certain
-            assertEquals(SearchContent.Loading, content)
-            assertEquals(QUERY, state.query)
+            assertEquals(SearchContent.Loading, initial.content)
+            assertEquals(QUERY, initial.query)
             assertEquals(QUERY, viewModel.searchField.text.toString())
+            assertTrue(contents.none { it is SearchContent.HighlyRated })
         }
 
     @Test
@@ -420,14 +408,13 @@ class SearchViewModelTest : SearchViewModelTestBase() {
 
     @Test
     fun `GIVEN first launch WHEN created THEN Loading, the index is the only request`() = runTest {
-        // Then: no cache yet, so a request is certain
-        assertEquals(SearchContent.Loading, content)
-
         // When
+        val initial = content
         subscribe()
         advanceUntilIdle()
 
-        // Then
+        // Then: no cache yet, so a request is certain
+        assertEquals(SearchContent.Loading, initial)
         assertEquals(1, repository.indexRequestCount)
         assertEquals(emptyList(), repository.searchedQueries)
     }
@@ -472,7 +459,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         repository.indexResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
         subscribe()
         advanceUntilIdle()
-        assertEquals(SearchContent.Error(DataError.Server(SERVER_ERROR)), content)
+        val beforeRetry = content
         repository.indexResult = Outcome.Success(listOf(aShow()))
 
         // When
@@ -480,6 +467,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // Then
+        assertEquals(SearchContent.Error(DataError.Server(SERVER_ERROR)), beforeRetry)
         assertEquals(2, repository.indexRequestCount)
         assertIs<SearchContent.HighlyRated>(content)
     }
@@ -566,12 +554,13 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             // Given
             repository.indexResult = Outcome.Success(listOf(aShow(id = SECOND_ID)))
             viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to BLANK_QUERY)))
-            assertEquals(SearchContent.Loading, content)
+            val initial = content
 
             // When
             subscribe()
 
             // Then
+            assertEquals(SearchContent.Loading, initial)
             val ids = assertIs<SearchContent.HighlyRated>(content).shows.map(ShowUiModel::id)
             assertEquals(listOf(SECOND_ID), ids)
             assertEquals(emptyList(), repository.searchedQueries)

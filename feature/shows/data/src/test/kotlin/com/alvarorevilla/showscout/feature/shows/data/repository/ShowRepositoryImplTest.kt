@@ -269,25 +269,6 @@ class ShowRepositoryImplTest {
         }
 
     @Test
-    fun `GIVEN a cancelled search WHEN searching again THEN the remote is called again`() =
-        runTest {
-            // Given
-            remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
-            remote.searchDelayMs = SLOW_MS
-            val job = launch { repository.search(aSearchQuery(QUERY)) }
-            advanceTimeBy(HALF_WAY_MS)
-            job.cancel()
-            runCurrent()
-            remote.searchDelayMs = 0
-
-            // When
-            repository.search(aSearchQuery(QUERY))
-
-            // Then: nothing was cached by the canceled request
-            assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
-        }
-
-    @Test
     fun `GIVEN two equal searches at once WHEN run THEN two requests, two successes, one entry`() =
         runTest {
             // Given: the Mutex guards the map, not the fetch, so two misses both reach the network

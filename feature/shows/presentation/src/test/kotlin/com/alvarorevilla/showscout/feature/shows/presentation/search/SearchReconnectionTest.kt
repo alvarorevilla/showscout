@@ -7,9 +7,6 @@ import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -52,11 +49,7 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
             repository.searchDelayMsByQuery = mapOf(QUERY to IN_FLIGHT_MS)
             viewModel = createViewModel(SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
             subscribe()
-            advanceTimeBy(FAST_MS)
-            networkMonitor.setOnline(false)
-            runCurrent()
-            advanceTimeBy(FAST_MS)
-            networkMonitor.setOnline(true)
+            reconnectDuringTheLoad()
             advanceUntilIdle()
 
             // When: a later search fails with a network error, still online
@@ -75,12 +68,7 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
                 QUERY to Outcome.Success(listOf(aShow())),
                 NEWER_QUERY to Outcome.Failure(DataError.Network)
             )
-            val screen = launch { viewModel.state.collect {} }
-            runCurrent()
-            type(QUERY)
-            advanceUntilIdle()
-            screen.cancel()
-            advanceTimeBy(UPSTREAM_STOPPED_MS)
+            searchThenLeave(QUERY)
             subscribe()
             advanceUntilIdle()
 
@@ -200,13 +188,14 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
             subscribe()
             type(QUERY)
             advanceUntilIdle()
-            assertTrue(state.isOffline)
+            val whileOffline = state.isOffline
 
             // When
             networkMonitor.setOnline(true)
             advanceUntilIdle()
 
             // Then
+            assertTrue(whileOffline)
             assertFalse(state.isOffline)
         }
 
@@ -224,15 +213,5 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
 
         // Then
         assertTrue(state.isOffline)
-    }
-
-    /** The connection drops (at 100 ms) and returns (at 200 ms) while the first load runs. */
-    private fun TestScope.reconnectDuringTheLoad() {
-        advanceTimeBy(FAST_MS)
-        networkMonitor.setOnline(false)
-        runCurrent()
-        advanceTimeBy(FAST_MS)
-        networkMonitor.setOnline(true)
-        runCurrent()
     }
 }

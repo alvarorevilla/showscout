@@ -59,8 +59,9 @@ class GetHighlyRatedShowsUseCaseTest {
     @Test
     fun `GIVEN a show rated 0 WHEN ranking THEN it is kept, last`() = runTest {
         // Given: 0 is a rating, unlike a missing one
-        repository.indexResult =
-            Outcome.Success(listOf(aShow(id = FIRST_ID, rating = ZERO), aShow(id = SECOND_ID)))
+        repository.indexResult = Outcome.Success(
+            listOf(aShow(id = FIRST_ID, rating = LOWEST_RATING), aShow(id = SECOND_ID))
+        )
 
         // When
         val shows = highlyRated()
@@ -133,7 +134,7 @@ class GetHighlyRatedShowsUseCaseTest {
         const val SECOND_ID = 2
         const val THIRD_ID = 3
         const val FOURTH_ID = 4
-        const val ZERO = 0.0
+        const val LOWEST_RATING = 0.0
         const val LOW = 6.0
         const val HIGH = 8.0
         const val TOP = 9.2

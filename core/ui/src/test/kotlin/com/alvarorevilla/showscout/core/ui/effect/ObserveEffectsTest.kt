@@ -42,13 +42,14 @@ class ObserveEffectsTest {
         effects.trySend(FIRST)
         effects.trySend(SECOND)
         composeRule.waitForIdle()
-        assertEquals(emptyList(), received)
+        val whileStopped = received.toList()
 
         // When
         composeRule.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
         composeRule.waitForIdle()
 
         // Then
+        assertEquals(emptyList(), whileStopped)
         assertEquals(listOf(FIRST, SECOND), received)
     }
 

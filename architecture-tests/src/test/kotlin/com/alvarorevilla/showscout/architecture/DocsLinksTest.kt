@@ -15,8 +15,8 @@ private const val SEARCH_HIGHLY_RATED = "search_highly_rated"
 private const val SEARCH_SUCCESS = "search_success"
 private const val DETAIL_FULL = "detail_full"
 private const val SEARCH_ERROR = "search_error"
-private const val LIGHT = "_light.png"
-private const val DARK = "_dark.png"
+private const val LIGHT_REFERENCE_SUFFIX = "_light.png"
+private const val DARK_REFERENCE_SUFFIX = "_dark.png"
 
 /** A scheme (`https:`, `mailto:`): an external link, not a file. */
 private const val SCHEME_PATTERN = "^[a-z]+:"
@@ -34,7 +34,7 @@ private const val HTML_IMAGE_NOT_READ = "An <img src> was not read as a link: "
 
 /** The screens the screenshots page must show, each in light and dark. */
 private val shownScreens = listOf(SEARCH_HIGHLY_RATED, SEARCH_SUCCESS, DETAIL_FULL, SEARCH_ERROR)
-private val themes = listOf(LIGHT, DARK)
+private val themes = listOf(LIGHT_REFERENCE_SUFFIX, DARK_REFERENCE_SUFFIX)
 
 /** Docs never link a missing file, and the screenshots page shows the reference images. */
 class DocsLinksTest {
