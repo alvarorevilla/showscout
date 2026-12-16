@@ -14,10 +14,10 @@ private const val UNIT_TEST_TASK = "testDebugUnitTest"
 private const val JVM_TEST_TASK = "test"
 
 /**
- * Compiles against the Java 17 class library, not the JDK running Gradle (21): these modules run on
- * Android, so an API only Java 21 has (`Character.isEmoji`, `List.getFirst`) must fail the build
- * here instead of crashing on an older phone. *Rejected:* JVM 17 bytecode alone, which checks the
- * bytecode version but still resolves calls against the JDK 21 library.
+ * Compiles against the Java 17 class library, not the JDK running Gradle (21): most of these
+ * modules run on Android, so an API only Java 21 has (`Character.isEmoji`, `List.getFirst`) must
+ * fail the build here instead of crashing on an older phone. *Rejected:* JVM 17 bytecode alone,
+ * which checks the bytecode version but still resolves calls against the JDK 21 library.
  */
 private const val JDK_RELEASE_ARG = "-Xjdk-release=17"
 

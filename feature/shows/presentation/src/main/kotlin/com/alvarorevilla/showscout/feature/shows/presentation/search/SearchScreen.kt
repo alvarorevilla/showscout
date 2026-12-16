@@ -50,7 +50,6 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 /** TVMaze asks for a link back (data under CC BY-SA). */
 private const val TVMAZE_URL = "https://www.tvmaze.com/"
 private const val PREVIEW_QUERY = "from"
-private const val EMPTY_FIELD = ""
 private const val PREVIEW_ONE_CHARACTER = "f"
 private val ScreenPadding = 16.dp
 private val HeadingPadding = 8.dp
@@ -316,12 +315,12 @@ private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) 
 @PreviewLightDark
 @Composable
 private fun SearchHighlyRatedPreview() =
-    SearchPreview(SearchContent.HighlyRated(PreviewRows), EMPTY_FIELD)
+    SearchPreview(SearchContent.HighlyRated(PreviewRows), EMPTY_QUERY)
 
 @PreviewLightDark
 @Composable
 private fun SearchNoRatedShowsPreview() =
-    SearchPreview(SearchContent.HighlyRated(emptyList()), EMPTY_FIELD)
+    SearchPreview(SearchContent.HighlyRated(emptyList()), EMPTY_QUERY)
 
 @PreviewLightDark
 @Composable
