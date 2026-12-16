@@ -15,7 +15,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.common.linkFailedEffect
+import com.alvarorevilla.showscout.feature.shows.presentation.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.coroutineScope
@@ -128,7 +128,10 @@ internal class SearchViewModel @Inject constructor(
                 SearchEffect.NavigateToDetail(event.showId, event.name)
             )
 
-            SearchEvent.LinkFailed -> sendEffect(linkFailedEffect(SearchEffect::DisplayMessage))
+            // A link no app could open: a message instead of a crash, one string for both screens.
+            SearchEvent.LinkFailed -> sendEffect(
+                SearchEffect.DisplayMessage(R.string.error_no_app_for_link)
+            )
         }
     }
 

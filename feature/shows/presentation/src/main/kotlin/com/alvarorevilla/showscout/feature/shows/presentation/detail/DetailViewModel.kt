@@ -8,7 +8,7 @@ import com.alvarorevilla.showscout.core.architecture.presentation.loadWithSkelet
 import com.alvarorevilla.showscout.core.architecture.presentation.retryConnectivityErrors
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.common.linkFailedEffect
+import com.alvarorevilla.showscout.feature.shows.presentation.R
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -97,7 +97,10 @@ internal class DetailViewModel @AssistedInject constructor(
         // Also the recovery of NotFound: going back is the only thing that can help.
         DetailEvent.BackClicked -> sendEffect(DetailEffect.NavigateBack)
 
-        DetailEvent.LinkFailed -> sendEffect(linkFailedEffect(DetailEffect::DisplayMessage))
+        // A link no app could open: a message instead of a crash, one string for both screens.
+        DetailEvent.LinkFailed -> sendEffect(
+            DetailEffect.DisplayMessage(R.string.error_no_app_for_link)
+        )
     }
 
     override fun reduce(state: DetailState, result: DetailResult): DetailState = when (result) {
