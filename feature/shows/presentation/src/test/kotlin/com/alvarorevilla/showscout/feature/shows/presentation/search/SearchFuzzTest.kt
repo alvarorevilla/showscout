@@ -72,7 +72,7 @@ class SearchFuzzTest {
      */
     private var applyPending = false
 
-    private val fieldQuery get() = SearchQuery.normalize(viewModel.query.text.toString())
+    private val fieldQuery get() = SearchQuery.normalize(viewModel.searchField.text.toString())
 
     @After
     fun tearDown() = Dispatchers.resetMain()
@@ -151,7 +151,7 @@ class SearchFuzzTest {
         val applyDue = applyPending && operation == WAIT
         when (operation) {
             in TYPING -> {
-                viewModel.query.setTextAndPlaceCursorAtEnd(TEXTS[random.nextInt(TEXTS.size)])
+                viewModel.searchField.setTextAndPlaceCursorAtEnd(TEXTS[random.nextInt(TEXTS.size)])
                 if (random.nextInt(DEFERRED_APPLY_ODDS) == 0) {
                     applyPending = true
                 } else {

@@ -56,7 +56,7 @@ abstract class SearchViewModelTestBase {
      * the snapshot change is announced, as Compose does on screen, so `snapshotFlow` sees it.
      */
     protected fun type(query: String) {
-        viewModel.query.setTextAndPlaceCursorAtEnd(query)
+        viewModel.searchField.setTextAndPlaceCursorAtEnd(query)
         Snapshot.sendApplyNotifications()
     }
 

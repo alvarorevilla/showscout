@@ -36,10 +36,11 @@ internal const val VISIBLE_ROWS = 8
 /**
  * Search screen, also the start screen: a blank query shows the highly rated shows.
  *
- * One owner of the text: the field's [query]. [followField] derives the rest from its committed
- * text, in order: the saved copy (process death), the state (through [reduce], for a new search)
- * and the [SearchLoadPlanner] load. It runs after every write to the field (one `snapshotFlow`)
- * and before keyboard Search, Retry and every result, so each acts on the text the user sees.
+ * One owner of the text: the field's [searchField]. [followField] derives the rest from its
+ * committed text, in order: the saved copy (process death), the state (through [reduce], for a new
+ * search) and the [SearchLoadPlanner] load. It runs after every write to the field (one
+ * `snapshotFlow`) and before keyboard Search, Retry and every result, so each acts on the text the
+ * user sees.
  *
  * The screen draws `SearchState.contentFor` for the frame before the state follows a write;
  * [reduce] drops a result of another query. The screen sends only [SearchEvent]s. Internal, like
@@ -57,15 +58,15 @@ internal class SearchViewModel @Inject constructor(
     initialState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
 ) {
     /**
-     * The search field's text: the one owner of the query. The field edits it directly
-     * (state-based text field, so no keystroke is lost in a round trip).
+     * The search field's text, its one owner; `SearchState.query` is its normalized copy. The field
+     * edits it directly (state-based text field, so no keystroke is lost in a round trip).
      */
-    val query = TextFieldState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
+    val searchField = TextFieldState(savedStateHandle[KEY_QUERY] ?: EMPTY_QUERY)
 
     private val planner = SearchLoadPlanner(initialQuery = currentState.query)
 
     /** The field's text now. */
-    private val fieldText: String get() = query.text.toString()
+    private val fieldText: String get() = searchField.text.toString()
 
     override fun onInitialize() {
         // Every write to the field, once committed and applied: the one path that sees them all.

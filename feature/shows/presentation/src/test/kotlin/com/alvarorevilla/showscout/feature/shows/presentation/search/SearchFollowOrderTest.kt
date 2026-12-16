@@ -93,7 +93,7 @@ class SearchFollowOrderTest {
     }
 
     /** A write to the field, not applied yet: Compose applies it at the next frame. */
-    private fun write(text: String) = viewModel.query.setTextAndPlaceCursorAtEnd(text)
+    private fun write(text: String) = viewModel.searchField.setTextAndPlaceCursorAtEnd(text)
 
     private fun TestScope.writeAndApply(text: String) {
         write(text)
@@ -186,7 +186,7 @@ class SearchFollowOrderTest {
             // Then: the restored text, normalized, searched once at start, its results shown
             assertEquals(listOf(QUERY), repository.searchedQueries)
             assertEquals(listOf(SHOW_NAME), shownNames())
-            assertEquals(QUERY + SPACE, viewModel.query.text.toString())
+            assertEquals(QUERY + SPACE, viewModel.searchField.text.toString())
         }
 
     @Test

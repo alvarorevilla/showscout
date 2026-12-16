@@ -10,7 +10,7 @@ the state's.
 ## Follow one search
 From a keystroke to the screen, in order:
 
-1. The field's text lives in a `TextFieldState` held by [`SearchViewModel`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchViewModel.kt). Every committed
+1. The field's text lives in a `TextFieldState`, `searchField`, held by [`SearchViewModel`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchViewModel.kt). Every committed
    write reaches `followField`, through one `snapshotFlow`.
 2. `followField` normalizes the text (`SearchQuery.normalize`) and, if it changed, sets the state's query and
    calls `type` on [`SearchLoadPlanner`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchLoadPlanner.kt).

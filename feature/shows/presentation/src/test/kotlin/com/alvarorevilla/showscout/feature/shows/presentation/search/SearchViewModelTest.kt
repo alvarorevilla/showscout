@@ -390,7 +390,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             // Then: the in-memory cache died with the process, so a request is certain
             assertEquals(SearchContent.Loading, content)
             assertEquals(QUERY, state.query)
-            assertEquals(QUERY, viewModel.query.text.toString())
+            assertEquals(QUERY, viewModel.searchField.text.toString())
         }
 
     @Test
@@ -401,7 +401,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
         // Then
         assertEquals(SearchContent.TooShort, content)
         assertEquals(ONE_CHARACTER, state.query)
-        assertEquals(ONE_CHARACTER, viewModel.query.text.toString())
+        assertEquals(ONE_CHARACTER, viewModel.searchField.text.toString())
     }
 
     @Test
@@ -417,7 +417,7 @@ class SearchViewModelTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: no 350 ms of highly rated list over a query the user already typed
-            assertEquals(QUERY, viewModel.query.text.toString())
+            assertEquals(QUERY, viewModel.searchField.text.toString())
             assertEquals(QUERY, state.query)
             assertEquals(listOf(QUERY), immediately)
             assertEquals(listOf(QUERY), repository.searchedQueries)
