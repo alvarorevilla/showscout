@@ -27,13 +27,7 @@ import mockwebserver3.MockResponse
 import org.junit.Rule
 import org.junit.Test
 
-/**
- * The app as in production (Hilt graph, Retrofit, DTOs, mappers, cache, ViewModels, navigation,
- * Compose), with MockWebServer serving real TVMaze responses as the only fake. Not covered: the
- * app's image loader (HiltTestApplication replaces ShowScoutApplication; the fixtures have no
- * posters, so the image preloader returns at once). Names use underscores: instrumented test names
- * cannot have spaces.
- */
+/** The app as in production; MockWebServer serving real TVMaze responses is the only fake. */
 @OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
 internal class SearchToDetailTest {
@@ -48,10 +42,7 @@ internal class SearchToDetailTest {
     @get:Rule(order = 2)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    /**
-     * Answers search by query and detail by id (the rule answers the start screen with page 0),
-     * then waits for the start screen's request, so typing never races it.
-     */
+    /** Sets [answer], then waits for the start screen's request, so typing never races it. */
     private fun serve(answer: (String) -> MockResponse) {
         serverRule.answer = answer
         composeRule.waitUntil(TIMEOUT_MS) { INDEX_TARGET in recorded() }
@@ -104,21 +95,20 @@ internal class SearchToDetailTest {
 
         // When
         search(FROM_QUERY)
-        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
-        composeRule.onNodeWithText(FROM).performClick()
+        composeRule.waitUntilExactlyOneExists(hasText(FROM_RESULT), TIMEOUT_MS)
+        composeRule.onNodeWithText(FROM_RESULT).performClick()
 
         // Then
         composeRule.waitUntilExactlyOneExists(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
-        composeRule.onNodeWithTag(DetailTestTags.NAME).assertTextEquals(FROM)
+        composeRule.onNodeWithTag(DetailTestTags.NAME).assertTextEquals(FROM_RESULT)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), recorded())
 
         // When: back
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-        // Then: the results are still there, without a new request. The detail is gone first: its
-        // name is "FROM" too, so it must not be the node found.
+        // Then: the results, without a new request (the detail, also named "FROM", is gone first)
         composeRule.waitUntilDoesNotExist(hasTestTag(DetailTestTags.NAME), TIMEOUT_MS)
-        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM_RESULT), TIMEOUT_MS)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, DETAIL_TARGET), recorded())
     }
 
@@ -142,14 +132,13 @@ internal class SearchToDetailTest {
         composeRule.onNodeWithText(retry).performClick()
 
         // Then
-        composeRule.waitUntilExactlyOneExists(hasText(FROM), TIMEOUT_MS)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM_RESULT), TIMEOUT_MS)
         assertEquals(listOf(INDEX_TARGET, FROM_TARGET, FROM_TARGET), recorded())
     }
 
     @Test
     fun GIVEN_a_slow_search_WHEN_a_new_query_THEN_only_its_results_ever_show() {
-        // Given: "from" is held by the server until the test releases it; "lost" answers at once.
-        // A latch, not a sleep: deterministic on any phone, however slow.
+        // Given: "from" held by the server until released (a latch, not a sleep); "lost" at once
         val releaseFrom = CountDownLatch(1)
         serve { target ->
             when (target) {
@@ -170,19 +159,40 @@ internal class SearchToDetailTest {
             // When
             search(LOST_QUERY)
 
-            // Then: the new results appear while "from" is still held, so it was not waited for.
-            // Their first row: lower rows are not composed on a small screen (API 30 emulator).
-            composeRule.waitUntilAtLeastOneExists(hasText(LOST), NEW_RESULTS_TIMEOUT_MS)
+            // Then: the first new row while "from" is still held (lower rows may not be composed)
+            composeRule.waitUntilAtLeastOneExists(hasText(LOST_RESULT), NEW_RESULTS_TIMEOUT_MS)
         } finally {
             releaseFrom.countDown()
         }
 
-        // Then: once "from" is answered, its results never replace the new ones. That its request
-        // is cancelled is proven on the JVM (SearchCancellationTest, ShowRemoteDataSourceImplTest).
+        // Then: "from" never replaces them (SearchCancellationTest proves its cancellation)
         assertFailsWith<ComposeTimeoutException> {
-            composeRule.waitUntilAtLeastOneExists(hasText(FROM), STALE_WINDOW_MS)
+            composeRule.waitUntilAtLeastOneExists(hasText(FROM_RESULT), STALE_WINDOW_MS)
         }
-        composeRule.onAllNodesWithText(LOST).onFirst().assertExists()
+        composeRule.onAllNodesWithText(LOST_RESULT).onFirst().assertExists()
+    }
+
+    @Test
+    fun GIVEN_a_query_searched_before_WHEN_searched_again_THEN_its_results_without_a_request() {
+        // Given: "from", then "lost", both answered by the server
+        serve { target ->
+            when (target) {
+                FROM_TARGET -> ok(FROM_FIXTURE)
+                LOST_TARGET -> ok(LOST_FIXTURE)
+                else -> NOT_FOUND
+            }
+        }
+        search(FROM_QUERY)
+        composeRule.waitUntilExactlyOneExists(hasText(FROM_RESULT), TIMEOUT_MS)
+        search(LOST_QUERY)
+        composeRule.waitUntilAtLeastOneExists(hasText(LOST_RESULT), TIMEOUT_MS)
+
+        // When: "from" again, within the cache's 5 minutes
+        search(FROM_QUERY)
+
+        // Then: its results, from the cache
+        composeRule.waitUntilExactlyOneExists(hasText(FROM_RESULT), TIMEOUT_MS)
+        assertEquals(listOf(INDEX_TARGET, FROM_TARGET, LOST_TARGET), recorded())
     }
 
     private companion object {
@@ -202,27 +212,17 @@ internal class SearchToDetailTest {
         const val DETAIL_TARGET = "/shows/54723"
         const val HIGHLY_RATED_DETAIL_TARGET = "/shows/169"
 
-        /**
-         * First "from" result, named in capitals: on screen whatever its size, and only in those
-         * results (not on the start screen nor in the "lost" results; the other "from" names, such
-         * as "From Darkness", differ as a whole text).
-         */
-        const val FROM = "FROM"
+        /** First "from" result, in capitals: no other list row has this exact text. */
+        const val FROM_RESULT = "FROM"
 
         /** Name of the first "lost" result (three shows share it). */
-        const val LOST = "Lost"
+        const val LOST_RESULT = "Lost"
         const val TIMEOUT_MS = 10_000L
 
-        /**
-         * Must stay well below OkHttp's 10 s read timeout: a held "from" request that is not
-         * cancelled fails at 10 s and frees the queue, so waiting longer would let a non-canceling
-         * pipeline pass.
-         */
+        /** Below OkHttp's 10 s read timeout, so a held uncanceled request cannot time out first. */
         const val NEW_RESULTS_TIMEOUT_MS = 5_000L
 
-        /**
-         * Upper bound for a held answer, so a failing test never blocks a server thread forever.
-         */
+        /** Upper bound for a held answer, so a failing test never blocks a server thread. */
         const val HELD_ANSWER_MAX_S = 30L
 
         /** How long a stale result would need to show up after "from" is released. */

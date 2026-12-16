@@ -16,11 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The search operation, with a fake and with a MockK mock of the repository. The rules on the text
- * (normalization, limits) are `SearchQuery`'s and tested there: a query reaching the use case is
- * already one worth a request.
- */
+/** The search delegates and propagates; the text rules are `SearchQuery`'s, tested there. */
 class SearchShowsUseCaseTest {
 
     private val repository = FakeShowRepository()
@@ -38,16 +34,6 @@ class SearchShowsUseCaseTest {
         // Then
         assertEquals(Outcome.Success(shows), result)
     }
-
-    @Test
-    fun `GIVEN a parsed padded query WHEN searching THEN the repository receives that query`() =
-        runTest {
-            // When
-            searchShows(aSearchQuery(SPACED_QUERY))
-
-            // Then
-            assertEquals(listOf(NORMALIZED_QUERY), repository.searchedQueries)
-        }
 
     @Test
     fun `GIVEN a repository failure WHEN searching THEN the same failure is returned`() = runTest {
@@ -96,8 +82,6 @@ class SearchShowsUseCaseTest {
     }
 
     private companion object {
-        const val SPACED_QUERY = "  the   office "
-        const val NORMALIZED_QUERY = "the office"
         const val QUERY = "from"
         const val PADDED_QUERY = "  from  "
         const val CANCELLED = "superseded by a newer query"

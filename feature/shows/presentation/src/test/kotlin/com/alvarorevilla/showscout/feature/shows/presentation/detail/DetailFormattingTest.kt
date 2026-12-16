@@ -8,11 +8,7 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The air time follows the phone's 12/24 h setting; day names and time are in English whatever the
- * phone's language. Robolectric, because the pattern comes from Android's ICU data. A 12 h time may
- * hold a narrow no-break space before the day period, so it is checked by its parts.
- */
+/** The air time follows the phone's 12/24 h setting, in English whatever the phone's language. */
 @RunWith(AndroidJUnit4::class)
 class DetailFormattingTest {
 
@@ -34,7 +30,7 @@ class DetailFormattingTest {
 
         // Then
         assertTrue(text.startsWith(TIME_12), text)
-        assertTrue(text.endsWith(PM), text)
+        assertTrue(text.endsWith(DAY_PERIOD_EN), text)
     }
 
     @Test
@@ -51,7 +47,7 @@ class DetailFormattingTest {
         val NO_DAYS = emptyList<DayOfWeek>()
         const val TIME_24 = "21:00"
         const val TIME_12 = "9:00"
-        const val PM = "PM"
+        const val DAY_PERIOD_EN = "PM"
         val DAYS = listOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY)
         const val DAYS_EN = "Monday, Thursday"
     }

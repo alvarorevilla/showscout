@@ -2,7 +2,6 @@
 
 ## Summary
 Errors are values: repositories and use cases return `Outcome<T, DataError>` (typealias `ShowOutcome<T>` in the feature). Nothing throws for control flow.
-The one exception is the settings feature (decision "Preference errors"): a preference that cannot be read or written has a sound fallback (follow the system, keep the theme for the session), so `DataStoreThemeSource` logs the `IOException` and its port returns `Flow<AppSettings>` and `Unit`.
 Exceptions are mapped exactly once, in `BaseDataSource.safeCall`; `CancellationException` is always rethrown.
 
 ## How it works
@@ -53,12 +52,12 @@ Screen: ScoutError(message, Retry | Back); errors with isConnectivity (Network) 
 - **A small `DataError`**: the UI only needs to distinguish what it shows differently. `NotFound` exists because it changes the recovery (Back instead of a Retry that would always fail).
 - **Recovery next to the message** (`ErrorUi`): every screen offers the same way out for the same failure.
 - **Automatic retry on reconnection**: the most common mobile failure fixes itself without a tap. The monitor only *triggers* a retry; the request remains the source of truth.
-- **The note only while offline**: the ViewModels keep the monitor's value in the screen state (`isOffline`, updated while observed by their own subscription to `NetworkMonitor.isOnline`, beside `retryConnectivityErrors`), and `ScoutError` shows the note and the offline icon only then (otherwise the generic error icon). A monitor that cannot follow the network (no `ConnectivityManager`, or the system refused the callback) ends with `true`, which its shared flow replays for good: no reconnection can be reported, so no retry is promised. *Rejected:* the note on every network error, which would promise a retry that never comes after a connection fails while the device reports online; the offline icon on every network error, untrue while online; ending that monitor after its `false` seed, which the shared flow would replay forever, leaving the note on for the whole session.
+- **The note only while offline**: the ViewModels keep the monitor's value in the screen state (`isOffline`, updated while observed by their own subscription to `NetworkMonitor.isOnline`, beside `retryConnectivityErrors`), and `ScoutError` shows the note and the offline icon only then (otherwise the generic error icon). A monitor that cannot follow the network (no `ConnectivityManager`, or the system refused the callback) ends with `true`, which its shared flow replays until the last subscriber leaves (the next one registers again): no reconnection can be reported, so no retry is promised. *Rejected:* the note on every network error, which would promise a retry that never comes after a connection fails while the device reports online; the offline icon on every network error, untrue while online; ending that monitor after its `false` seed, which the shared flow would replay to every subscriber until the last one leaves, leaving the note on while the screen is watched.
 - **Debug-only logging**: the user gets a category, the developer gets the exception; release logs never contain queries.
 
 ## Rules
-- Repositories and use cases MUST return `Outcome<T, DataError>` / `ShowOutcome<T>` (settings is the documented exception above).
-- Only `BaseDataSource.safeCall` MAY catch exceptions from network I/O (and `DataStoreThemeSource` the `IOException` of a preference); use cases and ViewModels MUST NOT use `try/catch` for data errors.
+- Repositories and use cases MUST return `Outcome<T, DataError>` / `ShowOutcome<T>`.
+- Only `BaseDataSource.safeCall` MAY catch exceptions from network I/O; use cases and ViewModels MUST NOT use `try/catch` for data errors.
 - `CancellationException` MUST be rethrown wherever exceptions are caught.
 - MUST NOT use `runCatching` in suspend code or `!!` anywhere.
 - `when` over `DataError` MUST be exhaustive, without `else`, so a new case fails to compile until handled.

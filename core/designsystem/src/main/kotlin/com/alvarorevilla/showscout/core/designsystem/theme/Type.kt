@@ -7,20 +7,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.alvarorevilla.showscout.core.designsystem.R
 
-/**
- * Manrope SemiBold (Google Fonts, SIL OFL 1.1: `core/designsystem/fonts/Manrope-OFL.txt`), bundled
- * as a Latin subset. Characters outside it fall back to the system font.
- */
+/** A Latin subset (SIL OFL 1.1, `fonts/Manrope-OFL.txt`); other characters use the system font. */
 internal val Manrope = FontFamily(Font(R.font.manrope_semibold, FontWeight.SemiBold))
 
 private val Default = Typography()
 
 private fun TextStyle.titleFont() = copy(fontFamily = Manrope, fontWeight = FontWeight.SemiBold)
 
-/**
- * Material's type scale with Manrope for titles (display, headline, title) and Roboto, the system
- * font, for body and label text: personality where it shows, plain legibility where people read.
- */
+/** Manrope for titles, Roboto for body and labels. See decision "Typography". */
 internal val ScoutTypography = Typography(
     displayLarge = Default.displayLarge.titleFont(),
     displayMedium = Default.displayMedium.titleFont(),

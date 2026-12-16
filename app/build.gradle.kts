@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Version of the release being prepared. versionCode is derived so it always grows with it. */
-val appVersionName = "1.0.1"
+val appVersionName = "1.1.0"
 
 android {
     defaultConfig {
@@ -19,8 +19,7 @@ android {
         testInstrumentationRunner = "com.alvarorevilla.showscout.HiltTestRunner"
     }
     androidResources {
-        // English only, so library strings (Material, Compose, TalkBack labels) match the app's
-        // text on a phone in any language; AppCompat and other libraries ship dozens.
+        // English only, so library strings match the app's text on a phone in any language.
         localeFilters += "en"
     }
     buildFeatures {
@@ -32,12 +31,6 @@ android {
 dependencies {
     implementation(projects.feature.shows.presentation) // screens and navigation entries
     implementation(projects.feature.shows.data) // Hilt modules binding ShowRepository
-    // The theme switch, and the theme of the whole app.
-    implementation(projects.feature.settings.presentation)
-    implementation(projects.feature.settings.data) // Hilt module binding SettingsRepository
-    implementation(projects.feature.settings.domain) // AppSettings, read by MainActivity
-    implementation(libs.androidx.appcompat) // AppCompatActivity: its localNightMode follows the app
-    implementation(libs.androidx.lifecycle.runtime.compose) // collectAsStateWithLifecycle
     implementation(projects.core.designsystem) // ScoutTheme
 
     implementation(libs.androidx.activity.compose)
@@ -55,8 +48,7 @@ dependencies {
     // Robolectric Hilt tests: the real app graph (AppGraphTest, MainActivityTest) on the JVM.
     testImplementation(libs.hilt.android.testing)
     kspTest(libs.hilt.compiler)
-    // Same Kotlin metadata fix as the main path (see HiltConventionPlugin, with its removal
-    // condition). Only here: kspTest without a processor fails in modules with no Hilt tests.
+    // Same metadata fix as HiltConventionPlugin; only here, as kspTest fails without Hilt tests.
     kspTest(libs.kotlin.metadata.jvm)
     testImplementation(projects.feature.shows.domain) // ShowRepository, injected by AppGraphTest
     testImplementation(libs.okhttp.mockwebserver) // ImageLoaderTest, TestBaseUrlModule
@@ -72,8 +64,5 @@ dependencies {
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(projects.core.network) // BaseUrlModule, replaced by TestBaseUrlModule
     androidTestImplementation(projects.core.ui) // Retry label
-    // The theme switch's label.
-    androidTestImplementation(testFixtures(projects.feature.settings.presentation))
-    // The test stack (JUnit, Robolectric, Compose UI test, Roborazzi) comes from the Compose
-    // convention plugin.
+    // The test stack comes from the Compose convention plugin.
 }

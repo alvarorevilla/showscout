@@ -5,22 +5,18 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Longest wait for images before a screen is shown anyway, so a slow image never blocks it. */
+/** A slow image never holds a screen longer than this. */
 private const val IMAGE_WAIT_MS = 3_000L
 
-/**
- * Loads images into the app's cache before a screen shows them, so the skeleton gives way to a
- * complete screen instead of posters popping in. Implemented in `:app` with Coil.
- */
+/** Puts a screen's images in the cache before it shows, so no poster pops in. Coil in `:app`. */
 interface ImagePreloader {
-    /** Returns when every image is loaded or failed, or after 3 s (`IMAGE_WAIT_MS`). */
+    /** Returns when every image is loaded or failed, or after 3 s. */
     suspend fun preload(urls: List<String>)
 }
 
 /**
- * Runs [load] for each distinct URL in parallel and returns when all are done or after
- * [IMAGE_WAIT_MS]. [load] reports a failed image by returning, not by throwing: a broken poster
- * must not block or fail the screen.
+ * [load] each distinct URL in parallel, for at most [IMAGE_WAIT_MS]. [load] must return, not
+ * throw, on a failed image.
  */
 suspend fun preloadImages(urls: List<String>, load: suspend (String) -> Unit) {
     if (urls.isEmpty()) return

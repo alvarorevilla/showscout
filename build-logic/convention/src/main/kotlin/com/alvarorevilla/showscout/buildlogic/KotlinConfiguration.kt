@@ -4,27 +4,13 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
-/**
- * Suffix of every test compilation task (`compileTestKotlin`, `compileDebugUnitTestKotlin`,
- * `compileDebugAndroidTestKotlin`); production tasks never end with it.
- */
+/** Suffix of every test compilation task, never of a production one. */
 private const val TEST_COMPILATION_SUFFIX = "TestKotlin"
 
-/**
- * Coroutine test APIs (`advanceUntilIdle`, `advanceTimeBy`, `runCurrent`, `setMain`) are marked
- * experimental, yet they are the standard way to test coroutines. Tests opt in once here;
- * production code must opt in explicitly where it uses experimental APIs.
- */
+/** The coroutine test APIs are experimental but standard: tests opt in once, here. */
 private const val EXPERIMENTAL_COROUTINES_API = "kotlinx.coroutines.ExperimentalCoroutinesApi"
 
-/**
- * Kotlin compiler options for every module (Android and JVM):
- * - JVM 17 bytecode, matching the Java compile options.
- * - Warnings are errors, so the codebase never accumulates them.
- * - Progressive mode: deprecations and fixes of the language apply now, not at the next major
- *   version, so an upgrade never surfaces a backlog of them.
- * - Test compilations opt in to the experimental coroutine test APIs.
- */
+/** JVM 17 bytecode, warnings as errors, progressive mode, and the coroutine test opt-in. */
 internal fun Project.configureKotlin() {
     tasks.withType<KotlinJvmCompile>().configureEach {
         compilerOptions {

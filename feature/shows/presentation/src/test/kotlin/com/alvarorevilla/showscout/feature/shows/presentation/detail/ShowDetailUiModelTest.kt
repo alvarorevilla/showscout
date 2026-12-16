@@ -13,10 +13,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
 
-/**
- * What the mapper derives; dates, days and numbers stay raw for the UI to format. Dates of Colin
- * From Accounts (TVMaze 64860), a "from" result that has ended.
- */
+/** What the mapper derives; dates, days and numbers stay raw for the UI to format. */
 class ShowDetailUiModelTest {
 
     @Test

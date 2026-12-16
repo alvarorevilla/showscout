@@ -35,10 +35,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * One reference image per `Scout*` component and variant, in light and dark. Re-record with
- * `recordRoborazziDebug` only after an intended visual change, and review the image diff in the PR.
- */
+/** One reference image per `Scout*` component and variant, in light and dark. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
@@ -67,7 +64,7 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         val noSearch: () -> Unit = {}
         Column(Modifier.width(BAR_WIDTH)) {
             ScoutSearchField(
-                TextFieldState(EMPTY),
+                TextFieldState(EMPTY_FIELD),
                 noSearch,
                 placeholder = HINT,
                 Modifier.fillMaxWidth()
@@ -113,8 +110,8 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
     @Test
     fun `GIVEN icon buttons WHEN rendered THEN match the reference`() = capture(ICON_BUTTONS) {
         Row {
-            ScoutIconButton(ScoutIcons.LightMode, contentDescription = LABEL, onClick = {})
-            ScoutIconButton(ScoutIcons.DarkMode, contentDescription = LABEL, onClick = {})
+            ScoutIconButton(ScoutIcons.Back, contentDescription = LABEL, onClick = {})
+            ScoutIconButton(ScoutIcons.Clear, contentDescription = LABEL, onClick = {})
         }
     }
 
@@ -152,7 +149,7 @@ class DesignSystemScreenshotTest(private val darkTheme: Boolean) {
         private const val RATING = 8.0
         private const val LABEL = "Retry"
         private const val TITLE = "ShowScout"
-        private const val EMPTY = ""
+        private const val EMPTY_FIELD = ""
         private const val QUERY = "from"
         private const val HINT = "Search for a show"
         private val BAR_WIDTH = 360.dp
@@ -167,7 +164,7 @@ private fun ScoutIconsSample() {
     val icons = with(ScoutIcons) {
         listOf(
             Search, Clear, Back, Offline, Error, NoResults,
-            Star, Poster, BrokenImage, LightMode, DarkMode
+            Star, Poster, BrokenImage
         )
     }
     Row { icons.forEach { icon -> Icon(icon, contentDescription = null) } }

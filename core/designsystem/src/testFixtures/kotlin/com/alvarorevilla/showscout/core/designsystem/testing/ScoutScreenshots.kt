@@ -16,23 +16,19 @@ import coil3.annotation.DelicateCoilApi
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 
-private const val DIR = "src/test/screenshots/"
-private const val PNG = ".png"
-private const val LIGHT = "_light"
-private const val DARK = "_dark"
-private const val CAPTURED = "captured"
+private const val REFERENCE_DIR = "src/test/screenshots/"
+private const val REFERENCE_EXTENSION = ".png"
+private const val LIGHT_SUFFIX = "_light"
+private const val DARK_SUFFIX = "_dark"
+private const val CAPTURED_TAG = "captured"
 private const val SHIMMER_HALF_SWEEP_MS = 600L
 private val ComponentPadding = 8.dp
 
-/**
- * Shared setup of the screenshot tests: one fixed device, light and dark, and the capture itself.
- * Every screenshot test is a `ParameterizedRobolectricTestRunner` over [THEMES].
- */
+/** Shared setup of the screenshot tests: one fixed device, light and dark, and the capture. */
 object ScoutScreenshots {
     /** Fixed device: deterministic output. */
     const val DEVICE_QUALIFIERS: String = "w411dp-h891dp-xxhdpi"
 
-    /** Parameter name shown in the test report. */
     const val THEME_PARAMETER: String = "dark={0}"
 
     /** Light, then dark. */
@@ -40,10 +36,8 @@ object ScoutScreenshots {
 }
 
 /**
- * Renders [content] in `ScoutTheme` (light or dark, fixed by [darkTheme], never the machine's
- * setting) with the clock frozen half a shimmer sweep in (deterministic, the highlight visible)
- * and the [posters] in the memory cache, and saves `src/test/screenshots/<name>_<light|dark>.png`.
- * Coil's loader is process-wide, so it is reset after the capture: no later test inherits it.
+ * Renders [content] in `ScoutTheme` with the clock frozen half a shimmer sweep in and [posters]
+ * cached, and saves `src/test/screenshots/<name>_<light|dark>.png`.
  */
 @OptIn(DelicateCoilApi::class) // SingletonImageLoader.reset
 fun ComposeContentTestRule.captureScout(
@@ -60,7 +54,7 @@ fun ComposeContentTestRule.captureScout(
         setContent {
             ScoutTheme(darkTheme = darkTheme) {
                 when (capture) {
-                    Capture.Component -> Surface(Modifier.testTag(CAPTURED)) {
+                    Capture.Component -> Surface(Modifier.testTag(CAPTURED_TAG)) {
                         Column(Modifier.padding(ComponentPadding)) { content() }
                     }
 
@@ -69,8 +63,9 @@ fun ComposeContentTestRule.captureScout(
             }
         }
         mainClock.advanceTimeBy(SHIMMER_HALF_SWEEP_MS)
-        val node = if (capture == Capture.Component) onNodeWithTag(CAPTURED) else onRoot()
-        node.captureRoboImage("$DIR$name${if (darkTheme) DARK else LIGHT}$PNG")
+        val node = if (capture == Capture.Component) onNodeWithTag(CAPTURED_TAG) else onRoot()
+        val theme = if (darkTheme) DARK_SUFFIX else LIGHT_SUFFIX
+        node.captureRoboImage("$REFERENCE_DIR$name$theme$REFERENCE_EXTENSION")
     } finally {
         // The capture's loader is process-wide: the next test in this JVM starts without it.
         SingletonImageLoader.reset()

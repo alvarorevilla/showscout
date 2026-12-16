@@ -68,11 +68,7 @@ private const val SKELETON_WIDE_LINE = 0.9f
 private val ValueLineWidth = Modifier.width(SkeletonLineWidth)
 private val ParagraphLineWidth = Modifier.fillMaxWidth(SKELETON_WIDE_LINE)
 
-/**
- * Stateful entry point: the ViewModel for [showId] (assisted injection; one per back-stack entry,
- * cleared when the entry is popped), state with the lifecycle, and effects turned into navigation
- * and snackbars. No rendering logic.
- */
+/** One ViewModel per back-stack entry, cleared when the entry is popped. */
 @Composable
 internal fun DetailRoute(
     showId: Int,
@@ -99,11 +95,7 @@ internal fun DetailRoute(
     )
 }
 
-/**
- * Stateless rendering of [DetailState]; every user action is reported as a [DetailEvent].
- * [knownName] is the name known from the tapped row: the top bar shows it until the loaded show's
- * name is there.
- */
+/** [knownName], from the tapped row, fills the top bar until the show loads. */
 @Composable
 internal fun DetailScreen(
     knownName: String,
@@ -123,12 +115,10 @@ internal fun DetailScreen(
         },
         snackbarState = snackbarState
     ) { padding ->
-        // Edge to edge: the content scrolls under the navigation bar, so the bottom inset goes
-        // inside the scroll; the error pads by it outside its own scroll.
+        // Edge to edge: the bottom inset goes inside the scroll. See decision "Edge-to-edge lists".
         val bottomInset = padding.calculateBottomPadding()
         Box(Modifier.padding(framePadding(padding)).fillMaxSize()) {
             when (content) {
-                // The loading delay: nothing, so a cached show appears without a skeleton flash.
                 DetailContent.Starting -> Unit
 
                 DetailContent.Loading -> DetailSkeleton()
@@ -151,10 +141,6 @@ internal fun DetailScreen(
     }
 }
 
-/**
- * The loaded show: header, summary and details, scrolling edge to edge, so [bottomInset] pads the
- * end of the scroll, not the screen.
- */
 @Composable
 private fun DetailBody(
     show: ShowDetailUiModel,
@@ -176,19 +162,13 @@ private fun DetailBody(
     }
 }
 
-/** The show's summary under its heading. */
 @Composable
 private fun SummarySection(summary: String, modifier: Modifier = Modifier) =
     Section(title = stringResource(R.string.detail_summary), modifier = modifier) {
         DetailText(summary)
     }
 
-/**
- * Poster beside name, years, rating · network, genres and the links: the important data fits on
- * the first screen, also in landscape and at 200 % font. The links start where the text above
- * them starts. *Rejected:* the links at the end of the screen, below the details, where they
- * would be found only by scrolling.
- */
+/** Fits the important data on the first screen. See decision "Detail layout". */
 @Composable
 private fun Header(
     show: ShowDetailUiModel,
@@ -198,21 +178,18 @@ private fun Header(
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
         ScoutAsyncImage(
             url = show.posterUrl,
-            // Decorative: the name next to it says what it is.
             contentDescription = null,
             modifier = Modifier
                 .size(width = PosterWidth, height = PosterHeight)
                 .clip(PosterShape)
         )
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-            // Not a heading: the top bar's title already is, and TalkBack's heading list would
-            // have the name twice.
+            // Not a heading: the top bar's title is, so TalkBack would list the name twice.
             ScoutText(
                 text = show.name,
                 modifier = Modifier.testTag(DetailTestTags.NAME),
                 style = ScoutTheme.typography.headlineSmall
             )
-            // Years, rating · network and genres: one TalkBack item; the name stays its own item.
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.spacedBy(LineSpacing)
@@ -250,13 +227,7 @@ private fun RatingAndNetwork(show: ShowDetailUiModel, modifier: Modifier = Modif
     }
 }
 
-/**
- * Loading version of the detail, line for line: the header's poster and its four lines, then the
- * "Summary" heading and its text. Each bar sits in a box as tall as the real line (the line height
- * of the text style it stands for, read from the theme), so nothing moves when the data replaces
- * it. One "Loading show" node for TalkBack, a polite live region as in search: it replaces the
- * content without moving focus, so TalkBack says it on its own.
- */
+/** The detail's shape line for line, each bar as tall as its line; one polite "Loading show". */
 @Composable
 private fun DetailSkeleton(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.detail_loading)
@@ -283,7 +254,6 @@ private fun DetailSkeleton(modifier: Modifier = Modifier) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
             SkeletonLine(sectionLine, BodyBarHeight, ValueLineWidth)
-            // Lines of one paragraph: no spacing between them, as in the real text.
             Column {
                 repeat(SKELETON_SUMMARY_LINES) {
                     SkeletonLine(bodyLine, BodyBarHeight, ParagraphLineWidth)

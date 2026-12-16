@@ -12,12 +12,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * Only a return to online retries; the current state when observation starts does not, except
- * once for a screen the user returns to with a connectivity error on it. A reconnection retries at
- * once if the content waits for the network; if a load is in flight then, only that load's outcome
- * may use the retry, and any other content, another load included, drops it.
- */
+/** A reconnection retries once; a return to the screen retries only an error already on it. */
 class NetworkMonitorTest {
 
     private val online = MutableStateFlow(true)

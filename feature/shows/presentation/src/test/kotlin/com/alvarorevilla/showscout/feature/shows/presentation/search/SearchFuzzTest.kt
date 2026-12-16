@@ -2,7 +2,6 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
@@ -11,8 +10,6 @@ import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.random.Random
@@ -34,45 +31,20 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Test
 
-/**
- * The whole search pipeline under random use, with virtual time: typing (texts with spaces, a
- * no-break space, one character, blank; its snapshot apply sometimes one operation late, as Compose
- * sends it at the next frame), random waits, Retry, keyboard Search, reconnections and random
- * failures and delays, for a fixed list of seeds (deterministic, and fast in virtual time).
- *
- * Each seed runs twice, each time on a fresh main dispatcher, so nothing of one run leaks into the
- * next:
- * - queued, as the other search tests: every coroutine waits for its turn;
- * - eager, as `Dispatchers.Main.immediate` is on a phone: each state reaches the screen before the
- *   next input, so it can be checked against the field at that very moment.
- *
- * Oracles:
- * - every state's content belongs to its own query; with the eager dispatcher, also to the field's
- *   text at the moment the screen receives it;
- * - no superseded request completes: a newer search or a Retry cancelled it;
- * - once idle, the content is the field's: the highly rated list, the hint, or the answer to the
- *   last request, which was for the field's text.
- */
+/** Under random use, content always matches the field's text; no superseded request completes. */
 class SearchFuzzTest {
 
     private val violations = mutableListOf<String>()
     private lateinit var viewModel: SearchViewModel
 
-    /**
-     * Each new search the screen shows, and each Retry, moves the epoch on: a request of an older
-     * epoch must not complete afterwards, not even at the very instant the epoch moved.
-     */
+    /** Moved on by each new search shown and each Retry; no older epoch's request completes. */
     private var epoch = 0
-    private var shownQuery = EMPTY_QUERY
+    private var shownQuery = BLANK_QUERY
 
-    /**
-     * A text typed whose snapshot apply is not sent yet: Compose sends it at the next frame, so
-     * results, Retry or Search can come first. Sent after the next wait, or with the next text
-     * typed and applied at once.
-     */
+    /** A typed text whose snapshot apply waits for the next frame, as Compose sends it. */
     private var applyPending = false
 
-    private val fieldQuery get() = SearchQuery.normalize(viewModel.query.text.toString())
+    private val fieldQuery get() = SearchQuery.normalize(viewModel.searchField.text.toString())
 
     @After
     fun tearDown() = Dispatchers.resetMain()
@@ -87,7 +59,7 @@ class SearchFuzzTest {
             listOf(QUEUED, EAGER).forEach { eager ->
                 violations.clear()
                 epoch = 0
-                shownQuery = EMPTY_QUERY
+                shownQuery = BLANK_QUERY
                 applyPending = false
                 val main = if (eager) UnconfinedTestDispatcher() else StandardTestDispatcher()
                 Dispatchers.setMain(main)
@@ -113,12 +85,10 @@ class SearchFuzzTest {
         val random = Random(seed)
         val repository = SpyRepository(Random(seed * SEED_SPREAD + SEED_OFFSET))
         val networkMonitor = TestNetworkMonitor(online = true)
-        viewModel = SearchViewModel(
-            SavedStateHandle(),
-            SearchShowsUseCase(repository),
-            GetHighlyRatedShowsUseCase(repository),
-            networkMonitor,
-            FakeImagePreloader(delayMs = random.nextLong(0, MAX_PRELOAD_MS))
+        viewModel = searchViewModel(
+            repository,
+            networkMonitor = networkMonitor,
+            imagePreloader = FakeImagePreloader(delayMs = random.nextLong(0, MAX_PRELOAD_MS))
         )
         // Unconfined: sees each state the screen would get, as it gets it.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -151,7 +121,7 @@ class SearchFuzzTest {
         val applyDue = applyPending && operation == WAIT
         when (operation) {
             in TYPING -> {
-                viewModel.query.setTextAndPlaceCursorAtEnd(TEXTS[random.nextInt(TEXTS.size)])
+                viewModel.searchField.setTextAndPlaceCursorAtEnd(TEXTS[random.nextInt(TEXTS.size)])
                 if (random.nextInt(DEFERRED_APPLY_ODDS) == 0) {
                     applyPending = true
                 } else {
@@ -275,7 +245,6 @@ class SearchFuzzTest {
         const val MAX_INDEX_MS = 400L
         const val FAILURE_ODDS = 4
         const val DEFERRED_APPLY_ODDS = 3
-        const val EMPTY_QUERY = ""
         const val RESULT_PREFIX = "R:"
         const val HIGHLY_RATED_NAME = "TOP"
         const val EMITTED = "emitted"
@@ -291,8 +260,8 @@ class SearchFuzzTest {
 
         /** With spaces, a no-break space, one character and blank, as typed or pasted. */
         val TEXTS = listOf(
-            EMPTY_QUERY,
-            SPACE,
+            BLANK_QUERY,
+            BLANK_TEXT,
             ONE_CHARACTER,
             TWO_CHARACTERS,
             TWO_CHARACTERS_SPACE,
@@ -304,7 +273,7 @@ class SearchFuzzTest {
             TWO_WORDS_TWO_SPACES,
             TWO_WORDS_NO_BREAK_SPACE
         )
-        const val SPACE = " "
+        const val BLANK_TEXT = " "
         const val ONE_CHARACTER = "f"
         const val TWO_CHARACTERS = "fr"
         const val TWO_CHARACTERS_SPACE = "fr "

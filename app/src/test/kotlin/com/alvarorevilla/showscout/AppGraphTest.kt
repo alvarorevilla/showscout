@@ -17,12 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * The real Hilt graph of the app (every production module, only the base URL replaced by
- * [TestBaseUrlModule]) provides the repository the screens inject and the Logger of its build type.
- * Dagger only validates requested bindings, so a missing or wrong one would otherwise surface only
- * at runtime.
- */
+/** The real Hilt graph provides what screens inject; Dagger validates only requested bindings. */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class)
@@ -48,9 +43,7 @@ class AppGraphTest {
 
     @Test
     fun `GIVEN the app graph WHEN injecting the repository THEN it resolves to the data layer's`() {
-        // Then: the binding from :feature:shows:data is in the graph. Screens share its caches
-        // because the caches are @Singleton (Konsist: NamingRulesTest); the stateless repository is
-        // not scoped.
+        // Then: the binding from :feature:shows:data (its caches are the @Singleton part)
         assertEquals(REPOSITORY_IMPL, repository::class.simpleName)
     }
 

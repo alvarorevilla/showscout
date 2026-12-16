@@ -17,13 +17,7 @@ private const val LOCATION_SEPARATOR = ":"
 private val assertion = Regex(Regex.escape(NOT_NULL_ASSERTION))
 private val templateExpression = Regex(TEMPLATE_EXPRESSION_PATTERN)
 
-/**
- * No `!!` anywhere, tests and build scripts included. A `!!` turns an unexpected null into a crash
- * without context (in tests, an NPE instead of a failure message). detekt's typed rule
- * (`UnsafeCallOnNullableType`) sees production sources only: it skips tests by default and never
- * reads build scripts, so this test enforces it everywhere: every `.kt` and `.kts` file, ignoring
- * strings, char literals and comments.
- */
+/** No `!!` in any `.kt` or `.kts` file: detekt's typed rule skips tests and build scripts. */
 class NotNullAssertionRulesTest {
 
     @Test
@@ -74,11 +68,8 @@ class NotNullAssertionRulesTest {
     }
 
     /**
-     * 1-based lines with a `!!` in code: outside strings, chars and comments, plus inside the
-     * `${...}` expressions of string templates, which are code too.
-     *
-     * Known limits, documented instead of handled: a `!!` between the inner and the outer end of a
-     * nested block comment, or inside a backticked name, would be reported (none exist).
+     * 1-based lines with a `!!` in code, `${...}` templates included. Known limit: a `!!` inside a
+     * nested block comment or a backticked name would be reported (none exist).
      */
     private fun notNullAssertionLines(text: String): List<Int> {
         val code = text.codeOnly()

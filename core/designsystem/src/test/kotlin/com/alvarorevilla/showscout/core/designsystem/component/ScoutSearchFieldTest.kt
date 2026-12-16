@@ -26,10 +26,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The field searches from the keyboard and clears itself with a 48 dp button; its text is a
- * `TextFieldState`.
- */
+/** The field searches from the keyboard and clears itself with a 48 dp button. */
 @RunWith(AndroidJUnit4::class)
 class ScoutSearchFieldTest {
 
@@ -86,7 +83,7 @@ class ScoutSearchFieldTest {
         composeRule.onNodeWithContentDescription(clearDescription).performClick()
 
         // Then
-        assertEquals(EMPTY, field.text.toString())
+        assertEquals(EMPTY_FIELD, field.text.toString())
         composeRule.onNodeWithContentDescription(clearDescription).assertDoesNotExist()
     }
 
@@ -139,12 +136,13 @@ class ScoutSearchFieldTest {
         composeRule.onNodeWithContentDescription(clearDescription).performClick()
 
         // Then: the clear button is gone; the focus goes to the field, not lost
+        composeRule.onNodeWithContentDescription(clearDescription).assertDoesNotExist()
         composeRule.onNodeWithTag(FIELD).assertIsFocused()
     }
 
     private companion object {
         const val FIELD = "field"
-        const val EMPTY = ""
+        const val EMPTY_FIELD = ""
         const val QUERY = "from"
         const val PLACEHOLDER = "Search for a show"
     }

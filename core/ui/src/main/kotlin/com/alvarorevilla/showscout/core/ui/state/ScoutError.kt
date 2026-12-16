@@ -27,27 +27,17 @@ import com.alvarorevilla.showscout.core.ui.error.toErrorUi
 
 private val NoteSpacing = 8.dp
 
-/**
- * Lines of even length for the short centered texts, so no word is left alone on the last line
- * ("connection.", "back."). *Rejected:* the default greedy breaking, which fills each line and
- * leaves a widow; narrower text, which would only move the break for one width and font scale.
- */
+/** Lines of even length, so no word is left alone on the last line of a centered text. */
 private val BalancedLines = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced)
 
-/** Test tags of the error state's icon, one per icon. */
 internal object ScoutErrorTestTags {
     const val OFFLINE_ICON = "scout_error_offline_icon"
     const val ERROR_ICON = "scout_error_icon"
 }
 
 /**
- * Error state. The message (with the auto-retry note) is one polite live region, so TalkBack
- * announces it when it appears. The action follows [ErrorUi.recovery]: Back when retrying cannot
- * help (if [onBack] is given; a start screen has nowhere to go and offers Retry), Retry otherwise.
- *
- * A network error promises an automatic retry, and shows the offline icon, only while
- * [isOffline]: the retry runs on a reconnection, so while online none is coming. *Rejected:* the
- * note and the icon on every network error, a promise nothing keeps while online.
+ * Error state, announced once by TalkBack. The automatic-retry note and offline icon show only
+ * while [isOffline]; without [onBack], Back becomes Retry. See decision "Automatic-retry note".
  */
 @Composable
 fun ScoutError(
@@ -64,7 +54,6 @@ fun ScoutError(
         modifier = modifier,
         iconModifier = Modifier.testTag(icon.testTag)
     ) {
-        // One announced node: the message and, for a network error while offline, the note.
         val announced = Modifier.semantics(mergeDescendants = true) {
             liveRegion = LiveRegionMode.Polite
         }
@@ -87,8 +76,7 @@ fun ScoutError(
                 )
             }
         }
-        // Exhaustive: a new recovery must decide its button here. GoBack on a screen with nowhere
-        // to go back (the start screen) offers Retry instead.
+        // Exhaustive, so a new recovery must decide its button here.
         val back = when (error.recovery) {
             Recovery.GoBack -> onBack
             Recovery.Retry, Recovery.RetryWhenOnline -> null
@@ -101,17 +89,12 @@ fun ScoutError(
     }
 }
 
-/**
- * The icon drawn over the error, with its test tag: chosen together, so they never disagree.
- */
+/** The icon and its test tag, chosen together so they never disagree. */
 private enum class ErrorIcon(val testTag: String) {
-    /** A network error while the device is offline. */
     Offline(ScoutErrorTestTags.OFFLINE_ICON),
 
-    /** Any other case. */
     Generic(ScoutErrorTestTags.ERROR_ICON);
 
-    /** Its image (read from resources, so only in composition). */
     val vector: ImageVector
         @Composable get() = when (this) {
             Offline -> ScoutIcons.Offline

@@ -86,7 +86,7 @@ class ShowMapperTest {
             id = ID,
             name = NAME,
             ended = NOT_A_DATE,
-            schedule = ScheduleDto(time = NOT_A_TIME, days = listOf(MONDAY))
+            schedule = ScheduleDto(time = NOT_A_TIME, days = listOf(AIR_DAY))
         )
 
         // When
@@ -293,7 +293,7 @@ class ShowMapperTest {
                 imdbUrl = null,
                 posterSmallUrl = null,
                 posterLargeUrl = null,
-                summary = EMPTY
+                summary = BLANK_SUMMARY
             ),
             show
         )
@@ -390,13 +390,13 @@ class ShowMapperTest {
         const val ID = 1
         const val NAME = "FROM"
         const val BLANK = "  "
-        const val EMPTY = ""
+        const val BLANK_SUMMARY = ""
         const val RUNTIME = 60
         const val AVERAGE_RUNTIME = 62
         const val ENDED_TEXT = "2020-04-27"
         const val NOT_A_DATE = "garbage"
         const val NOT_A_TIME = "25:99"
-        const val MONDAY = "Monday"
+        const val AIR_DAY = "Monday"
         val ENDED_DATE: LocalDate = LocalDate.of(2020, 4, 27)
         val FROM_DARKNESS_ENDED: LocalDate = LocalDate.of(2015, 10, 25)
         val FROM_PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
@@ -446,10 +446,7 @@ class ShowMapperTest {
             "mysterious newcomers."
         const val CLEAN_SUMMARY = "FROM is a horror & mystery about \"a town that traps\" é"
 
-        /**
-         * Real detail: no `network`, so the web channel names it; no time, runtime from the
-         * average.
-         */
+        /** Real detail: the web channel as network, no time, runtime from the average. */
         val FROM = Show(
             id = FROM_ID,
             name = NAME,

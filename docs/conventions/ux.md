@@ -22,7 +22,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutIcons` / `ScoutIcon` | `:core:designsystem` | The icon set used by the app, and the icon composable |
 | `ScoutText` / `ScoutTheme.typography` / `ScoutTheme.colors` | `:core:designsystem` | Text and the theme's text styles and color roles, without importing Material |
 | `ScoutLinkButton` | `:core:designsystem` | Drawn like a text button, read as a link (its accessibility text carries the URL as a `LinkAnnotation.Url`); opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb); `ScoutLinkButtonDefaults.StartAlignedContentPadding` lines its text up with the text above |
-| `ScoutIconButton` | `:core:designsystem` | `IconButton` for top-bar actions (the theme switch), 48 dp target |
+| `ScoutIconButton` | `:core:designsystem` | `IconButton` for the top bar's back and the search field's clear, 48 dp target; internal to the design system |
 | `AppLocale` / `appPluralStringResource` | `:core:designsystem` | Not a component: the one formatting locale (`Locale.US`) and the plural strings resolved with it (through the private `appResources()`), for every string with a number |
 | `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
 | `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0 out of 10" (search row and detail) |
@@ -34,9 +34,9 @@ Why: one place for look and behavior, own components distinguishable from Materi
 
 ## States
 ### Top bar of the search screen
-One action at the top right (the theme switch, `ThemeSettings.ThemeSwitch`): the icon of the current theme (sun/moon, light ↔ dark). There is
-no language switch: the app is English only, like TVMaze's content. Its label says the state and what a tap does ("Theme: light. Switch to dark."), and TalkBack reads it as a switch with its state ("Dark theme off", `Role.Switch`); 48 dp touch targets. The choice survives restarts, the splash included (Android 12+); the query and results survive the change, which
-happens in one frame.
+The title only, no actions: the theme follows the system's light or dark mode (decision "Theme follows the system"),
+and there is no language switch: the app is English only, like TVMaze's content. A light/dark change from the system
+redraws in place, in one frame; the query and results survive it.
 
 ### Search (`SearchContent`)
 | State | When | UI |
@@ -73,7 +73,7 @@ show is not running, or it ended the year it started) and full dates in English 
 | Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
 | Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the highly rated list over a typed query |
 | Loading | Answer in < 150 ms (cache) | No skeleton; result shown directly |
-| Loading | New query while loading | Previous request cancelled; its result never shown |
+| Loading | New query while loading | Previous request canceled; its result never shown |
 | Error | No connection (the monitor reports offline) | "Can’t reach the network. Check your connection.", the note "We’ll try again automatically when the connection comes back." and Retry; **retries automatically when back online** |
 | Error | A connection failed while the device reports online | The same message and Retry, no note: no reconnection is coming, so nothing would retry by itself |
 | Error | Rate limited (429), server (5xx), unknown | Message + Retry |

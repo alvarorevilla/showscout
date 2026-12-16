@@ -9,7 +9,7 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
 private const val PREVIEW_TITLE = "Highly rated"
 
-/** Title of a section of a screen: `titleMedium`, and a heading so TalkBack can jump to it. */
+/** A heading, so TalkBack can jump to it. */
 @Composable
 fun ScoutSectionTitle(text: String, modifier: Modifier = Modifier) {
     ScoutText(

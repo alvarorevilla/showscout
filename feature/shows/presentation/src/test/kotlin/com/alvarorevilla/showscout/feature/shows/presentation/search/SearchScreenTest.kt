@@ -33,12 +33,8 @@ import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
-import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
@@ -50,10 +46,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * Every user action becomes the right event; accessibility of rows and loading; effects never wait
- * for the snackbar; a row's click action is labeled.
- */
+/** Actions become events; rows and loading are accessible; effects never wait for the snackbar. */
 @RunWith(AndroidJUnit4::class)
 class SearchScreenTest {
 
@@ -80,7 +73,7 @@ class SearchScreenTest {
         composeRule.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 ScoutTheme {
-                    SearchScreen(query = field, state = state, onEvent = record)
+                    SearchScreen(searchField = field, state = state, onEvent = record)
                 }
             }
         }
@@ -91,13 +84,7 @@ class SearchScreenTest {
         val repository = FakeShowRepository().apply {
             defaultSearchResult = Outcome.Success(listOf(aShow(id = ROW.id, name = ROW.name)))
         }
-        val viewModel = SearchViewModel(
-            SavedStateHandle(mapOf(KEY_QUERY to QUERY)),
-            SearchShowsUseCase(repository),
-            GetHighlyRatedShowsUseCase(repository),
-            TestNetworkMonitor(),
-            FakeImagePreloader()
-        )
+        val viewModel = searchViewModel(repository, SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
         composeRule.setContent {
             ScoutTheme { SearchRoute(onShowClick = { _, _ -> }, viewModel = viewModel) }
         }
@@ -106,10 +93,9 @@ class SearchScreenTest {
 
         // When: another text, and one frame
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(NEWER_TEXT)
-        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.nextDeviceFrame()
 
-        // Then: the frame that shows the new text shows what a new search shows, never the
-        // previous text's rows
+        // Then: that frame shows what a new search shows, never the previous text's rows
         composeRule.onNodeWithTag(SearchTestTags.FIELD).assert(hasText(NEWER_TEXT))
         composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
@@ -266,13 +252,7 @@ class SearchScreenTest {
     fun `GIVEN a message effect then a navigation effect WHEN delivered THEN navigation at once`() {
         // Given: the route of a real ViewModel; the clock stops, so the snackbar never times out
         val repository = FakeShowRepository()
-        val viewModel = SearchViewModel(
-            SavedStateHandle(),
-            SearchShowsUseCase(repository),
-            GetHighlyRatedShowsUseCase(repository),
-            TestNetworkMonitor(),
-            FakeImagePreloader()
-        )
+        val viewModel = searchViewModel(repository)
         val opened = mutableListOf<Int>()
         composeRule.setContent {
             ScoutTheme {
@@ -541,10 +521,7 @@ class SearchScreenTest {
         composeRule.onNodeWithText(TOO_SHORT_EN).assertExists()
     }
 
-    /**
-     * The row's subtitle height over its one-line name's: the subtitle's line is shorter than the
-     * name's, so above 1 only when it wraps.
-     */
+    /** The subtitle's height over the one-line name's: above 1 only when the subtitle wraps. */
     private fun subtitleToNameHeight(): Float {
         fun height(text: String) = composeRule.onNodeWithText(text, useUnmergedTree = true)
             .getUnclippedBoundsInRoot().height.value
@@ -577,8 +554,8 @@ class SearchScreenTest {
         const val TVMAZE_URL = "https://www.tvmaze.com/"
         const val NAME = "FROM"
         const val YEAR = 2022
-        const val DRAMA = "Drama"
-        const val HORROR = "Horror"
+        const val FIRST_GENRE = "Drama"
+        const val SECOND_GENRE = "Horror"
         const val UNKNOWN_GENRE = "Telenovela"
         const val SUBTITLE_SPOKEN = "2022, Drama, Horror, Telenovela"
         const val RATING = 7.8
@@ -599,7 +576,7 @@ class SearchScreenTest {
                 id = 54723,
                 name = NAME,
                 year = YEAR,
-                genres = listOf(DRAMA, HORROR, UNKNOWN_GENRE),
+                genres = listOf(FIRST_GENRE, SECOND_GENRE, UNKNOWN_GENRE),
                 rating = RATING,
                 posterUrl = null
             )

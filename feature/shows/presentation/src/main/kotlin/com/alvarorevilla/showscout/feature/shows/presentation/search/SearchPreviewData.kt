@@ -14,7 +14,6 @@ private const val MYSTERY = "Mystery"
 private const val FROM_RATING = 7.8
 private const val STRANGERS_RATING = 7.7
 
-/** Sample rows for previews only; screens get real data from the ViewModel. */
 internal val PreviewRows = listOf(
     ShowUiModel(
         FROM_ID,

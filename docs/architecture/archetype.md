@@ -14,7 +14,7 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 | `BaseRepository` | `:core:architecture:data` | `cacheFirst(...)`: read cache → fetch → store only `Success` |
 | `InMemoryCache<K, V>` | `:core:architecture:data` | TTL + at most 50 entries (LRU) + `Mutex` + injected `TimeSource` |
 | `BaseMviViewModel<S, E, R, F>` | `:core:architecture:presentation` | State, user events apart from results, reducer, one-off effects, idempotent `onInitialize()`, `whileObserved(isReturning)` |
-| `withDelayedLoading` · `loadWithSkeleton` · `ImagePreloader` · `retryConnectivityErrors` · `LatestAttemptRunner` | `:core:architecture:presentation` (preloader impl. `:app`, Coil) | Loading only after 150 ms; posters loaded before a screen shows (at most 3 s); the load, preload and fold of every screen in one helper; the automatic retry of connectivity errors; only the latest attempt of a retryable load runs and reaches the screen |
+| `withDelayedLoading` · `loadWithSkeleton` · `ImagePreloader` · `retryConnectivityErrors` · `LatestAttemptRunner` | `:core:architecture:presentation` (preloader impl. `:app`, Coil) | Loading only after 150 ms; posters loaded before a screen shows (at most 3 s); the load, preload and fold of every screen in one helper, as a cold flow; the automatic retry of connectivity errors; only the latest attempt of a retryable load runs and reaches the screen |
 | `AppDispatchers` | `:core:common` | Injectable dispatchers: `io` (the one `safeCall` needs) and `default` (the application scope); `Dispatchers.Main` is replaced by `MainDispatcherRule` in tests |
 | `NetworkMonitor` | `:core:common` (impl. `:core:network`, one shared callback) | `isOnline: Flow<Boolean>`, triggers automatic retry |
 | `Logger` | `:core:common` (impl. `:app`) | Logs the original exception in debug builds |
@@ -22,14 +22,12 @@ Mappers are plain extension functions (`toDomain()`, `toUiModel()`), not a base 
 
 Who uses what:
 ```
-SearchShowsUseCase, GetHighlyRatedShowsUseCase, GetShowUseCase,
-SetThemeModeUseCase ──────────────────────────────── implements ─► UseCase<P, R>
-ObserveSettingsUseCase ───────────────────────────── plain operator fun invoke(): Flow (decision "Settings observation")
+SearchShowsUseCase, GetHighlyRatedShowsUseCase,
+GetShowUseCase ──────────────────────────────────── implements ─► UseCase<P, R>
 ShowRemoteDataSourceImpl ────────────────────────── extends ───► BaseDataSource
 ShowRepositoryImpl ──────────────────────────────── extends ───► BaseRepository
-SettingsRepositoryImpl ──────────────────────────── implements ─► SettingsRepository only (no cache, no Outcome)
 Show{Search,Detail,Index}CacheDataSource ────────── delegates ─► InMemoryCache<K, V>
-SearchViewModel, DetailViewModel, SettingsViewModel ─ extends ─► BaseMviViewModel<S, E, R, F>
+SearchViewModel, DetailViewModel ────────────────── extends ───► BaseMviViewModel<S, E, R, F>
 ```
 
 ### `BaseMviViewModel` contract
@@ -50,7 +48,7 @@ SearchViewModel, DetailViewModel, SettingsViewModel ─ extends ─► BaseMviVi
 ## Rules
 - Use cases MUST implement `UseCase<P, R>` (use `Unit` for no params) and MUST NOT catch.
 - Remote data sources MUST extend `BaseDataSource` and wrap every call in `safeCall`.
-- Repositories that return `Outcome` MUST extend `BaseRepository` (`InheritanceRulesTest`); cached reads MUST use `cacheFirst`. `SettingsRepositoryImpl` implements its port only: no cache, no `Outcome` (decision "Settings repository base").
+- Repositories that return `Outcome` MUST extend `BaseRepository` (`InheritanceRulesTest`); cached reads MUST use `cacheFirst`.
 - Caches MUST delegate to `InMemoryCache`; never a raw `MutableMap` in a data source.
 - ViewModels MUST extend `BaseMviViewModel`, do no work in `init {}`, and change state only through `reduce`.
 - A new base class MUST be justified by at least two concrete users.

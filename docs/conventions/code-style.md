@@ -49,29 +49,28 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
   noun (`DisplayMessage`, `NavigateBack`).
 - **Booleans:** a flag with an `is` form keeps it wherever it is passed (`isReturning`, `isRunning`, `isDebug`).
 - **Log tags:** the logging class's name (`TAG = "ShowRemoteDataSourceImpl"`).
-- **String keys:** feature or module prefix and what the text is, no abbreviations (`scout_back`, `settings_theme_switch`;
+- **String keys:** feature or module prefix and what the text is, no abbreviations (`scout_back`, `search_title`;
   no `cd_` for content descriptions).
 - **Fakes:** names say how a value is chosen or counted (`defaultSearchResult`, `searchResultsByQuery`,
   `searchDelayMsByQuery`, `indexRequestCount`, `writesFail`).
-- **US spelling** in code, comments, docs and strings (behavior, labeled, centered, gray). `cancelled` stays: it is the
-  coroutines API's spelling (`isCancelled`, `CancellationException`).
+- **US spelling** in code, comments, docs and strings (behavior, labeled, centered, gray, canceled, canceling). API
+  names keep their own spelling (`isCancelled`, `CancellationException`, `cancelledQueries`).
 
 ## Visibility
 - **`public` is never written** (owner decision): it is Kotlin's default, so a declaration is public by leaving the
   modifier out; `PublicModifierRulesTest` fails on a written one (detekt's `RedundantVisibilityModifier` reports nothing
   in the detekt version the project runs). A declaration no other module uses is
-  `internal` or `private`. *Rejected:* explicit API mode, which requires `public` on every public declaration of a library
-  module (about 190 modifiers that say nothing in an app).
+  `internal` or `private`. See decision "Visibility modifiers".
 - Implementations, mappers, DTO-facing APIs and stateless screens are `internal` unless another module needs them.
 - Prefer `val` and immutable collections in public APIs; `MutableStateFlow` / `Channel` stay `private`. Test doubles too:
   they record into a private `MutableList` and expose a `List` copy (`RecordingLogger.warnings`,
   `FakeShowRepository.searchedQueries`).
-- **One entry point per presentation module** for `:app`: `showsEntries` for shows, `ThemeSettings` for settings; the
+- **One entry point per presentation module** for `:app`: `showsEntries` for shows; the
   ViewModels, states, events and results are `internal`.
 - **Built only where the invariant is checked:** a data class whose `copy()` could pair values wrongly gets an `internal
   constructor` and `@ConsistentCopyVisibility` (`ErrorUi`, built only by `toErrorUi()`).
 - **Internal for tests:** a declaration its own module's tests read is `internal` instead of `private` (`buildOkHttpClient`,
-  `loggerFor`, `appCompatNightMode`, `KEY_QUERY`, `ScoutAsyncImageTestTags`): `internal` already keeps it out of other
+  `loggerFor`, `KEY_QUERY`, `ScoutAsyncImageTestTags`): `internal` already keeps it out of other
   modules, so no `@VisibleForTesting` (lint-only, and absent from the JVM modules). One that another module's tests read
   stays public and its KDoc says which (`NetworkJson`, `LOADING_DELAY_MS`, `SearchTestTags`, `DetailTestTags`).
 - **Extensions only on receivers they belong to:** a helper for one caller is a plain function (`framePadding(padding)`,
@@ -85,7 +84,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 |---|---|---|
 | `!!` (anywhere, tests and scripts included; `NotNullAssertionRulesTest`) | Crashes on unexpected null; in tests, an NPE instead of a failure message | `?:`, `requireNotNull` inside `safeCall`, nullable types; in tests `checkNotNull` / `assertNotNull` / `assertIs` |
 | `public` (anywhere, tests and scripts included; `PublicModifierRulesTest`) | Kotlin's default: it repeats what the code already says | Leave the modifier out, or narrow to `internal` / `private` |
-| `GlobalScope` (`ForbiddenCallsRulesTest`) | Unstructured, never cancelled | `viewModelScope` |
+| `GlobalScope` (`ForbiddenCallsRulesTest`) | Unstructured, never canceled | `viewModelScope` |
 | `runBlocking` (`ForbiddenCallsRulesTest`; allowed only in the tests listed in [testing](testing.md)) | Freezes the thread it runs on | `suspend` + coroutines; `runTest` in tests |
 | Hardcoded dispatchers in tested classes | Breaks virtual time | `AppDispatchers` |
 | `collectAsState` (`ForbiddenCallsRulesTest`) | Collects while in background | `collectAsStateWithLifecycle` |
@@ -105,8 +104,14 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 - Previews: one per state, light and dark where colors matter.
 
 ## Comments
-- KDoc only on public archetype APIs and non-obvious decisions; explain *why*, not *what*.
-- The rejected alternative is written one way: `*Rejected:* …`, after the reason.
+- **KDoc states intent in 1–3 lines**, and only where the name and signature do not already say it: a KDoc that
+  restates the name goes, and obvious private helpers get none. A grader skims any file and sees its intent in seconds.
+- **Rejected alternatives never go in code** (KDoc or comments); they live in docs, mainly
+  [decisions](../architecture/decisions.md). A KDoc may end with `See decision "X".` when the reason is not obvious.
+- **Inline `//` comments only for a non-obvious why**, in one line where possible. The guard labels stay as written:
+  `// required by the brief: …` marks what the statement asks for, `// hardening: …` a protection beyond it.
+- Tests: one KDoc line per class saying what it proves; a test's name is its documentation. A comment explains only a
+  non-obvious setup, in one line.
 - No commented-out code; no `TODO` without an issue number.
 
 ## Pitfalls

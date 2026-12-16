@@ -13,10 +13,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The planner on its own, with virtual time: which load runs, when, and that each new one cancels
- * the one before. The fetch records every start, cancellation and answer.
- */
+/** Which load the planner runs, when, and that each new one cancels the one before. */
 class SearchLoadPlannerTest {
 
     private val started = mutableListOf<String>()
@@ -30,18 +27,14 @@ class SearchLoadPlannerTest {
         emit(query)
     }
 
-    /** A planner whose results are collected for the rest of the test. */
-    private fun TestScope.plannerFor(initialQuery: String = EMPTY_QUERY): SearchLoadPlanner {
+    private fun TestScope.plannerFor(initialQuery: String = BLANK_QUERY): SearchLoadPlanner {
         val planner = SearchLoadPlanner(initialQuery)
         backgroundScope.launch { planner.results(::fetch).collect { answered += it } }
         runCurrent()
         return planner
     }
 
-    /**
-     * Lets every pending load finish. The collector lives in `backgroundScope`, whose delays
-     * `advanceUntilIdle` does not wait for, so time is moved on explicitly.
-     */
+    /** `advanceUntilIdle` skips `backgroundScope`'s delays, so time is moved on explicitly. */
     private fun TestScope.settle() {
         advanceTimeBy(SETTLE_MS)
         runCurrent()
@@ -71,8 +64,8 @@ class SearchLoadPlannerTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(EMPTY_QUERY), beforeDebounce)
-        assertEquals(listOf(EMPTY_QUERY, QUERY), started)
+        assertEquals(listOf(BLANK_QUERY), beforeDebounce)
+        assertEquals(listOf(BLANK_QUERY, QUERY), started)
     }
 
     @Test
@@ -88,7 +81,7 @@ class SearchLoadPlannerTest {
         settle()
 
         // Then
-        assertEquals(listOf(EMPTY_QUERY, QUERY), started)
+        assertEquals(listOf(BLANK_QUERY, QUERY), started)
     }
 
     @Test
@@ -100,11 +93,11 @@ class SearchLoadPlannerTest {
         // When
         planner.type(ONE_CHARACTER)
         runCurrent()
-        planner.type(EMPTY_QUERY)
+        planner.type(BLANK_QUERY)
         runCurrent()
 
         // Then: both started at once, as typed
-        assertEquals(listOf(QUERY, ONE_CHARACTER, EMPTY_QUERY), started)
+        assertEquals(listOf(QUERY, ONE_CHARACTER, BLANK_QUERY), started)
     }
 
     @Test
@@ -117,10 +110,11 @@ class SearchLoadPlannerTest {
             // When
             planner.type(NEWER_QUERY)
             runCurrent()
+            val cancelledAtOnce = cancelled.toList()
+            settle()
 
             // Then
-            assertEquals(listOf(QUERY), cancelled)
-            settle()
+            assertEquals(listOf(QUERY), cancelledAtOnce)
             assertEquals(listOf(NEWER_QUERY), answered)
         }
 
@@ -133,42 +127,28 @@ class SearchLoadPlannerTest {
             planner.type(QUERY)
 
             // When
-            planner.submit(failed = false)
+            planner.submit()
             runCurrent()
             val immediately = started.toList()
             settle()
 
             // Then
-            assertEquals(listOf(EMPTY_QUERY, QUERY), immediately)
-            assertEquals(listOf(EMPTY_QUERY, QUERY), started)
+            assertEquals(listOf(BLANK_QUERY, QUERY), immediately)
+            assertEquals(listOf(BLANK_QUERY, QUERY), started)
         }
 
     @Test
-    fun `GIVEN a search that ran and succeeded WHEN submitted THEN no new load`() = runTest {
+    fun `GIVEN a search that ran WHEN submitted THEN no new load`() = runTest {
         // Given
         val planner = plannerFor(QUERY)
         settle()
 
         // When
-        planner.submit(failed = false)
+        planner.submit()
         settle()
 
         // Then
         assertEquals(listOf(QUERY), started)
-    }
-
-    @Test
-    fun `GIVEN a failed search WHEN submitted THEN the same text again, at once`() = runTest {
-        // Given
-        val planner = plannerFor(QUERY)
-        settle()
-
-        // When
-        planner.submit(failed = true)
-        runCurrent()
-
-        // Then
-        assertEquals(listOf(QUERY, QUERY), started)
     }
 
     @Test
@@ -182,11 +162,13 @@ class SearchLoadPlannerTest {
             // When
             planner.retry()
             runCurrent()
-
-            // Then
-            assertEquals(listOf(QUERY), cancelled)
-            assertEquals(listOf(QUERY, QUERY), started)
+            val cancelledAtOnce = cancelled.toList()
+            val startedAtOnce = started.toList()
             settle()
+
+            // Then: the old load canceled and the same text started in the call, no time passing
+            assertEquals(listOf(QUERY), cancelledAtOnce)
+            assertEquals(listOf(QUERY, QUERY), startedAtOnce)
             assertEquals(listOf(QUERY), answered)
         }
 
@@ -218,7 +200,7 @@ class SearchLoadPlannerTest {
             planner.retry()
             settle()
 
-            // Then: the superseded request was cancelled in the call, not left to complete first
+            // Then: the superseded request was canceled in the call, not left to complete first
             assertEquals(listOf(QUERY), cancelled)
             assertEquals(listOf(QUERY), answered)
         }
@@ -247,7 +229,6 @@ class SearchLoadPlannerTest {
         }
 
     private companion object {
-        const val EMPTY_QUERY = ""
         const val ONE_CHARACTER = "f"
         const val PARTIAL_QUERY = "fr"
         const val QUERY = "from"

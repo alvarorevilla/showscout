@@ -11,13 +11,10 @@ import javax.inject.Inject
 private const val INVALID_SHOW = "The API returned a show without id or name"
 private const val TAG = "ShowRemoteDataSourceImpl"
 private const val ITEMS_DROPPED = "Invalid TVMaze items dropped: "
-private const val OF = " of "
 
-/**
- * TVMaze-backed [ShowRemoteDataSource]. Every call runs inside `safeCall` (io dispatcher, errors
- * mapped once, cancellation rethrown), and mapping happens inside it too, so a mapping failure is
- * a `DataError` and never a crash.
- */
+private const val DROPPED_OF_TOTAL = " of "
+
+/** Maps inside `safeCall` too, so a mapping failure is a `DataError`, never a crash. */
 internal class ShowRemoteDataSourceImpl @Inject constructor(
     private val api: TvMazeApi,
     dispatchers: AppDispatchers,
@@ -25,32 +22,26 @@ internal class ShowRemoteDataSourceImpl @Inject constructor(
 ) : BaseDataSource(dispatchers, logger),
     ShowRemoteDataSource {
 
-    /** Invalid items are dropped and logged; the rest of the list is still shown. */
     override suspend fun searchShows(query: String): ShowOutcome<List<Show>> = safeCall {
         api.searchShows(query).toValidShows { it.show?.toDomain() }
     }
 
-    /** Invalid items are dropped and logged, as in [searchShows]. */
     override suspend fun getShowIndex(): ShowOutcome<List<Show>> = safeCall {
         api.getShowIndex().toValidShows { it.toDomain() }
     }
 
-    /** A single invalid show has nothing to fall back to: it becomes `DataError.Unknown`. */
     override suspend fun getShowById(id: Int): ShowOutcome<Show> = safeCall {
         requireNotNull(api.getShowById(id).toDomain()) { INVALID_SHOW }
     }
 
     /**
-     * Maps every item and keeps the valid ones, each id once: the lists key their rows by id, and
-     * a key used twice crashes a lazy list. The count of invalid items is logged, so a change in
-     * the TVMaze schema that empties every list shows up in the log instead of only as "no
-     * results".
-     * *Rejected:* dropping repeats in presentation, which every list would have to remember.
+     * The valid items, each id once; the count dropped is logged. See decision "Dropped API
+     * items".
      */
     private fun <T> List<T>.toValidShows(toShow: (T) -> Show?): List<Show> {
         val shows = mapNotNull(toShow)
         val dropped = size - shows.size
-        if (dropped > 0) logger.warn(TAG, "$ITEMS_DROPPED$dropped$OF$size")
+        if (dropped > 0) logger.warn(TAG, "$ITEMS_DROPPED$dropped$DROPPED_OF_TOTAL$size")
         return shows.distinctBy(Show::id)
     }
 }

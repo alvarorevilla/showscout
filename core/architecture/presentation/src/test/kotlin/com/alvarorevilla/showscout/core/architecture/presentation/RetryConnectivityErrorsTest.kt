@@ -10,12 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * Only an error a reconnection can fix is retried, once per reconnection, while observed: one on
- * screen at the reconnection, or the outcome of the load in flight across it. Content that settles
- * otherwise, or another load started before that outcome, drops the retry, so a later error that
- * happens while online is never repeated.
- */
+/** A connectivity error is retried once per reconnection, only while observed. */
 class RetryConnectivityErrorsTest {
 
     private val monitor = TestNetworkMonitor(online = true)

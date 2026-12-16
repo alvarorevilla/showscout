@@ -4,11 +4,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
 
-/**
- * Feature presentation modules: Compose library + Hilt, plus what every screen needs:
- * `hiltViewModel()`, `collectAsStateWithLifecycle`, `SavedStateHandle`, and Turbine for effects in
- * ViewModel tests. Navigation 3 is declared by the modules that use it.
- */
+/** Feature presentation modules: Compose library and Hilt, plus what every screen's tests need. */
 class AndroidFeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(libs.pluginId(CatalogPlugin.SHOWSCOUT_ANDROID_LIBRARY_COMPOSE))

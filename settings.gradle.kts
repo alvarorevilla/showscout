@@ -9,8 +9,7 @@ pluginManagement {
 }
 
 plugins {
-    // Lets Gradle download the pinned JDK (gradle/gradle-daemon-jvm.properties) on machines that
-    // do not have it.
+    // Downloads the pinned JDK (gradle/gradle-daemon-jvm.properties) where it is missing.
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
@@ -36,11 +35,5 @@ include(
     ":feature:shows:data",
     ":feature:shows:presentation",
     ":feature:shows:testing"
-)
-include(
-    ":feature:settings:domain",
-    ":feature:settings:data",
-    ":feature:settings:presentation",
-    ":feature:settings:testing"
 )
 include(":architecture-tests")

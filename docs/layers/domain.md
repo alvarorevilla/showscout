@@ -1,4 +1,4 @@
-# Layer — domain (`:feature:shows:domain`, `:feature:settings:domain`)
+# Layer — domain (`:feature:shows:domain`)
 
 ## Responsibilities
 - Define the feature's model (`Show`) and the contract for getting it (`ShowRepository`).
@@ -13,7 +13,7 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 |---|---|
 | `:core:architecture:domain` (`Outcome`, `DataError`, `UseCase`) | `:feature:shows:data`, `:feature:shows:presentation` |
 | `javax.inject` (`@Inject` constructors) | Retrofit, OkHttp, kotlinx.serialization, Compose, `ViewModel` |
-| Kotlin stdlib, coroutines (`Flow` in the settings port) | Any other feature |
+| Kotlin stdlib | Any other feature |
 
 ## Packages
 | Package | Contents |
@@ -23,17 +23,13 @@ Why: the domain is the most stable part of the app. Keeping it free of framework
 | `usecase` | `SearchShowsUseCase`, `GetHighlyRatedShowsUseCase`, `GetShowUseCase` (implement `UseCase<P, R>`) |
 | (root) | `typealias ShowOutcome<T> = Outcome<T, DataError>`: the result of every shows operation, beside the packages that use it |
 
-Settings: `ThemeMode` (`System`, `Light`, `Dark`, with the theme rule `isDark(systemDark)`), `AppSettings(themeMode)`,
-`SettingsRepository` (`settings: Flow<AppSettings>`, `setThemeMode`), `ObserveSettingsUseCase` (a plain
-`operator fun invoke(): Flow<AppSettings>`, decision "Settings observation") and `SetThemeModeUseCase`.
-
 ## Rules
 - Entities MUST be immutable `data class`es with `val`s only; optional data is nullable, essential data non-null.
 - The repository interface MUST live here; its implementation MUST live in data.
 - Use cases MUST implement `UseCase<P, R>`, expose a single `invoke`, and be injected with `@Inject constructor`.
-- Business rules live in the domain: an operation's rule in its use case (the highly rated ranking), a rule on a value in its type (`SearchQuery`: a text shorter than 2 chars after normalizing cannot become a query, so it never reaches the repository; `Show.isRunning`; `ThemeMode.isDark`; `DataError.isConnectivity`).
+- Business rules live in the domain: an operation's rule in its use case (the highly rated ranking), a rule on a value in its type (`SearchQuery`: a text shorter than 2 chars after normalizing cannot become a query, so it never reaches the repository; `Show.isRunning`; `DataError.isConnectivity`).
 - Use cases MUST NOT catch; they propagate the repository `Outcome`.
-- Every public function returning data MUST return `ShowOutcome<T>`. The one exception is settings (decision "Preference errors"): a preference failure has a sound fallback and is logged, so its port returns `Flow<AppSettings>` and `Unit`.
+- Every public function returning data MUST return `ShowOutcome<T>`.
 - Magic numbers MUST be named constants (`SearchQuery.MIN_LENGTH = 2`).
 - Values from the API with a rule attached MUST be typed, not compared as strings in other layers (`ShowStatus`).
 - Depends only on `:core:architecture:domain`, `javax.inject` and coroutines.
@@ -63,7 +59,7 @@ Other rules on this page are checked in review.
 ## Tests
 - `SearchShowsUseCaseTest` with `FakeShowRepository` from `:feature:shows:testing` (plus a MockK mock where the statement asks for one): success propagation, failure propagation, cancellation.
 - `SearchQueryTest`: blank, too short, normalized, capped (emoji-safe, no trailing space); `ShowTest`: `isRunning`.
-- `GetHighlyRatedShowsUseCaseTest`, `GetShowUseCaseTest`; `ThemeModeTest`, `AppSettingsTest`, `SettingsUseCasesTest` with `FakeSettingsRepository`.
+- `GetHighlyRatedShowsUseCaseTest`, `GetShowUseCaseTest`.
 
 ## Related
 architecture: [errors](../architecture/errors.md) · [modules](../architecture/modules.md)

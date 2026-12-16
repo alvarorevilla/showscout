@@ -7,24 +7,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 
-/**
- * Connectivity controlled by the test. Backed by a `StateFlow`, so it starts with [online],
- * emits only changes and never repeats a value, like the real monitor.
- */
+/** Connectivity set by the test: a `StateFlow`, so it never repeats a value, like the real one. */
 class TestNetworkMonitor(online: Boolean = true) : NetworkMonitor {
     private val state = MutableStateFlow(online)
 
     override val isOnline: Flow<Boolean> = state
 
-    /** Simulates the device going online or offline. */
     fun setOnline(online: Boolean) {
         state.value = online
     }
 
     /**
-     * The device goes offline and comes back: one reconnection. The offline value is delivered
-     * first ([runCurrent] on [scope]), so collectors see a return to online, not a repeated value.
-     * A member, not a `TestScope` extension: only a test monitor can reconnect.
+     * Offline then online: one reconnection. The offline value is delivered first ([runCurrent]),
+     * so collectors see a return to online, not a repeated value.
      */
     @OptIn(ExperimentalCoroutinesApi::class) // runCurrent
     fun reconnect(scope: TestScope) {

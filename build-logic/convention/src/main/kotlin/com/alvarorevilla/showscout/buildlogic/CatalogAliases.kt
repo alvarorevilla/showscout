@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout.buildlogic
 
-/** Plugin aliases of `gradle/libs.versions.toml` used by the convention plugins. */
 internal object CatalogPlugin {
     const val ANDROID_APPLICATION = "android-application"
     const val ANDROID_LIBRARY = "android-library"
@@ -18,7 +17,6 @@ internal object CatalogPlugin {
     const val SPOTLESS = "spotless"
 }
 
-/** Library aliases of `gradle/libs.versions.toml` used by the convention plugins. */
 internal object CatalogLibrary {
     const val COMPOSE_BOM = "androidx-compose-bom"
     const val COMPOSE_UI_TEST_JUNIT4 = "androidx-compose-ui-test-junit4"
@@ -50,5 +48,4 @@ internal object CatalogVersion {
     const val KTLINT = "ktlint"
 }
 
-/** Name of the version catalog. */
 internal const val LIBS_CATALOG = "libs"

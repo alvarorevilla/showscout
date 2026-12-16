@@ -15,13 +15,13 @@ Dark, back. Re-record the references after an intended visual change with `./gra
 ## Beyond the statement
 What the app does that the statement does not ask for:
 - Highly rated shows on the start screen ([decisions](architecture/decisions.md), "Start screen").
-- Light and dark theme with a switch that is remembered ([decisions](architecture/decisions.md), "Theme switch").
+- Light and dark theme, following the system ([decisions](architecture/decisions.md), "Theme follows the system").
 - A skeleton until the posters on screen are loaded ([ux](conventions/ux.md#loading-skeletons)).
 - Automatic retry when the connection returns ([ux](conventions/ux.md#errors-and-edge-cases-by-element)).
 - Edge-to-edge screens, and screens that slide side by side.
 - TalkBack labels, 48 dp touch targets and text up to 200 % ([ux](conventions/ux.md#accessibility-checklist)).
 - English only, dates and numbers included, whatever the phone's language. The reason is the API: TVMaze has no
-  Spanish (no language parameter; summaries and most titles come in English), so a Spanish interface showed
+  Spanish (no language parameter; summaries and most titles come in English), so a Spanish interface would show
   half-translated screens. If the API served Spanish, the app would ship both languages with a language selector
   ([ux](conventions/ux.md#i18n)).
 

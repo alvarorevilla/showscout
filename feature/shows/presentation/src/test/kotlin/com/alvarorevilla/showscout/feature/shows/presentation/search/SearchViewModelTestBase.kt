@@ -3,22 +3,47 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
+import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
+import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.testing.collectStates
+import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Rule
 
-/**
- * Shared by the search ViewModel tests: the fakes, the ViewModel built after `MainDispatcherRule`,
- * helpers to observe it, and the test values. One class per topic extends it.
- */
+/** The one way the search tests build the ViewModel: online and preloading at once by default. */
+internal fun searchViewModel(
+    repository: ShowRepository,
+    handle: SavedStateHandle = SavedStateHandle(),
+    networkMonitor: NetworkMonitor = TestNetworkMonitor(),
+    imagePreloader: ImagePreloader = FakeImagePreloader()
+) = SearchViewModel(
+    handle,
+    SearchShowsUseCase(repository),
+    GetHighlyRatedShowsUseCase(repository),
+    networkMonitor,
+    imagePreloader
+)
+
+/** The names of the rows on screen: search results or the highly rated list. */
+internal fun SearchContent.shownNames(): List<String> = when (this) {
+    is SearchContent.Success -> shows.map(ShowUiModel::name)
+    is SearchContent.HighlyRated -> shows.map(ShowUiModel::name)
+    else -> emptyList()
+}
+
+/** The fakes, ViewModel, helpers and values shared by the search ViewModel tests. */
 abstract class SearchViewModelTestBase {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
@@ -28,45 +53,48 @@ abstract class SearchViewModelTestBase {
     protected val imagePreloader = FakeImagePreloader()
     internal lateinit var viewModel: SearchViewModel
 
-    /**
-     * After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one.
-     */
+    /** Runs after `MainDispatcherRule`, so `viewModelScope` uses the test dispatcher. */
     @Before
     fun setUp() {
         viewModel = createViewModel(SavedStateHandle())
     }
 
-    internal fun createViewModel(handle: SavedStateHandle) = SearchViewModel(
-        handle,
-        SearchShowsUseCase(repository),
-        GetHighlyRatedShowsUseCase(repository),
-        networkMonitor,
-        imagePreloader
-    )
+    internal fun createViewModel(handle: SavedStateHandle) =
+        searchViewModel(repository, handle, networkMonitor, imagePreloader)
 
     internal val state get() = viewModel.state.value
     internal val content get() = state.content
 
-    /** Starts the pipeline (it begins on first observation) and records every content. */
+    /** Starts the pipeline, which begins on first observation, and records every content. */
     internal fun TestScope.subscribe(): List<SearchContent> =
         collectStates(viewModel.state) { it.content }
 
-    /**
-     * Types into the field as the user does: the field edits the ViewModel's `TextFieldState`, and
-     * the snapshot change is announced, as Compose does on screen, so `snapshotFlow` sees it.
-     */
+    /** Edits the field and announces the snapshot change, as Compose does, for `snapshotFlow`. */
     protected fun type(query: String) {
-        viewModel.query.setTextAndPlaceCursorAtEnd(query)
+        viewModel.searchField.setTextAndPlaceCursorAtEnd(query)
         Snapshot.sendApplyNotifications()
     }
 
-    /** Like [subscribe], recording whole states (query and content together). */
     internal fun TestScope.subscribeStates(): List<SearchState> = collectStates(viewModel.state)
 
-    internal fun SearchState.shows(): List<String> = when (val body = content) {
-        is SearchContent.Success -> body.shows.map(ShowUiModel::name)
-        is SearchContent.HighlyRated -> body.shows.map(ShowUiModel::name)
-        else -> emptyList()
+    /** [query] searched while the screen watched, then the screen left past the 5 s timeout. */
+    protected fun TestScope.searchThenLeave(query: String) {
+        val screen = launch { viewModel.state.collect {} }
+        runCurrent()
+        type(query)
+        advanceUntilIdle()
+        screen.cancel()
+        advanceTimeBy(UPSTREAM_STOPPED_MS)
+    }
+
+    /** The connection drops (at 100 ms) and returns (at 200 ms) while the first load runs. */
+    protected fun TestScope.reconnectDuringTheLoad() {
+        advanceTimeBy(FAST_MS)
+        networkMonitor.setOnline(false)
+        runCurrent()
+        advanceTimeBy(FAST_MS)
+        networkMonitor.setOnline(true)
+        runCurrent()
     }
 
     protected companion object {
@@ -85,13 +113,12 @@ abstract class SearchViewModelTestBase {
         const val SECOND_ID = 4771
         const val SERVER_ERROR = 503
 
-        /** The most a search returns: TVMaze answers at most 10 shows. */
+        /** TVMaze answers a search with at most 10 shows. */
         const val MAX_RESULTS = 10
 
         /** The 8 rows on the first screen, pinned: changing `VISIBLE_ROWS` must fail the test. */
         const val FIRST_SCREEN_ROWS = 8
 
-        /** The row without a poster in the preload tests. */
         const val NO_POSTER_ID = 2
 
         /** From 1 ms before the loading delay to 1 ms after it. */
@@ -104,16 +131,12 @@ abstract class SearchViewModelTestBase {
         const val FAST_MS = 100L
         const val SLOW_MS = 2_000L
 
-        /**
-         * An answer that takes longer than a typing pause: still running when the user types again.
-         */
+        /** Still running when the user types again. */
         const val RUNNING_MS = 200L
 
-        /**
-         * A request still running when the connection drops (at 100 ms) and returns (at 200 ms).
-         */
+        /** Still running when the connection drops (at 100 ms) and returns (at 200 ms). */
         const val IN_FLIGHT_MS = 500L
-        const val SPACE = " "
+        const val TRAILING_SPACE = " "
 
         /** Past the 5 s `WhileSubscribed` timeout: the state is no longer shared. */
         const val UPSTREAM_STOPPED_MS = 6_000L

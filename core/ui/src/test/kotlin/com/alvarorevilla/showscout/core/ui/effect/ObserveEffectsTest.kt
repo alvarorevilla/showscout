@@ -15,10 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Effects are consumed only while the screen is visible (STARTED), once and in order, so a
- * navigation effect is never handled in the background nor lost.
- */
+/** Effects run only while STARTED, once and in order: never in the background, never lost. */
 @RunWith(AndroidJUnit4::class)
 class ObserveEffectsTest {
 
@@ -45,13 +42,14 @@ class ObserveEffectsTest {
         effects.trySend(FIRST)
         effects.trySend(SECOND)
         composeRule.waitForIdle()
-        assertEquals(emptyList(), received)
+        val whileStopped = received.toList()
 
         // When
         composeRule.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
         composeRule.waitForIdle()
 
         // Then
+        assertEquals(emptyList(), whileStopped)
         assertEquals(listOf(FIRST, SECOND), received)
     }
 

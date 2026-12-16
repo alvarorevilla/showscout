@@ -16,10 +16,7 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The start screen's ranking of the TVMaze index. The behavior runs on the fake; the MockK mock
- * only verifies the call (the index once, nothing else).
- */
+/** The start screen's ranking of the TVMaze index; the mock only verifies the one call. */
 class GetHighlyRatedShowsUseCaseTest {
 
     private val repository = FakeShowRepository()
@@ -57,6 +54,20 @@ class GetHighlyRatedShowsUseCaseTest {
 
         // Then
         assertEquals(listOf(SECOND_ID), shows.map(Show::id))
+    }
+
+    @Test
+    fun `GIVEN a show rated 0 WHEN ranking THEN it is kept, last`() = runTest {
+        // Given: 0 is a rating, unlike a missing one
+        repository.indexResult = Outcome.Success(
+            listOf(aShow(id = FIRST_ID, rating = LOWEST_RATING), aShow(id = SECOND_ID))
+        )
+
+        // When
+        val shows = highlyRated()
+
+        // Then
+        assertEquals(listOf(SECOND_ID, FIRST_ID), shows.map(Show::id))
     }
 
     @Test
@@ -123,6 +134,7 @@ class GetHighlyRatedShowsUseCaseTest {
         const val SECOND_ID = 2
         const val THIRD_ID = 3
         const val FOURTH_ID = 4
+        const val LOWEST_RATING = 0.0
         const val LOW = 6.0
         const val HIGH = 8.0
         const val TOP = 9.2

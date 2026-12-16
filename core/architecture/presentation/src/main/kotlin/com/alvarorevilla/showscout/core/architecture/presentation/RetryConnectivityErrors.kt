@@ -8,24 +8,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * The automatic retry of every screen, for `BaseMviViewModel.whileObserved`: an error a
- * reconnection can fix ([DataError.isConnectivity], the domain's rule) is retried once per
- * reconnection, through the same path as the Retry button: at the reconnection if it is on screen
- * then, or when it is the outcome of the load in flight across the reconnection. Any other outcome
- * of that load, or another load started before it, drops the retry, so an error that happens later
- * while online is never repeated.
- *
- * [visibleContent] is what the screen shows, as a stream with the current value first, so an
- * error already replaced by new content is never retried and one that lands later is seen;
- * [errorOf] and [loadInFlight] read it. *Rejected:* see decision "Retry when online".
- *
- * @param isReturning `whileObserved`'s `isReturning`: a connectivity error on screen when the user
- *   comes back online is retried once (a reconnection while nobody observed may have been missed).
- * @param errorOf the error [visibleContent] shows, or `null`.
- * @param loadInFlight the identity of the load in flight in [visibleContent], or `null` if none
- *   loads. It needs a stable `equals` (a string, `Unit`): search passes its query, so a reload of
- *   the same text keeps the retry; detail passes a constant, since a load there is never replaced
- *   by another one while it runs.
+ * Every screen's automatic retry, run from `whileObserved`: [retry] for an error a reconnection can
+ * fix. [loadInFlight] needs a stable `equals`. See decision "Retry when online".
  */
 suspend fun <C> NetworkMonitor.retryConnectivityErrors(
     isReturning: Boolean,

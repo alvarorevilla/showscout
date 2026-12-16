@@ -1,40 +1,25 @@
 package com.alvarorevilla.showscout.core.architecture.domain.error
 
-/**
- * Reason an operation failed, expressed in terms the UI can act on.
- *
- * Closed on purpose: every consumer handles every case with an exhaustive `when`.
- * Produced only by `BaseDataSource.safeCall`; turned into UI only by `toErrorUi()` in `:core:ui`.
- */
+/** Why an operation failed, built only by `BaseDataSource.safeCall`; drawn by `toErrorUi()`. */
 sealed interface DataError {
-    /**
-     * Whether a reconnection can fix it, so the app retries by itself when back online: only
-     * [Network]. The rule lives on the error, so the ViewModels decide from the error they hold.
-     * *Rejected:* reading it back from the UI model's recovery, which would make a render model
-     * the source of a behavior.
-     */
+    /** Whether a reconnection can fix it, so it is retried when back online. */
     val isConnectivity: Boolean get() = this == Network
 
-    /**
-     * No connectivity or the connection failed (any other `IOException`). Retry when back online.
-     */
+    /** No connection, or it failed (any `IOException` but a timeout). */
     data object Network : DataError
 
-    /**
-     * Connected, but the answer did not arrive in time (a socket or call timeout). Not [Network]:
-     * the phone is online, so waiting for a reconnection would never retry.
-     */
+    /** Online, but the answer came too late: no reconnection will retry it. */
     data object Timeout : DataError
 
-    /** HTTP 429: the remote API is throttling requests. Retrying later is expected to succeed. */
+    /** HTTP 429. */
     data object RateLimited : DataError
 
-    /** HTTP 5xx. [code] is kept for diagnostics and tests; the UI shows one server message. */
+    /** HTTP 5xx; the UI shows one message for every [code]. */
     data class Server(val code: Int) : DataError
 
-    /** HTTP 404: the resource does not exist (e.g. a removed show). Retrying cannot succeed. */
+    /** HTTP 404: retrying cannot succeed. */
     data object NotFound : DataError
 
-    /** Anything not classified above (other HTTP codes, parsing errors). Never dropped silently. */
+    /** Any other failure (other HTTP codes, parsing). */
     data object Unknown : DataError
 }

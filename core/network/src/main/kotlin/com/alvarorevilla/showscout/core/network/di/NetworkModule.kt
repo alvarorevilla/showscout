@@ -16,15 +16,11 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 private const val JSON_MEDIA_TYPE = "application/json"
 
-/**
- * The single HTTP stack of the app. One `OkHttpClient` (one connection pool, shared by Coil), one
- * `Json` and one `Retrofit`; feature data modules only create their services from it.
- */
+/** The app's one HTTP stack; Coil shares the `OkHttpClient`, so there is one connection pool. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object NetworkModule {
 
-    /** The app's one JSON configuration, shared with the data tests. */
     @Provides
     fun provideJson(): Json = NetworkJson
 
@@ -42,10 +38,7 @@ internal object NetworkModule {
             .build()
 }
 
-/**
- * OkHttp's default timeouts: no app-specific value to maintain. In debug builds a `BASIC` logging
- * interceptor records method, URL, status and duration; release builds log nothing.
- */
+/** OkHttp's default timeouts; `BASIC` logging in debug only. See decision "HTTP logging". */
 internal fun buildOkHttpClient(isDebug: Boolean): OkHttpClient = OkHttpClient.Builder()
     .apply {
         if (isDebug) {

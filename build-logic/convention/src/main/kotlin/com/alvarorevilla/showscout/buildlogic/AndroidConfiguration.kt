@@ -11,23 +11,15 @@ import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginE
 private const val SCREENSHOTS_DIR = "src/test/screenshots"
 
 /**
- * Types the Compose compiler treats as stable although they come from modules it does not compile
- * (`List`, `java.time`, the domain's `DataError`), so a model holding them is stable and its
- * composables skip by equality. At the repository root, so every module reads the same list.
- * *Rejected:* `@Immutable` wrappers around each model (an annotation per class instead of one list
- * of the foreign types; and a wrapper cannot reach `List` or `LocalDate` themselves).
+ * Foreign types the Compose compiler treats as stable (`List`, `java.time`, `DataError`), one list
+ * for every module. See decision "Compose stability".
  */
 private const val COMPOSE_STABILITY_CONFIG = "compose-stability.conf"
 
-/**
- * `-PcomposeReports` writes the Compose compiler's stability reports and metrics of each module to
- * [COMPOSE_REPORTS_DIR] in its build folder. Off by default: they slow every compilation and are
- * read only when checking stability.
- */
+/** `-PcomposeReports` writes each module's stability reports; off by default (slower builds). */
 private const val COMPOSE_REPORTS_PROPERTY = "composeReports"
 private const val COMPOSE_REPORTS_DIR = "compose-reports"
 
-/** Configuration shared by Android application and library modules. */
 internal fun Project.configureAndroid(extension: CommonExtension) {
     extension.apply {
         compileSdk {
@@ -46,11 +38,7 @@ internal fun Project.configureAndroid(extension: CommonExtension) {
     addBaseTestLibraries()
 }
 
-/**
- * Enables Compose with the compiler plugin (reading [COMPOSE_STABILITY_CONFIG], reports on demand),
- * the BOM and preview tooling, plus the screenshot-test stack: Roborazzi on Robolectric, with
- * reference images committed in [SCREENSHOTS_DIR].
- */
+/** Compose (compiler, BOM, tooling) plus the screenshot-test stack: Roborazzi on Robolectric. */
 internal fun Project.configureCompose(extension: CommonExtension) {
     pluginManager.apply(libs.pluginId(CatalogPlugin.KOTLIN_COMPOSE))
     extension.buildFeatures.compose = true

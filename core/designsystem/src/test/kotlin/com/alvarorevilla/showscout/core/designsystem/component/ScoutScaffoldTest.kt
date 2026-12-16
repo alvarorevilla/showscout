@@ -17,10 +17,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Snackbars through `ScoutSnackbarState` (features never touch Material's host) and the
- * edge-to-edge split of the scaffold's padding.
- */
+/** Snackbars through `ScoutSnackbarState` and the edge-to-edge split of the scaffold's padding. */
 @RunWith(AndroidJUnit4::class)
 class ScoutScaffoldTest {
 

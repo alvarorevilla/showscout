@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -17,21 +16,15 @@ import com.alvarorevilla.showscout.core.designsystem.R
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
-/** Sample title for the preview only. */
 private const val PREVIEW_TITLE = "ShowScout"
 
-/**
- * Top bar of every screen. The title is a heading for TalkBack; the back button (48 dp, labeled)
- * appears only when [onBack] is given, so the start screen cannot show a dead back arrow. [actions]
- * sit at the top right (the search screen's theme switch).
- */
+/** The title is a heading; the back button shows only with [onBack]. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar and its colors are still experimental
 @Composable
 fun ScoutTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {}
+    onBack: (() -> Unit)? = null
 ) {
     TopAppBar(
         title = {
@@ -43,9 +36,7 @@ fun ScoutTopAppBar(
             )
         },
         modifier = modifier,
-        actions = actions,
-        // Transparent: the screen's background shows through and switches theme in one frame.
-        // Material's own container color is animated, so the bar would lag behind the screen.
+        // Material animates its own container color, so the bar would lag a light/dark switch.
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             scrolledContainerColor = Color.Transparent

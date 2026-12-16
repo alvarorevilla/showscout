@@ -31,8 +31,8 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 # Install on a connected device or emulator
 ./gradlew installDebug
 
-# Full check, run before every push (there is no CI)
-./gradlew spotlessCheck detekt detektMain detektTest testDebugUnitTest -Proborazzi.test.verify=true koverVerify koverHtmlReport
+# Unit tests (full pre-push check: docs/conventions/git-workflow.md)
+./gradlew testDebugUnitTest
 
 # End-to-end tests on a connected device
 ./gradlew connectedDebugAndroidTest
@@ -41,15 +41,15 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 ## Decisions
 
 ### Cancellation
-- Every change of the normalized text (trimmed, single spaces), a keyboard Search (unless that search already
-  succeeded) or a Retry starts a new load.
+- Every change of the normalized text (trimmed, single spaces), a keyboard Search (ignored once that search has
+  started; after an error it acts as Retry) or a Retry starts a new load.
 - `flatMapLatest` cancels the running load at once, its HTTP call included.
 - Only typing waits for the 350 ms debounce; Search and Retry run at once.
 - Each result carries its query and the reducer drops any other; the screen also shows content only for the text in
   the field, so a stale result never shows, not even for a frame.
 
 More in [cancellation](docs/architecture/cancellation.md), which follows one search step by step and names the extras
-beyond the brief (theme, automatic retry, image preload, highly rated list).
+beyond the brief (automatic retry, image preload, highly rated list).
 
 ### Cache
 - In memory, one entry per normalized query, case ignored.
@@ -74,10 +74,10 @@ UI, screenshot, architecture and end-to-end tests. `koverVerify` requires 80 % l
 Each requirement and the test that proves it: [requirements](docs/requirements.md).
 
 ## Beyond the statement
-- English only: TVMaze has no Spanish, so a Spanish interface read half translated. If the API served Spanish, the
+- English only: TVMaze has no Spanish, so a Spanish interface would read half translated. If the API served Spanish, the
   app would ship both languages with a language selector.
-- Highly rated shows on the start screen, a light and dark switch that is remembered, and accessibility (TalkBack,
-  48 dp targets, 200 % text). All of them in [extras](docs/screenshots.md#beyond-the-statement).
+- Highly rated shows on the start screen, and accessibility (TalkBack, 48 dp targets, 200 % text). All of them in
+  [extras](docs/screenshots.md#beyond-the-statement).
 
 ## License
 MIT, see [LICENSE](LICENSE). Data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the

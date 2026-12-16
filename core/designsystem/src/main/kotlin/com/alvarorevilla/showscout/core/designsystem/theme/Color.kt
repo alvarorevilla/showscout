@@ -4,25 +4,16 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-/*
- * Brand palette "Cine": an amber accent (cinema, ratings) on graphite and off-white, with pure
- * neutral grays, so nothing looks like Material's default indigo or lilac. Every role is set:
- * a role left out would fall back to Material's baseline purple. Error roles keep Material's red.
- * Contrast (text ≥ 4.5:1, borders ≥ 3:1) is checked by ScoutColorsTest.
- */
+// Brand palette (decision "Brand palette"). Every role is set: one left out would be purple.
 
 internal val Amber = Color(0xFFF5A524)
 
-/** Amber dark enough for text and the star on off-white (the bright amber is ~2:1 there). */
+/** For text and the star on off-white, where the bright amber is ~2:1. */
 internal val AmberDark = Color(0xFF8A5A00)
 private val OnAmber = Color(0xFF221600)
 internal val Graphite = Color(0xFF121212)
 internal val OffWhite = Color(0xFFFAFAF8)
 
-/**
- * Light: off-white surfaces, near-black text, dark amber for text accents (links, star, cursor);
- * filled buttons use the bright amber container with dark text.
- */
 internal val ScoutLightColorScheme = lightColorScheme(
     primary = AmberDark,
     onPrimary = Color(0xFFFFFFFF),
@@ -57,7 +48,6 @@ internal val ScoutLightColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE2E2E0)
 )
 
-/** Dark: graphite surfaces, light gray text, the bright amber for accents and buttons. */
 internal val ScoutDarkColorScheme = darkColorScheme(
     primary = Amber,
     onPrimary = OnAmber,

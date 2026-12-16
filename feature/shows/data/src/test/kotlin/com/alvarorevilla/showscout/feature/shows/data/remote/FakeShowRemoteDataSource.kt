@@ -6,10 +6,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import kotlinx.coroutines.delay
 
-/**
- * Controllable remote for repository tests: configurable results, recorded calls, virtual delay.
- * Lives in this module's tests because only the repository test uses it.
- */
+/** Remote for the repository tests: configurable results, recorded calls, virtual delay. */
 internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
     var searchResultsByQuery: Map<String, ShowOutcome<List<Show>>> = emptyMap()
     var defaultSearchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
@@ -26,7 +23,6 @@ internal class FakeShowRemoteDataSource : ShowRemoteDataSource {
         get() = recordedRequestedIds.toList()
     private val recordedRequestedIds = mutableListOf<Int>()
 
-    /** How many times [getShowIndex] was called. */
     var indexRequestCount = 0
         private set
 

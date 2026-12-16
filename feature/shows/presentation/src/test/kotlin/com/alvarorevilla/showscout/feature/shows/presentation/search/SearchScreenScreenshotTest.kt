@@ -14,11 +14,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * One reference per search state, light and dark. The start screen and the results use real TVMaze
- * data and posters ([ScreenshotShows], as in the README); the rows' edge cases (no rating, genres
- * or poster, a name too long) and the results at 200 % font have their own reference.
- */
+/** One reference per search state and row edge case, light and dark, with real TVMaze data. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
@@ -81,12 +77,14 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     )
 
     @Test
-    fun `GIVEN rows missing optional fields WHEN rendered THEN matches the reference`() =
-        capture(EDGE_CASES, SearchState(query = FROM_QUERY, content = SearchContent.Success(ROWS)))
+    fun `GIVEN rows missing optional fields WHEN rendered THEN matches the reference`() = capture(
+        EDGE_CASES,
+        SearchState(query = EDGE_CASES_QUERY, content = SearchContent.Success(ROWS))
+    )
 
     private fun capture(name: String, state: SearchState) =
         composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
-            SearchScreen(query = TextFieldState(state.query), state = state, onEvent = {})
+            SearchScreen(searchField = TextFieldState(state.query), state = state, onEvent = {})
         }
 
     companion object {
@@ -104,14 +102,14 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val SUCCESS_LARGE_FONT = "search_success_font_200"
         private const val LARGE_FONT = 2.0f
         private const val QUERY = ScreenshotShows.DARK_QUERY
-        private const val FROM_QUERY = "from"
+        private const val EDGE_CASES_QUERY = "from"
         private const val EDGE_CASES = "search_rows_edge_cases"
         private const val ONE_CHARACTER = "f"
         private const val NO_RESULTS_QUERY = "zzzz"
-        private const val FROM = "FROM"
-        private const val STRANGERS = "Strangers from Hell"
-        private const val FROM_SCRATCH = "From Scratch"
-        private const val PICTURES_FROM = "Pictures from..."
+        private const val FULL_ROW_NAME = "FROM"
+        private const val OTHER_FULL_ROW_NAME = "Strangers from Hell"
+        private const val YEAR_ONLY_NAME = "From Scratch"
+        private const val BARE_ROW_NAME = "Pictures from..."
         private const val LONG_NAME = "A show with a name too long for one line of the list"
         private const val DRAMA = "Drama"
         private const val COMEDY = "Comedy"
@@ -120,34 +118,31 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val FAMILY = "Family"
         private const val MYSTERY = "Mystery"
         private const val SCIENCE_FICTION = "Science-Fiction"
-        private const val FROM_RATING = 7.8
-        private const val STRANGERS_RATING = 7.7
+        private const val FULL_ROW_RATING = 7.8
+        private const val OTHER_FULL_ROW_RATING = 7.7
         private const val LONG_RATING = 5.4
 
-        /**
-         * Full row, no rating, no genres, nothing optional, no poster, and text that must
-         * ellipsize.
-         */
+        /** Two full rows, one with only a year, one with nothing optional, one that ellipsizes. */
         private val ROWS = listOf(
             ShowUiModel(
                 54723,
-                FROM,
+                FULL_ROW_NAME,
                 year = 2022,
                 genres = listOf(DRAMA, HORROR, SCIENCE_FICTION),
-                FROM_RATING,
+                FULL_ROW_RATING,
                 posterUrl = null
             ),
             ShowUiModel(
                 id = 40651,
-                name = STRANGERS,
+                name = OTHER_FULL_ROW_NAME,
                 year = 2019,
                 genres = listOf(DRAMA, THRILLER, MYSTERY),
-                rating = STRANGERS_RATING,
+                rating = OTHER_FULL_ROW_RATING,
                 posterUrl = null
             ),
             ShowUiModel(
                 59029,
-                FROM_SCRATCH,
+                YEAR_ONLY_NAME,
                 year = 2020,
                 genres = emptyList(),
                 rating = null,
@@ -155,7 +150,7 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
             ),
             ShowUiModel(
                 62698,
-                PICTURES_FROM,
+                BARE_ROW_NAME,
                 year = null,
                 genres = emptyList(),
                 rating = null,

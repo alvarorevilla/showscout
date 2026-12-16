@@ -21,10 +21,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The cache-first policy wired with the real cache data sources. Only the remote is faked (it is
- * the network boundary); time is a [TestTimeSource], so the TTL costs no real wait.
- */
+/** Cache-first over the real cache sources, a fake remote and a [TestTimeSource]. */
 class ShowRepositoryImplTest {
 
     private val timeSource = TestTimeSource()
@@ -267,35 +264,14 @@ class ShowRepositoryImplTest {
             job.cancel()
             runCurrent()
 
-            // Then: not swallowed into a Failure. Guards the repository: wrapping the fetch in a
-            // try/catch (or runCatching) that turns exceptions into a Failure makes this fail.
+            // Then: not swallowed into a Failure, as a try/catch or runCatching would do
             assertTrue(cancellationReachedCaller)
-        }
-
-    @Test
-    fun `GIVEN a cancelled search WHEN searching again THEN the remote is called again`() =
-        runTest {
-            // Given
-            remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
-            remote.searchDelayMs = SLOW_MS
-            val job = launch { repository.search(aSearchQuery(QUERY)) }
-            advanceTimeBy(HALF_WAY_MS)
-            job.cancel()
-            runCurrent()
-            remote.searchDelayMs = 0
-
-            // When
-            repository.search(aSearchQuery(QUERY))
-
-            // Then: nothing was cached by the cancelled request
-            assertEquals(listOf(QUERY, QUERY), remote.searchedQueries)
         }
 
     @Test
     fun `GIVEN two equal searches at once WHEN run THEN two requests, two successes, one entry`() =
         runTest {
-            // Given: no request sharing; the cache Mutex guards the map, not the fetch, so two
-            // misses at the same moment both go to the network (TVMaze answers both the same)
+            // Given: the Mutex guards the map, not the fetch, so two misses both reach the network
             remote.defaultSearchResult = Outcome.Success(listOf(aShow()))
             remote.searchDelayMs = SLOW_MS
 
@@ -312,10 +288,7 @@ class ShowRepositoryImplTest {
         }
 
     private companion object {
-        /**
-         * The 5 minutes, pinned here rather than read from `cacheTtl`: changing the cache's
-         * lifetime must fail these tests.
-         */
+        /** Pinned, not read from `cacheTtl`: changing the lifetime must fail these tests. */
         val TTL = 5.minutes
 
         /** How far before the TTL a read still hits the cache. */

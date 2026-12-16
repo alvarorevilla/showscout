@@ -2,13 +2,8 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
-import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
-import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
@@ -19,11 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
-/**
- * The quick-return case with an eager main dispatcher, as `Dispatchers.Main.immediate` is on a
- * phone: the pipeline runs inside each call instead of at the next dispatch, so the order of
- * reads differs from the queued dispatcher of the other search tests.
- */
+/** A quick return to the shown text on an eager main dispatcher, as on a phone. */
 class SearchImmediateMainTest {
 
     @get:Rule
@@ -37,38 +28,28 @@ class SearchImmediateMainTest {
     }
 
     /** Built on first use, after the rule has replaced `Dispatchers.Main`. */
-    private val viewModel by lazy {
-        SearchViewModel(
-            SavedStateHandle(),
-            SearchShowsUseCase(repository),
-            GetHighlyRatedShowsUseCase(repository),
-            TestNetworkMonitor(),
-            FakeImagePreloader()
-        )
-    }
+    private val viewModel by lazy { searchViewModel(repository) }
 
     @Test
     fun `GIVEN Search on a new text WHEN the old one is back before the apply THEN searched`() =
         runTest {
             // Given: "from" searched and shown
             backgroundScope.launch { viewModel.state.collect {} }
-            viewModel.query.setTextAndPlaceCursorAtEnd(QUERY)
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(QUERY)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
 
-            // When: "lost" typed and sent by keyboard Search, then back to "from", all before the
-            // next snapshot apply
-            viewModel.query.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
+            // When: "lost" typed and searched, then back to "from", before the next snapshot apply
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
             viewModel.onEvent(SearchEvent.Submitted)
-            viewModel.query.setTextAndPlaceCursorAtEnd(QUERY)
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(QUERY)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
 
             // Then: "from" is the state's query again, searched last, and its results show
             assertEquals(QUERY, viewModel.state.value.query)
             assertEquals(QUERY, repository.searchedQueries.last())
-            val shown = viewModel.state.value.content as? SearchContent.Success
-            assertEquals(listOf(SHOW_NAME), shown?.shows?.map(ShowUiModel::name))
+            assertEquals(listOf(SHOW_NAME), viewModel.state.value.content.shownNames())
         }
 
     private companion object {

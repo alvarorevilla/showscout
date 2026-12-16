@@ -112,8 +112,7 @@ class BaseDataSourceTest {
                 dataSource.call { throw cancellation }
             }
 
-            // Then: same exception (coroutines may copy it to recover the stack trace, so compare
-            // the message, not the instance), never mapped to a Failure and never logged.
+            // Then: same message (coroutines may copy the exception), never mapped or logged
             assertEquals(CANCELLED, thrown.message)
             assertTrue(logger.warnings.isEmpty())
         }

@@ -32,10 +32,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * Never an empty box: placeholder without a URL, error icon when it fails, nothing over a loaded
- * image.
- */
+/** Never an empty box: placeholder without a URL, error icon on failure, nothing over an image. */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real PNG encoding and decoding
@@ -140,7 +137,7 @@ class ScoutAsyncImageTest {
     }
 
     private fun pngFile(width: Int, height: Int): String {
-        val image = folder.newFile(PNG)
+        val image = folder.newFile(POSTER_FILE)
         image.outputStream().use {
             Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 .compress(Bitmap.CompressFormat.PNG, QUALITY, it)
@@ -150,7 +147,7 @@ class ScoutAsyncImageTest {
 
     private companion object {
         const val MISSING = "missing.png"
-        const val PNG = "poster.png"
+        const val POSTER_FILE = "poster.png"
         const val PIXELS = 4
         const val LARGE_WIDTH = 1_200
         const val LARGE_HEIGHT = 1_800

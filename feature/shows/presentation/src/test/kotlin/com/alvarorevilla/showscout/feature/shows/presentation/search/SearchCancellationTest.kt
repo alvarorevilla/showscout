@@ -17,12 +17,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The cancellation requirement, in one place: a new text or a Retry cancels the request
- * in flight at once (asserted on the repository's `cancelledQueries`, not inferred from the state);
- * keyboard Search and a reconnection run the field's text, never an older one; and the reducer
- * drops any result that is not the field's, so an older answer never reaches the screen.
- */
+/** A new text or a Retry cancels the request in flight, and no older answer reaches the screen. */
 class SearchCancellationTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN a slow search WHEN a newer query arrives THEN only newer results`() = runTest {
@@ -40,13 +35,11 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         type(NEWER_QUERY)
         advanceUntilIdle()
 
-        // Then: the old search started, was cancelled, and its result never reached the screen
+        // Then: the old search started, was canceled, and its result never reached the screen
         assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
         assertEquals(listOf(QUERY), repository.cancelledQueries)
         assertEquals(NEWER_SHOW_NAME, assertIs<SearchContent.Success>(content).shows.single().name)
-        val successes = contents.filterIsInstance<SearchContent.Success>()
-        val shownNames = successes.map { it.shows.single().name }
-        assertTrue(SHOW_NAME !in shownNames)
+        assertTrue(contents.none { SHOW_NAME in it.shownNames() })
     }
 
     @Test
@@ -86,7 +79,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         val whileSecondRuns = content
         advanceUntilIdle()
 
-        // Then: the first retry was cancelled; its answer would have arrived by now
+        // Then: the first retry was canceled; its answer would have arrived by now
         assertEquals(listOf(QUERY), repository.cancelledQueries)
         assertEquals(SearchContent.Loading, whileSecondRuns)
         assertEquals(listOf(QUERY, QUERY, QUERY), repository.searchedQueries)
@@ -106,7 +99,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             type(QUERY)
             advanceUntilIdle()
 
-            // Then: the load was cancelled; its list never reached the screen
+            // Then: the load was canceled; its list never reached the screen
             assertEquals(1, repository.cancelledIndexRequestCount)
             val ids = assertIs<SearchContent.Success>(content).shows.map(ShowUiModel::id)
             assertEquals(listOf(FIRST_ID), ids)
@@ -125,10 +118,11 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceTimeBy(DEBOUNCE_MS + LOADING_DELAY_MS + 1)
 
             // When
-            type(EMPTY_QUERY)
+            type(BLANK_QUERY)
             advanceUntilIdle()
 
-            // Then: the search was cancelled; its results never reached the screen
+            // Then: the search was canceled; its results never reached the screen
+            assertEquals(listOf(QUERY), repository.cancelledQueries)
             val ids = assertIs<SearchContent.HighlyRated>(content).shows.map(ShowUiModel::id)
             assertEquals(listOf(SECOND_ID), ids)
             assertTrue(contents.none { it is SearchContent.Success })
@@ -153,14 +147,13 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             type(NEWER_QUERY)
             advanceUntilIdle()
 
-            // Then: the older results never reached the screen
+            // Then: the older posters' wait was canceled; its results never reached the screen
+            assertEquals(listOf(listOf(POSTER)), imagePreloader.cancelledBatches)
             assertEquals(
                 NEWER_SHOW_NAME,
                 assertIs<SearchContent.Success>(content).shows.single().name
             )
-            val shownNames = contents.filterIsInstance<SearchContent.Success>()
-                .map { it.shows.single().name }
-            assertTrue(SHOW_NAME !in shownNames)
+            assertTrue(contents.none { SHOW_NAME in it.shownNames() })
         }
 
     @Test
@@ -179,12 +172,13 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             // When: a new text while "from" is still running, before its own debounce ends
             type(NEWER_QUERY)
             runCurrent()
-
-            // Then: "from" was cancelled by the keystroke, and its results never showed
-            assertEquals(listOf(QUERY), repository.cancelledQueries)
+            val cancelledAtOnce = repository.cancelledQueries
             advanceUntilIdle()
-            assertTrue(states.none { it.shows().contains(SHOW_NAME) })
-            assertEquals(listOf(NEWER_SHOW_NAME), state.shows())
+
+            // Then: "from" was canceled by the keystroke, and its results never showed
+            assertEquals(listOf(QUERY), cancelledAtOnce)
+            assertTrue(states.none { it.content.shownNames().contains(SHOW_NAME) })
+            assertEquals(listOf(NEWER_SHOW_NAME), content.shownNames())
         }
 
     @Test
@@ -203,7 +197,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
             // Then
             assertEquals(1, repository.cancelledIndexRequestCount)
-            assertTrue(states.none { it.query == QUERY && it.content is SearchContent.HighlyRated })
+            assertTrue(states.none { it.content is SearchContent.HighlyRated })
             assertIs<SearchContent.Success>(content)
         }
 
@@ -220,10 +214,11 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             type(NEWER_QUERY)
             viewModel.onEvent(SearchEvent.Submitted)
             runCurrent()
+            val searchedAtOnce = repository.searchedQueries
+            advanceUntilIdle()
 
             // Then: the new text is searched now; the failed one is not re-run
-            assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
-            advanceUntilIdle()
+            assertEquals(listOf(QUERY, NEWER_QUERY), searchedAtOnce)
             assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
         }
 
@@ -349,19 +344,17 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // When
-        type(QUERY + SPACE)
+        type(QUERY + TRAILING_SPACE)
         advanceUntilIdle()
 
         // Then
         assertEquals(listOf(QUERY), repository.searchedQueries)
-        assertEquals(listOf(SHOW_NAME), state.shows())
+        assertEquals(listOf(SHOW_NAME), content.shownNames())
     }
 
     @Test
     fun `GIVEN a new text WHEN an older result arrives THEN the reducer drops it`() = runTest {
-        // Given: "from" is answered at the very instant "lost" is typed. Time stops just before the
-        // answer runs; the typing is queued behind it, so the answer is already buffered on its way
-        // to the reducer when `flatMapLatest` cancels the search, as can happen on a device.
+        // Given: "from" answers as "lost" is typed, so the answer is buffered when it is canceled
         repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
         repository.searchResultsByQuery =
             mapOf(QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))))
@@ -374,9 +367,9 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         launch { type(NEWER_QUERY) }
         advanceUntilIdle()
 
-        // Then: "from" answered (it was not cancelled), yet its shows never reached the screen
+        // Then: "from" answered (it was not canceled), yet its shows never reached the screen
         assertTrue(QUERY !in repository.cancelledQueries)
-        assertTrue(states.none { it.shows() == listOf(SHOW_NAME) })
+        assertTrue(states.none { it.content.shownNames() == listOf(SHOW_NAME) })
         assertEquals(NEWER_QUERY, state.query)
     }
 
@@ -397,34 +390,33 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         launch { type(NEWER_QUERY) }
         advanceUntilIdle()
 
-        // Then: "from" failed (it was not cancelled), yet no error reached the screen
+        // Then: "from" failed (it was not canceled), yet no error reached the screen
         assertTrue(QUERY !in repository.cancelledQueries)
         assertTrue(states.none { it.content is SearchContent.Error })
-        assertEquals(listOf(NEWER_SHOW_NAME), state.shows())
+        assertEquals(listOf(NEWER_SHOW_NAME), content.shownNames())
     }
 
     @Test
     fun `GIVEN a text typed before its apply WHEN an older answer arrives THEN never shown`() =
         runTest {
-            // Given: "from" answers at the instant "lost" is typed; each state is checked as it is
-            // emitted, against the field at that moment
+            // Given: "from" answers as "lost" is typed; each state is checked against the field
             repository.searchDelayMsByQuery = mapOf(QUERY to SLOW_MS)
             repository.searchResultsByQuery =
                 mapOf(QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))))
             val mismatches = mutableListOf<String>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
                 viewModel.state.collect { emitted ->
-                    val field = viewModel.query.text.toString()
-                    if (emitted.shows() == listOf(SHOW_NAME) && field != QUERY) mismatches += field
+                    val field = viewModel.searchField.text.toString()
+                    val shown = emitted.content.shownNames()
+                    if (shown == listOf(SHOW_NAME) && field != QUERY) mismatches += field
                 }
             }
             advanceUntilIdle()
             type(QUERY)
             advanceTimeBy(DEBOUNCE_MS + SLOW_MS)
 
-            // When: the field already holds "lost", but its snapshot apply has not been sent yet
-            // (Compose sends it at the next frame), and the answer to "from" arrives now
-            viewModel.query.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
+            // When: the field holds "lost" before its snapshot apply, and "from" answers now
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
             runCurrent()
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
@@ -448,7 +440,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
 
         // Then
         assertEquals(listOf(QUERY), repository.searchedQueries)
-        assertEquals(listOf(SHOW_NAME), state.shows())
+        assertEquals(listOf(SHOW_NAME), content.shownNames())
     }
 
     @Test
@@ -462,10 +454,11 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         // When: the same search once normalized (`SearchQuery` collapses the spaces)
         type(TWO_WORDS_SPACED)
         runCurrent()
+        val shownAtOnce = content.shownNames()
+        advanceUntilIdle()
 
         // Then: no skeleton flash, no new request
-        assertEquals(listOf(SHOW_NAME), state.shows())
-        advanceUntilIdle()
+        assertEquals(listOf(SHOW_NAME), shownAtOnce)
         assertEquals(listOf(TWO_WORDS), repository.searchedQueries)
     }
 
@@ -481,12 +474,12 @@ class SearchCancellationTest : SearchViewModelTestBase() {
         advanceUntilIdle()
 
         // When
-        type(QUERY + SPACE)
+        type(QUERY + TRAILING_SPACE)
         advanceUntilIdle()
 
         // Then
         assertEquals(listOf(QUERY, QUERY), repository.searchedQueries)
-        assertEquals(listOf(SHOW_NAME), state.shows())
+        assertEquals(listOf(SHOW_NAME), content.shownNames())
     }
 
     @Test
@@ -526,7 +519,7 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             advanceUntilIdle()
 
             // Then: the results of that text come back; the skeleton of the edit does not stay
-            assertEquals(listOf(SHOW_NAME), state.shows())
+            assertEquals(listOf(SHOW_NAME), content.shownNames())
         }
 
     @Test
@@ -543,17 +536,15 @@ class SearchCancellationTest : SearchViewModelTestBase() {
             type(NEWER_QUERY)
             viewModel.onEvent(SearchEvent.Submitted)
 
-            // When: back to "from" before the next snapshot apply, so the field's reader never
-            // sees "lost": its last text and the new one are both "from"
-            viewModel.query.setTextAndPlaceCursorAtEnd(QUERY)
+            // When: back to "from" before the next snapshot apply, so the reader never sees "lost"
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(QUERY)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
 
-            // Then: "from" is searched again (last) and its results show; no skeleton left under
-            // it. "lost" may never start: "from" replaces it before its load is collected.
+            // Then: "from" is searched last and shown; "lost" may never start
             assertEquals(QUERY, repository.searchedQueries.last())
             assertEquals(2, repository.searchedQueries.count { it == QUERY })
             assertEquals(QUERY, state.query)
-            assertEquals(listOf(SHOW_NAME), state.shows())
+            assertEquals(listOf(SHOW_NAME), content.shownNames())
         }
 }

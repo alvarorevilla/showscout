@@ -1,4 +1,4 @@
-# Layer — data (`:feature:shows:data`, `:feature:settings:data`)
+# Layer — data (`:feature:shows:data`)
 
 ## Responsibilities
 - Implement the domain contract `ShowRepository`.
@@ -13,7 +13,7 @@ Why: data isolates infrastructure. DTOs never leave this module, so a change in 
 |---|---|
 | `:feature:shows:domain` | `:feature:shows:presentation`, any other feature |
 | `:core:architecture:data`, `:core:network`, `:core:common` | Compose, `ViewModel`, `:core:ui` |
-| Retrofit, kotlinx.serialization, Hilt, DataStore (settings) | |
+| Retrofit, kotlinx.serialization, Hilt | |
 
 ## Packages
 | Package | Contents |
@@ -24,10 +24,6 @@ Why: data isolates infrastructure. DTOs never leave this module, so a change in 
 | `cache` | `ShowSearchCacheDataSource`, `ShowDetailCacheDataSource`, `ShowIndexCacheDataSource` (`@Singleton`, over `InMemoryCache`), `cacheTtl` |
 | `repository` | `ShowRepositoryImpl` (internal, extends `BaseRepository`, uses `cacheFirst`) |
 | `di` | `ShowDataModule` (Hilt bindings, `TvMazeApi` from Retrofit) |
-
-Settings data: `DataStoreThemeSource` (Preferences DataStore; a `ThemeMode` stored under the boolean key earlier
-versions wrote, decision "Theme mode"; read and write failures logged, decision "Preference errors"),
-`SettingsRepositoryImpl` (implements its port only, decision "Settings repository base"), `SettingsDataModule`.
 
 Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET shows?page=0` (index page, start screen) · `GET shows/{id}`. Base URL comes from `@BaseUrl` in `:core:network`.
 
@@ -53,7 +49,7 @@ Endpoints: `GET search/shows?q={query}` (max 10 results, no paging) · `GET show
 - Calling `api` outside `safeCall` leaks raw exceptions to the use case.
 
 ## Concurrency and cancellation
-- Data **carries cancellation to the network**: Retrofit `suspend` calls are cancelled cooperatively, so when `flatMapLatest` cancels a search, the HTTP request is dropped.
+- Data **carries cancellation to the network**: Retrofit `suspend` calls are canceled cooperatively, so when `flatMapLatest` cancels a search, the HTTP request is dropped.
 - `safeCall` MUST rethrow `CancellationException` before mapping other exceptions; never `runCatching`, never `withContext(NonCancellable)`, never a custom or global scope.
 - Data **guarantees main-safety**: `safeCall` runs on `AppDispatchers.io`, so callers never pick a dispatcher (Google's main-safe recommendation).
 - The cache is thread-safe: `InMemoryCache` guards reads and writes with a `Mutex`.

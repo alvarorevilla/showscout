@@ -14,10 +14,7 @@ import mockwebserver3.RecordedRequest
 private const val ROOT_PATH = "/"
 private const val EMPTY_LIST = "[]"
 
-/**
- * Replaces only the base URL in the JVM Hilt tests: a local server answers every request with an
- * empty list, so no test reaches the live TVMaze API. Every other binding of the app stays real.
- */
+/** Replaces only the base URL, with a local server answering an empty list: no live API. */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [BaseUrlModule::class])
 internal object TestBaseUrlModule {

@@ -11,43 +11,29 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeParseException
 
-/** Schemes a link may open: a web page. */
 private const val HTTP_SCHEME = "http://"
 private const val HTTPS_SCHEME = "https://"
 private val webSchemes = listOf(HTTP_SCHEME, HTTPS_SCHEME)
 
-/** An IMDb title id: `tt` and digits, the only shape the IMDb link is built from. */
 private const val IMDB_TITLE_ID_PATTERN = "^tt\\d+$"
 private val imdbTitleId = Regex(IMDB_TITLE_ID_PATTERN)
 
-/** The title page of a validated IMDb id. */
 private const val IMDB_TITLE_PREFIX = "https://www.imdb.com/title/"
 private const val IMDB_TITLE_SUFFIX = "/"
 
-/**
- * TVMaze's rating scale. A value outside it is a broken record, not a rating: it becomes "no
- * rating" instead of a star with a negative or eleven-out-of-ten score. NaN is outside it too:
- * `NetworkJson` rejects it in a response, and a `Double` built in code that holds it fails every
- * comparison. *Rejected:* clamping, which would show an invented 0 or 10.
- */
+/** A rating outside TVMaze's scale, NaN included, is "no rating". See decision "Rating range". */
 private const val MIN_RATING = 0.0
 private const val MAX_RATING = 10.0
 private val ratingRange = MIN_RATING..MAX_RATING
 
-/** TVMaze's spellings of the statuses the app knows; any other is kept as received. */
 private const val STATUS_RUNNING = "Running"
 private const val STATUS_ENDED = "Ended"
 private const val STATUS_TO_BE_DETERMINED = "To Be Determined"
 private const val STATUS_IN_DEVELOPMENT = "In Development"
 
 /**
- * Turns a wire show into a domain [Show], or `null` when it cannot be used: without an `id` it
- * cannot be opened, without a name it cannot be shown. Callers drop `null`s from lists.
- * Everything else is cleaned here, once: HTML stripped, `webChannel` fallback, typed dates,
- * blank or invalid values turned into `null` instead of reaching the UI as an empty row or a
- * broken link (an official site only if http(s), an IMDb id only if `tt` and digits, and then
- * its link is built here, next to that check), a rating only within 0–10. The status becomes a
- * [ShowStatus].
+ * A domain [Show], or `null` without an id or a name. Cleans everything once: a blank or invalid
+ * value becomes `null` instead of an empty row or a broken link.
  */
 internal fun ShowDto.toDomain(): Show? {
     val validName = name.nonBlank()
@@ -72,18 +58,11 @@ internal fun ShowDto.toDomain(): Show? {
     )
 }
 
-/**
- * Whether [url] is an http(s) address. The link hands it to whatever app claims its scheme, so a
- * `javascript:`, `file:` or `intent:` value from the API never reaches it. *Rejected:* `Uri.parse`,
- * which accepts any scheme and would still need this check.
- */
+/** Only http(s): a link opens whatever app claims its scheme. See decision "Link validation". */
 private fun isWebAddress(url: String): Boolean =
     webSchemes.any { scheme -> url.startsWith(scheme, ignoreCase = true) }
 
-/**
- * TVMaze's exact spelling; another case of a known word is [ShowStatus.Other], shown as
- * received.
- */
+/** TVMaze's exact spelling; anything else is [ShowStatus.Other]. */
 private fun String.toShowStatus(): ShowStatus = when (this) {
     STATUS_RUNNING -> ShowStatus.Running
     STATUS_ENDED -> ShowStatus.Ended
@@ -92,27 +71,21 @@ private fun String.toShowStatus(): ShowStatus = when (this) {
     else -> ShowStatus.Other(this)
 }
 
-/** Only ever called with an id that matched [imdbTitleId], so the URL cannot be bent. */
 private fun imdbTitleUrl(id: String): String = IMDB_TITLE_PREFIX + id + IMDB_TITLE_SUFFIX
 
-/** Unknown day names are dropped; an empty time means "not given". */
 private fun ScheduleDto.toDomain() = Schedule(
     days = days.orEmpty().mapNotNull { day -> day?.toDayOfWeekOrNull() },
     time = time.toLocalTimeOrNull()
 )
 
-/**
- * HTML → plain text with every entity decoded (`&amp;`, `&eacute;`…), using AndroidX's
- * `HtmlCompat` (official, no extra library) instead of a hand-written regex, which misses entities.
- */
+/** Decodes every entity (`&amp;`, `&eacute;`). See decision "HTML in summaries". */
 private fun String.stripHtml(): String =
     HtmlCompat.fromHtml(this, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim()
 
-/** The API may send a blank string for a missing value: like `null`, it means "not given". */
+/** A blank string from the API means "not given", like `null`. */
 private fun String?.nonBlank(): String? = this?.takeIf { text -> text.isNotBlank() }
 
-// Parsing helpers: an invalid value from the API becomes null, it never throws. Only the parse
-// exception is caught, so a real bug still surfaces.
+// Only the parse exception is caught, so a real bug still surfaces.
 private fun String?.toLocalDateOrNull(): LocalDate? = nonBlank()?.let { text ->
     try {
         LocalDate.parse(text)
