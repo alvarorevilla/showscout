@@ -16,7 +16,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -122,16 +121,13 @@ internal class DetailViewModel @AssistedInject constructor(
      * poster is ready too (the preloader caps the wait), and shows only if both take longer than
      * the loading delay. Errors arrive as `Outcome.Failure`: nothing is caught here.
      */
-    private fun loadShow(id: Int): Flow<DetailResult> = channelFlow {
-        val result = imagePreloader.loadWithSkeleton(
-            request = { getShow(id) },
-            imagesOf = { show -> listOfNotNull(show.posterLargeUrl) },
-            onLoading = { send(DetailResult.Loading) },
-            onSuccess = DetailResult::Loaded,
-            onFailure = DetailResult::Failed
-        )
-        send(result)
-    }
+    private fun loadShow(id: Int): Flow<DetailResult> = imagePreloader.loadWithSkeleton(
+        request = { getShow(id) },
+        imagesOf = { show -> listOfNotNull(show.posterLargeUrl) },
+        loading = DetailResult.Loading,
+        onSuccess = DetailResult::Loaded,
+        onFailure = DetailResult::Failed
+    )
 
     /** Used by the navigation entry through `hiltViewModel(creationCallback = …)`. */
     @AssistedFactory

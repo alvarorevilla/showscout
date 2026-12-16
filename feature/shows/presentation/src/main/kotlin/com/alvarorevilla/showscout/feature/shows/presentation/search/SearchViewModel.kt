@@ -20,7 +20,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -231,16 +230,13 @@ internal class SearchViewModel @Inject constructor(
         query: String,
         request: suspend () -> ShowOutcome<List<Show>>,
         loaded: (List<Show>) -> SearchResult
-    ): Flow<SearchResult> = channelFlow {
-        val result = imagePreloader.loadWithSkeleton(
-            request = request,
-            imagesOf = { shows -> shows.take(VISIBLE_ROWS).mapNotNull(Show::posterSmallUrl) },
-            onLoading = { send(SearchResult.Loading(query)) },
-            onSuccess = loaded,
-            onFailure = { error -> SearchResult.Failed(query, error) }
-        )
-        send(result)
-    }
+    ): Flow<SearchResult> = imagePreloader.loadWithSkeleton(
+        request = request,
+        imagesOf = { shows -> shows.take(VISIBLE_ROWS).mapNotNull(Show::posterSmallUrl) },
+        loading = SearchResult.Loading(query),
+        onSuccess = loaded,
+        onFailure = { error -> SearchResult.Failed(query, error) }
+    )
 
     /**
      * One write to the field, as `snapshotFlow` reports it. A plain class, so two are never equal:

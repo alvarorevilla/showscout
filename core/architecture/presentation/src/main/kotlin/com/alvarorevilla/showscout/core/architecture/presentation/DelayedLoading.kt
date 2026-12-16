@@ -5,6 +5,8 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.fold
 import com.alvarorevilla.showscout.core.architecture.domain.result.onSuccess
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -36,23 +38,27 @@ internal suspend fun <T> withDelayedLoading(
 }
 
 /**
- * A screen's load, the one way every screen loads: [request], and on success the images it shows
- * first ([imagesOf]), so the skeleton gives way to a complete screen instead of images popping in.
- * [onLoading] runs only if both take longer than [LOADING_DELAY_MS]. The outcome is folded into the
- * screen's result: [onSuccess] or [onFailure]. Errors arrive as `Outcome.Failure`: nothing is
- * caught, so a cancellation (a newer load) stops it at once. *Rejected:* each ViewModel writing the
- * same delayed loading, preload and fold, copies that would drift apart (one preloading before the
- * fold, the other after a guard).
+ * A screen's load, the one way every screen loads, as a cold flow so a newer load can cancel it:
+ * [request], and on success the images it shows first ([imagesOf]), so the skeleton gives way to a
+ * complete screen instead of images popping in. [loading] is emitted only if both take longer than
+ * [LOADING_DELAY_MS]; then the outcome folded into the screen's result: [onSuccess] or [onFailure].
+ * Errors arrive as `Outcome.Failure`: nothing is caught, so a cancellation (a newer load) stops it
+ * at once. *Rejected:* each ViewModel writing the same delayed loading, preload, fold and
+ * `channelFlow` wrapper, copies that would drift apart (one preloading before the fold, the other
+ * after a guard).
  */
-suspend fun <T, E, R> ImagePreloader.loadWithSkeleton(
+fun <T, E, R> ImagePreloader.loadWithSkeleton(
     request: suspend () -> Outcome<T, E>,
     imagesOf: (T) -> List<String>,
-    onLoading: suspend () -> Unit,
+    loading: R,
     onSuccess: (T) -> R,
     onFailure: (E) -> R
-): R = withDelayedLoading(onLoading) {
-    request().onSuccess { value ->
-        // Nothing to wait for without images (a show with no poster): no preload call at all.
-        imagesOf(value).takeIf { it.isNotEmpty() }?.let { urls -> preload(urls) }
+): Flow<R> = channelFlow {
+    val outcome = withDelayedLoading(onLoading = { send(loading) }) {
+        request().onSuccess { value ->
+            // Nothing to wait for without images (a show with no poster): no preload call at all.
+            imagesOf(value).takeIf { it.isNotEmpty() }?.let { urls -> preload(urls) }
+        }
     }
-}.fold(onSuccess = onSuccess, onFailure = onFailure)
+    send(outcome.fold(onSuccess = onSuccess, onFailure = onFailure))
+}
