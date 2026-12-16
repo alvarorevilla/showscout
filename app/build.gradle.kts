@@ -20,7 +20,7 @@ android {
     }
     androidResources {
         // English only, so library strings (Material, Compose, TalkBack labels) match the app's
-        // text on a phone in any language; AppCompat and other libraries ship dozens.
+        // text on a phone in any language; libraries ship dozens.
         localeFilters += "en"
     }
     buildFeatures {
@@ -32,8 +32,6 @@ android {
 dependencies {
     implementation(projects.feature.shows.presentation) // screens and navigation entries
     implementation(projects.feature.shows.data) // Hilt modules binding ShowRepository
-    implementation(libs.androidx.appcompat) // AppCompatActivity: its localNightMode follows the app
-    implementation(libs.androidx.lifecycle.runtime.compose) // collectAsStateWithLifecycle
     implementation(projects.core.designsystem) // ScoutTheme
 
     implementation(libs.androidx.activity.compose)
