@@ -43,7 +43,7 @@ test(domain): cover search use case min query length
 feat(domain): add search shows use case
 test(data): cover show search cache ttl
 feat(data): add show search cache
-fix(presentation): ignore results from cancelled searches
+fix(presentation): ignore results from canceled searches
 docs: explain cancellation pipeline
 build: add kover convention plugin
 ```

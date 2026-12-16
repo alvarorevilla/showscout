@@ -16,10 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Test
 
-/**
- * TTL, eviction, size bound (least recently used first), independent keys, rewrite and concurrent
- * use.
- */
+/** TTL, LRU size bound, independent keys, rewrite and concurrent use. */
 class InMemoryCacheTest {
 
     private val timeSource = TestTimeSource()

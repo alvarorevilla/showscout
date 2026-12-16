@@ -9,9 +9,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The air time follows the phone's 12/24 h setting; day names and time are in English whatever the
- * phone's language. Robolectric, because the pattern comes from Android's ICU data. A 12 h time may
- * hold a narrow no-break space before the day period, so it is checked by its parts.
+ * The air time follows the phone's 12/24 h setting, in English whatever the phone's language.
+ * Robolectric for Android's ICU data; a 12 h time is checked by parts (narrow no-break space).
  */
 @RunWith(AndroidJUnit4::class)
 class DetailFormattingTest {

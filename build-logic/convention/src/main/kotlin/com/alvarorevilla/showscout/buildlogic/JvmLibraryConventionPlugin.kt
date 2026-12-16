@@ -10,14 +10,11 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 /** Task name every module answers to, so one command runs all unit tests. */
 private const val UNIT_TEST_TASK = "testDebugUnitTest"
 
-/** The JVM test task it delegates to. */
 private const val JVM_TEST_TASK = "test"
 
 /**
- * Compiles against the Java 17 class library, not the JDK running Gradle (21): most of these
- * modules run on Android, so an API only Java 21 has (`Character.isEmoji`, `List.getFirst`) must
- * fail the build here instead of crashing on an older phone. *Rejected:* JVM 17 bytecode alone,
- * which checks the bytecode version but still resolves calls against the JDK 21 library.
+ * The Java 17 class library, not Gradle's JDK 21: a Java 21-only API fails the build instead of
+ * crashing on an older phone. See decision "Build JDK".
  */
 private const val JDK_RELEASE_ARG = "-Xjdk-release=17"
 
@@ -25,11 +22,7 @@ private const val VERIFICATION_GROUP = "verification"
 private const val UNIT_TEST_TASK_DESCRIPTION =
     "Runs the unit tests (alias of `test`, so one command covers JVM and Android modules)."
 
-/**
- * Pure Kotlin/JVM modules: `:core:common`, `:core:testing`, `:core:architecture:domain`, the
- * feature `domain` and `testing` modules and `:architecture-tests`. No Android plugin, so an
- * Android import does not compile.
- */
+/** Pure Kotlin/JVM modules (domain, testing, common, architecture tests): no Android plugin. */
 class JvmLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(libs.pluginId(CatalogPlugin.KOTLIN_JVM))

@@ -446,10 +446,7 @@ class ShowMapperTest {
             "mysterious newcomers."
         const val CLEAN_SUMMARY = "FROM is a horror & mystery about \"a town that traps\" é"
 
-        /**
-         * Real detail: no `network`, so the web channel names it; no time, runtime from the
-         * average.
-         */
+        /** Real detail: the web channel as network, no time, runtime from the average. */
         val FROM = Show(
             id = FROM_ID,
             name = NAME,

@@ -48,14 +48,9 @@ private const val NAME_MAX_LINES = 2
 private const val NAME_WIDTH = 0.7f
 private const val SUBTITLE_WIDTH = 0.5f
 
-/** Content type of the rows: a row is only recycled into another row, never a heading. */
 private const val ROW_TYPE = "row"
 
-/**
- * One row of the search or highly rated list: poster, name, "year · genres" and rating. `clickable`
- * makes it one merged node for TalkBack (name, subtitle, "Rating 7.8 out of 10"), announced as
- * "double-tap to open details"; the poster is decorative because the name says it all.
- */
+/** One merged TalkBack node; the poster is decorative because the name says it all. */
 @Composable
 private fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -99,18 +94,12 @@ private fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier =
     }
 }
 
-/** One [ShowRow] per show, keyed by id (search and highly rated lists); a tap opens its detail. */
 internal fun LazyListScope.showRows(shows: List<ShowUiModel>, onEvent: (SearchEvent) -> Unit) =
     items(shows, key = ShowUiModel::id, contentType = { ROW_TYPE }) { show ->
         ShowRow(show = show, onClick = { onEvent(SearchEvent.ShowClicked(show.id, show.name)) })
     }
 
-/**
- * Loading version of [ShowRow]: a gray block where each element of the row goes, with the same
- * sizes and paddings; each bar sits in a box as tall as the line it stands for (name, subtitle,
- * rating), read from the theme's type scale. Accessibility is set by the list that repeats it (one
- * "Loading results" node).
- */
+/** [ShowRow]'s shape in gray bars, each as tall as the line it stands for. */
 @Composable
 internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
     val typography = ScoutTheme.typography
@@ -142,18 +131,11 @@ private fun ShowRowPreview() = ScoutTheme {
     }
 }
 
-/**
- * "2022" and "Drama, Horror", shown as "2022 · Drama, Horror"; empty when there is neither year nor
- * genre, so the line is hidden.
- */
 @Composable
 private fun subtitleParts(show: ShowUiModel): List<String> =
     listOfNotNull(show.year?.toString(), genresText(show.genres))
 
-/**
- * One line for the subtitle, cut with an ellipsis; from [LARGE_FONT_SCALE] it wraps instead, since
- * one line would keep only its first word or two.
- */
+/** From [LARGE_FONT_SCALE] the subtitle wraps: one line would keep only a word or two. */
 @Composable
 private fun subtitleMaxLines(): Int =
     if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) Int.MAX_VALUE else 1

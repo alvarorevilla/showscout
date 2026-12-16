@@ -14,11 +14,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * One reference per detail state, light and dark. The full show is Dark, with its real data and
- * poster ([ScreenshotShows], as in the README); the minimal one has no poster, so it shows the
- * placeholder.
- */
+/** One reference per detail state, light and dark: Dark with real data, and a minimal show. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)
@@ -54,8 +50,7 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
 
     private fun capture(name: String, state: DetailState) =
         composeRule.captureScout(name, darkTheme, Capture.Screen, ScreenshotShows.POSTERS) {
-            // The name known from the tapped row, as on the phone: shown while loading or on an
-            // error.
+            // The name known from the tapped row, shown while loading or on an error.
             DetailScreen(knownName = NAME, state = state, onEvent = {})
         }
 

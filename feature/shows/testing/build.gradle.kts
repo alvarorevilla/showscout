@@ -1,5 +1,4 @@
-// Shows test doubles shared by domain and presentation tests (FakeShowRepository, fixtures).
-// Consumed only from test source sets.
+// Shows test doubles for domain and presentation tests, consumed only from test source sets.
 plugins {
     alias(libs.plugins.showscout.jvm.library)
 }

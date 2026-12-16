@@ -18,23 +18,13 @@ private const val HTTP_SERVER_ERROR_MIN = 500
 private const val HTTP_SERVER_ERROR_MAX = 599
 private val httpServerErrors = HTTP_SERVER_ERROR_MIN..HTTP_SERVER_ERROR_MAX
 
-/**
- * Base for remote data sources: runs a call on the IO dispatcher and converts any exception into
- * `Outcome.Failure(DataError)`, except coroutine cancellation, which must keep propagating.
- */
+/** Base for remote data sources: [safeCall] turns every failure but cancellation into a value. */
 abstract class BaseDataSource(
     private val dispatchers: AppDispatchers,
-    /** Also for subclasses, to report data they recover from (for example, items they drop). */
     protected val logger: Logger
 ) {
 
-    /**
-     * Executes [block] on [AppDispatchers.io] and returns its result as an [Outcome].
-     *
-     * `CancellationException` is rethrown so structured concurrency still works (a superseded
-     * search stops instead of becoming an error). Only `Exception` is caught; JVM `Error`s should
-     * crash. Every mapped failure is logged with its original exception (debug builds only).
-     */
+    /** Runs [block] on [AppDispatchers.io]; a cancellation is rethrown, a JVM `Error` crashes. */
     protected suspend fun <T> safeCall(block: suspend () -> T): Outcome<T, DataError> =
         withContext(dispatchers.io) {
             try {
@@ -49,10 +39,6 @@ abstract class BaseDataSource(
         }
 }
 
-/**
- * The single exception-to-error table: HTTP 404, 429 and 5xx by code, a timeout, other I/O as a
- * network failure, anything else unknown. Private: tested through `safeCall`, one case per row.
- */
 private fun Throwable.toDataError(): DataError = when (this) {
     is HttpException -> when (code()) {
         HTTP_NOT_FOUND -> DataError.NotFound
@@ -61,8 +47,7 @@ private fun Throwable.toDataError(): DataError = when (this) {
         else -> DataError.Unknown
     }
 
-    // Before IOException, which it extends: OkHttp's socket and call timeouts throw it (any
-    // InterruptedIOException maps here).
+    // Before IOException, which it extends: OkHttp's timeouts throw it.
     is InterruptedIOException -> DataError.Timeout
 
     is IOException -> DataError.Network

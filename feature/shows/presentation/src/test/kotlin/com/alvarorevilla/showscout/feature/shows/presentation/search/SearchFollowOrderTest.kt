@@ -25,11 +25,8 @@ import org.junit.After
 import org.junit.Test
 
 /**
- * The order in which the ViewModel follows the field, on every main dispatcher and answer speed:
- * queued or eager (`Dispatchers.Main.immediate` on a phone, where a load runs inside the call that
- * asked for it), and an answer that suspends or one that needs no suspension at all (a cached list,
- * posters in memory). A load answering inside the call that started it must still find the state
- * on its query, and keyboard Search after any write must never leave the skeleton for good.
+ * On a queued or eager main dispatcher, with or without a suspending answer, a load answering
+ * inside its own call finds the state on its query, and Search never leaves the skeleton for good.
  */
 class SearchFollowOrderTest {
 
@@ -118,8 +115,7 @@ class SearchFollowOrderTest {
             // When
             writeAndApply(EMPTY_QUERY)
 
-            // Then: every state after the clear is the blank field's, the list was asked once
-            // more than at start, and the saved copy is the field's
+            // Then: every later state and the saved copy are the blank field's; one more list load
             assertEquals(
                 listOf(EMPTY_QUERY),
                 states.drop(before).map(SearchState::query).distinct()

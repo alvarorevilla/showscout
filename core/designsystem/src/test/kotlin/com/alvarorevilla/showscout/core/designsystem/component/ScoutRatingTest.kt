@@ -10,10 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/**
- * One decimal, read as "Rating 8.0 out of 10" rather than a bare number, in English whatever the
- * phone's language.
- */
+/** One decimal, read as "Rating 8.0 out of 10", in English whatever the phone's language. */
 @RunWith(AndroidJUnit4::class)
 class ScoutRatingTest {
 

@@ -13,17 +13,11 @@ import dagger.hilt.components.SingletonComponent
 import retrofit2.Retrofit
 import retrofit2.create
 
-/**
- * Bindings of the shows data layer. Implementations stay `internal`; `:app` only includes this
- * module.
- */
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface ShowDataModule {
 
-    /**
-     * Stateless (its caches are the app-scoped singletons), so not scoped.
-     */
+    // Not scoped: stateless, its caches are the app-scoped singletons.
     @Binds
     fun bindRepository(impl: ShowRepositoryImpl): ShowRepository
 
@@ -31,11 +25,7 @@ internal interface ShowDataModule {
     fun bindRemoteDataSource(impl: ShowRemoteDataSourceImpl): ShowRemoteDataSource
 
     companion object {
-        /**
-         * Reuses the shared Retrofit (single OkHttp client and Json) from `:core:network`. Not
-         * scoped: the service is a stateless proxy, and Retrofit keeps the parsed methods in the
-         * shared instance.
-         */
+        // Not scoped: a stateless proxy; Retrofit keeps the parsed methods in the shared instance.
         @Provides
         fun provideTvMazeApi(retrofit: Retrofit): TvMazeApi = retrofit.create()
     }

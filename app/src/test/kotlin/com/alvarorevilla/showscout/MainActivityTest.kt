@@ -17,11 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Smoke test for the app shell: the real `MainActivity`, with the app's Hilt graph, starts on the
- * JVM through Robolectric and renders the start screen. Its requests go to a local server
- * ([TestBaseUrlModule]), never to the live API.
- */
+/** Smoke test: the real `MainActivity` and Hilt graph render the start screen on Robolectric. */
 @OptIn(DelicateCoilApi::class)
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)

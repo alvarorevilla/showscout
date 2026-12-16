@@ -20,12 +20,7 @@ private val ScreenPadding = 24.dp
 private val Spacing = 16.dp
 private val IconSize = 48.dp
 
-/**
- * Shared layout of the empty and error states: a decorative icon over centered content. It scrolls
- * when it does not fit (landscape with a large font), so the action under the text stays reachable.
- *
- * @param iconModifier for the icon alone (the error state tags which icon it drew).
- */
+/** The empty and error states' layout; it scrolls, so the action stays reachable at large fonts. */
 @Composable
 internal fun StateLayout(
     icon: ImageVector,

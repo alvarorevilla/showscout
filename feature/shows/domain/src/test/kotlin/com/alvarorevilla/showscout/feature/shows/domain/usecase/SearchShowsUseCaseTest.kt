@@ -16,11 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The search operation, with a fake and with a MockK mock of the repository. The rules on the text
- * (normalization, limits) are `SearchQuery`'s and tested there: a query reaching the use case is
- * already one worth a request.
- */
+/** The search delegates and propagates; the text rules are `SearchQuery`'s, tested there. */
 class SearchShowsUseCaseTest {
 
     private val repository = FakeShowRepository()

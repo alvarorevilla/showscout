@@ -29,19 +29,12 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
 private val PreviewSize = 96.dp
 
-/** Tags of the fallback icons, so tests can tell "no image yet" from "failed". */
 internal object ScoutAsyncImageTestTags {
     const val PLACEHOLDER = "scout_async_image_placeholder"
     const val ERROR = "scout_async_image_error"
 }
 
-/**
- * Remote image (posters) loaded with Coil, which shares the app's single OkHttp client. Never an
- * empty box: a poster icon while loading or when there is no [url], a broken-image icon when the
- * download fails, both tinted from the theme on a `surfaceVariant` background.
- *
- * @param contentDescription `null` for decorative images (a row poster next to the show name).
- */
+/** A remote poster; never an empty box: a poster icon while loading or without [url]. */
 @Composable
 fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -74,11 +67,7 @@ fun ScoutAsyncImage(url: String?, contentDescription: String?, modifier: Modifie
     }
 }
 
-/**
- * Whether [url]'s image is already in Coil's memory cache (preloaded before the screen showed): it
- * needs no placeholder, and the painter only reports Success a frame later, which would flash the
- * icon over the poster.
- */
+/** A preloaded image needs no placeholder: the painter reports Success only a frame later. */
 @Composable
 private fun rememberInMemory(url: String?): Boolean {
     val context = LocalContext.current
@@ -87,7 +76,6 @@ private fun rememberInMemory(url: String?): Boolean {
     }
 }
 
-/** An image for TalkBack when it has a [contentDescription]; nothing when it is decorative. */
 private fun imageSemantics(contentDescription: String?): Modifier =
     if (contentDescription == null) {
         Modifier
@@ -98,17 +86,12 @@ private fun imageSemantics(contentDescription: String?): Modifier =
         }
     }
 
-/**
- * The icon drawn over the image box, with its test tag: chosen together, so they never disagree.
- */
+/** The icon and its test tag, chosen together so they never disagree. */
 internal enum class ImagePlaceholder(val testTag: String) {
-    /** No image yet, or none to load. */
     Poster(ScoutAsyncImageTestTags.PLACEHOLDER),
 
-    /** The download failed. */
     Broken(ScoutAsyncImageTestTags.ERROR);
 
-    /** Its icon (read from resources, so only in composition). */
     val icon: ImageVector
         @Composable get() = when (this) {
             Poster -> ScoutIcons.Poster
@@ -116,11 +99,6 @@ internal enum class ImagePlaceholder(val testTag: String) {
         }
 }
 
-/**
- * Which placeholder to draw: the poster icon without a [url] or while loading, none once the image
- * is there ([inMemory], or the painter's [state] is Success), the broken-image icon on Error. Pure,
- * so every case is tested without loading an image.
- */
 internal fun placeholderFor(
     url: String?,
     inMemory: Boolean,

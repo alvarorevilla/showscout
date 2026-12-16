@@ -4,22 +4,13 @@ import com.lemonappdev.konsist.api.verify.assertFalse
 import kotlin.test.assertEquals
 import org.junit.Test
 
-/**
- * A reference to a feature's package in code (import, fully qualified use or package line), with
- * the feature's name as group 1. Spaces around the dots are allowed by the language.
- */
+/** A feature package referenced in code (the feature's name is group 1), any spaces around dots. */
 private const val FEATURE_REFERENCE_PATTERN =
     "\\bcom\\s*\\.\\s*alvarorevilla\\s*\\.\\s*showscout\\s*\\.\\s*feature\\s*\\.\\s*(\\w+)"
 private val featureReference = Regex(FEATURE_REFERENCE_PATTERN)
 private const val FEATURE_NAME_GROUP = 1
 
-/**
- * Direction between modules, beyond the layers: `core` is shared by every feature, so it never
- * depends on one; a feature never depends on another, so each can be built, tested and removed
- * alone (`:app` is the only place that puts them together). Gradle is the first guard, since the
- * module dependency is missing; this rule keeps the intent if someone adds that dependency.
- * Checked on the code text, so a fully qualified use counts as much as an import.
- */
+/** `core` never depends on a feature, and no feature on another; checked on the code text. */
 class ModuleRulesTest {
 
     @Test
@@ -63,7 +54,6 @@ class ModuleRulesTest {
         assertEquals(emptySet(), found)
     }
 
-    /** Names of the features the code of [text] references (strings and comments left out). */
     private fun referencedFeatures(text: String): Set<String> =
         featureReference.findAll(text.codeOnly())
             .map { it.groupValues[FEATURE_NAME_GROUP] }

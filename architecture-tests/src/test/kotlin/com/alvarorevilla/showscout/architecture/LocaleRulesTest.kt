@@ -9,9 +9,8 @@ import org.junit.Test
 private const val LOCALE_PACKAGE = "$CORE_DESIGN_SYSTEM_PACKAGE.locale"
 
 /**
- * What picks or reads a locale in code: `java.util.Locale` (imported or fully qualified), Compose's
- * `Locale` and `LocaleList` (imported, or `Locale.current`), a configuration's `.locales` and
- * `Locale.getDefault`. Spaces around the dots are allowed by the language, so they are matched too.
+ * What picks or reads a locale: `java.util.Locale`, Compose's `Locale` and `LocaleList`, a
+ * configuration's `.locales` and `Locale.getDefault`, with any spaces around the dots.
  */
 private const val JAVA_LOCALE_PATTERN = "\\bjava\\s*\\.\\s*util\\s*\\.\\s*Locale\\b"
 private const val COMPOSE_LOCALE_PATTERN =
@@ -27,11 +26,7 @@ private val localeUses = listOf(
     DEFAULT_LOCALE_PATTERN
 ).map(::Regex)
 
-/**
- * The app is English only, so every date, time and number is formatted with `AppLocale` and every
- * string with a number comes from `appPluralStringResource`. Reading the phone's locale anywhere
- * else would bring "20 feb 2022" or "8,0" back into English screens.
- */
+/** Only the `locale` package picks a locale, so every screen formats in English. */
 class LocaleRulesTest {
 
     @Test
@@ -61,7 +56,6 @@ class LocaleRulesTest {
         assertFalse(found)
     }
 
-    /** Whether the code of [text] (strings and comments left out) reads or picks a locale. */
     private fun usesLocale(text: String): Boolean {
         val code = text.codeOnly()
         return localeUses.any { it.containsMatchIn(code) }

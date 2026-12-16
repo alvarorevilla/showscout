@@ -50,10 +50,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * Every user action becomes the right event; accessibility of rows and loading; effects never wait
- * for the snackbar; a row's click action is labeled.
- */
+/** Actions become events; rows and loading are accessible; effects never wait for the snackbar. */
 @RunWith(AndroidJUnit4::class)
 class SearchScreenTest {
 
@@ -108,8 +105,7 @@ class SearchScreenTest {
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextReplacement(NEWER_TEXT)
         composeRule.mainClock.advanceTimeByFrame()
 
-        // Then: the frame that shows the new text shows what a new search shows, never the
-        // previous text's rows
+        // Then: that frame shows what a new search shows, never the previous text's rows
         composeRule.onNodeWithTag(SearchTestTags.FIELD).assert(hasText(NEWER_TEXT))
         composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
@@ -541,10 +537,7 @@ class SearchScreenTest {
         composeRule.onNodeWithText(TOO_SHORT_EN).assertExists()
     }
 
-    /**
-     * The row's subtitle height over its one-line name's: the subtitle's line is shorter than the
-     * name's, so above 1 only when it wraps.
-     */
+    /** The subtitle's height over the one-line name's: above 1 only when the subtitle wraps. */
     private fun subtitleToNameHeight(): Float {
         fun height(text: String) = composeRule.onNodeWithText(text, useUnmergedTree = true)
             .getUnclippedBoundsInRoot().height.value

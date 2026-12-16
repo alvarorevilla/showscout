@@ -6,7 +6,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** Image bindings of the composition root: Coil stays out of the features. */
+/** Coil stays out of the features. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal interface ImageModule {

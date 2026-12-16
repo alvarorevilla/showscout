@@ -8,41 +8,27 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 
-/*
- * TVMaze sends genres and languages in English, and the app is English, so they are shown as
- * received. The only genre exception is "Science-Fiction", whose spelling reads oddly next to the
- * app's sentence-case text. *Rejected:* a full table of every genre, where all the others would
- * map to themselves.
- */
-
+// Only "Science-Fiction" is rewritten. See decision "TVMaze values in the UI".
 private const val GENRE_SCIENCE_FICTION = "Science-Fiction"
 
 private val genreNames = mapOf(GENRE_SCIENCE_FICTION to R.string.genre_science_fiction)
 
-/** Between the parts of a line: "2022 · Drama", "Sunday · 22:00". */
+/** "2022 · Drama", "Sunday · 22:00". */
 internal const val PART_SEPARATOR = " · "
 
-/** The same mark on its own, between two separate texts ("★ 7.8 · MGM+"). */
+/** The mark between two separate texts: "★ 7.8 · MGM+". */
 internal const val PART_MARK = "·"
 
-/**
- * From this font scale a fixed layout no longer fits its words: the detail's label column moves
- * above its value and a row's subtitle wraps instead of being cut.
- */
+/** From this font scale a fixed layout no longer fits its words. See decision "Large text". */
 internal const val LARGE_FONT_SCALE = 1.5f
 
-/** Between the items of a list: "Drama, Comedy". */
 internal const val LIST_SEPARATOR = ", "
 
-/**
- * For a text showing [parts] joined by [PART_SEPARATOR]: TalkBack reads them joined by
- * [LIST_SEPARATOR] instead ("2022, Drama"), because the mark is visual only and would be read
- * aloud. The drawn text does not change.
- */
+/** TalkBack reads "2022, Drama" instead of the visual "2022 · Drama". */
 internal fun Modifier.readAsParts(parts: List<String>): Modifier =
     clearAndSetSemantics { text = AnnotatedString(parts.joinToString(LIST_SEPARATOR)) }
 
-/** "Drama, Science fiction"; `null` when there are no genres (the element is hidden). */
+/** "Drama, Science fiction"; `null` hides the element. */
 @Composable
 internal fun genresText(genres: List<String>): String? = genres
     .map { genre -> genreNames[genre]?.let { stringResource(it) } ?: genre }

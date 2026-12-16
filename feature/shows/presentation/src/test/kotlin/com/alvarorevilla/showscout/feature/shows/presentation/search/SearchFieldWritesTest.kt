@@ -39,13 +39,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
-/**
- * Every way the field's text changes, through the real field and a real ViewModel, frame by frame:
- * the first frame that shows a new text never shows another text's rows. Typing and paste pass
- * through the field's edit path; the clear button, undo and a programmatic write do not, so the
- * screen must hold for all of them, not only for an edit hook. Each checked frame is a
- * [nextDeviceFrame]: it sees the write, and the ViewModel follows only after it is drawn.
- */
+/** Whatever writes the field, the first frame of a new text never shows another text's rows. */
 @RunWith(AndroidJUnit4::class)
 class SearchFieldWritesTest {
 
@@ -87,10 +81,7 @@ class SearchFieldWritesTest {
         staleRows.forEach { row -> composeRule.onNodeWithText(row).assertDoesNotExist() }
     }
 
-    /**
-     * Lets the ViewModel settle: its delays (debounce, loading delay) run on the main looper, whose
-     * clock the compose clock does not move, so both are advanced.
-     */
+    /** Advances both clocks: the ViewModel's delays run on the main looper. */
     private fun settle() = repeat(SETTLE_ROUNDS) {
         composeRule.mainClock.advanceTimeBy(SETTLE_MS)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS))
@@ -177,8 +168,7 @@ class SearchFieldWritesTest {
         settle()
         composeRule.onNodeWithText(LONGER_ROW).assertExists()
 
-        // When: undo (what Ctrl+Z runs), which restores the text without any edit hook, announced
-        // by the next frame
+        // When: undo (what Ctrl+Z runs), which no edit hook sees, announced by the next frame
         composeRule.runOnIdle { viewModel.searchField.undoState.undo() }
 
         // Then: the frame that shows the restored text shows none of the longer text's rows

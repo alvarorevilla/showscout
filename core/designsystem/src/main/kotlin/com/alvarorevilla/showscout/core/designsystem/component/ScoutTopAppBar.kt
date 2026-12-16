@@ -16,13 +16,9 @@ import com.alvarorevilla.showscout.core.designsystem.R
 import com.alvarorevilla.showscout.core.designsystem.icon.ScoutIcons
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
-/** Sample title for the preview only. */
 private const val PREVIEW_TITLE = "ShowScout"
 
-/**
- * Top bar of every screen. The title is a heading for TalkBack; the back button (48 dp, labeled)
- * appears only when [onBack] is given, so the start screen cannot show a dead back arrow.
- */
+/** The title is a heading; the back button shows only with [onBack]. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar and its colors are still experimental
 @Composable
 fun ScoutTopAppBar(
@@ -40,8 +36,7 @@ fun ScoutTopAppBar(
             )
         },
         modifier = modifier,
-        // Transparent: the screen's background shows through and switches theme in one frame.
-        // Material's own container color is animated, so the bar would lag behind the screen.
+        // Material animates its own container color, so the bar would lag a light/dark switch.
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             scrolledContainerColor = Color.Transparent

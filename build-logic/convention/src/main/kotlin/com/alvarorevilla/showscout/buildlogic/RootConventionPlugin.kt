@@ -15,7 +15,6 @@ private const val ROOT_BUILD_SCRIPTS = "*.gradle.kts"
 private const val BUILD_LOGIC_BUILD_SCRIPTS = "build-logic/**/*.gradle.kts"
 private const val BUILD_OUTPUTS = "**/build/**"
 
-/** Dependency configuration that feeds the aggregated Kover report. */
 private const val KOVER_CONFIGURATION = "kover"
 
 /** Modules that hold logic and are measured. UI-only, test-support modules and `:app` are not. */
@@ -31,13 +30,10 @@ private val coveredModules = listOf(
     ModulePath.FEATURE_SHOWS_PRESENTATION
 )
 
-/** Minimum line coverage of the logic, in percent. */
 private const val MIN_LINE_COVERAGE = 80
 private const val COVERAGE_RULE_NAME = "Logic line coverage"
 
-/**
- * Composables and DI modules are verified by screenshot/UI tests and by Hilt, not by line coverage.
- */
+/** Composables and DI modules are verified by UI tests and Hilt, not by line coverage. */
 private val excludedAnnotations = listOf(
     KoverExclusion.COMPOSABLE,
     KoverExclusion.PREVIEW,
@@ -64,11 +60,7 @@ private val excludedGeneratedClasses = listOf(
     KoverExclusion.R_NESTED
 )
 
-/**
- * Root project: formatting and static analysis of the root scripts and build-logic, and the
- * coverage report aggregated over the logic modules with its minimum line coverage. Kept in
- * build-logic so the root build script holds no configuration of its own.
- */
+/** Root project: formatting and detekt for root scripts and build-logic, and aggregated Kover. */
 class RootConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         configureRootSpotless()

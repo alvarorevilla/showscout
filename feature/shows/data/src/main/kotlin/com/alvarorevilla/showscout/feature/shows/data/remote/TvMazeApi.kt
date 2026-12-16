@@ -11,20 +11,13 @@ private const val ID_PARAM = "id"
 private const val SEARCH_PATH = "search/shows"
 private const val SHOW_PATH = "shows/{$ID_PARAM}"
 
-/** The start screen reads only the first page of the index. */
 private const val INDEX_PATH = "shows?page=0"
 
-/**
- * TVMaze endpoints used by the app. Suspend functions: a cancelled search drops its HTTP request.
- * Non-2xx responses throw `HttpException`, mapped once by `BaseDataSource.safeCall`. Relative
- * paths: the base URL is `@BaseUrl` in `:core:network`.
- */
+/** TVMaze endpoints; suspend, so a canceled search drops its HTTP request. */
 internal interface TvMazeApi {
-    /** Up to 10 results, no paging. */
     @GET(SEARCH_PATH)
     suspend fun searchShows(@Query(QUERY_PARAM) query: String): List<SearchResultDto>
 
-    /** The first page of the index: up to 250 shows ordered by id, the same shape as the detail. */
     @GET(INDEX_PATH)
     suspend fun getShowIndex(): List<ShowDto>
 

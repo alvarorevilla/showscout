@@ -29,17 +29,8 @@ private const val PREVIEW_QUERY = "from"
 private const val PREVIEW_HINT = "Search for a show"
 
 /**
- * Search input: single line, keyboard Search action (hides the keyboard and calls [onSearch] at
- * once, skipping the screen's debounce) and a labeled clear button shown only when there is text.
- * The text is the state-based [state] (Google's text-field guidance: a field fed from a `StateFlow`
- * can lose characters or move the cursor); [inputTransformation] can reject or cap what is typed.
- * Width is the caller's choice (usually `Modifier.fillMaxWidth()`).
- *
- * Accessibility: the placeholder is also the field's hint text, so TalkBack still names the field
- * once it holds text and the placeholder is gone (it reads the text, then the hint); the text stays
- * the field's value. Clear moves the focus to the field, as the button disappears with the text.
- * *Rejected:* a content description, which can replace the typed text in what TalkBack reads; a
- * visible label, which changes the design.
+ * A search field over [state]: keyboard Search calls [onSearch] at once; Clear shows with text. The
+ * placeholder is also the hint, so TalkBack names the field once it holds text.
  */
 @Composable
 fun ScoutSearchField(
@@ -50,7 +41,6 @@ fun ScoutSearchField(
     inputTransformation: InputTransformation? = null
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
-    // Recomposes the field only when emptiness changes, not on every typed character.
     val isEmpty by remember(state) { derivedStateOf { state.text.isEmpty() } }
     val focusRequester = remember { FocusRequester() }
     OutlinedTextField(

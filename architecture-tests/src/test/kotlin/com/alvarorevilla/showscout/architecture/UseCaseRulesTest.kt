@@ -6,20 +6,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 
-/**
- * Every way to catch in code: `catch` is a soft keyword, so the word alone is a `try`/`catch` block
- * (with or without a space before its parenthesis) or the Flow `.catch` operator; any name ending
- * in `Catching` is a standard-library catch (`runCatching`, `mapCatching`, `recoverCatching`); the
- * Flow `retry` and `retryWhen` operators catch to retry. Word boundaries leave longer names
- * (`catching`, `catchAll`, `retryWhenOnline`) out.
- */
+/** Every way to catch: `catch`, any `*Catching` call, and Flow's `retry` and `retryWhen`. */
 private const val CATCH_PATTERN = """\bcatch\b|\b\w*Catching\b|\bretry(When)?\b"""
 private val catchUse = Regex(CATCH_PATTERN)
 
-/**
- * Use cases never catch: errors are already `Outcome` values, and catching would also swallow the
- * cancellation of a superseded search.
- */
+/** Use cases never catch: errors are `Outcome` values, and catching swallows cancellation. */
 class UseCaseRulesTest {
 
     @Test
@@ -76,10 +67,6 @@ class UseCaseRulesTest {
         assertFalse(found)
     }
 
-    /**
-     * Whether the code of [text] (strings and comments left out) catches errors. *Rejected:* a
-     * substring scan of `"catch ("` (it misses `catch(e)` and `.catch { }`, and matches comments).
-     */
     private fun catches(text: String): Boolean = catchUse.containsMatchIn(text.codeOnly())
 
     private companion object {

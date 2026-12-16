@@ -9,56 +9,42 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import kotlinx.coroutines.delay
 
-/**
- * [ShowRepository] for domain and presentation tests: records every call and returns configured
- * results. Delays use `delay`, so they run on virtual time and can be cancelled. No business logic.
- */
+/** Records every call and returns configured results after virtual, cancelable delays. */
 class FakeShowRepository : ShowRepository {
-    /** Result for any query without an entry in [searchResultsByQuery]. Neutral by default. */
+    /** For any query without an entry in [searchResultsByQuery]. */
     var defaultSearchResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
-    /** Per-query results (keyed by the query's text), for tests with several queries. */
     var searchResultsByQuery: Map<String, ShowOutcome<List<Show>>> = emptyMap()
 
     /** A failure by default, so a test that forgets to set it notices. */
     var detailResult: ShowOutcome<Show> = Outcome.Failure(DataError.Unknown)
 
-    /** Result of [getIndex]. Empty success by default. */
     var indexResult: ShowOutcome<List<Show>> = Outcome.Success(emptyList())
 
-    /** Virtual delay of every index request, in milliseconds (Loading and cancellation tests). */
     var indexDelayMs: Long = NO_DELAY
 
-    /** How many times [getIndex] was called. */
     var indexRequestCount: Int = 0
         private set
 
-    /** How many [getIndex] calls were cancelled before answering. */
     var cancelledIndexRequestCount: Int = 0
         private set
 
-    /** Virtual delay of every detail request, in milliseconds (Loading and cancellation tests). */
     var detailDelayMs: Long = NO_DELAY
 
-    /** Virtual delay per query, in milliseconds. */
     var searchDelayMsByQuery: Map<String, Long> = emptyMap()
 
-    /** Texts of the queries received by [search], in order. */
     val searchedQueries: List<String>
         get() = recordedSearchedQueries.toList()
     private val recordedSearchedQueries = mutableListOf<String>()
 
-    /** Queries whose [search] was cancelled before answering, in order. */
     val cancelledQueries: List<String>
         get() = recordedCancelledQueries.toList()
     private val recordedCancelledQueries = mutableListOf<String>()
 
-    /** Ids received by [getById], in order. */
     val requestedIds: List<Int>
         get() = recordedRequestedIds.toList()
     private val recordedRequestedIds = mutableListOf<Int>()
 
-    /** Ids whose [getById] was cancelled before answering, in order. */
     val cancelledIds: List<Int>
         get() = recordedCancelledIds.toList()
     private val recordedCancelledIds = mutableListOf<Int>()

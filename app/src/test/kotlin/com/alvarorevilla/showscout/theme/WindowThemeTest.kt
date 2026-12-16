@@ -14,10 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
 
-/**
- * What Android draws outside Compose follows the system's light or dark mode (never dark icons on
- * graphite, nor a light navigation bar on a dark app), also after the bars are restyled.
- */
+/** What Android draws outside Compose follows the system's mode, also after a restyle. */
 @RunWith(AndroidJUnit4::class)
 class WindowThemeTest {
 

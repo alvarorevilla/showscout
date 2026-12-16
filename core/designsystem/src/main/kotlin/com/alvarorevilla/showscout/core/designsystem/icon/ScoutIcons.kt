@@ -5,11 +5,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import com.alvarorevilla.showscout.core.designsystem.R
 
-/**
- * The icons the app uses: Material Symbols (Outlined) imported as vector drawables, as Google
- * recommends because the Compose icons library is not maintained. Only the icons in use are
- * included; features never reference drawables directly.
- */
+/** The app's Material Symbols, imported as vector drawables. See decision "Icons". */
 object ScoutIcons {
     internal val Search: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_search)
@@ -18,27 +14,23 @@ object ScoutIcons {
     internal val Back: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_arrow_back)
 
-    /** Network errors. */
+    /** A network error while offline. */
     val Offline: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_wifi_off)
 
-    /** Any other error. */
     val Error: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_error)
 
-    /** A search without results. */
     val NoResults: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_search_off)
 
-    /** Rating (filled variant: it sits next to a number). */
+    /** Filled: it sits next to a number. */
     internal val Star: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_star)
 
-    /** Poster placeholder: no image, or still loading. */
     internal val Poster: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_live_tv)
 
-    /** Poster that failed to load. */
     internal val BrokenImage: ImageVector
         @Composable get() = ImageVector.vectorResource(R.drawable.scout_ic_broken_image)
 }

@@ -8,10 +8,8 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarStat
 import kotlinx.coroutines.launch
 
 /**
- * How a route shows a `DisplayMessage` effect: the string resource on [snackbarState]. Each message
- * runs in the route's own coroutine, because a snackbar waits until it is dismissed (about 4 s) and
- * `ObserveEffects` handlers must not wait: the next effect (a navigation) goes at once. *Rejected:*
- * each route keeping its own scope, resources and `launch`, three lines copied per screen.
+ * Shows a message resource on [snackbarState] in the route's own coroutine, so the next effect
+ * never waits for the snackbar. See decision "Effect handler".
  */
 @Composable
 fun rememberMessageShower(snackbarState: ScoutSnackbarState): (messageRes: Int) -> Unit {

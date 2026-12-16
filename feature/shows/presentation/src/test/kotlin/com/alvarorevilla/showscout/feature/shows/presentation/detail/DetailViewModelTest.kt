@@ -31,9 +31,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/**
- * Loading by id with virtual time; the repository is a fake with a configurable delay.
- */
+/** Loading by id under virtual time, over a fake repository with a configurable delay. */
 class DetailViewModelTest {
 
     @get:Rule
@@ -44,9 +42,7 @@ class DetailViewModelTest {
     private val imagePreloader = FakeImagePreloader()
     private lateinit var viewModel: DetailViewModel
 
-    /**
-     * After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one.
-     */
+    /** Runs after `MainDispatcherRule`, so `viewModelScope` uses the test dispatcher. */
     @Before
     fun setUp() {
         viewModel =
@@ -55,7 +51,7 @@ class DetailViewModelTest {
 
     private val content get() = viewModel.state.value.content
 
-    /** Starts the screen (it loads on first observation) and records every content. */
+    /** Starts the screen, which loads on first observation, and records every content. */
     private fun TestScope.subscribe(): List<DetailContent> =
         collectStates(viewModel.state) { it.content }
 
@@ -117,8 +113,7 @@ class DetailViewModelTest {
     @Test
     fun `GIVEN an answer on its way WHEN Retry any number of tasks later THEN it never lands`() =
         runTest {
-            // Given: for each interleaving, the first answer is released and the Retry is that
-            // many main-thread tasks behind it (a tap arriving while the answer is delivered)
+            // Given: the Retry tried at each main-thread task behind the released first answer
             val lateInterleavings = (0..INTERLEAVINGS).filter { tasksBehind ->
                 val repository = FakeShowRepository()
                 val imagePreloader = FakeImagePreloader(delayMs = FIRST_ANSWER_MS)
@@ -342,8 +337,7 @@ class DetailViewModelTest {
             // When
             advanceUntilIdle()
 
-            // Then: the state followed the monitor; no reconnection is coming now, so the screen
-            // must not promise a retry
+            // Then: no reconnection is coming now, so the screen must not promise a retry
             assertTrue(whileOffline)
             assertIs<DetailContent.Error>(content)
             assertFalse(viewModel.state.value.isOffline)
@@ -438,8 +432,7 @@ class DetailViewModelTest {
             networkMonitor.setOnline(true)
             runCurrent()
 
-            // When: its network error lands after the reconnection, and the retry fails the same
-            // way
+            // When: its network error lands after the reconnection, and the retry fails too
             advanceUntilIdle()
 
             // Then: retried once, then it waits for the next reconnection (no loop while online)
@@ -538,9 +531,7 @@ class DetailViewModelTest {
         const val ACROSS_LOADING_DELAY_MS = 2L
         const val SLOW_MS = 2_000L
 
-        /**
-         * A request still running when the connection drops (at 100 ms) and returns (at 200 ms).
-         */
+        /** Still running when the connection drops (at 100 ms) and returns (at 200 ms). */
         const val IN_FLIGHT_MS = 500L
 
         /** Drop at 40 ms and return at 80 ms: both before the 150 ms skeleton, while Starting. */

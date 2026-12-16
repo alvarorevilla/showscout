@@ -1,9 +1,8 @@
 package com.alvarorevilla.showscout.architecture
 
 /**
- * Tokens scanned in a single pass, in this order: raw strings, strings, char literals, block
- * comments and line comments. Scanning them together means a comment marker written inside a
- * string (as in a URL) belongs to the string, and a quote char literal never opens a string.
+ * Raw strings, strings, chars and comments in one pass, so a `//` inside a string stays string and
+ * a quote char literal never opens one.
  */
 private const val TOKEN_PATTERN = "\"\"\"[\\s\\S]*?\"\"\"" +
     "|\"(?:[^\"\\\\\\n]|\\\\.)*\"" +
@@ -14,10 +13,7 @@ private const val TOKEN_PATTERN = "\"\"\"[\\s\\S]*?\"\"\"" +
 /** Shared by every rule that reads Kotlin text, so all agree on what is code. */
 internal val kotlinToken = Regex(TOKEN_PATTERN)
 
-/**
- * [this] with every string, char literal and comment blanked out, keeping offsets and line breaks
- * so line numbers stay right. What remains is code only.
- */
+/** [this] with strings, chars and comments blanked, keeping offsets and line breaks. */
 internal fun String.codeOnly(): String = kotlinToken.replace(this) { token ->
     token.value.blanked()
 }

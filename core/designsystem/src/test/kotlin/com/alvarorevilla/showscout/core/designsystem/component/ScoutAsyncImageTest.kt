@@ -32,10 +32,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * Never an empty box: placeholder without a URL, error icon when it fails, nothing over a loaded
- * image.
- */
+/** Never an empty box: placeholder without a URL, error icon on failure, nothing over an image. */
 @OptIn(ExperimentalTestApi::class, DelicateCoilApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real PNG encoding and decoding

@@ -16,10 +16,7 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The start screen's ranking of the TVMaze index. The behavior runs on the fake; the MockK mock
- * only verifies the call (the index once, nothing else).
- */
+/** The start screen's ranking of the TVMaze index; the mock only verifies the one call. */
 class GetHighlyRatedShowsUseCaseTest {
 
     private val repository = FakeShowRepository()

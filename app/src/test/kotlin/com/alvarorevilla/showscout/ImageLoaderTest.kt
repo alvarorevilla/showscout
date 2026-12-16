@@ -15,11 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Coil uses the app's single `OkHttpClient`, so posters share its pool and cache. Proof: after
- * an image request, the connection lives in the pool of the client Hilt injected into the real
- * application. With Coil's own client that pool would stay empty.
- */
+/** Coil uses the app's `OkHttpClient`: after a request, the connection is in the injected pool. */
 @OptIn(DelicateCoilApi::class)
 @RunWith(AndroidJUnit4::class)
 class ImageLoaderTest {
@@ -44,8 +40,7 @@ class ImageLoaderTest {
         val app = ApplicationProvider.getApplicationContext<ShowScoutApplication>()
         val request = ImageRequest.Builder(app).data(server.url(POSTER_PATH).toString()).build()
 
-        // When: decoding fails (not an image); only the transport matters here. runBlocking, not
-        // runTest: Coil works on its own dispatchers, which virtual time does not wait for.
+        // When: decoding fails, only the transport matters (runBlocking: Coil's own dispatchers)
         runBlocking { SingletonImageLoader.get(app).execute(request) }
 
         // Then

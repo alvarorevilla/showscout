@@ -35,10 +35,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * One reference image per `Scout*` component and variant, in light and dark. Re-record with
- * `recordRoborazziDebug` only after an intended visual change, and review the image diff in the PR.
- */
+/** One reference image per `Scout*` component and variant, in light and dark. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS)

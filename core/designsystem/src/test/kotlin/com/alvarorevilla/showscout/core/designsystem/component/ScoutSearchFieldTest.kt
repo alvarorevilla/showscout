@@ -26,10 +26,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The field searches from the keyboard and clears itself with a 48 dp button; its text is a
- * `TextFieldState`.
- */
+/** The field searches from the keyboard and clears itself with a 48 dp button. */
 @RunWith(AndroidJUnit4::class)
 class ScoutSearchFieldTest {
 

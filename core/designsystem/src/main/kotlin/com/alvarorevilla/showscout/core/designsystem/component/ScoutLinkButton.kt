@@ -26,34 +26,20 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 private const val PREVIEW_TEXT = "Official site"
 private const val PREVIEW_URL = "https://www.tvmaze.com/"
 
-/** Material's minimum touch target: the link is easy to hit even when its text is short. */
 private val MinTouchSize = 48.dp
 private val LinkHorizontalPadding = 12.dp
 
-/** Room on both sides, as a text button has: for a link standing on its own (centered). */
 private val ContentPadding: PaddingValues = PaddingValues(horizontal = LinkHorizontalPadding)
 
-/** The padding another module can pick for a [ScoutLinkButton]. */
 object ScoutLinkButtonDefaults {
-    /**
-     * No room before the text, so it starts where the text above it starts (the detail header).
-     * The touch target still reaches 48 dp after the text.
-     */
+    /** Starts where the text above starts; the touch target still reaches 48 dp. */
     val StartAlignedContentPadding: PaddingValues =
         PaddingValues(end = LinkHorizontalPadding)
 }
 
 /**
- * A link to an external page (TVMaze credit, official site, IMDb). Opening a URL throws when no app
- * on the device can handle it; the link reports that through [onLinkError] (the screen shows a
- * message) instead of crashing. Used by search and detail, so it lives here: one definition of
- * the rule instead of a copy per screen.
- *
- * Read as a link, not a button: Compose has no link role, so its accessibility text carries the URL
- * as a [LinkAnnotation.Url], which Android turns into a URL span that TalkBack announces as a link.
- * Drawn like Material's text button, with a 48 dp touch target over the whole area. *Rejected:*
- * Material's `TextButton`, which always says "button"; a `Text` with the link inside, whose touch
- * area is only the glyphs.
+ * A link TalkBack reads as a link; [onLinkError] reports a URL no app can open instead of crashing.
+ * See decision "Link role".
  */
 @Composable
 fun ScoutLinkButton(
@@ -71,8 +57,7 @@ fun ScoutLinkButton(
             onLinkError()
         }
     }
-    // The link TalkBack offers opens through the same path, so a missing app is reported too; it
-    // reads the latest `open`, so a new onLinkError is used without rebuilding the text.
+    // TalkBack's link opens through the same path, so a missing app is reported there too.
     val currentOpen by rememberUpdatedState(open)
     val spoken = remember(text, url) {
         buildAnnotatedString {

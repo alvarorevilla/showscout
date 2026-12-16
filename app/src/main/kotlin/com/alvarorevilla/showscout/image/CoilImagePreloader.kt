@@ -8,18 +8,13 @@ import com.alvarorevilla.showscout.core.designsystem.component.posterRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-/**
- * [ImagePreloader] on the app's Coil image loader (the one built on the shared OkHttp client), so
- * the screen then draws the posters from its memory cache.
- */
+/** Preloads into Coil's memory cache, which the screen then draws from. */
 internal class CoilImagePreloader @Inject constructor(
     @ApplicationContext private val context: Context
 ) : ImagePreloader {
 
     override suspend fun preload(urls: List<String>) = preloadImages(urls) { url ->
-        // enqueue + await: the download belongs to the image loader, so the 3 s cap or a newer
-        // query stop the wait, not the download, and the image still reaches the cache. A failed
-        // image completes with an ErrorResult; it never throws.
+        // enqueue + await: the 3 s cap or a newer query stop the wait, not the download.
         context.imageLoader.enqueue(posterRequest(context, url)).job.await()
     }
 }

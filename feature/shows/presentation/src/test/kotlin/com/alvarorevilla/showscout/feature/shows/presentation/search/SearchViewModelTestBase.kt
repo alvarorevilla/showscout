@@ -15,10 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import org.junit.Before
 import org.junit.Rule
 
-/**
- * Shared by the search ViewModel tests: the fakes, the ViewModel built after `MainDispatcherRule`,
- * helpers to observe it, and the test values. One class per topic extends it.
- */
+/** The fakes, ViewModel, helpers and values shared by the search ViewModel tests. */
 abstract class SearchViewModelTestBase {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
@@ -28,9 +25,7 @@ abstract class SearchViewModelTestBase {
     protected val imagePreloader = FakeImagePreloader()
     internal lateinit var viewModel: SearchViewModel
 
-    /**
-     * After MainDispatcherRule has replaced Dispatchers.Main, so viewModelScope uses the test one.
-     */
+    /** Runs after `MainDispatcherRule`, so `viewModelScope` uses the test dispatcher. */
     @Before
     fun setUp() {
         viewModel = createViewModel(SavedStateHandle())
@@ -47,20 +42,16 @@ abstract class SearchViewModelTestBase {
     internal val state get() = viewModel.state.value
     internal val content get() = state.content
 
-    /** Starts the pipeline (it begins on first observation) and records every content. */
+    /** Starts the pipeline, which begins on first observation, and records every content. */
     internal fun TestScope.subscribe(): List<SearchContent> =
         collectStates(viewModel.state) { it.content }
 
-    /**
-     * Types into the field as the user does: the field edits the ViewModel's `TextFieldState`, and
-     * the snapshot change is announced, as Compose does on screen, so `snapshotFlow` sees it.
-     */
+    /** Edits the field and announces the snapshot change, as Compose does, for `snapshotFlow`. */
     protected fun type(query: String) {
         viewModel.searchField.setTextAndPlaceCursorAtEnd(query)
         Snapshot.sendApplyNotifications()
     }
 
-    /** Like [subscribe], recording whole states (query and content together). */
     internal fun TestScope.subscribeStates(): List<SearchState> = collectStates(viewModel.state)
 
     internal fun SearchState.shows(): List<String> = when (val body = content) {
@@ -85,13 +76,12 @@ abstract class SearchViewModelTestBase {
         const val SECOND_ID = 4771
         const val SERVER_ERROR = 503
 
-        /** The most a search returns: TVMaze answers at most 10 shows. */
+        /** TVMaze answers a search with at most 10 shows. */
         const val MAX_RESULTS = 10
 
         /** The 8 rows on the first screen, pinned: changing `VISIBLE_ROWS` must fail the test. */
         const val FIRST_SCREEN_ROWS = 8
 
-        /** The row without a poster in the preload tests. */
         const val NO_POSTER_ID = 2
 
         /** From 1 ms before the loading delay to 1 ms after it. */
@@ -104,14 +94,10 @@ abstract class SearchViewModelTestBase {
         const val FAST_MS = 100L
         const val SLOW_MS = 2_000L
 
-        /**
-         * An answer that takes longer than a typing pause: still running when the user types again.
-         */
+        /** Still running when the user types again. */
         const val RUNNING_MS = 200L
 
-        /**
-         * A request still running when the connection drops (at 100 ms) and returns (at 200 ms).
-         */
+        /** Still running when the connection drops (at 100 ms) and returns (at 200 ms). */
         const val IN_FLIGHT_MS = 500L
         const val SPACE = " "
 

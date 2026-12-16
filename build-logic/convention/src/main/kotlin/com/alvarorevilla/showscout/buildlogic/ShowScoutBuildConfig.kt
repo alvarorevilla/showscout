@@ -3,10 +3,7 @@ package com.alvarorevilla.showscout.buildlogic
 import org.gradle.api.JavaVersion
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-/**
- * SDK levels and JVM target shared by every module. Changing a value here changes the whole build,
- * which is the point: no module can drift from the others.
- */
+/** SDK levels and JVM target shared by every module, so none can drift. */
 internal object ShowScoutBuildConfig {
     /** Root package and application id. Module namespaces derive from it and the module path. */
     const val BASE_PACKAGE = "com.alvarorevilla.showscout"
@@ -15,9 +12,8 @@ internal object ShowScoutBuildConfig {
     const val COMPILE_SDK = 37
 
     /**
-     * Minor API level of the compile SDK (Android 37.2). The Compose artifacts in use require at
-     * least 37.1. It only changes the APIs available at compile time; runtime behavior follows
-     * [TARGET_SDK].
+     * Android 37.2: the Compose artifacts need at least 37.1. Compile-time APIs only; runtime
+     * behavior follows [TARGET_SDK].
      */
     const val COMPILE_SDK_MINOR = 2
     const val TARGET_SDK = 37

@@ -56,15 +56,10 @@ private val HeadingPadding = 8.dp
 private const val HEADING_KEY = "highly_rated_heading"
 private const val CREDIT_KEY = "tvmaze_credit"
 
-// Content types of the list items: the lazy list reuses an item's composition only for one of the
-// same type, so a row is never recycled into the heading or the credit.
+// Content types, so a row's composition is never reused for the heading or the credit.
 private const val HEADING_TYPE = "heading"
 private const val CREDIT_TYPE = "credit"
 
-/**
- * Stateful entry point: gets the ViewModel, collects state with the lifecycle and turns effects
- * into navigation and snackbars. No rendering logic.
- */
 @Composable
 internal fun SearchRoute(
     onShowClick: (showId: Int, name: String) -> Unit,
@@ -88,16 +83,8 @@ internal fun SearchRoute(
 }
 
 /**
- * Stateless rendering of [SearchState]: previewable and testable without DI. The field edits
- * [searchField] directly, capped by [SearchQueryCap]; every other user action is reported as a
- * [SearchEvent].
- *
- * The content is [SearchState.contentFor] the field's text: the ViewModel follows a write at the
- * snapshot apply, which can come a frame after the field draws it, so this check keeps every frame
- * from drawing another text's content, whatever wrote the field. A `derivedStateOf`, so a
- * keystroke recomposes the content only when the check's answer changes. *Rejected:* following
- * each edit from the field's `InputTransformation`, which runs before the edit commits and misses
- * the clear button, undo and programmatic writes.
+ * Draws [SearchState.contentFor] the field's text, so no frame shows another text's content. See
+ * decision "Content under the field".
  */
 @Composable
 internal fun SearchScreen(
@@ -115,8 +102,7 @@ internal fun SearchScreen(
         topBar = { ScoutTopAppBar(title = stringResource(R.string.search_title)) },
         snackbarState = snackbarState
     ) { padding ->
-        // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside
-        // it.
+        // Edge to edge: the list scrolls under the navigation bar, so the bottom inset goes inside.
         Column(Modifier.padding(framePadding(padding)).fillMaxSize()) {
             ScoutSearchField(
                 state = searchField,
@@ -139,11 +125,8 @@ internal fun SearchScreen(
 }
 
 /**
- * The content under the field. [bottomInset] (navigation bar or keyboard) is the lists' content
- * padding; the other states (hint, empty, error) pad by it outside their own scroll, so they never
- * sit behind the bar or the keyboard.
- * The skeleton is decorative and may run under the bar, as the list it stands for does.
- * [isOffline] decides whether a network error says it retries by itself.
+ * [bottomInset] is the lists' content padding and the other states' padding; the skeleton, like the
+ * list, may run under the bar. See decision "Edge-to-edge lists".
  */
 @Composable
 private fun SearchBody(
@@ -195,17 +178,11 @@ private fun SearchBody(
             // No onBack: search is the start screen, so a GoBack error offers Retry.
         )
 
-        // The results of a search: only the rows.
         is SearchContent.Success -> ShowList(content.shows, onEvent, bottomInset, modifier)
     }
 }
 
-/**
- * The rows of [shows], filling the screen under the field, with an optional [header] above them
- * and [footer] after them (the highly rated list: its heading, and the TVMaze credit its license
- * asks for). The bottom inset is the content padding, so the last item scrolls clear of the bar.
- * *Rejected:* one list composable per content, two copies of the same lazy column.
- */
+/** Both lists: the highly rated one adds its heading and the TVMaze credit its license asks for. */
 @Composable
 private fun ShowList(
     shows: List<ShowUiModel>,
@@ -230,7 +207,6 @@ private fun ShowList(
     }
 }
 
-/** What the highly rated list is, above its rows. */
 @Composable
 private fun HighlyRatedHeading(modifier: Modifier = Modifier) = ScoutSectionTitle(
     text = stringResource(R.string.search_highly_rated),
@@ -247,10 +223,6 @@ private fun Credit(onLinkError: () -> Unit, modifier: Modifier = Modifier) = Sco
     modifier = modifier
 )
 
-/**
- * No rated show to list: what to do, and the TVMaze credit. The hint pads itself, as the too-short
- * one does, so it sits in the same place; only the credit needs the screen padding.
- */
 @Composable
 private fun NoRatedShowsContent(onLinkError: () -> Unit, modifier: Modifier = Modifier) {
     Column(
@@ -263,11 +235,7 @@ private fun NoRatedShowsContent(onLinkError: () -> Unit, modifier: Modifier = Mo
     }
 }
 
-/**
- * Why there is nothing to list. It replaces the content as the user types, so it is a polite live
- * region (as errors and the empty state are): TalkBack reads it after the typed letter, without
- * moving focus off the field.
- */
+/** A polite live region: TalkBack reads it after the typed letter, focus stays on the field. */
 @Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(ScreenPadding), contentAlignment = Alignment.Center) {
@@ -281,11 +249,7 @@ private fun Hint(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Skeleton rows shaped like [ShowRow]; one "Loading results" node for TalkBack, a polite live
- * region as the hint is: it replaces the content as the user types, so it is said without moving
- * focus.
- */
+/** Skeleton rows shaped like [ShowRow], read by TalkBack as one polite "Loading results". */
 @Composable
 private fun LoadingContent(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.search_loading)
@@ -302,9 +266,6 @@ private fun LoadingContent(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * One preview: [content] for [text], under a field showing it, as on screen.
- */
 @Composable
 private fun SearchPreview(content: SearchContent, text: String = PREVIEW_QUERY) = ScoutTheme {
     SearchScreen(

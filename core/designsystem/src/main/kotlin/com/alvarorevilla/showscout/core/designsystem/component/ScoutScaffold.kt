@@ -18,11 +18,7 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 private const val PREVIEW_TITLE = "ShowScout"
 private const val PREVIEW_BODY = "Body"
 
-/**
- * Screen frame: top bar, snackbar host and content. [content] receives the insets (system bars,
- * top bar and keyboard) it must pad by, since the app draws edge to edge. Scrolling content pads by
- * [framePadding] and takes the bottom as its own content padding (edge-to-edge lists).
- */
+/** The screen frame; [content] pads by the insets it receives, keyboard included. */
 @Composable
 fun ScoutScaffold(
     modifier: Modifier = Modifier,
@@ -34,19 +30,15 @@ fun ScoutScaffold(
         modifier = modifier,
         topBar = topBar,
         snackbarHost = { snackbarState?.let { SnackbarHost(it.host) } },
-        // The app draws edge to edge, so the keyboard does not shrink the window: without the IME
-        // inset, centered content (an error's Retry button) would sit behind the keyboard.
+        // Edge to edge, the keyboard does not shrink the window. See decision "Keyboard insets".
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
         content = content
     )
 }
 
 /**
- * The scaffold's padding without the bottom, for edge-to-edge lists: the screen pads by this, and
- * the bottom (`calculateBottomPadding()`: navigation bar or keyboard) becomes the scrolling
- * content's `contentPadding`, so it scrolls under the navigation bar and its last item still clears
- * it. Content that is not a list pads by the bottom too, or it would sit behind the bar. A
- * function of the scaffold's padding, not a `PaddingValues` extension offered on every padding.
+ * The scaffold's padding without the bottom, which a list takes as its `contentPadding`. See
+ * decision "Edge-to-edge lists".
  */
 @Composable
 fun framePadding(scaffoldPadding: PaddingValues): PaddingValues {

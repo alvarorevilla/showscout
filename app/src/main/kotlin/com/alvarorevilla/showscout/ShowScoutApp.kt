@@ -12,21 +12,16 @@ import com.alvarorevilla.showscout.navigation.popTransition
 import com.alvarorevilla.showscout.navigation.popUnlessRoot
 import com.alvarorevilla.showscout.navigation.pushTransition
 
-/**
- * App shell: hosts the features' navigation entries and knows nothing about their screens. The
- * back stack is saved state (serializable keys), so it survives rotation and process death.
- */
+/** Hosts the features' entries; the saved back stack survives rotation and process death. */
 @Composable
 internal fun ShowScoutApp() {
     val backStack = rememberNavBackStack(SearchKey)
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.popUnlessRoot() },
-        // Screens slide side by side; the predictive back gesture follows the same path.
         transitionSpec = { pushTransition() },
         popTransitionSpec = { popTransition() },
         predictivePopTransitionSpec = { popTransition() },
-        // Per entry: its saveable UI state, and its own ViewModel store, cleared when it is popped.
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator()

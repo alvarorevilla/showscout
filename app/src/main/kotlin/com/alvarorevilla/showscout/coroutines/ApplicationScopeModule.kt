@@ -11,9 +11,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 
 /**
- * The [ApplicationScope] scope, one per process. A `SupervisorJob`, so one failing child never
- * cancels the others; never cancelled, since the process ends with it. *Rejected:* `GlobalScope`,
- * which cannot be replaced in tests and hides that the work is app-wide.
+ * One scope per process, never canceled; a `SupervisorJob`, so a failing child never cancels the
+ * others. See decision "Shared network monitor".
  */
 @Module
 @InstallIn(SingletonComponent::class)

@@ -18,10 +18,8 @@ import kotlinx.coroutines.yield
 import org.junit.Test
 
 /**
- * The runner on a queued dispatcher (the main thread's shape): every new attempt cancels the
- * running one in the call, and nothing of a replaced attempt reaches the collector after the
- * replacement, at any interleaving. The collector is the observer itself, so what it receives is
- * exactly what a ViewModel would dispatch.
+ * On a queued dispatcher, each attempt cancels the running one in the call, and nothing of a
+ * replaced attempt reaches the collector, at any interleaving.
  */
 class LatestAttemptRunnerTest {
 
@@ -38,7 +36,6 @@ class LatestAttemptRunnerTest {
             emit(request)
         }
 
-    /** A runner whose results are collected until the test ends, each one recorded. */
     private fun TestScope.collected(
         runner: LatestAttemptRunner<String>,
         delivered: MutableList<String>,
@@ -51,8 +48,7 @@ class LatestAttemptRunnerTest {
     @Test
     fun `GIVEN an answer on its way WHEN replaced any tasks later THEN never delivered`() =
         runTest {
-            // Given: for each interleaving, the first answer is released and the replacement is
-            // that many tasks behind it (a tap arriving while the answer is being delivered)
+            // Given: the first answer released, the replacement that many tasks behind it
             val lateInterleavings = (0..INTERLEAVINGS).filter { tasksBehind ->
                 val runner = LatestAttemptRunner(FIRST)
                 val firstAnswer = CompletableDeferred<Unit>()
@@ -98,7 +94,7 @@ class LatestAttemptRunnerTest {
             // When
             runner.replace(SECOND)
 
-            // Then: no task ran since the call, and the first attempt is already cancelled
+            // Then: no task ran since the call, and the first attempt is already canceled
             assertEquals(true, running?.isCancelled)
         }
 
@@ -116,7 +112,7 @@ class LatestAttemptRunnerTest {
         firstAnswer.complete(Unit)
         runCurrent()
 
-        // Then: the first attempt was cancelled, the second ran and answered
+        // Then: the first attempt was canceled, the second ran and answered
         assertEquals(listOf(FIRST, FIRST), started)
         assertEquals(listOf(FIRST), cancelled)
         assertEquals(listOf(FIRST), delivered)

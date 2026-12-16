@@ -9,16 +9,9 @@ import org.junit.Test
 private const val RESULTS = "Results"
 private const val PUBLIC_RESULT = "PublicResult"
 
-/**
- * Who may see a declaration: the rules the compiler and detekt do not check.
- */
+/** Who may see a declaration: the rules the compiler and detekt do not check. */
 class VisibilityRulesTest {
 
-    /**
-     * A result is what a ViewModel dispatches to its own reducer (decision "Internal results"):
-     * code outside the module could otherwise build one and write state around the ViewModel.
-     * Strict: the rule fails if no result is found.
-     */
     @Test
     fun `GIVEN presentation results WHEN inspected THEN they are internal or private`() {
         // Given
@@ -41,11 +34,7 @@ class VisibilityRulesTest {
         assertEquals(listOf(PUBLIC_RESULT), visible)
     }
 
-    /**
-     * The rule's one check, shared by the production test and its sample test so both run the
-     * same code: `internal` or `private`, since either keeps the result out of other modules.
-     * *Rejected:* `internal` only (a result private to its file is hidden too).
-     */
+    /** `internal` or `private`: either keeps a result out of other modules. */
     private fun KoClassAndInterfaceAndObjectDeclaration.isHiddenFromOtherModules(): Boolean =
         hasInternalModifier || hasPrivateModifier
 

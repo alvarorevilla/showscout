@@ -14,12 +14,8 @@ private const val MISSING_POSTER = "Poster not found in the test resources: "
 private const val POSTER_CACHE_BYTES = 64L * 1024 * 1024
 
 /**
- * Real posters for the screenshot tests, read from the test resources, never downloaded: the
- * references show the screens as on the phone with no network. Each is put in Coil's memory cache
- * under its resource path, the image URL of the test data, so `ScoutAsyncImage` draws it on the
- * first frame; a path not seeded shows the error icon. Each capture installs its own loader with a
- * fixed-size cache. *Rejected:* seeding the shared loader, whose cache is sized from the device
- * and keeps earlier tests' posters, so a full run could evict a list's first posters.
+ * Real posters from the test resources, put in Coil's memory cache under their path (the image URL
+ * of the test data) so they draw on the first frame. Each capture gets its own fixed-size loader.
  */
 internal object ScoutPosters {
 

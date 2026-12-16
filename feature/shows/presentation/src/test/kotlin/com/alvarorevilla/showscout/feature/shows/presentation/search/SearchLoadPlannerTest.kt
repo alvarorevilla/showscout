@@ -13,10 +13,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The planner on its own, with virtual time: which load runs, when, and that each new one cancels
- * the one before. The fetch records every start, cancellation and answer.
- */
+/** Which load the planner runs, when, and that each new one cancels the one before. */
 class SearchLoadPlannerTest {
 
     private val started = mutableListOf<String>()
@@ -30,7 +27,6 @@ class SearchLoadPlannerTest {
         emit(query)
     }
 
-    /** A planner whose results are collected for the rest of the test. */
     private fun TestScope.plannerFor(initialQuery: String = EMPTY_QUERY): SearchLoadPlanner {
         val planner = SearchLoadPlanner(initialQuery)
         backgroundScope.launch { planner.results(::fetch).collect { answered += it } }
@@ -38,10 +34,7 @@ class SearchLoadPlannerTest {
         return planner
     }
 
-    /**
-     * Lets every pending load finish. The collector lives in `backgroundScope`, whose delays
-     * `advanceUntilIdle` does not wait for, so time is moved on explicitly.
-     */
+    /** `advanceUntilIdle` skips `backgroundScope`'s delays, so time is moved on explicitly. */
     private fun TestScope.settle() {
         advanceTimeBy(SETTLE_MS)
         runCurrent()
@@ -204,7 +197,7 @@ class SearchLoadPlannerTest {
             planner.retry()
             settle()
 
-            // Then: the superseded request was cancelled in the call, not left to complete first
+            // Then: the superseded request was canceled in the call, not left to complete first
             assertEquals(listOf(QUERY), cancelled)
             assertEquals(listOf(QUERY), answered)
         }

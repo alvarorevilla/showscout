@@ -77,10 +77,7 @@ class ScoutColorsTest {
         assertEquals(emptyList(), failures)
     }
 
-    /**
-     * Channels at most 2.5/255 apart: the off-white #FAFAF8 counts as neutral, Material's lilac
-     * tints (#FEFBFF, #E7E0EC) do not.
-     */
+    /** Channels at most 2.5/255 apart: off-white #FAFAF8 passes, Material's lilac tints do not. */
     private fun Color.isGray() =
         maxOf(red, green, blue) - minOf(red, green, blue) <= MAX_CHANNEL_SPREAD
 
@@ -126,9 +123,8 @@ class ScoutColorsTest {
         )
 
         /**
-         * The accent roles; error and scrim keep Material's values on purpose, and the neutral
-         * roles are checked to be pure grays on their own. A role equal to the baseline only fails
-         * if tinted: enough because Material's neutrals are all lilac.
+         * Accent roles; error and scrim keep Material's values. A role equal to the baseline
+         * fails only if tinted, which is enough because Material's neutrals are all lilac.
          */
         val ACCENT_ROLES: List<(ColorScheme) -> Color> = listOf(
             { it.primary },
@@ -148,9 +144,8 @@ class ScoutColorsTest {
         )
 
         /**
-         * Foreground on background, in order: body, secondary text, links and star, button, text on
-         * primary, snackbar text and action, placeholder icon, text on a container (Material's
-         * menus) (failures report the index).
+         * Foreground on background, in order: body, secondary, links and star, button, on primary,
+         * snackbar, placeholder icon, on a container (failures report the index).
          */
         val TEXT_PAIRS: List<(ColorScheme) -> Pair<Color, Color>> = listOf(
             { it.onSurface to it.surface },

@@ -30,8 +30,7 @@ class RecordingCancellationTest {
             job.cancel()
             advanceUntilIdle()
 
-            // Then: recorded, and the cancellation went on to the caller (a swallowed one would run
-            // the next line)
+            // Then: recorded and passed on (a swallowed one would run the next line)
             assertTrue(cancelled)
             assertFalse(continuedAfter)
         }

@@ -15,12 +15,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * A reconnection, or a return to the screen, retries only what it can fix: the error on screen
- * then, or the outcome of the search in flight across it. Once the content settles otherwise, or
- * another search starts before that outcome (a new text, a cleared field), a network error that
- * happens later while online is not repeated by itself.
- */
+/** A reconnection or a return retries only the error on screen or the search in flight then. */
 class SearchReconnectionTest : SearchViewModelTestBase() {
 
     @Test
@@ -142,8 +137,7 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
     @Test
     fun `GIVEN a server error across a reconnection WHEN Retry fails online THEN 2 requests`() =
         runTest {
-            // Given: a server error on screen (settled: nothing a reconnection can fix), then the
-            // connection drops and returns
+            // Given: a server error on screen, then the connection drops and returns
             repository.defaultSearchResult = Outcome.Failure(DataError.Server(SERVER_ERROR))
             subscribe()
             type(QUERY)
@@ -191,8 +185,7 @@ class SearchReconnectionTest : SearchViewModelTestBase() {
         type(QUERY)
         advanceUntilIdle()
 
-        // Then: the state followed the monitor; no reconnection is coming now, so the screen
-        // must not promise a retry
+        // Then: no reconnection is coming now, so the screen must not promise a retry
         assertTrue(whileOffline)
         assertEquals(SearchContent.Error(DataError.Network), content)
         assertFalse(state.isOffline)

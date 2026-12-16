@@ -11,11 +11,6 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import javax.inject.Inject
 
-/**
- * Cache-first [ShowRepository]: a valid cached entry is returned without network; otherwise the
- * remote result is returned and stored only when it is a success. The single entry point that
- * coordinates the sources, so no caller can read the network around the cache.
- */
 internal class ShowRepositoryImpl @Inject constructor(
     private val remote: ShowRemoteDataSource,
     private val searchCache: ShowSearchCacheDataSource,
@@ -24,10 +19,7 @@ internal class ShowRepositoryImpl @Inject constructor(
 ) : BaseRepository(),
     ShowRepository {
 
-    /**
-     * [query] is normalized by its type (trimmed, single spaces); the key only ignores case, and
-     * the request keeps the user's casing.
-     */
+    // The key ignores case; the request keeps the user's casing.
     override suspend fun search(query: SearchQuery): ShowOutcome<List<Show>> = cacheFirst(
         key = query.value.lowercase(),
         read = searchCache::get,
@@ -35,10 +27,7 @@ internal class ShowRepositoryImpl @Inject constructor(
         fetch = { remote.searchShows(query.value) }
     )
 
-    /**
-     * An empty page is not stored: it leaves the start screen with only a hint, which would then
-     * stay for the whole TTL although the next request may fill it.
-     */
+    // An empty page is not stored: the hint would stay for the whole TTL.
     override suspend fun getIndex(): ShowOutcome<List<Show>> = cacheFirst(
         key = Unit,
         read = { indexCache.get() },
