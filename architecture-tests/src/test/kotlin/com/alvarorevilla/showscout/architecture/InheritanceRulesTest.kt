@@ -63,7 +63,8 @@ class InheritanceRulesTest {
         // When
         val extending = repositories.filter { it.extendsBaseRepository() }.map { it.name }
 
-        // Then
+        // Then: both are covered, only the first passes
+        assertEquals(listOf(WITH_BASE, WITHOUT_BASE), repositories.map { it.name })
         assertEquals(listOf(WITH_BASE), extending)
     }
 
