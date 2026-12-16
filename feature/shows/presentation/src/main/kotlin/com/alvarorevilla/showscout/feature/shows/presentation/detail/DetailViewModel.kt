@@ -52,9 +52,9 @@ internal class DetailViewModel @AssistedInject constructor(
             visibleContent = reducedState.map { state -> state.content },
             errorOf = { content -> (content as? DetailContent.Error)?.cause },
             loadInFlight = { content ->
-                Unit.takeIf {
+                val loading =
                     content == DetailContent.Starting || content == DetailContent.Loading
-                }
+                if (loading) Unit else null
             },
             retry = { attempts.replace(showId) }
         )
