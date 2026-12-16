@@ -21,7 +21,7 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 |---|---|
 | `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchLoadPlanner` (which load runs, and its cancellation), `SearchQueryCap`, `SearchRoute` / `SearchScreen` (one `ShowList` for both lists), `AnnouncedList`, `ShowRow`, `ShowUiModel` + `Show.toUiModel()` |
 | `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` (with its `Years`) + `Show.toDetailUiModel()`, `DetailFormatting` (`yearsText`, dates, schedule), `detailRows` (which detail rows a show has, without composition) |
-| `common` | `linkFailedEffect`: the message for a link no app can open, shared by both ViewModels; `SkeletonLine` / `lineHeightOf`: a skeleton bar in a box as tall as one line of a text style (row and detail skeletons); `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
+| `common` | `SkeletonLine` / `lineHeightOf`: a skeleton bar in a box as tall as one line of a text style (row and detail skeletons); `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
 ## MVI contract
