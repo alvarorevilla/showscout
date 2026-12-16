@@ -83,7 +83,7 @@ class ScoutSearchFieldTest {
         composeRule.onNodeWithContentDescription(clearDescription).performClick()
 
         // Then
-        assertEquals(CLEARED_TEXT, field.text.toString())
+        assertEquals(EMPTY_FIELD, field.text.toString())
         composeRule.onNodeWithContentDescription(clearDescription).assertDoesNotExist()
     }
 
@@ -142,7 +142,7 @@ class ScoutSearchFieldTest {
 
     private companion object {
         const val FIELD = "field"
-        const val CLEARED_TEXT = ""
+        const val EMPTY_FIELD = ""
         const val QUERY = "from"
         const val PLACEHOLDER = "Search for a show"
     }

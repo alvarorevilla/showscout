@@ -10,7 +10,7 @@ class SearchQueryTest {
     @Test
     fun `GIVEN an empty text WHEN parsed THEN Blank`() {
         // When
-        val parsed = SearchQuery.parse(CLEARED_FIELD)
+        val parsed = SearchQuery.parse(EMPTY_FIELD)
 
         // Then
         assertEquals(SearchQuery.Parsed.Blank, parsed)
@@ -150,7 +150,7 @@ class SearchQueryTest {
         const val LETTER = "a"
         const val EMOJI = "😀"
         const val TEXT = "from"
-        const val CLEARED_FIELD = ""
+        const val EMPTY_FIELD = ""
         const val BLANK_TEXT = "   "
         const val ONE_CHARACTER_TEXT = " f "
         const val TWO_CHARACTER_TEXT = "fr"

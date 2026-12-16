@@ -182,8 +182,8 @@ class SearchFollowOrderTest {
         }
 
     private companion object {
-        const val BLANK_TEXT = " "
-        const val TRAILING_SPACE = BLANK_TEXT
+        const val BLANK_TEXT = "  "
+        const val TRAILING_SPACE = " "
         const val QUERY = "from"
         const val NEWER_QUERY = "lost"
         const val SHOW_NAME = "FROM"
