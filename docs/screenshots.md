@@ -21,7 +21,7 @@ What the app does that the statement does not ask for:
 - Edge-to-edge screens, and screens that slide side by side.
 - TalkBack labels, 48 dp touch targets and text up to 200 % ([ux](conventions/ux.md#accessibility-checklist)).
 - English only, dates and numbers included, whatever the phone's language. The reason is the API: TVMaze has no
-  Spanish (no language parameter; summaries and most titles come in English), so a Spanish interface showed
+  Spanish (no language parameter; summaries and most titles come in English), so a Spanish interface would show
   half-translated screens. If the API served Spanish, the app would ship both languages with a language selector
   ([ux](conventions/ux.md#i18n)).
 
