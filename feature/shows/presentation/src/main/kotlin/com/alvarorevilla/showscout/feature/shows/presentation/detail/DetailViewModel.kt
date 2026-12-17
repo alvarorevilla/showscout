@@ -45,7 +45,7 @@ internal class DetailViewModel @AssistedInject constructor(
 
     /**
      * Back online after a connectivity error runs the same Retry as the button. The load in flight
-     * needs no identity: no load here starts while another runs. See decision "Back-online retry".
+     * is identified by [showId], constant for the screen. See decision "Back-online retry".
      */
     override suspend fun whileObserved(isReturning: Boolean) = coroutineScope {
         launch { followConnectivity() }
@@ -54,9 +54,9 @@ internal class DetailViewModel @AssistedInject constructor(
             visibleContent = reducedState.map { state -> state.content },
             errorOf = { content -> (content as? DetailContent.Error)?.cause },
             loadInFlight = { content ->
-                val loading =
+                showId.takeIf {
                     content == DetailContent.Starting || content == DetailContent.Loading
-                if (loading) Unit else null
+                }
             },
             retry = { attempts.replace(showId) }
         )
