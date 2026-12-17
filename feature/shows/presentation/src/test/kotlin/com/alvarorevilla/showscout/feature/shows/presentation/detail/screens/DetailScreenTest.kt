@@ -39,6 +39,8 @@ import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailEvent
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailState
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailViewModel
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.toDetailUiModel
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_ID
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.DayOfWeek
@@ -67,7 +69,7 @@ class DetailScreenTest {
     private val events = mutableListOf<DetailEvent>()
     private val record: (DetailEvent) -> Unit = { events += it }
     private val show = aShow(
-        name = NAME,
+        name = FROM_NAME,
         premiered = PREMIERED,
         ended = null,
         rating = RATING,
@@ -166,13 +168,13 @@ class DetailScreenTest {
         render(success())
 
         // Then
-        assertEquals(2, composeRule.onAllNodesWithText(NAME).fetchSemanticsNodes().size)
+        assertEquals(2, composeRule.onAllNodesWithText(FROM_NAME).fetchSemanticsNodes().size)
     }
 
     /** Sends a link failure, then Back, with the clock stopped; returns backs before any frame. */
     private fun sendMessageThenBack(): Int {
         val viewModel = DetailViewModel(
-            SHOW_ID,
+            FROM_ID,
             GetShowUseCase(FakeShowRepository()),
             TestNetworkMonitor(),
             FakeImagePreloader()
@@ -181,7 +183,7 @@ class DetailScreenTest {
         composeRule.setContent {
             ScoutTheme {
                 DetailRoute(
-                    showId = SHOW_ID,
+                    showId = FROM_ID,
                     knownName = KNOWN_NAME,
                     onBack = { backs++ },
                     viewModel = viewModel
@@ -241,7 +243,7 @@ class DetailScreenTest {
 
         // Then
         val headings = composeRule.onAllNodes(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasText(NAME)
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasText(FROM_NAME)
         ).fetchSemanticsNodes()
         assertEquals(1, headings.size)
     }
@@ -654,10 +656,8 @@ class DetailScreenTest {
     }
 
     private companion object {
-        const val NAME = "FROM"
         const val LINK_NOT_UNDER_GENRES = "The link is not under the genres"
         const val LINK_NOT_IN_HEADER = "The link is not above the summary"
-        const val SHOW_ID = 54723
 
         /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
         const val SNACKBAR_SHOWN_MS = 500L

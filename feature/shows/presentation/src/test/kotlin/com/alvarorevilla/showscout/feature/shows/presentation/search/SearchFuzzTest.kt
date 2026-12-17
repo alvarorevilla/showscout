@@ -11,6 +11,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_QUERY
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.random.Random
 import kotlin.test.assertEquals
@@ -265,7 +266,7 @@ class SearchFuzzTest {
             ONE_CHARACTER,
             TWO_CHARACTERS,
             TWO_CHARACTERS_SPACE,
-            QUERY,
+            FROM_QUERY,
             QUERY_SPACE,
             SPACE_QUERY,
             NEWER_QUERY,
@@ -277,7 +278,6 @@ class SearchFuzzTest {
         const val ONE_CHARACTER = "f"
         const val TWO_CHARACTERS = "fr"
         const val TWO_CHARACTERS_SPACE = "fr "
-        const val QUERY = "from"
         const val QUERY_SPACE = "from "
         const val SPACE_QUERY = " from"
         const val NEWER_QUERY = "lost"

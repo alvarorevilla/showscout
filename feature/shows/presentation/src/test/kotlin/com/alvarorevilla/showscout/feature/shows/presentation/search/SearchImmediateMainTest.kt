@@ -4,6 +4,8 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_QUERY
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
@@ -22,7 +24,7 @@ class SearchImmediateMainTest {
 
     private val repository = FakeShowRepository().apply {
         searchResultsByQuery = mapOf(
-            QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
+            FROM_QUERY to Outcome.Success(listOf(aShow(name = FROM_NAME))),
             NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
         )
     }
@@ -35,27 +37,25 @@ class SearchImmediateMainTest {
         runTest {
             // Given: "from" searched and shown
             backgroundScope.launch { viewModel.state.collect {} }
-            viewModel.searchField.setTextAndPlaceCursorAtEnd(QUERY)
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(FROM_QUERY)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
 
             // When: "lost" typed and searched, then back to "from", before the next snapshot apply
             viewModel.searchField.setTextAndPlaceCursorAtEnd(NEWER_QUERY)
             viewModel.onEvent(SearchEvent.Submitted)
-            viewModel.searchField.setTextAndPlaceCursorAtEnd(QUERY)
+            viewModel.searchField.setTextAndPlaceCursorAtEnd(FROM_QUERY)
             Snapshot.sendApplyNotifications()
             advanceUntilIdle()
 
             // Then: "from" is the state's query again, searched last, and its results show
-            assertEquals(QUERY, viewModel.state.value.query)
-            assertEquals(QUERY, repository.searchedQueries.last())
-            assertEquals(listOf(SHOW_NAME), viewModel.state.value.content.shownNames())
+            assertEquals(FROM_QUERY, viewModel.state.value.query)
+            assertEquals(FROM_QUERY, repository.searchedQueries.last())
+            assertEquals(listOf(FROM_NAME), viewModel.state.value.content.shownNames())
         }
 
     private companion object {
-        const val QUERY = "from"
         const val NEWER_QUERY = "lost"
-        const val SHOW_NAME = "FROM"
         const val NEWER_SHOW_NAME = "Lost"
     }
 }

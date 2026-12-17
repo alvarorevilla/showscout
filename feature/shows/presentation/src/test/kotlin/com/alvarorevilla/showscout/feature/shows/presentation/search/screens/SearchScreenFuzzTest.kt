@@ -26,6 +26,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.search.BLANK_QUERY
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEvent
 import com.alvarorevilla.showscout.feature.shows.presentation.search.searchViewModel
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_QUERY
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.Duration
@@ -234,7 +235,6 @@ class SearchScreenFuzzTest(seed: Int) {
         private const val NO_TEXT = ""
         private const val ONE_CHARACTER = "f"
         private const val TWO_CHARACTERS = "fr"
-        private const val QUERY = "from"
         private const val QUERY_SPACE = "from "
         private const val NEWER_QUERY = "lost"
         private const val TWO_WORDS = "lo st"
@@ -242,14 +242,14 @@ class SearchScreenFuzzTest(seed: Int) {
         private const val TYPED_LETTER = "m"
 
         /** The searches that have an answer; any other text answers "no results". */
-        private val QUERIES = listOf(TWO_CHARACTERS, QUERY, NEWER_QUERY, TWO_WORDS)
+        private val QUERIES = listOf(TWO_CHARACTERS, FROM_QUERY, NEWER_QUERY, TWO_WORDS)
 
         private val TEXTS = listOf(
             BLANK_QUERY,
             BLANK_TEXT,
             ONE_CHARACTER,
             TWO_CHARACTERS,
-            QUERY,
+            FROM_QUERY,
             QUERY_SPACE,
             NEWER_QUERY,
             TWO_WORDS,

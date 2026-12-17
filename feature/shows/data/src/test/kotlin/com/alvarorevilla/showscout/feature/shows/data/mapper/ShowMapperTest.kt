@@ -14,6 +14,8 @@ import com.alvarorevilla.showscout.feature.shows.data.remote.dto.ShowDto
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
 import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_ID
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -84,7 +86,7 @@ class ShowMapperTest {
         // Given
         val dto = ShowDto(
             id = ID,
-            name = NAME,
+            name = FROM_NAME,
             ended = NOT_A_DATE,
             schedule = ScheduleDto(time = NOT_A_TIME, days = listOf(AIR_DAY))
         )
@@ -100,7 +102,7 @@ class ShowMapperTest {
     @Test
     fun `GIVEN no id WHEN mapping THEN null`() {
         // When
-        val show = ShowDto(name = NAME).toDomain()
+        val show = ShowDto(name = FROM_NAME).toDomain()
 
         // Then
         assertNull(show)
@@ -120,7 +122,7 @@ class ShowMapperTest {
         // Given: no empty row and no broken link may reach the detail
         val dto = ShowDto(
             id = ID,
-            name = NAME,
+            name = FROM_NAME,
             status = BLANK,
             language = BLANK,
             network = NetworkDto(name = BLANK),
@@ -154,7 +156,9 @@ class ShowMapperTest {
 
         // When
         val mapped = sites.map { site ->
-            checkNotNull(ShowDto(id = ID, name = NAME, officialSite = site).toDomain()).officialSite
+            checkNotNull(
+                ShowDto(id = ID, name = FROM_NAME, officialSite = site).toDomain()
+            ).officialSite
         }
 
         // Then
@@ -168,7 +172,9 @@ class ShowMapperTest {
 
         // When
         val mapped = sites.map { site ->
-            checkNotNull(ShowDto(id = ID, name = NAME, officialSite = site).toDomain()).officialSite
+            checkNotNull(
+                ShowDto(id = ID, name = FROM_NAME, officialSite = site).toDomain()
+            ).officialSite
         }
 
         // Then
@@ -184,7 +190,7 @@ class ShowMapperTest {
         // When
         val mapped = ids.map { imdb ->
             checkNotNull(
-                ShowDto(id = ID, name = NAME, externals = ExternalsDto(imdb = imdb)).toDomain()
+                ShowDto(id = ID, name = FROM_NAME, externals = ExternalsDto(imdb = imdb)).toDomain()
             ).imdbUrl
         }
 
@@ -197,7 +203,7 @@ class ShowMapperTest {
         // When: the link is built where the id is validated, so no other layer touches the id
         val show = ShowDto(
             id = ID,
-            name = NAME,
+            name = FROM_NAME,
             externals = ExternalsDto(imdb = IMDB_ID)
         ).toDomain()
 
@@ -219,7 +225,7 @@ class ShowMapperTest {
 
         // When
         val mapped = statuses.map { status ->
-            checkNotNull(ShowDto(id = ID, name = NAME, status = status).toDomain()).status
+            checkNotNull(ShowDto(id = ID, name = FROM_NAME, status = status).toDomain()).status
         }
 
         // Then
@@ -241,7 +247,7 @@ class ShowMapperTest {
         // Given
         val dto = ShowDto(
             id = ID,
-            name = NAME,
+            name = FROM_NAME,
             network = NetworkDto(name = BLANK),
             webChannel = NetworkDto(name = WEB_CHANNEL)
         )
@@ -258,7 +264,7 @@ class ShowMapperTest {
         // Given
         val dto = ShowDto(
             id = ID,
-            name = NAME,
+            name = FROM_NAME,
             network = NetworkDto(name = BBC_ONE),
             webChannel = NetworkDto(name = WEB_CHANNEL)
         )
@@ -273,13 +279,13 @@ class ShowMapperTest {
     @Test
     fun `GIVEN only id and name WHEN mapping THEN a show with empty optional data`() {
         // When
-        val show = ShowDto(id = ID, name = NAME).toDomain()
+        val show = ShowDto(id = ID, name = FROM_NAME).toDomain()
 
         // Then
         assertEquals(
             Show(
                 id = ID,
-                name = NAME,
+                name = FROM_NAME,
                 genres = emptyList(),
                 premiered = null,
                 ended = null,
@@ -302,7 +308,7 @@ class ShowMapperTest {
     @Test
     fun `GIVEN an end date WHEN mapping THEN it is parsed`() {
         // When
-        val show = ShowDto(id = ID, name = NAME, ended = ENDED_TEXT).toDomain()
+        val show = ShowDto(id = ID, name = FROM_NAME, ended = ENDED_TEXT).toDomain()
 
         // Then
         assertEquals(ENDED_DATE, show?.ended)
@@ -313,7 +319,7 @@ class ShowMapperTest {
         // When: real values of show 37989 (60 and 62)
         val show = ShowDto(
             id = ID,
-            name = NAME,
+            name = FROM_NAME,
             runtime = RUNTIME,
             averageRuntime = AVERAGE_RUNTIME
         )
@@ -339,7 +345,11 @@ class ShowMapperTest {
     @Test
     fun `GIVEN a negative rating WHEN mapping THEN no rating`() {
         // When
-        val show = ShowDto(id = ID, name = NAME, rating = RatingDto(NEGATIVE_RATING)).toDomain()
+        val show = ShowDto(
+            id = ID,
+            name = FROM_NAME,
+            rating = RatingDto(NEGATIVE_RATING)
+        ).toDomain()
 
         // Then
         assertNull(show?.rating)
@@ -348,7 +358,11 @@ class ShowMapperTest {
     @Test
     fun `GIVEN a rating above 10 WHEN mapping THEN no rating`() {
         // When
-        val show = ShowDto(id = ID, name = NAME, rating = RatingDto(RATING_ABOVE_MAX)).toDomain()
+        val show = ShowDto(
+            id = ID,
+            name = FROM_NAME,
+            rating = RatingDto(RATING_ABOVE_MAX)
+        ).toDomain()
 
         // Then
         assertNull(show?.rating)
@@ -357,7 +371,7 @@ class ShowMapperTest {
     @Test
     fun `GIVEN a NaN rating WHEN mapping THEN no rating`() {
         // When: NetworkJson rejects NaN, but a RatingDto built in code can hold it
-        val show = ShowDto(id = ID, name = NAME, rating = RatingDto(Double.NaN)).toDomain()
+        val show = ShowDto(id = ID, name = FROM_NAME, rating = RatingDto(Double.NaN)).toDomain()
 
         // Then
         assertNull(show?.rating)
@@ -367,7 +381,7 @@ class ShowMapperTest {
     fun `GIVEN a rating of 0 or 10 WHEN mapping THEN it is kept`() {
         // When
         val ratings = listOf(MIN_RATING, MAX_RATING).map { rating ->
-            ShowDto(id = ID, name = NAME, rating = RatingDto(rating)).toDomain()?.rating
+            ShowDto(id = ID, name = FROM_NAME, rating = RatingDto(rating)).toDomain()?.rating
         }
 
         // Then
@@ -377,7 +391,7 @@ class ShowMapperTest {
     @Test
     fun `GIVEN no runtime but an average runtime WHEN mapping THEN the average is used`() {
         // When
-        val show = ShowDto(id = ID, name = NAME, averageRuntime = AVERAGE_RUNTIME).toDomain()
+        val show = ShowDto(id = ID, name = FROM_NAME, averageRuntime = AVERAGE_RUNTIME).toDomain()
 
         // Then
         assertEquals(AVERAGE_RUNTIME, show?.runtimeMinutes)
@@ -388,7 +402,6 @@ class ShowMapperTest {
         const val BBC_ONE = "BBC One"
         const val AIR_HOUR = 21
         const val ID = 1
-        const val NAME = "FROM"
         const val BLANK = "  "
         const val BLANK_SUMMARY = ""
         const val RUNTIME = 60
@@ -400,7 +413,6 @@ class ShowMapperTest {
         val ENDED_DATE: LocalDate = LocalDate.of(2020, 4, 27)
         val FROM_DARKNESS_ENDED: LocalDate = LocalDate.of(2015, 10, 25)
         val FROM_PREMIERED: LocalDate = LocalDate.of(2022, 2, 20)
-        const val FROM_ID = 54723
         const val FROM_RUNTIME = 51
         const val FROM_RATING = 7.8
         const val NEGATIVE_RATING = -1.0
@@ -449,7 +461,7 @@ class ShowMapperTest {
         /** Real detail: the web channel as network, no time, runtime from the average. */
         val FROM = Show(
             id = FROM_ID,
-            name = NAME,
+            name = FROM_NAME,
             genres = listOf(GENRE_DRAMA, GENRE_HORROR, GENRE_SCIENCE_FICTION),
             premiered = FROM_PREMIERED,
             ended = null,

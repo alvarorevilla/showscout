@@ -42,6 +42,8 @@ import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEvent
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchState
 import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
 import com.alvarorevilla.showscout.feature.shows.presentation.search.searchViewModel
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_QUERY
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
@@ -90,7 +92,8 @@ class SearchScreenTest {
         val repository = FakeShowRepository().apply {
             defaultSearchResult = Outcome.Success(listOf(aShow(id = ROW.id, name = ROW.name)))
         }
-        val viewModel = searchViewModel(repository, SavedStateHandle(mapOf(KEY_QUERY to QUERY)))
+        val viewModel =
+            searchViewModel(repository, SavedStateHandle(mapOf(KEY_QUERY to FROM_QUERY)))
         composeRule.setContent {
             ScoutTheme { SearchRoute(onShowClick = { _, _ -> }, viewModel = viewModel) }
         }
@@ -114,7 +117,7 @@ class SearchScreenTest {
         field = TextFieldState(NEWER_TEXT)
 
         // When
-        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        renderAsIs(SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then: what a new search of the field's text shows while it waits
         composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
@@ -128,7 +131,7 @@ class SearchScreenTest {
         field = TextFieldState(LETTER)
 
         // When
-        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        renderAsIs(SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
         composeRule.onNodeWithText(ROW.name).assertDoesNotExist()
@@ -141,7 +144,7 @@ class SearchScreenTest {
         field = TextFieldState(SPACED_QUERY)
 
         // When
-        renderAsIs(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        renderAsIs(SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
         composeRule.onNodeWithText(ROW.name).assertExists()
@@ -153,10 +156,10 @@ class SearchScreenTest {
         render(SearchState())
 
         // When
-        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(QUERY)
+        composeRule.onNodeWithTag(SearchTestTags.FIELD).performTextInput(FROM_QUERY)
 
         // Then
-        assertEquals(QUERY, field.text.toString())
+        assertEquals(FROM_QUERY, field.text.toString())
         assertEquals(emptyList(), events)
     }
 
@@ -207,7 +210,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN a query WHEN keyboard Search THEN Submitted`() {
         // Given
-        render(SearchState(query = QUERY, content = SearchContent.Loading))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Loading))
 
         // When
         composeRule.onNodeWithTag(SearchTestTags.FIELD).performImeAction()
@@ -219,7 +222,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN results WHEN a row is tapped THEN ShowClicked with its id and name`() {
         // Given
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // When
         composeRule.onNodeWithText(ROW.name).performClick()
@@ -231,7 +234,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN a row WHEN read by TalkBack THEN the rating has a label`() {
         // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
         composeRule.onNodeWithContentDescription(
@@ -243,7 +246,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN a row WHEN read by TalkBack THEN its click action says open details`() {
         // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
         composeRule.onNodeWithText(ROW.name).assert(
@@ -286,7 +289,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN a row WHEN shown THEN year and genres, unknown ones as sent`() {
         // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
         composeRule.onNodeWithText(SUBTITLE_SPOKEN, useUnmergedTree = true).assertExists()
@@ -295,12 +298,12 @@ class SearchScreenTest {
     @Test
     fun `GIVEN a row with year and genres WHEN read by TalkBack THEN no visual separator`() {
         // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then: name and subtitle in the one merged row node, "·" not read
-        val row = composeRule.onNodeWithText(NAME).fetchSemanticsNode()
+        val row = composeRule.onNodeWithText(FROM_NAME).fetchSemanticsNode()
         val texts = row.config[SemanticsProperties.Text].map { it.text }
-        assertEquals(listOf(NAME, SUBTITLE_SPOKEN), texts)
+        assertEquals(listOf(FROM_NAME, SUBTITLE_SPOKEN), texts)
     }
 
     @Test
@@ -308,7 +311,7 @@ class SearchScreenTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `GIVEN 200 percent font WHEN a row is shown THEN its subtitle wraps, not cut`() {
         // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
         assertTrue(subtitleToNameHeight() > 1)
@@ -318,7 +321,7 @@ class SearchScreenTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `GIVEN normal font WHEN a row is shown THEN its subtitle on one line`() {
         // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW))))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW))))
 
         // Then
         assertTrue(subtitleToNameHeight() < 1)
@@ -329,7 +332,7 @@ class SearchScreenTest {
         // When
         render(
             SearchState(
-                query = QUERY,
+                query = FROM_QUERY,
                 content = SearchContent.Error(DataError.Network),
                 isOffline = true
             )
@@ -345,7 +348,7 @@ class SearchScreenTest {
         // When: no reconnection is coming, so nothing would retry
         render(
             SearchState(
-                query = QUERY,
+                query = FROM_QUERY,
                 content = SearchContent.Error(DataError.Network),
                 isOffline = false
             )
@@ -360,7 +363,7 @@ class SearchScreenTest {
     fun `GIVEN an error WHEN Retry THEN Retry event`() {
         // Given
         render(
-            SearchState(query = QUERY, content = SearchContent.Error(DataError.Network))
+            SearchState(query = FROM_QUERY, content = SearchContent.Error(DataError.Network))
         )
 
         // When
@@ -373,7 +376,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN loading WHEN read by TalkBack THEN one Loading results node`() {
         // When
-        render(SearchState(query = QUERY, content = SearchContent.Loading))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Loading))
 
         // Then
         composeRule.onNodeWithContentDescription(
@@ -384,7 +387,7 @@ class SearchScreenTest {
     @Test
     fun `GIVEN loading WHEN read by TalkBack THEN Loading results is a polite live region`() {
         // When
-        render(SearchState(query = QUERY, content = SearchContent.Loading))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Loading))
 
         // Then: it replaces the content as the user types, so TalkBack says it without moving focus
         composeRule.onNodeWithContentDescription(context.getString(R.string.search_loading))
@@ -396,7 +399,9 @@ class SearchScreenTest {
     @Test
     fun `GIVEN results WHEN shown THEN a polite live region says how many`() {
         // When
-        render(SearchState(query = QUERY, content = SearchContent.Success(listOf(ROW, OTHER_ROW))))
+        render(
+            SearchState(query = FROM_QUERY, content = SearchContent.Success(listOf(ROW, OTHER_ROW)))
+        )
 
         // Then
         composeRule.onNodeWithContentDescription(TWO_SHOWS_EN)
@@ -482,19 +487,23 @@ class SearchScreenTest {
     @Test
     fun `GIVEN an empty result WHEN typing more THEN the message names the searched query`() {
         // When
-        render(SearchState(query = QUERY + MORE_TEXT, content = SearchContent.Empty(QUERY)))
+        render(
+            SearchState(query = FROM_QUERY + MORE_TEXT, content = SearchContent.Empty(FROM_QUERY))
+        )
 
         // Then
-        composeRule.onNodeWithText(context.getString(R.string.search_empty, QUERY)).assertExists()
+        composeRule.onNodeWithText(
+            context.getString(R.string.search_empty, FROM_QUERY)
+        ).assertExists()
     }
 
     @Test
     fun `GIVEN no results WHEN read by TalkBack THEN the message is a polite live region`() {
         // When
-        render(SearchState(query = QUERY, content = SearchContent.Empty(QUERY)))
+        render(SearchState(query = FROM_QUERY, content = SearchContent.Empty(FROM_QUERY)))
 
         // Then: it replaces the content, so TalkBack says it as it does an error
-        composeRule.onNodeWithText(context.getString(R.string.search_empty, QUERY))
+        composeRule.onNodeWithText(context.getString(R.string.search_empty, FROM_QUERY))
             .assert(
                 SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
             )
@@ -531,7 +540,7 @@ class SearchScreenTest {
     private fun subtitleToNameHeight(): Float {
         fun height(text: String) = composeRule.onNodeWithText(text, useUnmergedTree = true)
             .getUnclippedBoundsInRoot().height.value
-        return height(SUBTITLE_SPOKEN) / height(NAME)
+        return height(SUBTITLE_SPOKEN) / height(FROM_NAME)
     }
 
     private companion object {
@@ -548,7 +557,6 @@ class SearchScreenTest {
         const val PASTED = 10
         const val CURSOR = 10
         const val LETTERS = 90
-        const val QUERY = "from"
         const val NEWER_TEXT = "lost"
         const val SPACED_QUERY = " from "
         const val MORE_TEXT = " and"
@@ -558,7 +566,6 @@ class SearchScreenTest {
         const val HEADING_EN = "Highly rated"
         const val RATING_EN = "7.8"
         const val TVMAZE_URL = "https://www.tvmaze.com/"
-        const val NAME = "FROM"
         const val YEAR = 2022
         const val FIRST_GENRE = "Drama"
         const val SECOND_GENRE = "Horror"
@@ -580,7 +587,7 @@ class SearchScreenTest {
         val ROW =
             ShowUiModel(
                 id = 54723,
-                name = NAME,
+                name = FROM_NAME,
                 year = YEAR,
                 genres = listOf(FIRST_GENRE, SECOND_GENRE, UNKNOWN_GENRE),
                 rating = RATING,
