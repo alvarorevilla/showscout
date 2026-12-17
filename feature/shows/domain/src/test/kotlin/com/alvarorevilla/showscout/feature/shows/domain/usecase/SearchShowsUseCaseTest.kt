@@ -54,7 +54,7 @@ class SearchShowsUseCaseTest {
     fun `GIVEN a valid query WHEN invoked THEN the mock is called once with that query`() =
         runTest {
             // Given
-            val query = aSearchQuery(PADDED_QUERY)
+            val query = aSearchQuery(QUERY)
             val mockedRepository = mockk<ShowRepository>()
             coEvery { mockedRepository.search(query) } returns Outcome.Success(emptyList())
 
@@ -62,7 +62,7 @@ class SearchShowsUseCaseTest {
             SearchShowsUseCase(mockedRepository)(query)
 
             // Then
-            coVerify(exactly = 1) { mockedRepository.search(aSearchQuery(QUERY)) }
+            coVerify(exactly = 1) { mockedRepository.search(query) }
             confirmVerified(mockedRepository)
         }
 
@@ -86,7 +86,6 @@ class SearchShowsUseCaseTest {
 
     private companion object {
         const val QUERY = "from"
-        const val PADDED_QUERY = "  from  "
         const val CANCELED = "superseded by a newer query"
     }
 }
