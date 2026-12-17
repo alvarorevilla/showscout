@@ -63,7 +63,7 @@ build: add kover convention plugin
 | `v1.0.0` | Delivery: cancellation at the keystroke, cache clock and size, docs, final README and release | #16, #56, #79–#125 |
 | `v1.0.1` | Final review: domain types, one owner of the search text, cleanup, strict build, image memory, reliability, accessibility, docs that match the code, final audit fixes, poster decoded once, process files archived | #127, #129–#132, #137–#140, #145–#148 |
 | `v1.1.0` | Clarity: theme follows the system, KDoc states intent, guards labeled in code, tests prove their names, cache end to end | #154–#156, #159, #160, #170–#172, #176 |
-| `v1.1.1` | Review fixes: README states who cancels, decisions trimmed, retry rule in one module, dead code removed, packages by role | #180–#182, #186, #187 |
+| `v1.1.1` | Review fixes: README states who cancels, decisions trimmed, retry rule in one module, dead code removed, packages by role, plain literals in logs and previews | #180–#182, #186, #187, #192, #194 |
 
 - **Before releasing:** the device checklist in [testing](testing.md#verification-on-a-physical-device) is run on a real phone and its result written in the release PR.
 - **Release flow:** `release/x.y.z` from `develop` → version bump and release notes → merge into `main` and back into `develop` → tag `vx.y.z` on `main`.
