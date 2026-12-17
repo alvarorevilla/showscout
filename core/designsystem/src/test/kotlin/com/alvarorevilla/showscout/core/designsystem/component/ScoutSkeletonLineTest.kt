@@ -1,0 +1,61 @@
+package com.alvarorevilla.showscout.core.designsystem.component
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** A skeleton line takes the height of the text line it stands for, at any font scale. */
+@RunWith(AndroidJUnit4::class)
+class ScoutSkeletonLineTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private fun renderBodyLine(): Dp {
+        var lineHeight = 0.dp
+        composeRule.setContent {
+            ScoutTheme {
+                val style = ScoutTheme.typography.bodyMedium
+                lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+                ScoutSkeletonLine(style, barHeight = BAR_HEIGHT, Modifier.testTag(LINE))
+            }
+        }
+        return lineHeight
+    }
+
+    @Test
+    fun `GIVEN a text style WHEN its skeleton line is drawn THEN as tall as one line of it`() {
+        // When
+        val lineHeight = renderBodyLine()
+
+        // Then
+        composeRule.onNodeWithTag(LINE).assertHeightIsEqualTo(lineHeight)
+    }
+
+    @Test
+    @Config(fontScale = LARGE_FONT)
+    fun `GIVEN a large font WHEN a skeleton line is drawn THEN it grows with the text`() {
+        // When
+        val lineHeight = renderBodyLine()
+
+        // Then
+        composeRule.onNodeWithTag(LINE).assertHeightIsEqualTo(lineHeight)
+    }
+
+    private companion object {
+        const val LINE = "line"
+        const val LARGE_FONT = 2f
+        val BAR_HEIGHT = 14.dp
+    }
+}
