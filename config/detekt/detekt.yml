@@ -22,7 +22,8 @@ complexity:
     # A literal written twice is already a duplicate; short ones too (no length allowance).
     allowedDuplications: 1
     allowedWithLengthLessThan: 0
-    excludes: []
+    # Preview data is sample values, read whole: a genre shared by two shows is written twice.
+    excludes: ['**/preview/**']
 
 coroutines:
   SuspendFunSwallowedCancellation:
