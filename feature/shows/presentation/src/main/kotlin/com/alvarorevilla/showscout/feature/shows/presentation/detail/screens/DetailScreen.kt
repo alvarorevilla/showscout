@@ -33,6 +33,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutAsyncImage
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutRating
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutScaffold
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeletonLine
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
@@ -44,9 +45,7 @@ import com.alvarorevilla.showscout.core.ui.effect.rememberMessageShower
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
-import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
-import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightOf
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailContent
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailEffect
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailEvent
@@ -238,9 +237,9 @@ private fun RatingAndNetwork(show: ShowDetailUiModel, modifier: Modifier = Modif
 private fun DetailSkeleton(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.detail_loading)
     val typography = ScoutTheme.typography
-    val nameLine = lineHeightOf(typography.headlineSmall)
-    val sectionLine = lineHeightOf(typography.titleMedium)
-    val bodyLine = lineHeightOf(typography.bodyMedium)
+    val nameStyle = typography.headlineSmall
+    val sectionStyle = typography.titleMedium
+    val bodyStyle = typography.bodyMedium
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -252,17 +251,20 @@ private fun DetailSkeleton(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraLarge)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.large)) {
-            ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
+            ScoutSkeleton(
+                Modifier.size(width = PosterWidth, height = PosterHeight),
+                shape = ScoutTheme.shapes.small
+            )
             Column(verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall)) {
-                SkeletonLine(nameLine, NameBarHeight, Modifier.width(NameBarWidth))
-                repeat(HEADER_LINES) { SkeletonLine(bodyLine, BodyBarHeight, ValueLineWidth) }
+                ScoutSkeletonLine(nameStyle, NameBarHeight, Modifier.width(NameBarWidth))
+                repeat(HEADER_LINES) { ScoutSkeletonLine(bodyStyle, BodyBarHeight, ValueLineWidth) }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall)) {
-            SkeletonLine(sectionLine, BodyBarHeight, ValueLineWidth)
+            ScoutSkeletonLine(sectionStyle, BodyBarHeight, ValueLineWidth)
             Column {
                 repeat(SKELETON_SUMMARY_LINES) {
-                    SkeletonLine(bodyLine, BodyBarHeight, ParagraphLineWidth)
+                    ScoutSkeletonLine(bodyStyle, BodyBarHeight, ParagraphLineWidth)
                 }
             }
         }

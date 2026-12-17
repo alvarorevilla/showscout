@@ -6,14 +6,21 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
@@ -31,7 +38,7 @@ private val PreviewHeight = 16.dp
 
 /** A shimmering block for skeletons; the animation is read in the draw phase, never recomposing. */
 @Composable
-fun ScoutSkeleton(modifier: Modifier = Modifier) {
+fun ScoutSkeleton(modifier: Modifier = Modifier, shape: Shape = ScoutTheme.shapes.extraSmall) {
     val base = ScoutTheme.colors.surfaceVariant
     val highlight = ScoutTheme.colors.surface
     val progress = rememberInfiniteTransition(SHIMMER_LABEL).animateFloat(
@@ -42,7 +49,7 @@ fun ScoutSkeleton(modifier: Modifier = Modifier) {
     )
     Box(
         modifier
-            .clip(ScoutTheme.shapes.extraSmall)
+            .clip(shape)
             .drawBehind {
                 val band = size.width * BAND
                 val x = (progress.value * TRAVEL - BAND) * size.width
@@ -55,6 +62,15 @@ fun ScoutSkeleton(modifier: Modifier = Modifier) {
                 )
             }
     )
+}
+
+/** A [barHeight] bar centered in a box as tall as one line of [style], at the current font scale. */
+@Composable
+fun ScoutSkeletonLine(style: TextStyle, barHeight: Dp, modifier: Modifier = Modifier) {
+    val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+    Box(modifier.height(lineHeight), contentAlignment = Alignment.CenterStart) {
+        ScoutSkeleton(Modifier.fillMaxWidth().height(barHeight))
+    }
 }
 
 @PreviewLightDark

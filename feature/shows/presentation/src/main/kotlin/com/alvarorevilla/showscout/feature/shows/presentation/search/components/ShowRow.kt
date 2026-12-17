@@ -22,14 +22,13 @@ import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutAsyncImage
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutRating
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeletonLine
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.LARGE_FONT_SCALE
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
-import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
-import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightOf
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEvent
 import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
@@ -112,9 +111,9 @@ internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
     ) {
         ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
         Column(verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall)) {
-            SkeletonLine(lineHeightOf(typography.titleMedium), NameBarHeight, nameWidth)
-            SkeletonLine(lineHeightOf(typography.bodyMedium), LineBarHeight, subtitleWidth)
-            SkeletonLine(lineHeightOf(typography.bodySmall), LineBarHeight, ratingWidth)
+            ScoutSkeletonLine(typography.titleMedium, NameBarHeight, nameWidth)
+            ScoutSkeletonLine(typography.bodyMedium, LineBarHeight, subtitleWidth)
+            ScoutSkeletonLine(typography.bodySmall, LineBarHeight, ratingWidth)
         }
     }
 }
