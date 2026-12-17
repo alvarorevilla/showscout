@@ -14,7 +14,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutButton
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
@@ -24,8 +23,6 @@ import com.alvarorevilla.showscout.core.ui.R
 import com.alvarorevilla.showscout.core.ui.error.ErrorUi
 import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
-
-private val NoteSpacing = 8.dp
 
 /** Lines of even length, so no word is left alone on the last line of a centered text. */
 private val BalancedLines = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Balanced)
@@ -60,7 +57,7 @@ fun ScoutError(
         Column(
             modifier = announced,
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(NoteSpacing)
+            verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.small)
         ) {
             ScoutText(
                 text = stringResource(error.messageRes),

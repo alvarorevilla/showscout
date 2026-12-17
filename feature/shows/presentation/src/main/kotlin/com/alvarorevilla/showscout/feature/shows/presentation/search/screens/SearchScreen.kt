@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
@@ -65,8 +64,6 @@ import com.alvarorevilla.showscout.feature.shows.presentation.search.preview.Pre
 private const val TVMAZE_URL = "https://www.tvmaze.com/"
 private const val PREVIEW_QUERY = "from"
 private const val PREVIEW_ONE_CHARACTER = "f"
-private val ScreenPadding = 16.dp
-private val HeadingPadding = 8.dp
 private const val HEADER_KEY = "list_header"
 private const val FOOTER_KEY = "list_footer"
 
@@ -124,7 +121,7 @@ internal fun SearchScreen(
                 placeholder = stringResource(R.string.search_placeholder),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = ScreenPadding)
+                    .padding(horizontal = ScoutTheme.spacing.large)
                     .testTag(SearchTestTags.FIELD),
                 inputTransformation = SearchQueryCap
             )
@@ -214,7 +211,7 @@ private fun ShowList(
         showRows(shows, onEvent)
         footer?.let { content ->
             item(key = FOOTER_KEY, contentType = FOOTER_TYPE) {
-                val footerModifier = Modifier.fillMaxWidth().padding(ScreenPadding)
+                val footerModifier = Modifier.fillMaxWidth().padding(ScoutTheme.spacing.large)
                 Box(footerModifier, contentAlignment = Alignment.Center) { content() }
             }
         }
@@ -225,7 +222,7 @@ private fun ShowList(
 private fun HighlyRatedHeading(modifier: Modifier = Modifier) = ScoutSectionTitle(
     text = stringResource(R.string.search_highly_rated),
     modifier = modifier
-        .padding(horizontal = ScreenPadding, vertical = HeadingPadding)
+        .padding(horizontal = ScoutTheme.spacing.large, vertical = ScoutTheme.spacing.small)
         .testTag(SearchTestTags.HIGHLY_RATED_HEADING)
 )
 
@@ -245,14 +242,17 @@ private fun NoRatedShowsContent(onLinkError: () -> Unit, modifier: Modifier = Mo
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Hint(stringResource(R.string.search_no_rated_shows_hint))
-        Credit(onLinkError, Modifier.padding(ScreenPadding))
+        Credit(onLinkError, Modifier.padding(ScoutTheme.spacing.large))
     }
 }
 
 /** A polite live region: TalkBack reads it after the typed letter, focus stays on the field. */
 @Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(ScreenPadding), contentAlignment = Alignment.Center) {
+    Box(
+        modifier.fillMaxWidth().padding(ScoutTheme.spacing.large),
+        contentAlignment = Alignment.Center
+    ) {
         ScoutText(
             text = text,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

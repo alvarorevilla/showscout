@@ -16,8 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutIcon
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 
-private val ScreenPadding = 24.dp
-private val Spacing = 16.dp
 private val IconSize = 48.dp
 
 /** The empty and error states' layout; it scrolls, so the action stays reachable at large fonts. */
@@ -32,8 +30,11 @@ internal fun StateLayout(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(Spacing, Alignment.CenterVertically),
+            .padding(ScoutTheme.spacing.extraLarge),
+        verticalArrangement = Arrangement.spacedBy(
+            ScoutTheme.spacing.large,
+            Alignment.CenterVertically
+        ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         ScoutIcon(

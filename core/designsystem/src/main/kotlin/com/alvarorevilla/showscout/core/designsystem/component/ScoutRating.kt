@@ -21,7 +21,6 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 private const val RATING_FORMAT = "%.1f"
 private const val PREVIEW_RATING = 7.8
 private val StarSize = 16.dp
-private val Spacing = 4.dp
 
 /** A star and "8.0" on any phone, read by TalkBack as "Rating 8.0 out of 10". */
 @Composable
@@ -34,7 +33,7 @@ fun ScoutRating(
     val label = stringResource(R.string.scout_rating, text)
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(Spacing),
+        horizontalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ScoutIcon(
