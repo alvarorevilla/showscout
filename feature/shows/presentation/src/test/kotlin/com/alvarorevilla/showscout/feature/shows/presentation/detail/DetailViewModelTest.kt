@@ -3,7 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
 import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
-import com.alvarorevilla.showscout.core.architecture.presentation.LOADING_DELAY_MS
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.LOADING_DELAY_MS
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.testing.collectStates
@@ -269,7 +269,7 @@ class DetailViewModelTest {
     }
 
     @Test
-    fun `GIVEN a slow retry WHEN Retry again THEN the first is cancelled and the last wins`() =
+    fun `GIVEN a slow retry WHEN Retry again THEN the first is canceled and the last wins`() =
         runTest {
             // Given
             repository.detailResult = Outcome.Failure(DataError.Unknown)
@@ -288,7 +288,7 @@ class DetailViewModelTest {
             advanceUntilIdle()
 
             // Then
-            assertEquals(listOf(SHOW_ID), repository.cancelledIds)
+            assertEquals(listOf(SHOW_ID), repository.canceledIds)
             assertEquals(DetailContent.Loading, whileSecondRuns)
             assertIs<DetailContent.Success>(content)
         }

@@ -17,10 +17,24 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 | | Any other feature |
 
 ## Packages
+Each screen is one package (`search`, `detail`) whose files are grouped by role, so a new screen follows the same
+layout: the screen package holds the ViewModel, its MVI types and its helpers (e.g. `SearchLoadPlanner`); `models` the
+UI models and their mapping and formatting; `screens` the route, the screen and its test tags; `preview` the preview
+data that screens and components share; `components` the screen's UI pieces. Code shared by both screens stays in
+`common`. Tests follow the same packages.
+
 | Package | Contents |
 |---|---|
-| `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchLoadPlanner` (which load runs, and its cancellation), `SearchQueryCap`, `SearchRoute` / `SearchScreen` (one `ShowList` for both lists), `AnnouncedList`, `ShowRow`, `ShowUiModel` + `Show.toUiModel()` |
-| `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection), `DetailRoute` / `DetailScreen`, `ShowDetailUiModel` (with its `Years`) + `Show.toDetailUiModel()`, `DetailFormatting` (`yearsText`, dates, schedule), `detailRows` (which detail rows a show has, without composition) |
+| `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchLoadPlanner` (which load runs, and its cancellation) |
+| `search.models` | `ShowUiModel` + `Show.toUiModel()` |
+| `search.screens` | `SearchRoute` / `SearchScreen` (one `ShowList` for both lists), `SearchTestTags` |
+| `search.preview` | `SearchPreviewData` |
+| `search.components` | `ShowRow` (+ `ShowRowSkeleton`), `AnnouncedList`, `SearchQueryCap` |
+| `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection) |
+| `detail.models` | `ShowDetailUiModel` (with its `Years`) + `Show.toDetailUiModel()`, `DetailFormatting` (`yearsText`, dates, schedule) |
+| `detail.screens` | `DetailRoute` / `DetailScreen`, `DetailTestTags` |
+| `detail.preview` | `DetailPreviewData` |
+| `detail.components` | `DetailSections`: the sections, and `detailRows` (which detail rows a show has, without composition) |
 | `common` | `SkeletonLine` / `lineHeightOf`: a skeleton bar in a box as tall as one line of a text style (row and detail skeletons); `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
@@ -61,7 +75,7 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 - Adding `@Immutable` without a compiler stability report (strong skipping is on).
 
 ## Concurrency and cancellation
-- Presentation **starts and owns cancellation**: the search pipeline runs in `viewModelScope`; `flatMapLatest` cancels the previous search when a new query arrives, so stale results can never be dispatched.
+- Presentation **starts and owns cancellation**: the search pipeline runs in `viewModelScope`; `LatestAttemptRunner.replace` cancels the previous search in the call when a new query arrives, so stale results can never be dispatched.
 - The field's `TextFieldState` is the only owner of the text; `followField` derives the saved copy, the state and the load from it after every committed write (one `snapshotFlow`), and before Search, Retry and each result; the screen withholds a content that is not the field's text's (`SearchState.contentFor`) in the frame before the state follows. `SearchLoadPlanner` runs the loads: a new text cancels the running search at the keystroke; the 350 ms debounce runs inside the new load, so fast typing sends one request. Retry and keyboard Search are immediate loads in the same cancellable pipeline. An answer is delivered only while its load is the requested one, and results carry their query; the reducer drops stale ones. The detail's Retry goes through the same `LatestAttemptRunner`, canceled the same way.
 - `state` uses `stateIn(WhileSubscribed(5000))`: 5 s after the UI stops observing (long enough to survive a configuration change) the state's upstream stops, and with it `whileObserved(isReturning)` (the reconnect watcher), so no automatic retry is sent for a screen nobody sees. It does not stop work already launched in `viewModelScope` (the search pipeline, a detail load): that ends by itself, when a newer load cancels it, or when the ViewModel is cleared.
 - Composables never launch business work; they only call `onEvent` (and the search field edits the ViewModel's `TextFieldState`).

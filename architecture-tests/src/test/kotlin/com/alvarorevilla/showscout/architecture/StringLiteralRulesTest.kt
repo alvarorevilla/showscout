@@ -21,6 +21,19 @@ private const val BARE_LITERAL = "val a = 1\nval name = \"value\""
 private const val BARE_LITERAL_LINE = 2
 private const val BARE_LITERAL_VALUE = "\"value\""
 private const val PURE_TEMPLATE = "val key = \"\$NAME\${index}\""
+private const val ORDINARY_PATH = "feature/search/SearchScreen.kt"
+
+/** A log message reads better whole: a line that calls `.warn(` (`Logger`'s only method). */
+private const val LOG_CALL = ".warn("
+private const val LOG_LINE = "logger.warn(TAG, \"Dropped: \$count\", e)"
+private const val LOG_LINE_THEN_LITERAL = "$LOG_LINE\nval name = \"value\""
+private const val PREVIEW_CHECKOUT = "/home/preview/repo/"
+private const val PATH_UNDER_PREVIEW = "${PREVIEW_CHECKOUT}feature/src/SearchScreen.kt"
+
+/** Preview data is sample values, read whole: its directory is not scanned. */
+private const val PREVIEW_DIRECTORY = "/preview/"
+private const val PREVIEW_PATH = "feature/search/src/main/search/preview/SearchPreviewData.kt"
+private const val SOURCE_SET_ROOT = "/src/"
 
 private val interpolation = Regex(INTERPOLATION_PATTERN)
 
@@ -46,7 +59,8 @@ class StringLiteralRulesTest {
     @Test
     fun `GIVEN a literal inside a const val WHEN scanned THEN nothing is reported`() {
         // When
-        val found = literalsOutside(CONST_DECLARATION, constants = listOf(CONST_DECLARATION))
+        val found =
+            literalsOutside(ORDINARY_PATH, CONST_DECLARATION, constants = listOf(CONST_DECLARATION))
 
         // Then
         assertEquals(emptyList(), found)
@@ -55,7 +69,7 @@ class StringLiteralRulesTest {
     @Test
     fun `GIVEN a bare literal WHEN scanned THEN reported with its line`() {
         // When
-        val found = literalsOutside(BARE_LITERAL, constants = emptyList())
+        val found = literalsOutside(ORDINARY_PATH, BARE_LITERAL, constants = emptyList())
 
         // Then
         assertEquals(listOf(BARE_LITERAL_LINE to BARE_LITERAL_VALUE), found)
@@ -64,7 +78,43 @@ class StringLiteralRulesTest {
     @Test
     fun `GIVEN a template of other values only WHEN scanned THEN nothing is reported`() {
         // When
-        val found = literalsOutside(PURE_TEMPLATE, constants = emptyList())
+        val found = literalsOutside(ORDINARY_PATH, PURE_TEMPLATE, constants = emptyList())
+
+        // Then
+        assertEquals(emptyList(), found)
+    }
+
+    @Test
+    fun `GIVEN a literal in a log message WHEN scanned THEN nothing is reported`() {
+        // When
+        val found = literalsOutside(ORDINARY_PATH, LOG_LINE, constants = emptyList())
+
+        // Then
+        assertEquals(emptyList(), found)
+    }
+
+    @Test
+    fun `GIVEN a literal after a log call WHEN scanned THEN only that literal is reported`() {
+        // When
+        val found = literalsOutside(ORDINARY_PATH, LOG_LINE_THEN_LITERAL, constants = emptyList())
+
+        // Then
+        assertEquals(listOf(BARE_LITERAL_LINE to BARE_LITERAL_VALUE), found)
+    }
+
+    @Test
+    fun `GIVEN a checkout under a preview folder WHEN scanned THEN literals are still reported`() {
+        // When
+        val found = literalsOutside(PATH_UNDER_PREVIEW, BARE_LITERAL, constants = emptyList())
+
+        // Then
+        assertEquals(listOf(BARE_LITERAL_LINE to BARE_LITERAL_VALUE), found)
+    }
+
+    @Test
+    fun `GIVEN a bare literal in a preview package WHEN scanned THEN nothing is reported`() {
+        // When
+        val found = literalsOutside(PREVIEW_PATH, BARE_LITERAL, constants = emptyList())
 
         // Then
         assertEquals(emptyList(), found)
@@ -74,20 +124,28 @@ class StringLiteralRulesTest {
         val constants = file.properties(includeNested = true)
             .filter { it.hasConstModifier }
             .map { it.text }
-        return literalsOutside(file.text, constants).map { (line, literal) ->
+        return literalsOutside(file.path, file.text, constants).map { (line, literal) ->
             "${file.path}$LINE_SEPARATOR$line$LITERAL_SEPARATOR$literal"
         }
     }
 
-    private fun literalsOutside(text: String, constants: List<String>): List<Pair<Int, String>> {
+    private fun literalsOutside(
+        path: String,
+        text: String,
+        constants: List<String>
+    ): List<Pair<Int, String>> {
+        val inSources = path.substringAfter(SOURCE_SET_ROOT, missingDelimiterValue = String())
+        if (PREVIEW_DIRECTORY in inSources) return emptyList()
         // Blank out constant declarations, keeping offsets and line breaks for line numbers.
         val code = constants.fold(text) { code, constant ->
             code.replace(constant, constant.blanked())
         }
+        val lines = code.lines()
         return kotlinToken.findAll(code)
             .filter { it.value.first() == QUOTE } // comments and char literals are not strings
             .filterNot { it.value.isPureTemplate() }
             .map { match -> code.lineAt(match.range.first) to match.value }
+            .filterNot { (line, _) -> LOG_CALL in lines[line - 1] }
             .toList()
     }
 

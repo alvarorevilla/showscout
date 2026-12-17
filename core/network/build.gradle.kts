@@ -20,6 +20,8 @@ dependencies {
     implementation(libs.androidx.core.ktx) // getSystemService<T>()
 
     testImplementation(projects.core.testing)
+    // retryConnectivityErrors: the shared retry rule over the real monitor
+    testImplementation(projects.core.architecture.presentation)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)

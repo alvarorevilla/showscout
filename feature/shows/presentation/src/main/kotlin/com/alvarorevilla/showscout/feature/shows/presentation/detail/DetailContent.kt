@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.ui.error.ErrorUi
 import com.alvarorevilla.showscout.core.ui.error.toErrorUi
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.ShowDetailUiModel
 
 internal sealed interface DetailContent {
     /** Nothing drawn before the loading delay, so a cached show never flashes the skeleton. */

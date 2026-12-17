@@ -15,13 +15,13 @@ import org.junit.Test
 class RecordingCancellationTest {
 
     @Test
-    fun `GIVEN a waiting block WHEN its coroutine is cancelled THEN recorded and rethrown`() =
+    fun `GIVEN a waiting block WHEN its coroutine is canceled THEN recorded and rethrown`() =
         runTest {
             // Given
-            var cancelled = false
+            var canceled = false
             var continuedAfter = false
             val job = launch {
-                recordingCancellation(onCancelled = { cancelled = true }) { delay(WAIT_MS) }
+                recordingCancellation(onCanceled = { canceled = true }) { delay(WAIT_MS) }
                 continuedAfter = true
             }
             runCurrent()
@@ -31,39 +31,39 @@ class RecordingCancellationTest {
             advanceUntilIdle()
 
             // Then: recorded and passed on (a swallowed one would run the next line)
-            assertTrue(cancelled)
+            assertTrue(canceled)
             assertFalse(continuedAfter)
         }
 
     @Test
     fun `GIVEN a block WHEN it returns THEN not recorded and its value is returned`() = runTest {
         // Given
-        var cancelled = false
+        var canceled = false
 
         // When
-        val value = recordingCancellation(onCancelled = { cancelled = true }) { VALUE }
+        val value = recordingCancellation(onCanceled = { canceled = true }) { VALUE }
 
         // Then
         assertEquals(VALUE, value)
-        assertFalse(cancelled)
+        assertFalse(canceled)
     }
 
     @Test
     fun `GIVEN a block WHEN it fails with another exception THEN not recorded and rethrown`() =
         runTest {
             // Given
-            var cancelled = false
+            var canceled = false
 
             // When
             val failure = assertFailsWith<IllegalStateException> {
-                recordingCancellation(onCancelled = { cancelled = true }) {
+                recordingCancellation(onCanceled = { canceled = true }) {
                     throw IllegalStateException(FAILURE)
                 }
             }
 
             // Then
             assertEquals(FAILURE, failure.message)
-            assertFalse(cancelled)
+            assertFalse(canceled)
         }
 
     private companion object {

@@ -3,8 +3,8 @@ package com.alvarorevilla.showscout.feature.shows.presentation.navigation
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailRoute
-import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchRoute
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.screens.DetailRoute
+import com.alvarorevilla.showscout.feature.shows.presentation.search.screens.SearchRoute
 
 /** The shows feature's entries; `:app` knows nothing about the screens. */
 fun EntryProviderScope<NavKey>.showsEntries(backStack: NavBackStack<NavKey>) {

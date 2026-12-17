@@ -16,7 +16,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** The search delegates and propagates; the text rules are `SearchQuery`'s, tested there. */
+/**
+ * The search delegates and propagates; the text rules are `SearchQuery`'s, tested there.
+ * Outcomes come from the fake; MockK, as the brief asks for mocked repositories, verifies calls.
+ */
 class SearchShowsUseCaseTest {
 
     private val repository = FakeShowRepository()
@@ -51,7 +54,7 @@ class SearchShowsUseCaseTest {
     fun `GIVEN a valid query WHEN invoked THEN the mock is called once with that query`() =
         runTest {
             // Given
-            val query = aSearchQuery(PADDED_QUERY)
+            val query = aSearchQuery(QUERY)
             val mockedRepository = mockk<ShowRepository>()
             coEvery { mockedRepository.search(query) } returns Outcome.Success(emptyList())
 
@@ -59,16 +62,16 @@ class SearchShowsUseCaseTest {
             SearchShowsUseCase(mockedRepository)(query)
 
             // Then
-            coVerify(exactly = 1) { mockedRepository.search(aSearchQuery(QUERY)) }
+            coVerify(exactly = 1) { mockedRepository.search(query) }
             confirmVerified(mockedRepository)
         }
 
     @Test
-    fun `GIVEN the search is cancelled WHEN invoked THEN the cancellation propagates`() = runTest {
+    fun `GIVEN the search is canceled WHEN invoked THEN the cancellation propagates`() = runTest {
         // Given: cancellation (a newer query) reaches the use case from the repository
         val query = aSearchQuery(QUERY)
         val mockedRepository = mockk<ShowRepository>()
-        coEvery { mockedRepository.search(query) } throws CancellationException(CANCELLED)
+        coEvery { mockedRepository.search(query) } throws CancellationException(CANCELED)
 
         // When
         val thrown = assertFailsWith<CancellationException> {
@@ -76,14 +79,13 @@ class SearchShowsUseCaseTest {
         }
 
         // Then: never swallowed into a Failure (use cases do not catch), and not retried
-        assertEquals(CANCELLED, thrown.message)
+        assertEquals(CANCELED, thrown.message)
         coVerify(exactly = 1) { mockedRepository.search(query) }
         confirmVerified(mockedRepository)
     }
 
     private companion object {
         const val QUERY = "from"
-        const val PADDED_QUERY = "  from  "
-        const val CANCELLED = "superseded by a newer query"
+        const val CANCELED = "superseded by a newer query"
     }
 }

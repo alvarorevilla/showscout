@@ -102,10 +102,10 @@ class BaseDataSourceTest {
         assertMapsTo(IllegalStateException(), DataError.Unknown)
 
     @Test
-    fun `GIVEN a cancelled block WHEN safeCall THEN cancellation is rethrown and not logged`() =
+    fun `GIVEN a canceled block WHEN safeCall THEN cancellation is rethrown and not logged`() =
         runTest(testDispatcher) {
             // Given
-            val cancellation = CancellationException(CANCELLED)
+            val cancellation = CancellationException(CANCELED)
 
             // When
             val thrown = assertFailsWith<CancellationException> {
@@ -113,12 +113,12 @@ class BaseDataSourceTest {
             }
 
             // Then: same message (coroutines may copy the exception), never mapped or logged
-            assertEquals(CANCELLED, thrown.message)
+            assertEquals(CANCELED, thrown.message)
             assertTrue(logger.warnings.isEmpty())
         }
 
     @Test
-    fun `GIVEN a suspended call WHEN its job is cancelled THEN no result and nothing is logged`() =
+    fun `GIVEN a suspended call WHEN its job is canceled THEN no result and nothing is logged`() =
         runTest(testDispatcher) {
             // Given
             var result: Any? = null
@@ -189,7 +189,7 @@ class BaseDataSourceTest {
         const val OUTSIDE_SERVER_ERRORS = 600
         const val BAD_REQUEST = 400
         const val EMPTY_BODY = "{}"
-        const val CANCELLED = "superseded by a newer query"
+        const val CANCELED = "superseded by a newer query"
         const val BROKEN = "broken invariant"
     }
 }

@@ -1,6 +1,6 @@
 package com.alvarorevilla.showscout.image
 
-import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.ImagePreloader
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn

@@ -3,7 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
-import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.ImagePreloader
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
@@ -12,6 +12,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepositor
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
+import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher

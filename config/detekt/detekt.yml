@@ -22,18 +22,19 @@ complexity:
     # A literal written twice is already a duplicate; short ones too (no length allowance).
     allowedDuplications: 1
     allowedWithLengthLessThan: 0
-    excludes: []
+    # Preview data is sample values, read whole: a genre shared by two shows is written twice.
+    excludes: ['**/preview/**']
 
 coroutines:
   SuspendFunSwallowedCancellation:
-    # The project's cancellation rule (CLAUDE.md rule 4): no runCatching around a suspend call, and a caught
-    # CancellationException is rethrown first. Fakes and tests count cancellations with core:testing's
-    # recordingCancellation (a finally), never by catching.
+    # The project's cancellation rule (CLAUDE.md rule 3): no runCatching around a suspend call,
+    # and a caught CancellationException is rethrown first. Fakes and tests count cancellations
+    # with core:testing's recordingCancellation (a finally), never by catching.
     active: true
   InjectDispatcher:
-    # DefaultAppDispatchers is the one production class that names Dispatchers.IO and Default: it is what
-    # AppDispatchers injects (DispatchersRulesTest keeps it the only one). Tests may use real dispatchers on purpose
-    # (real concurrency, real sockets).
+    # DefaultAppDispatchers is the one production class that names Dispatchers.IO and Default:
+    # it is what AppDispatchers injects (DispatchersRulesTest keeps it the only one). Tests may use
+    # real dispatchers on purpose (real concurrency, real sockets).
     excludes: ['**/test/**', '**/androidTest/**', '**/core/common/dispatchers/DefaultAppDispatchers.kt']
 
 exceptions:
@@ -41,7 +42,8 @@ exceptions:
     # safeCall is the single place that classifies every failure into a DataError on purpose.
     # The network monitor catches RuntimeException because Android's refusal to register a callback
     # (TooManyRequestsException) is a hidden RuntimeException subclass.
-    # Setting excludes replaces detekt's defaults, so the test globs this project needs (test, androidTest) are listed explicitly.
+    # Setting excludes replaces detekt's defaults, so the test globs this project needs (test,
+    # androidTest) are listed explicitly.
     excludes:
       - '**/test/**'
       - '**/androidTest/**'
@@ -50,13 +52,15 @@ exceptions:
 
 style:
   AbstractClassCanBeConcreteClass:
-    # BaseRepository and BaseDataSource hold only protected helpers for their subclasses: abstract says they are
-    # extended, never used alone (a bare BaseRepository() is a repository of nothing). Test bases likewise.
+    # BaseRepository and BaseDataSource hold only protected helpers for their subclasses: abstract
+    # says they are extended, never used alone (a bare BaseRepository() is a repository of nothing).
+    # Test bases likewise.
     excludes: ['**/test/**', '**/BaseRepository.kt', '**/BaseDataSource.kt']
   StringShouldBeRawString:
-    # Active for production code. Test sources hold escaped Kotlin samples and regex patterns on purpose: a sample
-    # holds line breaks and quotes that a constant raw string cannot (ktlint wants a multi-line raw string trimmed,
-    # which is no longer constant), and a pattern reads next to its sample in the same escaped form.
+    # Active for production code. Test sources hold escaped Kotlin samples and regex patterns on
+    # purpose: a sample holds line breaks and quotes that a constant raw string cannot (ktlint wants
+    # a multi-line raw string trimmed, which is no longer constant), and a pattern reads next to its
+    # sample in the same escaped form.
     excludes: ['**/test/**']
   MagicNumber:
     # Color tokens are data, not magic numbers; tests use literal fixtures.

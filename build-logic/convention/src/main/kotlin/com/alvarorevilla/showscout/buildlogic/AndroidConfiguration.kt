@@ -66,9 +66,7 @@ internal fun Project.configureCompose(extension: CommonExtension) {
             CatalogLibrary.ROBOLECTRIC,
             CatalogLibrary.TEST_EXT_JUNIT,
             CatalogLibrary.COMPOSE_UI_TEST_JUNIT4,
-            CatalogLibrary.ROBORAZZI,
-            CatalogLibrary.ROBORAZZI_COMPOSE,
-            CatalogLibrary.ROBORAZZI_JUNIT_RULE
+            CatalogLibrary.ROBORAZZI
         ).forEach { alias -> add(Configuration.TEST_IMPLEMENTATION, libs.library(alias)) }
         add(
             Configuration.DEBUG_IMPLEMENTATION,

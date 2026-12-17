@@ -8,8 +8,9 @@ import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
-import com.alvarorevilla.showscout.core.common.network.ContentStatus.WaitingForNetwork
-import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.retryConnectivityErrors
+import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.testing.RecordingLogger
 import io.mockk.every
 import io.mockk.mockk
@@ -63,32 +64,43 @@ class ConnectivityManagerNetworkMonitorTest {
     }
 
     @Test
-    fun `GIVEN collection WHEN a validated network appears and is lost THEN online then offline`() =
-        runTest {
-            // Given
-            setActiveNetworkValidated(false)
+    fun `GIVEN offline collection WHEN a validated network appears THEN online`() = runTest {
+        // Given
+        setActiveNetworkValidated(false)
 
-            monitor.isOnline.test {
-                assertFalse(awaitItem())
+        monitor.isOnline.test {
+            assertFalse(awaitItem())
 
-                // When
-                callbacks().forEach { it.onAvailable(wifi) }
-                callbacks().forEach {
-                    it.onCapabilitiesChanged(wifi, capabilities(validated = true))
-                }
+            // When
+            callbacks().forEach { it.onAvailable(wifi) }
+            callbacks().forEach { it.onCapabilitiesChanged(wifi, capabilities(validated = true)) }
 
-                // Then
-                assertTrue(awaitItem())
-
-                // When: the system still reports the old network as active (stale state)
-                setActiveNetworkValidated(true)
-                callbacks().forEach { it.onLost(wifi) }
-
-                // Then
-                assertFalse(awaitItem())
-                cancelAndIgnoreRemainingEvents()
-            }
+            // Then
+            assertTrue(awaitItem())
+            cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `GIVEN online on a validated network WHEN it is lost THEN offline`() = runTest {
+        // Given
+        setActiveNetworkValidated(false)
+
+        monitor.isOnline.test {
+            assertFalse(awaitItem())
+            callbacks().forEach { it.onAvailable(wifi) }
+            callbacks().forEach { it.onCapabilitiesChanged(wifi, capabilities(validated = true)) }
+            assertTrue(awaitItem())
+
+            // When: the system still reports the old network as active (stale state)
+            setActiveNetworkValidated(true)
+            callbacks().forEach { it.onLost(wifi) }
+
+            // Then
+            assertFalse(awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test
     fun `GIVEN the default moved from Wi-Fi to mobile WHEN mobile is lost THEN offline`() =
@@ -377,7 +389,7 @@ class ConnectivityManagerNetworkMonitorTest {
                 backgroundScope + StandardTestDispatcher(testScheduler)
             )
             val first = backgroundScope.launch {
-                shared.retryWhenOnline(isReturning = false, content = flowOf(WaitingForNetwork)) {}
+                shared.retryNetworkError(isReturning = false) {}
             }
             runCurrent()
             var retries = 0
@@ -385,15 +397,23 @@ class ConnectivityManagerNetworkMonitorTest {
             // When: it leaves and comes back at once, with an error to retry
             first.cancel()
             backgroundScope.launch {
-                shared.retryWhenOnline(isReturning = true, content = flowOf(WaitingForNetwork)) {
-                    retries++
-                }
+                shared.retryNetworkError(isReturning = true) { retries++ }
             }
             runCurrent()
 
             // Then: the one catch-up retry, not a second one from a restarted upstream's seed
             assertEquals(1, retries)
         }
+
+    /** A screen whose only content is a network error, retried by the shared rule. */
+    private suspend fun NetworkMonitor.retryNetworkError(isReturning: Boolean, retry: () -> Unit) =
+        retryConnectivityErrors(
+            isReturning = isReturning,
+            visibleContent = flowOf(DataError.Network),
+            errorOf = { error -> error },
+            loadInFlight = { null },
+            retry = retry
+        )
 
     private fun callbacks() = shadowOf(connectivityManager).networkCallbacks
 

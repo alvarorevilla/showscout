@@ -13,7 +13,10 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** The detail use case delegates and propagates the Outcome; the mock only verifies the call. */
+/**
+ * The detail use case delegates and propagates the Outcome.
+ * Outcomes come from the fake; MockK, as the brief asks for mocked repositories, verifies calls.
+ */
 class GetShowUseCaseTest {
 
     private val repository = FakeShowRepository()
@@ -61,19 +64,20 @@ class GetShowUseCaseTest {
         }
 
     @Test
-    fun `GIVEN a mocked repository failure WHEN getting a show THEN it is asked once`() = runTest {
-        // Given
-        val mockedRepository = mockk<ShowRepository>()
-        coEvery { mockedRepository.getById(SHOW_ID) } returns
-            Outcome.Failure(DataError.Network)
+    fun `GIVEN a mocked repository failure WHEN getting a show THEN not retried, asked once`() =
+        runTest {
+            // Given
+            val mockedRepository = mockk<ShowRepository>()
+            coEvery { mockedRepository.getById(SHOW_ID) } returns
+                Outcome.Failure(DataError.Network)
 
-        // When
-        GetShowUseCase(mockedRepository)(SHOW_ID)
+            // When
+            GetShowUseCase(mockedRepository)(SHOW_ID)
 
-        // Then: a failure is not retried inside the use case
-        coVerify(exactly = 1) { mockedRepository.getById(SHOW_ID) }
-        confirmVerified(mockedRepository)
-    }
+            // Then
+            coVerify(exactly = 1) { mockedRepository.getById(SHOW_ID) }
+            confirmVerified(mockedRepository)
+        }
 
     private companion object {
         const val SHOW_ID = 54723

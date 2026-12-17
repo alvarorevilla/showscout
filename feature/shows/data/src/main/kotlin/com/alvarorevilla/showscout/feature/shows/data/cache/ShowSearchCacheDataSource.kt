@@ -6,6 +6,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.TimeSource
 
+/** Search results by normalized query; the repository lowercases the key. */
 @Singleton
 internal class ShowSearchCacheDataSource @Inject constructor(
     timeSource: TimeSource.WithComparableMarks

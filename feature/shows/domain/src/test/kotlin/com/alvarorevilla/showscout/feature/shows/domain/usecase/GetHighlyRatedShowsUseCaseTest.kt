@@ -16,7 +16,10 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** The start screen's ranking of the TVMaze index; the mock only verifies the one call. */
+/**
+ * The start screen's ranking of the TVMaze index.
+ * Outcomes come from the fake; MockK, as the brief asks for mocked repositories, verifies calls.
+ */
 class GetHighlyRatedShowsUseCaseTest {
 
     private val repository = FakeShowRepository()

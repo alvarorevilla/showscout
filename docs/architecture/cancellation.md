@@ -2,10 +2,10 @@
 
 ## Summary
 A new query cancels the ongoing search at the keystroke, so an earlier response can never reach the screen.
-This comes from `flatMapLatest` over a `StateFlow` of attempts (`LatestAttemptRunner`, used by `SearchLoadPlanner`
-and by the detail) plus cooperative cancellation all the way down to Retrofit; `CancellationException` is always rethrown. A replaced load is canceled in the call and its
-answers are dropped on delivery; as a safety net, each result carries its query and the reducer drops any that is not
-the state's.
+This comes from `flatMapLatest` over a `StateFlow` of attempts (`LatestAttemptRunner`, used by `SearchLoadPlanner` and
+by the detail) plus cooperative cancellation all the way down to Retrofit; `CancellationException` is always rethrown.
+A replaced load is canceled in the call and its answers are dropped on delivery; as a safety net, each result carries
+its query and the reducer drops any that is not the state's.
 
 ## Follow one search
 From a keystroke to the screen, in order:
@@ -14,7 +14,7 @@ From a keystroke to the screen, in order:
    write reaches `followField`, through one `snapshotFlow`.
 2. `followField` normalizes the text (`SearchQuery.normalize`) and, if it changed, sets the state's query and
    calls `type` on [`SearchLoadPlanner`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchLoadPlanner.kt).
-3. The planner calls `replace` on [`LatestAttemptRunner`](../../core/architecture/presentation/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/LatestAttemptRunner.kt).
+3. The planner calls `replace` on [`LatestAttemptRunner`](../../core/architecture/presentation/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/mvi/LatestAttemptRunner.kt).
    That call **cancels the running load at once**, and `flatMapLatest` starts the new one.
 4. The new load waits 350 ms if it was typed, then runs `resultsFor`, which calls `SearchShowsUseCase` with a
    `SearchQuery`.
@@ -31,7 +31,7 @@ should one arrive after its cancel), `followField` before each result, `ifCurren
 the screen, which closes the one frame between a keystroke and the state update.
 
 **Extras beyond the brief**, each in its own piece (a module, a class or an interface):
-- the automatic retry when the connection comes back (`NetworkMonitor.retryWhenOnline`, `RetryConnectivityErrors`);
+- the automatic retry when the connection comes back (`retryWhenOnline` and `retryConnectivityErrors`, both in `:core:architecture:presentation`);
 - the image preload behind the `ImagePreloader` interface (`loadWithSkeleton`);
 - the highly rated start list (`GetHighlyRatedShowsUseCase`).
 
@@ -69,7 +69,7 @@ attempts                                    // MutableStateFlow<Attempt(request,
 ```
 | Input | Load | Effect |
 |---|---|---|
-| Typed text (normalized text changed) | waits for the debounce | The running load is canceled now; the new one waits 350 ms, so fast typing sends one request |
+| Typed text (normalized text changed: trimmed, single spaces) | waits for the debounce | The running load is canceled now; the new one waits 350 ms, so fast typing sends one request |
 | Same normalized text (a trailing space) | none | Nothing restarts, no state is emitted; `followField` decides it against the state's query |
 | Keyboard Search | immediate | Follows the field, then searches its text now; ignored once that search has started; after an error it acts as Retry |
 | Retry, back online after a connectivity error | immediate, next attempt | Follows the field, then runs its text again now (the runner's attempt number makes it a new value) |

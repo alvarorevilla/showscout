@@ -41,12 +41,12 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 ## Decisions
 
 ### Cancellation
-- Every change of the normalized text (trimmed, single spaces), a keyboard Search (ignored once that search has
-  started; after an error it acts as Retry) or a Retry starts a new load.
-- `flatMapLatest` cancels the running load at once, its HTTP call included.
-- Only typing waits for the 350 ms debounce; Search and Retry run at once.
-- Each result carries its query and the reducer drops any other; the screen also shows content only for the text in
-  the field, so a stale result never shows, not even for a frame.
+- `LatestAttemptRunner.replace()` cancels the running load in the call, the HTTP request included; `flatMapLatest`
+  starts the next one.
+- Typed text of 2+ characters waits for the 350 ms debounce; keyboard Search and Retry run at once (Search is
+  ignored once its search has started; after an error it acts as Retry).
+- Each result belongs to a query (the highly rated list to the blank one) and the reducer drops any other; the screen
+  draws only the content of the field's text, so a stale result never shows, not even for a frame.
 
 More in [cancellation](docs/architecture/cancellation.md), which follows one search step by step and names the extras
 beyond the brief (automatic retry, image preload, highly rated list).
@@ -61,7 +61,8 @@ beyond the brief (automatic retry, image preload, highly rated list).
 More in [cache](docs/architecture/cache.md).
 
 ### Architecture
-- Data, Domain and Presentation are Gradle modules per feature: `presentation → domain ← data`.
+- One Gradle module per layer and feature, so the compiler enforces `presentation → domain ← data`; the base
+  classes are the pieces every screen shares.
 - The domain is pure Kotlin/JVM and defines the repository port; errors are values (`Outcome<T, DataError>`).
 - MVI with one pure reducer, Compose for the UI, Hilt for injection; Konsist tests enforce the rules.
 
@@ -69,16 +70,15 @@ More in the [overview](docs/architecture/overview.md) and the [decisions](docs/a
 its reason and rejected alternative.
 
 ## Tests
-Use cases with mocked repositories (MockK), the cache with an injected clock, ViewModels in virtual time, plus Compose
-UI, screenshot, architecture and end-to-end tests. `koverVerify` requires 80 % line coverage of the logic.
-Each requirement and the test that proves it: [requirements](docs/requirements.md).
+Use cases over a fake repository, with MockK verifying each call; the cache with an injected clock, ViewModels in
+virtual time, plus Compose UI, screenshot, architecture and end-to-end tests. `koverVerify` requires 80 % line
+coverage of the logic. Each requirement and the test that proves it: [requirements](docs/requirements.md).
 
 ## Beyond the statement
-- English only: TVMaze has no Spanish, so a Spanish interface would read half translated. If the API served Spanish, the
-  app would ship both languages with a language selector.
 - Highly rated shows on the start screen, and accessibility (TalkBack, 48 dp targets, 200 % text). All of them in
   [extras](docs/screenshots.md#beyond-the-statement).
 
 ## License
 MIT, see [LICENSE](LICENSE). Data from [TVMaze](https://www.tvmaze.com), CC BY-SA 4.0. Manrope font under the
 SIL Open Font License 1.1 ([core/designsystem/fonts/Manrope-OFL.txt](core/designsystem/fonts/Manrope-OFL.txt)).
+Posters belong to their owners and are not covered by the MIT license.
