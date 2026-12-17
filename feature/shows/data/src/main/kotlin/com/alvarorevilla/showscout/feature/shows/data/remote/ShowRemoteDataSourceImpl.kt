@@ -11,7 +11,6 @@ import javax.inject.Inject
 private const val INVALID_SHOW = "The API returned a show without id or name"
 private const val TAG = "ShowRemoteDataSourceImpl"
 private const val ITEMS_DROPPED = "Invalid TVMaze items dropped: "
-
 private const val DROPPED_OF_TOTAL = " of "
 
 /** Maps inside `safeCall` too, so a mapping failure is a `DataError`, never a crash. */
