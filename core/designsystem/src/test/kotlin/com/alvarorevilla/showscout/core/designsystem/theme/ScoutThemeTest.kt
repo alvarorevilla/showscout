@@ -1,6 +1,8 @@
 package com.alvarorevilla.showscout.core.designsystem.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -15,7 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The brand applies on Android 12+ too, and titles use Manrope. */
+/** The brand applies on Android 12+ too, titles use Manrope, and spacing and corners are shared. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [ANDROID_14])
 class ScoutThemeTest {
@@ -25,11 +28,13 @@ class ScoutThemeTest {
 
     private lateinit var colors: ColorScheme
     private lateinit var typography: Typography
+    private lateinit var shapes: Shapes
 
     private fun render(darkTheme: Boolean) = composeRule.setContent {
         ScoutTheme(darkTheme = darkTheme) {
             colors = ScoutTheme.colors
             typography = ScoutTheme.typography
+            shapes = ScoutTheme.shapes
         }
     }
 
@@ -98,6 +103,27 @@ class ScoutThemeTest {
                 listOf(typography.bodyLarge, typography.bodyMedium, typography.labelLarge)
                     .map { it.fontFamily }
             )
+        }
+    }
+
+    @Test
+    fun `GIVEN the theme WHEN its spacing is read THEN one 4 dp grid, smallest first`() {
+        // When
+        val scale = with(ScoutTheme.spacing) { listOf(extraSmall, small, medium, large, extraLarge) }
+
+        // Then
+        assertEquals(listOf(4.dp, 8.dp, 12.dp, 16.dp, 24.dp), scale)
+    }
+
+    @Test
+    fun `GIVEN the theme WHEN its shapes are read THEN corners of 4 and 8 dp`() {
+        // When
+        render(darkTheme = false)
+
+        // Then
+        composeRule.runOnIdle {
+            assertEquals(RoundedCornerShape(4.dp), shapes.extraSmall)
+            assertEquals(RoundedCornerShape(8.dp), shapes.small)
         }
     }
 }
