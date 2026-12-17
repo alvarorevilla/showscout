@@ -1,7 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import androidx.annotation.MainThread
-import com.alvarorevilla.showscout.core.architecture.presentation.LatestAttemptRunner
+import com.alvarorevilla.showscout.core.architecture.presentation.mvi.LatestAttemptRunner
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow

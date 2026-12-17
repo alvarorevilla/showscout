@@ -14,7 +14,7 @@ From a keystroke to the screen, in order:
    write reaches `followField`, through one `snapshotFlow`.
 2. `followField` normalizes the text (`SearchQuery.normalize`) and, if it changed, sets the state's query and
    calls `type` on [`SearchLoadPlanner`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchLoadPlanner.kt).
-3. The planner calls `replace` on [`LatestAttemptRunner`](../../core/architecture/presentation/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/LatestAttemptRunner.kt).
+3. The planner calls `replace` on [`LatestAttemptRunner`](../../core/architecture/presentation/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/mvi/LatestAttemptRunner.kt).
    That call **cancels the running load at once**, and `flatMapLatest` starts the new one.
 4. The new load waits 350 ms if it was typed, then runs `resultsFor`, which calls `SearchShowsUseCase` with a
    `SearchQuery`.

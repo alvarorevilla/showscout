@@ -3,7 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
-import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.ImagePreloader
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor

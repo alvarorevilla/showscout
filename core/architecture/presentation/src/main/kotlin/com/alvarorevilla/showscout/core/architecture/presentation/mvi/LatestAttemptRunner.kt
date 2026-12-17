@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.core.architecture.presentation
+package com.alvarorevilla.showscout.core.architecture.presentation.mvi
 
 import androidx.annotation.MainThread
 import kotlinx.coroutines.ExperimentalCoroutinesApi

@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.core.architecture.presentation
+package com.alvarorevilla.showscout.core.architecture.presentation.connectivity
 
 /** What a screen's content means for [retryWhenOnline]. See decision "Back-online retry". */
 internal sealed interface ContentStatus {

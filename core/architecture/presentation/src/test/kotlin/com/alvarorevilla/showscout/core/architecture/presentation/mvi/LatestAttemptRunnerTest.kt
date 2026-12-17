@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.core.architecture.presentation
+package com.alvarorevilla.showscout.core.architecture.presentation.mvi
 
 import com.alvarorevilla.showscout.core.testing.recordingCancellation
 import kotlin.test.assertEquals

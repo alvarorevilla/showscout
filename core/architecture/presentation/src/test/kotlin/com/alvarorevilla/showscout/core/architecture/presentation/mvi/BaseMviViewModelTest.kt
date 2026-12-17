@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.core.architecture.presentation
+package com.alvarorevilla.showscout.core.architecture.presentation.mvi
 
 import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.testing.MainDispatcherRule

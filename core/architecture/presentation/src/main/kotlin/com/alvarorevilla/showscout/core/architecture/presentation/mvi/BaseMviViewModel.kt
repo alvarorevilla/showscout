@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.core.architecture.presentation
+package com.alvarorevilla.showscout.core.architecture.presentation.mvi
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

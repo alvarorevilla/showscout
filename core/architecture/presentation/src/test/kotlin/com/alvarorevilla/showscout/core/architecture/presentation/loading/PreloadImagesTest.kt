@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.core.architecture.presentation
+package com.alvarorevilla.showscout.core.architecture.presentation.loading
 
 import kotlin.test.assertEquals
 import kotlinx.coroutines.delay

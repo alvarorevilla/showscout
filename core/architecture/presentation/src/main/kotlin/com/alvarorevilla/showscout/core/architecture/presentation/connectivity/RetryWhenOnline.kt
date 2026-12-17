@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.core.architecture.presentation
+package com.alvarorevilla.showscout.core.architecture.presentation.connectivity
 
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import kotlinx.coroutines.flow.Flow

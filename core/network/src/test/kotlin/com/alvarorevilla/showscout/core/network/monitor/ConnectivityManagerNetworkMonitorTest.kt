@@ -9,7 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
-import com.alvarorevilla.showscout.core.architecture.presentation.retryConnectivityErrors
+import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.retryConnectivityErrors
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.testing.RecordingLogger
 import io.mockk.every

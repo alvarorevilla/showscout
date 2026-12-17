@@ -5,10 +5,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.domain.usecase.invoke
-import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
-import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
-import com.alvarorevilla.showscout.core.architecture.presentation.loadWithSkeleton
-import com.alvarorevilla.showscout.core.architecture.presentation.retryConnectivityErrors
+import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.retryConnectivityErrors
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.ImagePreloader
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.loadWithSkeleton
+import com.alvarorevilla.showscout.core.architecture.presentation.mvi.BaseMviViewModel
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.feature.shows.domain.ShowOutcome
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery

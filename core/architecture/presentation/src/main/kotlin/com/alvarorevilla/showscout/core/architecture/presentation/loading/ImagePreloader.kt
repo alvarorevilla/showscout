@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.core.architecture.presentation
+package com.alvarorevilla.showscout.core.architecture.presentation.loading
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

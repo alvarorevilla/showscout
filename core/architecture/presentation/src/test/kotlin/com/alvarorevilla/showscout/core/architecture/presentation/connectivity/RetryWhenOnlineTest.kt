@@ -1,8 +1,8 @@
-package com.alvarorevilla.showscout.core.architecture.presentation
+package com.alvarorevilla.showscout.core.architecture.presentation.connectivity
 
-import com.alvarorevilla.showscout.core.architecture.presentation.ContentStatus.Loading
-import com.alvarorevilla.showscout.core.architecture.presentation.ContentStatus.Settled
-import com.alvarorevilla.showscout.core.architecture.presentation.ContentStatus.WaitingForNetwork
+import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.ContentStatus.Loading
+import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.ContentStatus.Settled
+import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.ContentStatus.WaitingForNetwork
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.Flow
