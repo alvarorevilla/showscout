@@ -11,7 +11,6 @@ private const val INTERPOLATION_PATTERN = "\\$\\{[^}]*\\}|\\$[A-Za-z_][A-Za-z0-9
 
 private const val QUOTE = '"'
 private const val VIOLATIONS_MESSAGE = "String literals must be named constants (const val):\n"
-private const val VIOLATION_SEPARATOR = "\n"
 private const val LINE_SEPARATOR = ":"
 private const val LITERAL_SEPARATOR = "  "
 
@@ -50,10 +49,7 @@ class StringLiteralRulesTest {
         val violations = files.flatMap(::literalsOutsideConstants)
 
         // Then
-        assertTrue(
-            violations.isEmpty(),
-            VIOLATIONS_MESSAGE + violations.joinToString(VIOLATION_SEPARATOR)
-        )
+        assertNoViolations(VIOLATIONS_MESSAGE, violations)
     }
 
     @Test
