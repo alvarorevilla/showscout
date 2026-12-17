@@ -29,7 +29,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
 | `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0 out of 10" (search row and detail) |
 | `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
-| `ScoutSkeleton` / `ScoutSkeletonLine` | `:core:designsystem` | Gray block with shimmer, in a given shape (the poster's for a poster); a bar as tall as one line of a text style. The building blocks of every loading skeleton |
+| `ScoutSkeleton` / `ScoutSkeletonLine` | `:core:designsystem` | Gray block with shimmer, in a given shape (the poster's for a poster); a bar as tall as one line of a text style; `scoutLoadingAnnouncement`, the skeleton's one TalkBack node. The building blocks of every loading skeleton |
 | `ScoutEmpty` / `ScoutError` | `:core:ui` | Empty and error-with-Retry screen states |
 
 Why: one place for look and behavior, own components distinguishable from Material at a glance, and consistent screens. Features never import `androidx.compose.material3` directly; the architecture tests enforce it. Only wrap what the app uses.
@@ -149,7 +149,7 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   skeletons share one design-system component (`ScoutSkeletonLine(style, barHeight)`): a bar centered in a box of
   that height, so the row skeleton's name, subtitle and rating bars sit where those lines do.
 - The screen's loading state repeats the row skeleton (lists) or composes section skeletons (detail).
-- The whole skeleton is one accessibility node with a "Loading" description (`clearAndSetSemantics`).
+- The whole skeleton is one accessibility node with a "Loading" description, said politely (`Modifier.scoutLoadingAnnouncement(description)`, in the design system).
 - Every skeleton has a screenshot test next to its real counterpart's.
 
 ## Rules
