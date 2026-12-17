@@ -69,7 +69,7 @@ attempts                                    // MutableStateFlow<Attempt(request,
 ```
 | Input | Load | Effect |
 |---|---|---|
-| Typed text (normalized text changed) | waits for the debounce | The running load is canceled now; the new one waits 350 ms, so fast typing sends one request |
+| Typed text (normalized text changed: trimmed, single spaces) | waits for the debounce | The running load is canceled now; the new one waits 350 ms, so fast typing sends one request |
 | Same normalized text (a trailing space) | none | Nothing restarts, no state is emitted; `followField` decides it against the state's query |
 | Keyboard Search | immediate | Follows the field, then searches its text now; ignored once that search has started; after an error it acts as Retry |
 | Retry, back online after a connectivity error | immediate, next attempt | Follows the field, then runs its text again now (the runner's attempt number makes it a new value) |
