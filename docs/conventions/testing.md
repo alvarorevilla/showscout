@@ -2,7 +2,7 @@
 
 ## Summary
 TDD with fast, deterministic unit tests at the base and a few E2E flows on the connected phone at the top.
-Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks; virtual time over real waits.
+Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks, except the use-case tests (mocked repositories, as the brief asks); virtual time over real waits.
 
 ## Commands
 ```
@@ -50,7 +50,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
 | Row model keeps raw values (year, genres, rating, small poster); missing ones are `null` | `ShowUiModelTest` | presentation |
 | Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
-| Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load (asserted on `canceledIds`) and an older answer never lands after it (`LatestAttemptRunnerTest` proves it at every interleaving from 0 to 12 main-thread tasks; the ViewModel dispatches the runner's results directly); NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest`; `LatestAttemptRunnerTest` (the shared runner, every interleaving) | presentation, core |
+| Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load (asserted on `canceledIds`) and an older answer never lands after it (`LatestAttemptRunnerTest` proves it at every interleaving from 0 to 12 main-thread tasks; the ViewModel dispatches the runner's results directly); NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest`; `LatestAttemptRunnerTest` (the shared runner, every interleaving: the "never lands" part) | presentation, core |
 | Detail years, genres, status text, IMDb URL and schedule as presentation values (no domain type in a UI model: `LayerRulesTest`); missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
 | Years: "Since 2022" only while running (`Show.isRunning`), the premiere year alone without an end date otherwise, "2008–2013", one year when it ended the year it started; TalkBack reads the same text | `ShowTest`, `ShowDetailUiModelTest`, `DetailScreenTest` | domain, presentation |
 | Detail labels, dates, schedule and rating in English, also on a phone in Spanish; plurals and digits in English on a phone in Russian or Arabic; links open or report failure | `DetailScreenTest`, `SearchScreenTest` (hint on a phone in Arabic) | presentation |

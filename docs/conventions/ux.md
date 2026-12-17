@@ -43,7 +43,7 @@ redraws in place, in one frame; the query and results survive it.
 |---|---|---|
 | `HighlyRated` | Query empty (first launch, cleared field) | "Highly rated" heading, the highly rated shows of the first page of the TVMaze index, TVMaze credit at the end; the hint "Find any TV show by its name." if none has a rating |
 | `TooShort` | 1 character | Hint "Type at least 2 characters." |
-| `Loading` | Request (and the posters on screen, at most 3 s) ongoing for more than 150 ms; at once on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in gray `ScoutSkeleton` blocks |
+| `Loading` | A Retry or reload of the same query whose request (and the posters on screen, at most 3 s) runs for more than 150 ms; at once for new typed text (the previous content goes, decision "Search while typing"), on first launch and after process death (no cache, a request is certain) | `ShowRowSkeleton` rows: the result row's own layout in gray `ScoutSkeleton` blocks |
 | `Empty` | `Success(emptyList())` | `ScoutEmpty`: icon + text |
 | `Error` | `Failure(DataError)` | `ScoutError`: message and recovery from `toErrorUi()` (Retry, or Back for `NotFound`); a network error adds the offline icon and the automatic-retry note only while the device is offline (`SearchState.isOffline`), the generic error icon otherwise |
 | `Success` | Non-empty results | `LazyColumn` keyed by id |
@@ -72,7 +72,7 @@ show is not running, or it ended the year it started) and full dates in English 
 | Search field | Special characters, emoji | Sent URL-encoded by Retrofit (tested with MockWebServer) |
 | Search field | Keyboard Search action | Hides the keyboard and searches at once (no debounce); on an error screen it acts as Retry |
 | Search field | Process death | Query restored from `SavedStateHandle` and searched at once; the screen starts in Loading (the cache died with the process, a request is certain), never the highly rated list over a typed query |
-| Loading | Answer in < 150 ms (cache) | No skeleton; result shown directly |
+| Loading | Retry or reload answered in < 150 ms (cache) | No skeleton; result shown directly. New typed text shows the skeleton during the debounce, even when cached |
 | Loading | New query while loading | Previous request canceled; its result never shown |
 | Error | No connection (the monitor reports offline) | "Can’t reach the network. Check your connection.", the note "We’ll try again automatically when the connection comes back." and Retry; **retries automatically when back online** |
 | Error | A connection failed while the device reports online | The same message and Retry, no note: no reconnection is coming, so nothing would retry by itself |

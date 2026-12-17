@@ -36,7 +36,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 | Debounce · min query length · cache TTL | 350 ms · 2 chars · 5 min |
 | Error mapping | HTTP 404 → `NotFound` · 429 → `RateLimited` · 5xx → `Server(code)` · timeout → `Timeout` · other `IOException` → `Network` · else → `Unknown` |
 | Error recovery | `Network` → Retry + automatic retry when online · `NotFound` → Back · others → Retry |
-| Query limits · loading delay | 2–100 chars · skeleton only after 150 ms |
+| Query limits · loading delay | 2–100 chars · skeleton after 150 ms for a Retry or reload, at once for new typed text |
 | Endpoints | `GET search/shows?q=` (≤ 10 results, no paging) · `GET shows?page=0` (start screen) · `GET shows/{id}` |
 | SDK | min 26 · compile 37 (minor 2) · target 37 · JVM 17 bytecode · Gradle on JDK 21 |
 
