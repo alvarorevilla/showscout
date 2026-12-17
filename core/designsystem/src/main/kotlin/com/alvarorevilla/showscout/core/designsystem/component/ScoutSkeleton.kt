@@ -18,6 +18,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -64,13 +68,19 @@ fun ScoutSkeleton(modifier: Modifier = Modifier, shape: Shape = ScoutTheme.shape
     )
 }
 
-/** A [barHeight] bar centered in a box as tall as one line of [style], at the current font scale. */
+/** A [barHeight] bar in a box as tall as one line of [style], at the current font scale. */
 @Composable
 fun ScoutSkeletonLine(style: TextStyle, barHeight: Dp, modifier: Modifier = Modifier) {
     val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
     Box(modifier.height(lineHeight), contentAlignment = Alignment.CenterStart) {
         ScoutSkeleton(Modifier.fillMaxWidth().height(barHeight))
     }
+}
+
+/** A whole skeleton as one TalkBack node: [description], said politely; its blocks stay silent. */
+fun Modifier.scoutLoadingAnnouncement(description: String): Modifier = clearAndSetSemantics {
+    contentDescription = description
+    liveRegion = LiveRegionMode.Polite
 }
 
 @PreviewLightDark

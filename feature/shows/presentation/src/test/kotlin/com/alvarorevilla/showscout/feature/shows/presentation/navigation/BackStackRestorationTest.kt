@@ -6,6 +6,8 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_ID
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -25,9 +27,9 @@ class BackStackRestorationTest {
         var backStack: NavBackStack<NavKey>? = null
         restorationTester.setContent {
             backStack =
-                rememberNavBackStack(SearchKey, DetailKey(SHOW_ID, NAME))
+                rememberNavBackStack(SearchKey, DetailKey(FROM_ID, FROM_NAME))
         }
-        composeRule.runOnIdle { checkNotNull(backStack).add(DetailKey(OTHER_ID, NAME)) }
+        composeRule.runOnIdle { checkNotNull(backStack).add(DetailKey(OTHER_ID, FROM_NAME)) }
 
         // When
         backStack = null
@@ -36,15 +38,13 @@ class BackStackRestorationTest {
         // Then
         composeRule.runOnIdle {
             assertEquals(
-                listOf(SearchKey, DetailKey(SHOW_ID, NAME), DetailKey(OTHER_ID, NAME)),
+                listOf(SearchKey, DetailKey(FROM_ID, FROM_NAME), DetailKey(OTHER_ID, FROM_NAME)),
                 checkNotNull(backStack).toList()
             )
         }
     }
 
     private companion object {
-        const val SHOW_ID = 54723
-        const val NAME = "FROM"
         const val OTHER_ID = 4771
     }
 }

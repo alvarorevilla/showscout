@@ -3,9 +3,8 @@ package com.alvarorevilla.showscout.core.architecture.presentation.connectivity
 import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.ContentStatus.Loading
 import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.ContentStatus.Settled
 import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.ContentStatus.WaitingForNetwork
-import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
+import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import kotlin.test.assertEquals
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -16,11 +15,8 @@ import org.junit.Test
 /** A reconnection retries once; a return to the screen retries only an error already on it. */
 class RetryWhenOnlineTest {
 
-    private val online = MutableStateFlow(true)
+    private val monitor = TestNetworkMonitor()
     private val content = MutableStateFlow<ContentStatus>(WaitingForNetwork)
-    private val monitor = object : NetworkMonitor {
-        override val isOnline: Flow<Boolean> = online
-    }
     private var retries = 0
 
     private fun TestScope.observe(isReturning: Boolean = false) {
@@ -31,9 +27,7 @@ class RetryWhenOnlineTest {
     }
 
     private fun TestScope.reconnect() {
-        online.value = false
-        runCurrent()
-        online.value = true
+        monitor.reconnect(this)
         runCurrent()
     }
 
@@ -66,11 +60,11 @@ class RetryWhenOnlineTest {
     @Test
     fun `GIVEN offline at start WHEN online THEN one retry`() = runTest {
         // Given
-        online.value = false
+        monitor.setOnline(false)
         observe()
 
         // When
-        online.value = true
+        monitor.setOnline(true)
         runCurrent()
 
         // Then
@@ -81,12 +75,12 @@ class RetryWhenOnlineTest {
     fun `GIVEN a return while offline WHEN observed THEN no retry until a reconnection`() =
         runTest {
             // Given
-            online.value = false
+            monitor.setOnline(false)
 
             // When
             observe(isReturning = true)
             val retriesWhileOffline = retries
-            online.value = true
+            monitor.setOnline(true)
             runCurrent()
 
             // Then
@@ -230,13 +224,13 @@ class RetryWhenOnlineTest {
             content.value = Loading(FIRST_LOAD)
             observe()
             reconnect()
-            online.value = false
+            monitor.setOnline(false)
             runCurrent()
 
             // When: the error lands while offline
             show(WaitingForNetwork)
             val retriesWhileOffline = retries
-            online.value = true
+            monitor.setOnline(true)
             runCurrent()
 
             // Then: it waits for the coming reconnection, which retries it at once

@@ -11,6 +11,8 @@ import com.alvarorevilla.showscout.core.ui.error.Recovery
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_ID
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
@@ -43,7 +45,7 @@ class DetailViewModelTest {
     @Before
     fun setUp() {
         viewModel =
-            DetailViewModel(SHOW_ID, GetShowUseCase(repository), networkMonitor, imagePreloader)
+            DetailViewModel(FROM_ID, GetShowUseCase(repository), networkMonitor, imagePreloader)
     }
 
     private val content get() = viewModel.state.value.content
@@ -55,22 +57,22 @@ class DetailViewModelTest {
     @Test
     fun `GIVEN an id WHEN the screen is observed THEN that show is loaded and shown`() = runTest {
         // Given
-        repository.detailResult = Outcome.Success(aShow(id = SHOW_ID, name = NAME))
+        repository.detailResult = Outcome.Success(aShow(id = FROM_ID, name = FROM_NAME))
 
         // When
         subscribe()
         advanceUntilIdle()
 
         // Then
-        assertEquals(listOf(SHOW_ID), repository.requestedIds)
-        assertEquals(NAME, assertIs<DetailContent.Success>(content).show.name)
+        assertEquals(listOf(FROM_ID), repository.requestedIds)
+        assertEquals(FROM_NAME, assertIs<DetailContent.Success>(content).show.name)
     }
 
     @Test
     fun `GIVEN a show with a poster WHEN loaded THEN Loading until the poster is ready`() =
         runTest {
             // Given
-            repository.detailResult = Outcome.Success(aShow(id = SHOW_ID, posterLargeUrl = POSTER))
+            repository.detailResult = Outcome.Success(aShow(id = FROM_ID, posterLargeUrl = POSTER))
             imagePreloader.delayMs = SLOW_POSTER_MS
 
             // When
@@ -90,7 +92,7 @@ class DetailViewModelTest {
     fun `GIVEN a slow poster WHEN Retry THEN only the last load is shown`() = runTest {
         // Given
         repository.detailResult =
-            Outcome.Success(aShow(id = SHOW_ID, name = NAME, posterLargeUrl = POSTER))
+            Outcome.Success(aShow(id = FROM_ID, name = FROM_NAME, posterLargeUrl = POSTER))
         imagePreloader.delayMs = SLOW_POSTER_MS
         val contents = subscribe()
         advanceTimeBy(FAST_MS)
@@ -98,19 +100,24 @@ class DetailViewModelTest {
         // When
         imagePreloader.delayMs = NO_DELAY
         repository.detailResult =
-            Outcome.Success(aShow(id = SHOW_ID, name = OTHER_NAME, posterLargeUrl = POSTER))
+            Outcome.Success(aShow(id = FROM_ID, name = OTHER_NAME, posterLargeUrl = POSTER))
         viewModel.onEvent(DetailEvent.RetryClicked)
         advanceUntilIdle()
 
         // Then: the first load, still waiting for its poster, never reached the screen
         assertEquals(OTHER_NAME, assertIs<DetailContent.Success>(content).show.name)
-        assertTrue(contents.filterIsInstance<DetailContent.Success>().none { it.show.name == NAME })
+        assertTrue(
+            contents.filterIsInstance<DetailContent.Success>().none {
+                it.show.name ==
+                    FROM_NAME
+            }
+        )
     }
 
     @Test
     fun `GIVEN a show without a poster WHEN loaded THEN nothing is preloaded`() = runTest {
         // Given
-        repository.detailResult = Outcome.Success(aShow(id = SHOW_ID, posterLargeUrl = null))
+        repository.detailResult = Outcome.Success(aShow(id = FROM_ID, posterLargeUrl = null))
 
         // When
         subscribe()
@@ -212,7 +219,7 @@ class DetailViewModelTest {
         advanceUntilIdle()
 
         // Then
-        assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+        assertEquals(listOf(FROM_ID, FROM_ID), repository.requestedIds)
         assertIs<DetailContent.Success>(content)
     }
 
@@ -236,7 +243,7 @@ class DetailViewModelTest {
             advanceUntilIdle()
 
             // Then
-            assertEquals(listOf(SHOW_ID), repository.canceledIds)
+            assertEquals(listOf(FROM_ID), repository.canceledIds)
             assertEquals(DetailContent.Loading, whileSecondRuns)
             assertIs<DetailContent.Success>(content)
         }
@@ -321,7 +328,7 @@ class DetailViewModelTest {
         advanceUntilIdle()
 
         // Then
-        assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+        assertEquals(listOf(FROM_ID, FROM_ID), repository.requestedIds)
         assertIs<DetailContent.Success>(content)
     }
 
@@ -341,7 +348,7 @@ class DetailViewModelTest {
             advanceUntilIdle()
 
             // Then
-            assertEquals(listOf(SHOW_ID), repository.requestedIds)
+            assertEquals(listOf(FROM_ID), repository.requestedIds)
         }
 
     @Test
@@ -363,7 +370,7 @@ class DetailViewModelTest {
             back.cancel()
 
             // Then
-            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+            assertEquals(listOf(FROM_ID, FROM_ID), repository.requestedIds)
         }
 
     @Test
@@ -384,7 +391,7 @@ class DetailViewModelTest {
             advanceUntilIdle()
 
             // Then: retried once, then it waits for the next reconnection (no loop while online)
-            assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+            assertEquals(listOf(FROM_ID, FROM_ID), repository.requestedIds)
             assertEquals(DetailContent.Error(DataError.Network), content)
         }
 
@@ -405,7 +412,7 @@ class DetailViewModelTest {
         advanceUntilIdle()
 
         // Then: Starting and Loading are one load, so its error is retried once
-        assertEquals(listOf(SHOW_ID, SHOW_ID), repository.requestedIds)
+        assertEquals(listOf(FROM_ID, FROM_ID), repository.requestedIds)
         assertEquals(DetailContent.Error(DataError.Network), content)
     }
 
@@ -420,7 +427,7 @@ class DetailViewModelTest {
             advanceUntilIdle()
 
             // Then
-            assertEquals(listOf(SHOW_ID), repository.requestedIds)
+            assertEquals(listOf(FROM_ID), repository.requestedIds)
         }
 
     @Test
@@ -435,7 +442,7 @@ class DetailViewModelTest {
         advanceUntilIdle()
 
         // Then
-        assertEquals(listOf(SHOW_ID), repository.requestedIds)
+        assertEquals(listOf(FROM_ID), repository.requestedIds)
     }
 
     @Test
@@ -466,8 +473,6 @@ class DetailViewModelTest {
         const val OTHER_NAME = "FROM (updated)"
         const val POSTER = "https://static.tvmaze.com/poster_large.jpg"
         const val SLOW_POSTER_MS = 1_000L
-        const val SHOW_ID = 54723
-        const val NAME = "FROM"
         const val SERVER_ERROR = 503
 
         /** Past the 5 s `WhileSubscribed` timeout: the state is no longer shared. */

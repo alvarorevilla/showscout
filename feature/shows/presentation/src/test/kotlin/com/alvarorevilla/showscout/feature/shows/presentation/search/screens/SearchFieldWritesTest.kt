@@ -28,6 +28,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.search.BLANK_QUERY
 import com.alvarorevilla.showscout.feature.shows.presentation.search.KEY_QUERY
 import com.alvarorevilla.showscout.feature.shows.presentation.search.searchViewModel
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_QUERY
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
@@ -45,13 +46,13 @@ class SearchFieldWritesTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val repository = FakeShowRepository().apply {
         searchResultsByQuery = mapOf(
-            QUERY to Outcome.Success(listOf(aShow(id = FIRST_ID, name = QUERY_ROW))),
+            FROM_QUERY to Outcome.Success(listOf(aShow(id = FIRST_ID, name = QUERY_ROW))),
             LONGER_QUERY to Outcome.Success(listOf(aShow(id = SECOND_ID, name = LONGER_ROW))),
             NEWER_QUERY to Outcome.Success(listOf(aShow(id = THIRD_ID, name = NEWER_ROW)))
         )
         indexResult = Outcome.Success(listOf(aShow(id = TOP_ID, name = TOP_ROW)))
     }
-    private val handle = SavedStateHandle(mapOf(KEY_QUERY to QUERY))
+    private val handle = SavedStateHandle(mapOf(KEY_QUERY to FROM_QUERY))
     private val viewModel = searchViewModel(repository, handle)
     private val field get() = composeRule.onNodeWithTag(SearchTestTags.FIELD)
 
@@ -68,7 +69,7 @@ class SearchFieldWritesTest {
     private fun startOnLongerRows() {
         startOnRows()
         field.performClick()
-        field.performTextInputSelection(TextRange(QUERY.length))
+        field.performTextInputSelection(TextRange(FROM_QUERY.length))
         field.performTextInput(MORE_TEXT)
         composeRule.settle()
         composeRule.onNodeWithText(LONGER_ROW).assertExists()
@@ -133,7 +134,7 @@ class SearchFieldWritesTest {
         clipboard.setPrimaryClip(ClipData.newPlainText(CLIP_LABEL, NEWER_QUERY))
 
         // When: the whole text selected, then the field's paste action
-        field.performTextInputSelection(TextRange(0, QUERY.length))
+        field.performTextInputSelection(TextRange(0, FROM_QUERY.length))
         field.performSemanticsAction(SemanticsActions.PasteText)
 
         // Then
@@ -161,7 +162,7 @@ class SearchFieldWritesTest {
         composeRule.runOnIdle { viewModel.searchField.undoState.undo() }
 
         // Then: the frame that shows the restored text shows none of the longer text's rows
-        assertNextFrameShows(QUERY, LONGER_ROW)
+        assertNextFrameShows(FROM_QUERY, LONGER_ROW)
     }
 
     @Test
@@ -195,7 +196,6 @@ class SearchFieldWritesTest {
     }
 
     private companion object {
-        const val QUERY = "from"
         const val MORE_TEXT = " x"
         const val LONGER_QUERY = "from x"
         const val NEWER_QUERY = "lost"

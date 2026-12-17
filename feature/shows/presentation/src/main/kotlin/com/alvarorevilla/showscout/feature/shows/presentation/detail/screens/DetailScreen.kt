@@ -18,10 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -39,6 +37,7 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.framePadding
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
+import com.alvarorevilla.showscout.core.designsystem.component.scoutLoadingAnnouncement
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.effect.rememberMessageShower
@@ -244,10 +243,7 @@ private fun DetailSkeleton(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .padding(ScoutTheme.spacing.large)
-            .clearAndSetSemantics {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = description
-            },
+            .scoutLoadingAnnouncement(description),
         verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraLarge)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.large)) {

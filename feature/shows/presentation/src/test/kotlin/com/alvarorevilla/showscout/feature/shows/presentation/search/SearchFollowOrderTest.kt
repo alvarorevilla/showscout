@@ -4,6 +4,8 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_QUERY
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
@@ -59,10 +61,10 @@ class SearchFollowOrderTest {
     private fun TestScope.start(answerMs: Long, saved: String) {
         repository = FakeShowRepository().apply {
             searchResultsByQuery = mapOf(
-                QUERY to Outcome.Success(listOf(aShow(name = SHOW_NAME))),
+                FROM_QUERY to Outcome.Success(listOf(aShow(name = FROM_NAME))),
                 NEWER_QUERY to Outcome.Success(listOf(aShow(name = NEWER_SHOW_NAME)))
             )
-            searchDelayMsByQuery = mapOf(QUERY to answerMs, NEWER_QUERY to answerMs)
+            searchDelayMsByQuery = mapOf(FROM_QUERY to answerMs, NEWER_QUERY to answerMs)
             indexResult = Outcome.Success(listOf(aShow(name = HIGHLY_RATED_NAME)))
             indexDelayMs = answerMs
         }
@@ -91,7 +93,7 @@ class SearchFollowOrderTest {
     fun `GIVEN results WHEN the field is cleared THEN the highly rated list, no detour, once`() =
         everywhere {
             // Given
-            writeAndApply(QUERY)
+            writeAndApply(FROM_QUERY)
             val shownBefore = shownNames()
             val before = states.size
 
@@ -99,7 +101,7 @@ class SearchFollowOrderTest {
             writeAndApply(BLANK_QUERY)
 
             // Then: every later state and the saved copy are the blank field's; one more list load
-            assertEquals(listOf(SHOW_NAME), shownBefore)
+            assertEquals(listOf(FROM_NAME), shownBefore)
             assertEquals(
                 listOf(BLANK_QUERY),
                 states.drop(before).map(SearchState::query).distinct()
@@ -113,7 +115,7 @@ class SearchFollowOrderTest {
     fun `GIVEN results WHEN cleared and Search before the apply THEN the highly rated list`() =
         everywhere {
             // Given
-            writeAndApply(QUERY)
+            writeAndApply(FROM_QUERY)
 
             // When
             write(BLANK_QUERY)
@@ -130,7 +132,7 @@ class SearchFollowOrderTest {
     fun `GIVEN results WHEN a space and Search before the apply THEN the highly rated list`() =
         everywhere {
             // Given
-            writeAndApply(QUERY)
+            writeAndApply(FROM_QUERY)
 
             // When
             write(BLANK_TEXT)
@@ -147,7 +149,7 @@ class SearchFollowOrderTest {
     fun `GIVEN results WHEN a new text and Search before the apply THEN its results`() =
         everywhere {
             // Given
-            writeAndApply(QUERY)
+            writeAndApply(FROM_QUERY)
 
             // When
             write(NEWER_QUERY)
@@ -156,17 +158,17 @@ class SearchFollowOrderTest {
             advanceUntilIdle()
 
             // Then: searched once, at once, and shown
-            assertEquals(listOf(QUERY, NEWER_QUERY), repository.searchedQueries)
+            assertEquals(listOf(FROM_QUERY, NEWER_QUERY), repository.searchedQueries)
             assertEquals(listOf(NEWER_SHOW_NAME), shownNames())
         }
 
     @Test
     fun `GIVEN a saved text WHEN recreated THEN searched once and shown`() =
-        everywhere(saved = QUERY + TRAILING_SPACE) {
+        everywhere(saved = FROM_QUERY + TRAILING_SPACE) {
             // Then: the restored text, normalized, searched once at start, its results shown
-            assertEquals(listOf(QUERY), repository.searchedQueries)
-            assertEquals(listOf(SHOW_NAME), shownNames())
-            assertEquals(QUERY + TRAILING_SPACE, viewModel.searchField.text.toString())
+            assertEquals(listOf(FROM_QUERY), repository.searchedQueries)
+            assertEquals(listOf(FROM_NAME), shownNames())
+            assertEquals(FROM_QUERY + TRAILING_SPACE, viewModel.searchField.text.toString())
         }
 
     @Test
@@ -184,9 +186,7 @@ class SearchFollowOrderTest {
     private companion object {
         const val BLANK_TEXT = "  "
         const val TRAILING_SPACE = " "
-        const val QUERY = "from"
         const val NEWER_QUERY = "lost"
-        const val SHOW_NAME = "FROM"
         const val NEWER_SHOW_NAME = "Lost"
         const val HIGHLY_RATED_NAME = "TOP"
 

@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
 import com.alvarorevilla.showscout.core.testing.recordingCancellation
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_QUERY
 import kotlin.test.assertEquals
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -43,10 +44,10 @@ class SearchLoadPlannerTest {
     @Test
     fun `GIVEN the initial text WHEN collected THEN it loads at once, no debounce`() = runTest {
         // When
-        plannerFor(QUERY)
+        plannerFor(FROM_QUERY)
 
         // Then
-        assertEquals(listOf(QUERY), started)
+        assertEquals(listOf(FROM_QUERY), started)
     }
 
     @Test
@@ -56,7 +57,7 @@ class SearchLoadPlannerTest {
         settle()
 
         // When
-        planner.type(QUERY)
+        planner.type(FROM_QUERY)
         advanceTimeBy(DEBOUNCE_MS - 1)
         runCurrent()
         val beforeDebounce = started.toList()
@@ -65,7 +66,7 @@ class SearchLoadPlannerTest {
 
         // Then
         assertEquals(listOf(BLANK_QUERY), beforeDebounce)
-        assertEquals(listOf(BLANK_QUERY, QUERY), started)
+        assertEquals(listOf(BLANK_QUERY, FROM_QUERY), started)
     }
 
     @Test
@@ -77,17 +78,17 @@ class SearchLoadPlannerTest {
         // When
         planner.type(PARTIAL_QUERY)
         advanceTimeBy(TYPING_GAP_MS)
-        planner.type(QUERY)
+        planner.type(FROM_QUERY)
         settle()
 
         // Then
-        assertEquals(listOf(BLANK_QUERY, QUERY), started)
+        assertEquals(listOf(BLANK_QUERY, FROM_QUERY), started)
     }
 
     @Test
     fun `GIVEN a blank or one-character text WHEN typed THEN no debounce`() = runTest {
         // Given
-        val planner = plannerFor(QUERY)
+        val planner = plannerFor(FROM_QUERY)
         settle()
 
         // When
@@ -97,7 +98,7 @@ class SearchLoadPlannerTest {
         runCurrent()
 
         // Then: both started at once, as typed
-        assertEquals(listOf(QUERY, ONE_CHARACTER, BLANK_QUERY), started)
+        assertEquals(listOf(FROM_QUERY, ONE_CHARACTER, BLANK_QUERY), started)
     }
 
     @Test
@@ -105,7 +106,7 @@ class SearchLoadPlannerTest {
         runTest {
             // Given
             fetchMs = SLOW_MS
-            val planner = plannerFor(QUERY)
+            val planner = plannerFor(FROM_QUERY)
 
             // When
             planner.type(NEWER_QUERY)
@@ -114,7 +115,7 @@ class SearchLoadPlannerTest {
             settle()
 
             // Then
-            assertEquals(listOf(QUERY), canceledAtOnce)
+            assertEquals(listOf(FROM_QUERY), canceledAtOnce)
             assertEquals(listOf(NEWER_QUERY), answered)
         }
 
@@ -124,7 +125,7 @@ class SearchLoadPlannerTest {
             // Given
             val planner = plannerFor()
             settle()
-            planner.type(QUERY)
+            planner.type(FROM_QUERY)
 
             // When
             planner.submit()
@@ -133,14 +134,14 @@ class SearchLoadPlannerTest {
             settle()
 
             // Then
-            assertEquals(listOf(BLANK_QUERY, QUERY), immediately)
-            assertEquals(listOf(BLANK_QUERY, QUERY), started)
+            assertEquals(listOf(BLANK_QUERY, FROM_QUERY), immediately)
+            assertEquals(listOf(BLANK_QUERY, FROM_QUERY), started)
         }
 
     @Test
     fun `GIVEN a search that ran WHEN submitted THEN no new load`() = runTest {
         // Given
-        val planner = plannerFor(QUERY)
+        val planner = plannerFor(FROM_QUERY)
         settle()
 
         // When
@@ -148,7 +149,7 @@ class SearchLoadPlannerTest {
         settle()
 
         // Then
-        assertEquals(listOf(QUERY), started)
+        assertEquals(listOf(FROM_QUERY), started)
     }
 
     @Test
@@ -156,7 +157,7 @@ class SearchLoadPlannerTest {
         runTest {
             // Given
             fetchMs = SLOW_MS
-            val planner = plannerFor(QUERY)
+            val planner = plannerFor(FROM_QUERY)
             advanceTimeBy(FAST_MS)
 
             // When
@@ -167,16 +168,16 @@ class SearchLoadPlannerTest {
             settle()
 
             // Then: the old load canceled and the same text started in the call, no time passing
-            assertEquals(listOf(QUERY), canceledAtOnce)
-            assertEquals(listOf(QUERY, QUERY), startedAtOnce)
-            assertEquals(listOf(QUERY), answered)
+            assertEquals(listOf(FROM_QUERY), canceledAtOnce)
+            assertEquals(listOf(FROM_QUERY, FROM_QUERY), startedAtOnce)
+            assertEquals(listOf(FROM_QUERY), answered)
         }
 
     @Test
     fun `GIVEN a text typed while another loads WHEN Retry THEN the new text at once`() = runTest {
         // Given
         fetchMs = SLOW_MS
-        val planner = plannerFor(QUERY)
+        val planner = plannerFor(FROM_QUERY)
         planner.type(NEWER_QUERY)
 
         // When: Retry during the new text's debounce
@@ -184,8 +185,8 @@ class SearchLoadPlannerTest {
         runCurrent()
 
         // Then
-        assertEquals(listOf(QUERY, NEWER_QUERY), started)
-        assertEquals(listOf(QUERY), canceled)
+        assertEquals(listOf(FROM_QUERY, NEWER_QUERY), started)
+        assertEquals(listOf(FROM_QUERY), canceled)
     }
 
     @Test
@@ -193,7 +194,7 @@ class SearchLoadPlannerTest {
         runTest {
             // Given: the load's answer is due now, its resumption still queued
             fetchMs = SLOW_MS
-            val planner = plannerFor(QUERY)
+            val planner = plannerFor(FROM_QUERY)
             advanceTimeBy(SLOW_MS)
 
             // When
@@ -201,15 +202,15 @@ class SearchLoadPlannerTest {
             settle()
 
             // Then: the superseded request was canceled in the call, not left to complete first
-            assertEquals(listOf(QUERY), canceled)
-            assertEquals(listOf(QUERY), answered)
+            assertEquals(listOf(FROM_QUERY), canceled)
+            assertEquals(listOf(FROM_QUERY), answered)
         }
 
     @Test
     fun `GIVEN answers of a load already buffered WHEN Retry replaces it THEN they never arrive`() =
         runTest {
             // Given: a load answering twice without suspending, both answers queued for delivery
-            val planner = SearchLoadPlanner(QUERY)
+            val planner = SearchLoadPlanner(FROM_QUERY)
             val delivered = mutableListOf<String>()
             backgroundScope.launch {
                 planner.results { query -> flowOf(query + FIRST_ANSWER, query + SECOND_ANSWER) }
@@ -223,7 +224,11 @@ class SearchLoadPlannerTest {
 
             // Then: the replaced attempt's second answer is dropped; the Retry's two arrive
             assertEquals(
-                listOf(QUERY + FIRST_ANSWER, QUERY + FIRST_ANSWER, QUERY + SECOND_ANSWER),
+                listOf(
+                    FROM_QUERY + FIRST_ANSWER,
+                    FROM_QUERY + FIRST_ANSWER,
+                    FROM_QUERY + SECOND_ANSWER
+                ),
                 delivered
             )
         }
@@ -231,7 +236,6 @@ class SearchLoadPlannerTest {
     private companion object {
         const val ONE_CHARACTER = "f"
         const val PARTIAL_QUERY = "fr"
-        const val QUERY = "from"
         const val NEWER_QUERY = "lost"
         const val FIRST_ANSWER = "#1"
         const val SECOND_ANSWER = "#2"

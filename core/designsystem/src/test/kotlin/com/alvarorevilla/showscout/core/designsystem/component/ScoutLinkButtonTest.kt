@@ -1,7 +1,5 @@
 package com.alvarorevilla.showscout.core.designsystem.component
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,7 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
-import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import com.alvarorevilla.showscout.core.designsystem.testing.setScoutContent
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import org.junit.Rule
@@ -31,12 +29,8 @@ class ScoutLinkButtonTest {
     private val recording = RecordingUriHandler()
     private var failures = 0
 
-    private fun render(uriHandler: UriHandler) = composeRule.setContent {
-        CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-            ScoutTheme {
-                ScoutLinkButton(text = LABEL, url = URL, onLinkError = { failures++ })
-            }
-        }
+    private fun render(uriHandler: UriHandler) = composeRule.setScoutContent(uriHandler) {
+        ScoutLinkButton(text = LABEL, url = URL, onLinkError = { failures++ })
     }
 
     @Test

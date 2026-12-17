@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.architecture
 
 import java.io.File
+import kotlin.test.assertTrue
 
 /** Set by `architecture-tests/build.gradle.kts`: the repository root, for rules that walk files. */
 private const val ROOT_DIR_PROPERTY = "showscout.rootDir"
@@ -22,6 +23,8 @@ private val skippedDirectories =
     setOf(BUILD_DIR, GRADLE_DIR, KOTLIN_DIR, GIT_DIR, IDEA_DIR, CLAUDE_DIR)
 
 private const val NEW_LINE = '\n'
+private const val VIOLATION_SEPARATOR = "\n"
+private const val LOCATION_SEPARATOR = ":"
 private const val BLANK = ' '
 
 internal val repoRoot: File
@@ -38,3 +41,20 @@ internal fun String.blanked(): String =
     map { char -> if (char == NEW_LINE) NEW_LINE else BLANK }.joinToString(String())
 
 internal fun String.lineAt(offset: Int): Int = substring(0, offset).count { it == NEW_LINE } + 1
+
+/** The distinct lines of [offsets] in [this], in order. */
+internal fun String.linesAt(offsets: Sequence<Int>): List<Int> =
+    offsets.map(::lineAt).distinct().sorted().toList()
+
+/** `path:line` for every line [linesOf] finds in each of [files]; paths from the root, with `/`. */
+internal fun violationLines(
+    files: List<File>,
+    linesOf: (path: String, text: String) -> List<Int>
+): List<String> = files.flatMap { file ->
+    val path = file.relativeTo(repoRoot).invariantSeparatorsPath
+    linesOf(path, file.readText()).map { line -> "$path$LOCATION_SEPARATOR$line" }
+}
+
+/** Fails with [message] followed by one violation per line. */
+internal fun assertNoViolations(message: String, violations: List<String>) =
+    assertTrue(violations.isEmpty(), message + violations.joinToString(VIOLATION_SEPARATOR))

@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail.components
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.ShowDetailUiModel
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -75,7 +76,6 @@ class DetailRowsTest {
     }
 
     private companion object {
-        const val NAME = "FROM"
         const val LANGUAGE = "English"
         const val OTHER = "Pilot"
         const val RUNTIME = 60
@@ -94,7 +94,7 @@ class DetailRowsTest {
         val STATUS_RES = R.string.status_running
         val AIR_TIME: LocalTime = LocalTime.of(HOUR, 0)
         val EMPTY = ShowDetailUiModel(
-            name = NAME,
+            name = FROM_NAME,
             posterUrl = null,
             years = null,
             rating = null,

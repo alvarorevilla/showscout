@@ -2,8 +2,6 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail.screens
 
 import android.content.Context
 import android.provider.Settings
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -26,6 +24,7 @@ import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
+import com.alvarorevilla.showscout.core.designsystem.testing.setScoutContent
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
@@ -39,6 +38,8 @@ import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailEvent
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailState
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailViewModel
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.toDetailUiModel
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_ID
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.DayOfWeek
@@ -67,7 +68,7 @@ class DetailScreenTest {
     private val events = mutableListOf<DetailEvent>()
     private val record: (DetailEvent) -> Unit = { events += it }
     private val show = aShow(
-        name = NAME,
+        name = FROM_NAME,
         premiered = PREMIERED,
         ended = null,
         rating = RATING,
@@ -80,12 +81,8 @@ class DetailScreenTest {
     ).toDetailUiModel()
 
     private fun render(state: DetailState, uriHandler: UriHandler = RecordingUriHandler()) =
-        composeRule.setContent {
-            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                ScoutTheme {
-                    DetailScreen(knownName = KNOWN_NAME, state = state, onEvent = record)
-                }
-            }
+        composeRule.setScoutContent(uriHandler) {
+            DetailScreen(knownName = KNOWN_NAME, state = state, onEvent = record)
         }
 
     private fun success() = DetailState(DetailContent.Success(show))
@@ -166,13 +163,13 @@ class DetailScreenTest {
         render(success())
 
         // Then
-        assertEquals(2, composeRule.onAllNodesWithText(NAME).fetchSemanticsNodes().size)
+        assertEquals(2, composeRule.onAllNodesWithText(FROM_NAME).fetchSemanticsNodes().size)
     }
 
     /** Sends a link failure, then Back, with the clock stopped; returns backs before any frame. */
     private fun sendMessageThenBack(): Int {
         val viewModel = DetailViewModel(
-            SHOW_ID,
+            FROM_ID,
             GetShowUseCase(FakeShowRepository()),
             TestNetworkMonitor(),
             FakeImagePreloader()
@@ -181,7 +178,7 @@ class DetailScreenTest {
         composeRule.setContent {
             ScoutTheme {
                 DetailRoute(
-                    showId = SHOW_ID,
+                    showId = FROM_ID,
                     knownName = KNOWN_NAME,
                     onBack = { backs++ },
                     viewModel = viewModel
@@ -241,7 +238,7 @@ class DetailScreenTest {
 
         // Then
         val headings = composeRule.onAllNodes(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasText(NAME)
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasText(FROM_NAME)
         ).fetchSemanticsNodes()
         assertEquals(1, headings.size)
     }
@@ -654,10 +651,8 @@ class DetailScreenTest {
     }
 
     private companion object {
-        const val NAME = "FROM"
         const val LINK_NOT_UNDER_GENRES = "The link is not under the genres"
         const val LINK_NOT_IN_HEADER = "The link is not above the summary"
-        const val SHOW_ID = 54723
 
         /** Enough frames for the snackbar to appear, far from its 4 s timeout. */
         const val SNACKBAR_SHOWN_MS = 500L
