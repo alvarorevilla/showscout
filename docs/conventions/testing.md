@@ -50,7 +50,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
 | Row model keeps raw values (year, genres, rating, small poster); missing ones are `null` | `ShowUiModelTest` | presentation |
 | Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
-| Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load (asserted on `canceledIds`) and an older answer never lands after it, with the Retry tapped 0 to 12 main-thread tasks after the answer is released and every reduction observed in the call; NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest`; `LatestAttemptRunnerTest` (the shared runner, every interleaving) | presentation, core |
+| Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load (asserted on `canceledIds`) and an older answer never lands after it (`LatestAttemptRunnerTest` proves it at every interleaving from 0 to 12 main-thread tasks; the ViewModel dispatches the runner's results directly); NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest`; `LatestAttemptRunnerTest` (the shared runner, every interleaving) | presentation, core |
 | Detail years, genres, status text, IMDb URL and schedule as presentation values (no domain type in a UI model: `LayerRulesTest`); missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
 | Years: "Since 2022" only while running (`Show.isRunning`), the premiere year alone without an end date otherwise, "2008–2013", one year when it ended the year it started; TalkBack reads the same text | `ShowTest`, `ShowDetailUiModelTest`, `DetailScreenTest` | domain, presentation |
 | Detail labels, dates, schedule and rating in English, also on a phone in Spanish; plurals and digits in English on a phone in Russian or Arabic; links open or report failure | `DetailScreenTest`, `SearchScreenTest` (hint on a phone in Arabic) | presentation |
@@ -163,7 +163,8 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
   - `DeviceFrame` (`SearchScreenFuzzTest`, `SearchFieldWritesTest`): the snapshot apply is sent from a real thread, joined before the frame, so the ViewModel resumes as a posted main-thread task, as on a device.
   - `NetworkModuleTest`: one real OkHttp call to a `MockWebServer`, read back with `takeRequest`; the response is queued first, so it returns at once.
 - **Clock:** `TestTimeSource` for TTL tests (`timeSource += 5.minutes`); MUST NOT use `Thread.sleep` or real `delay`.
-- **Fakes over mocks** for stateful collaborators. MockK only to verify interactions: in the use-case tests (the brief asks for mocked repositories), every behavior (the result, the ranking, a failure returned unchanged) runs on `FakeShowRepository`, and each MockK test verifies the calls with `coVerify(exactly = 1)` and `confirmVerified` (asked once, with that argument, nothing else; once also on failure and on cancellation, whose throw only a mock can stub).
+- **Use cases with mocked repositories**, as the brief asks: each use-case test stubs a MockK `ShowRepository` (`coEvery`), asserts the outcome (the result, the ranking, a failure returned unchanged, a cancellation propagated) and verifies the calls with `coVerify(exactly = 1)` and `confirmVerified` (asked once, with that argument, nothing else).
+- **Fakes over mocks** everywhere else, for stateful collaborators: ViewModel and screen tests run on `FakeShowRepository`.
 - **Where fakes live:** generic helpers in `:core:testing`; `FakeShowRepository` and `Show` fixtures (`aShow(...)`) in `:feature:shows:testing`; `FakeShowRemoteDataSource` in the data module's `src/test`. Shared Compose assertions and screenshot helpers (`assertTouchTargetIsAtLeast`, `captureScout`) live in `:core:designsystem` test fixtures.
 - **Assertions over `Outcome`** values and `State`, not over log output or message text.
 - **ViewModel state:** start collection with `backgroundScope.launch { viewModel.state.collect {} }` (state starts lazily); use Turbine for effects.
@@ -174,7 +175,7 @@ They run inside `./gradlew testDebugUnitTest`, so the pre-push check enforces th
 ## Pitfalls
 - Forgetting to collect `state`: `onInitialize()` never runs and the test sees only the initial state.
 - `UnconfinedTestDispatcher` hides ordering bugs in the pipeline; prefer `StandardTestDispatcher`.
-- Asserting behavior on a MockK `ShowRepository` instead of `FakeShowRepository` couples the test to stubs; a MockK test checks only the calls.
+- A MockK `ShowRepository` in a ViewModel or screen test couples it to stubs; there, use `FakeShowRepository`, which keeps state across calls.
 - Testing the repository with a fake cache hides TTL bugs; use the real cache data sources with `TestTimeSource`.
 - E2E with `Thread.sleep`: use `waitUntilExactlyOneExists` / `waitUntil`.
 - E2E waiting for a row below the first few: a lazy list does not compose rows off screen, so on a small screen it never appears. Wait for the first rows, which fit even a 320×640 dp screen.
