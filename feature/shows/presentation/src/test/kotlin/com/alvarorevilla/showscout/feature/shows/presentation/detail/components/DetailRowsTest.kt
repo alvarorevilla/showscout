@@ -1,7 +1,8 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.detail
+package com.alvarorevilla.showscout.feature.shows.presentation.detail.components
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.ShowDetailUiModel
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime

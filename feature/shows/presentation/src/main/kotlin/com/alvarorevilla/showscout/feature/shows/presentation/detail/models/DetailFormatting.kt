@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.detail
+package com.alvarorevilla.showscout.feature.shows.presentation.detail.models
 
 import android.icu.text.SimpleDateFormat
 import android.icu.util.TimeZone
@@ -8,7 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.alvarorevilla.showscout.core.designsystem.locale.AppLocale
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.LIST_SEPARATOR
-import com.alvarorevilla.showscout.feature.shows.presentation.detail.ShowDetailUiModel.Years
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.ShowDetailUiModel.Years
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime

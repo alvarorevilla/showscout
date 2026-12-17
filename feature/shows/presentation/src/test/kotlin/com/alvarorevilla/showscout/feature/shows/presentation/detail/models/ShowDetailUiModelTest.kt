@@ -1,9 +1,9 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.detail
+package com.alvarorevilla.showscout.feature.shows.presentation.detail.models
 
 import com.alvarorevilla.showscout.feature.shows.domain.model.Schedule
 import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
 import com.alvarorevilla.showscout.feature.shows.presentation.R
-import com.alvarorevilla.showscout.feature.shows.presentation.detail.ShowDetailUiModel.StatusText
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.ShowDetailUiModel.StatusText
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.DayOfWeek
 import java.time.LocalDate

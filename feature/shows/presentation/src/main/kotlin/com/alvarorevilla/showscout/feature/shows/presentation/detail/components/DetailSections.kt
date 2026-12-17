@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.detail
+package com.alvarorevilla.showscout.feature.shows.presentation.detail.components
 
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
@@ -28,6 +28,9 @@ import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.LARGE_FONT_SCALE
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.ShowDetailUiModel
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.mediumDateText
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.scheduleParts
 
 private val SectionLineSpacing = 4.dp
 private val LabelWidth = 112.dp

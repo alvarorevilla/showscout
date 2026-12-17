@@ -10,6 +10,7 @@ import com.alvarorevilla.showscout.core.architecture.presentation.mvi.LatestAtte
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.toDetailUiModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

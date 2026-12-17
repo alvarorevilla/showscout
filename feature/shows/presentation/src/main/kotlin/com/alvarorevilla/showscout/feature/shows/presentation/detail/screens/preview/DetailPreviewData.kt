@@ -1,6 +1,7 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.detail
+package com.alvarorevilla.showscout.feature.shows.presentation.detail.screens.preview
 
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.ShowDetailUiModel
 import java.time.DayOfWeek
 import java.time.LocalDate
 

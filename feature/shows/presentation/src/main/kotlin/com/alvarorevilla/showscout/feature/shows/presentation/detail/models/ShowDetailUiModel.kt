@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.detail
+package com.alvarorevilla.showscout.feature.shows.presentation.detail.models
 
 import androidx.annotation.StringRes
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show

@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.detail
+package com.alvarorevilla.showscout.feature.shows.presentation.detail.screens
 
 import android.content.Context
 import android.provider.Settings
@@ -34,6 +34,11 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailContent
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailEvent
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailState
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailViewModel
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.toDetailUiModel
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.DayOfWeek

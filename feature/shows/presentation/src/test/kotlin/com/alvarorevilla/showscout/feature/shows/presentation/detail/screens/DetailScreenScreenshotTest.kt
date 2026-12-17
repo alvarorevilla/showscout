@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.detail
+package com.alvarorevilla.showscout.feature.shows.presentation.detail.screens
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
@@ -6,6 +6,9 @@ import com.alvarorevilla.showscout.core.designsystem.testing.Capture
 import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.testing.captureScout
 import com.alvarorevilla.showscout.feature.shows.presentation.ScreenshotShows
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailContent
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailState
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.toDetailUiModel
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import org.junit.Rule
 import org.junit.Test

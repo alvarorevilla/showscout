@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.detail
+package com.alvarorevilla.showscout.feature.shows.presentation.detail.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +48,18 @@ import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
 import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
 import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightOf
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailContent
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailEffect
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailEvent
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailState
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailViewModel
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.components.DetailText
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.components.DetailsSection
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.components.Links
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.components.Section
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.ShowDetailUiModel
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.yearsText
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.screens.preview.PreviewShow
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
 private val ScreenPadding = 16.dp

@@ -1,8 +1,8 @@
 package com.alvarorevilla.showscout.feature.shows.presentation
 
 import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
-import com.alvarorevilla.showscout.feature.shows.presentation.detail.ShowDetailUiModel
-import com.alvarorevilla.showscout.feature.shows.presentation.detail.toDetailUiModel
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.ShowDetailUiModel
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.toDetailUiModel
 import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.LocalDate

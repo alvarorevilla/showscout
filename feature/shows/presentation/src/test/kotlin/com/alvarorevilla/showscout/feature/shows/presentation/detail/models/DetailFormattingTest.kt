@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.detail
+package com.alvarorevilla.showscout.feature.shows.presentation.detail.models
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.DayOfWeek
