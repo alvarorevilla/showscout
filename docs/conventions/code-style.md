@@ -24,7 +24,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 - **No string literals in code, tests included:** every string is a named constant (`const val` in `SCREAMING_CASE`, private to the file or in a dedicated object). The name says what the value is; it is defined once.
 - **Two exceptions, where a name adds only noise:** a log message (the message argument of a `Logger` call: `logger.warn(TAG, "Invalid TVMaze items dropped: $dropped of $size")`) and preview data (files in a `preview` package, numbers passed as named arguments). Each is used once and reads better whole. The log `TAG` stays a constant: it is an identifier, not a message.
 - **User-visible text** lives in `res/values/strings.xml`, never in constants.
-- Enforced by `StringLiteralRulesTest` (Konsist, every `.kt` file including tests and build-logic): any literal outside a `const val` fails, with file and line. Pure templates of other values (`"$KEY$index"`) are allowed, and so are the two exceptions: literals inside the argument list of a `.warn(` call (`Logger`'s only method) and files under a `/preview/` directory. detekt's `StringLiteralDuplication` also fails on duplicates, except in `**/preview/**`.
+- Enforced by `StringLiteralRulesTest` (Konsist, every `.kt` file including tests and build-logic): any literal outside a `const val` fails, with file and line. Pure templates of other values (`"$KEY$index"`) are allowed, and so are the two exceptions: the message (second argument) of a `.warn(` call (`Logger`'s only method; the tag stays a constant) and files under a `preview` directory of a source set. detekt's `StringLiteralDuplication` also fails on duplicates, except in `**/preview/**`.
 
 ## Naming
 | Kind | Pattern | Example |
