@@ -2,8 +2,6 @@ package com.alvarorevilla.showscout.feature.shows.presentation.search.screens
 
 import android.content.Context
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
@@ -32,6 +30,8 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
+import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
+import com.alvarorevilla.showscout.core.designsystem.testing.setScoutContent
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
@@ -78,12 +78,8 @@ class SearchScreenTest {
     }
 
     private fun renderAsIs(state: SearchState, uriHandler: UriHandler = RecordingUriHandler()) =
-        composeRule.setContent {
-            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                ScoutTheme {
-                    SearchScreen(searchField = field, state = state, onEvent = record)
-                }
-            }
+        composeRule.setScoutContent(uriHandler) {
+            SearchScreen(searchField = field, state = state, onEvent = record)
         }
 
     @Test
@@ -307,7 +303,7 @@ class SearchScreenTest {
     }
 
     @Test
-    @Config(fontScale = LARGE_FONT)
+    @Config(fontScale = ScoutScreenshots.LARGE_FONT_SCALE)
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `GIVEN 200 percent font WHEN a row is shown THEN its subtitle wraps, not cut`() {
         // When
@@ -561,7 +557,6 @@ class SearchScreenTest {
         const val SPACED_QUERY = " from "
         const val MORE_TEXT = " and"
         const val ARABIC = "ar"
-        const val LARGE_FONT = 2.0f
         const val TOO_SHORT_EN = "Type at least 2 characters."
         const val HEADING_EN = "Highly rated"
         const val RATING_EN = "7.8"

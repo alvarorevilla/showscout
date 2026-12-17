@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alvarorevilla.showscout.core.designsystem.testing.ScoutScreenshots
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import kotlin.test.assertTrue
 import org.junit.Rule
@@ -45,7 +46,7 @@ class ScoutSkeletonLineTest {
     }
 
     @Test
-    @Config(fontScale = LARGE_FONT)
+    @Config(fontScale = ScoutScreenshots.LARGE_FONT_SCALE)
     fun `GIVEN a large font WHEN a skeleton line is drawn THEN it grows with the text`() {
         // When
         val lineHeight = renderBodyLine()
@@ -57,7 +58,6 @@ class ScoutSkeletonLineTest {
 
     private companion object {
         const val LINE = "line"
-        const val LARGE_FONT = 2f
         val BAR_HEIGHT = 14.dp
 
         /** Material's `bodyMedium` line height, 20 sp, at a font scale of 1. */

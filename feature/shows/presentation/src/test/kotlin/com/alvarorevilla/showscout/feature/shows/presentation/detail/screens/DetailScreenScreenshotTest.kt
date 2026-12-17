@@ -47,7 +47,10 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
         capture(MINIMAL, DetailState(DetailContent.Success(MINIMAL_SHOW)))
 
     @Test
-    @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS, fontScale = LARGE_FONT)
+    @Config(
+        qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS,
+        fontScale = ScoutScreenshots.LARGE_FONT_SCALE
+    )
     fun `GIVEN a full show at 200 percent font WHEN rendered THEN matches the reference`() =
         capture(FULL_LARGE_FONT, DetailState(DetailContent.Success(ScreenshotShows.DARK_DETAIL)))
 
@@ -68,7 +71,6 @@ class DetailScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val FULL = "detail_full"
         private const val MINIMAL = "detail_minimal"
         private const val FULL_LARGE_FONT = "detail_full_font_200"
-        private const val LARGE_FONT = 2.0f
         private const val NAME = ScreenshotShows.DARK_NAME
         private const val MINIMAL_NAME = "Pictures from..."
         private const val NO_SUMMARY = ""

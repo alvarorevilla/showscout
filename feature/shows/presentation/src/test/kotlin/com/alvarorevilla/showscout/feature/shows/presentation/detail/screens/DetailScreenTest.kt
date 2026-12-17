@@ -2,8 +2,6 @@ package com.alvarorevilla.showscout.feature.shows.presentation.detail.screens
 
 import android.content.Context
 import android.provider.Settings
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -26,6 +24,7 @@ import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.testing.FailingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.RecordingUriHandler
 import com.alvarorevilla.showscout.core.designsystem.testing.assertTouchTargetIsAtLeast
+import com.alvarorevilla.showscout.core.designsystem.testing.setScoutContent
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.testing.TestNetworkMonitor
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
@@ -82,12 +81,8 @@ class DetailScreenTest {
     ).toDetailUiModel()
 
     private fun render(state: DetailState, uriHandler: UriHandler = RecordingUriHandler()) =
-        composeRule.setContent {
-            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                ScoutTheme {
-                    DetailScreen(knownName = KNOWN_NAME, state = state, onEvent = record)
-                }
-            }
+        composeRule.setScoutContent(uriHandler) {
+            DetailScreen(knownName = KNOWN_NAME, state = state, onEvent = record)
         }
 
     private fun success() = DetailState(DetailContent.Success(show))
