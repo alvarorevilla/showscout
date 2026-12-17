@@ -34,7 +34,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightO
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEvent
 import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
-import com.alvarorevilla.showscout.feature.shows.presentation.search.screens.preview.PreviewRows
+import com.alvarorevilla.showscout.feature.shows.presentation.search.preview.PreviewRows
 
 // Shared by ShowRow and ShowRowSkeleton, so the skeleton always has the row's shape.
 private val PosterWidth = 56.dp

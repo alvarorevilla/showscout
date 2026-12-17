@@ -18,19 +18,22 @@ Why: a pure reducer and stateless screens make every visual state reproducible f
 
 ## Packages
 Each screen is one package (`search`, `detail`) whose files are grouped by role, so a new screen follows the same
-layout: the screen package holds the ViewModel and its MVI types; `models` the UI models and their mapping and
-formatting; `screens` the route, the screen and its test tags, with `screens/preview` for preview data; `components`
-the screen's UI pieces. Code shared by both screens stays in `common`.
+layout: the screen package holds the ViewModel, its MVI types and its helpers (e.g. `SearchLoadPlanner`); `models` the
+UI models and their mapping and formatting; `screens` the route, the screen and its test tags; `preview` the preview
+data that screens and components share; `components` the screen's UI pieces. Code shared by both screens stays in
+`common`. Tests follow the same packages.
 
 | Package | Contents |
 |---|---|
 | `search` | `SearchState`, `SearchContent`, `SearchEvent`, `SearchResult`, `SearchEffect`, `SearchViewModel`, `SearchLoadPlanner` (which load runs, and its cancellation) |
 | `search.models` | `ShowUiModel` + `Show.toUiModel()` |
-| `search.screens` | `SearchRoute` / `SearchScreen` (one `ShowList` for both lists), `SearchTestTags`; `preview`: `SearchPreviewData` |
+| `search.screens` | `SearchRoute` / `SearchScreen` (one `ShowList` for both lists), `SearchTestTags` |
+| `search.preview` | `SearchPreviewData` |
 | `search.components` | `ShowRow` (+ `ShowRowSkeleton`), `AnnouncedList`, `SearchQueryCap` |
 | `detail` | `DetailState`, `DetailContent`, `DetailEvent`, `DetailResult`, `DetailEffect`, `DetailViewModel` (assisted injection) |
 | `detail.models` | `ShowDetailUiModel` (with its `Years`) + `Show.toDetailUiModel()`, `DetailFormatting` (`yearsText`, dates, schedule) |
-| `detail.screens` | `DetailRoute` / `DetailScreen`, `DetailTestTags`; `preview`: `DetailPreviewData` |
+| `detail.screens` | `DetailRoute` / `DetailScreen`, `DetailTestTags` |
+| `detail.preview` | `DetailPreviewData` |
 | `detail.components` | `DetailSections`: the sections, and `detailRows` (which detail rows a show has, without composition) |
 | `common` | `SkeletonLine` / `lineHeightOf`: a skeleton bar in a box as tall as one line of a text style (row and detail skeletons); `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |

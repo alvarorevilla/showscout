@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search.screens.preview
+package com.alvarorevilla.showscout.feature.shows.presentation.search.preview
 
 import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
 

@@ -59,7 +59,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.detail.components.
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.components.Section
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.ShowDetailUiModel
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.yearsText
-import com.alvarorevilla.showscout.feature.shows.presentation.detail.screens.preview.PreviewShow
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.preview.PreviewShow
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
 private val ScreenPadding = 16.dp

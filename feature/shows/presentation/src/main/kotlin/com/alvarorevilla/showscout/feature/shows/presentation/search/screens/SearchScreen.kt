@@ -59,7 +59,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.search.components.
 import com.alvarorevilla.showscout.feature.shows.presentation.search.components.showRows
 import com.alvarorevilla.showscout.feature.shows.presentation.search.contentFor
 import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
-import com.alvarorevilla.showscout.feature.shows.presentation.search.screens.preview.PreviewRows
+import com.alvarorevilla.showscout.feature.shows.presentation.search.preview.PreviewRows
 
 /** TVMaze asks for a link back (data under CC BY-SA). */
 private const val TVMAZE_URL = "https://www.tvmaze.com/"
