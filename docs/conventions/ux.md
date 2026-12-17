@@ -172,7 +172,7 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
   (gesture and 3-button navigation, keyboard open).
 - **Automatic retry only while the screen is observed**: a reconnection while the app is in the background
   (more than 5 s) sends nothing then; on return, if the error waits for the network and the device is online, it
-  retries once at once (`retryConnectivityErrors`, over `NetworkMonitor.retryWhenOnline`). The note "We’ll try again
+  retries once at once (`retryConnectivityErrors`, over `retryWhenOnline`). The note "We’ll try again
   automatically when the connection comes back." shows only while the device is offline, when a reconnection is the
   next thing that can happen, so it always holds.
   A return keeps no retry for later: an error that happens after it while online waits for a reconnection or a tap.

@@ -31,7 +31,7 @@ should one arrive after its cancel), `followField` before each result, `ifCurren
 the screen, which closes the one frame between a keystroke and the state update.
 
 **Extras beyond the brief**, each in its own piece (a module, a class or an interface):
-- the automatic retry when the connection comes back (`NetworkMonitor.retryWhenOnline`, `RetryConnectivityErrors`);
+- the automatic retry when the connection comes back (`retryWhenOnline` and `retryConnectivityErrors`, both in `:core:architecture:presentation`);
 - the image preload behind the `ImagePreloader` interface (`loadWithSkeleton`);
 - the highly rated start list (`GetHighlyRatedShowsUseCase`).
 

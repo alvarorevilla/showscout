@@ -1,9 +1,7 @@
 package com.alvarorevilla.showscout.core.architecture.presentation
 
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
-import com.alvarorevilla.showscout.core.common.network.ContentStatus
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
-import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

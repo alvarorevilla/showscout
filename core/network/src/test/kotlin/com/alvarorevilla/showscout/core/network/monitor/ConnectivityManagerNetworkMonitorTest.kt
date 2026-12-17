@@ -8,8 +8,9 @@ import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
-import com.alvarorevilla.showscout.core.common.network.ContentStatus.WaitingForNetwork
-import com.alvarorevilla.showscout.core.common.network.retryWhenOnline
+import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
+import com.alvarorevilla.showscout.core.architecture.presentation.retryConnectivityErrors
+import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.core.testing.RecordingLogger
 import io.mockk.every
 import io.mockk.mockk
@@ -388,7 +389,7 @@ class ConnectivityManagerNetworkMonitorTest {
                 backgroundScope + StandardTestDispatcher(testScheduler)
             )
             val first = backgroundScope.launch {
-                shared.retryWhenOnline(isReturning = false, content = flowOf(WaitingForNetwork)) {}
+                shared.retryNetworkError(isReturning = false) {}
             }
             runCurrent()
             var retries = 0
@@ -396,15 +397,23 @@ class ConnectivityManagerNetworkMonitorTest {
             // When: it leaves and comes back at once, with an error to retry
             first.cancel()
             backgroundScope.launch {
-                shared.retryWhenOnline(isReturning = true, content = flowOf(WaitingForNetwork)) {
-                    retries++
-                }
+                shared.retryNetworkError(isReturning = true) { retries++ }
             }
             runCurrent()
 
             // Then: the one catch-up retry, not a second one from a restarted upstream's seed
             assertEquals(1, retries)
         }
+
+    /** A screen whose only content is a network error, retried by the shared rule. */
+    private suspend fun NetworkMonitor.retryNetworkError(isReturning: Boolean, retry: () -> Unit) =
+        retryConnectivityErrors(
+            isReturning = isReturning,
+            visibleContent = flowOf(DataError.Network),
+            errorOf = { error -> error },
+            loadInFlight = { null },
+            retry = retry
+        )
 
     private fun callbacks() = shadowOf(connectivityManager).networkCallbacks
 
