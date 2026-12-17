@@ -1,6 +1,5 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
-import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.retryConnectivityErrors
 import com.alvarorevilla.showscout.core.architecture.presentation.loading.ImagePreloader
@@ -17,7 +16,6 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -36,10 +34,6 @@ internal class DetailViewModel @AssistedInject constructor(
 
     /** One attempt per load; a Retry replaces it. See decision "Detail retry trigger". */
     private val attempts = LatestAttemptRunner(showId)
-
-    /** Every reduction, for the Retry race test; [state] lags a main-thread task behind. */
-    @VisibleForTesting
-    val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onInitialize() {
         attempts.results(::loadShow)

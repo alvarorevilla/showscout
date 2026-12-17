@@ -22,7 +22,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
 
 ## Strings and constants
 - **No string literals in code, tests included:** every string is a named constant (`const val` in `SCREAMING_CASE`, private to the file or in a dedicated object). The name says what the value is; it is defined once.
-- **Two exceptions, where a name adds only noise:** a log message (the message argument of a `Logger` call: `logger.warn(TAG, "Invalid TVMaze items dropped: $dropped of $size")`) and preview data (files in a `preview` package, numbers passed as named arguments). Each is used once and reads better whole. The log `TAG` stays a constant: it is an identifier, not a message.
+- **Two exceptions, where a name adds only noise:** a log message (a literal on a line that calls `.warn(`, `Logger`'s only method: `logger.warn(TAG, "Invalid TVMaze items dropped: $dropped of $size")`) and preview data (files in a `preview` package, numbers passed as named arguments). Each is used once and reads better whole. The log `TAG` stays a constant: it is an identifier, not a message.
 - **User-visible text** lives in `res/values/strings.xml`, never in constants.
 - Enforced by `StringLiteralRulesTest` (Konsist, every `.kt` file including tests and build-logic): any literal outside a `const val` fails, with file and line. Pure templates of other values (`"$KEY$index"`) are allowed, and so are the two exceptions: a literal on a line that calls `.warn(` (`Logger`'s only method; by convention the tag stays a constant) and files under a `preview` directory of a source set. detekt's `StringLiteralDuplication` also fails on duplicates, except in `**/preview/**`.
 

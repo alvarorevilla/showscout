@@ -63,7 +63,7 @@ data that screens and components share; `components` the screen's UI pieces. Cod
 - Interactive elements under test MUST expose test tags (`SearchTestTags`, `DetailTestTags`).
 - Scrolling content draws edge to edge: the screen pads by `framePadding(padding)` and the bottom inset is the list's `contentPadding` (or bottom padding inside a `verticalScroll`); the other states pad by it, outside their own scroll.
 - Results come back with `dispatch` (`onEvent` cannot take them); work that must not run unobserved (the reconnect watcher, `retryConnectivityErrors`) goes in `whileObserved(isReturning)`; a load goes through `loadWithSkeleton`.
-- Every UI composable takes `modifier: Modifier = Modifier`.
+- Every UI composable but the routes (`SearchRoute`, `DetailRoute`, which fill the navigation entry) takes `modifier: Modifier = Modifier`.
 - The search text has one owner, the field's `TextFieldState`: never copy it into the state or a flow; derive from it through `followField`.
 
 ## Pitfalls
