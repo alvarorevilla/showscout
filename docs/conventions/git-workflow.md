@@ -65,6 +65,7 @@ build: add kover convention plugin
 | `v1.1.0` | Clarity: theme follows the system, KDoc states intent, guards labeled in code, tests prove their names, cache end to end | #154–#156, #159, #160, #170–#172, #176 |
 | `v1.1.1` | Review fixes: README states who cancels, decisions trimmed, retry rule in one module, dead code removed, packages by role, plain literals in logs and previews | #180–#182, #186, #187, #192, #194 |
 | `v1.1.2` | Final review fixes: use-case tests on mocked repositories, no test-only member in the detail, a newer message replaces the snackbar, docs aligned with the code | #196, #198 |
+| `v1.1.3` | Design tokens and shared helpers: spacing and corners in `ScoutTheme`, skeleton line and loading announcement in the design system, shared test fixtures and rule helpers | #203, #205 |
 
 - **Before releasing:** the device checklist in [testing](testing.md#verification-on-a-physical-device) is run on a real phone and its result written in the release PR.
 - **Release flow:** `release/x.y.z` from `develop` → version bump and release notes → merge into `main` and back into `develop` → tag `vx.y.z` on `main`.

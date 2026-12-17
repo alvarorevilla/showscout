@@ -41,7 +41,7 @@ A technical test: an Android app that searches TV shows over the public **TVMaze
 | SDK | min 26 · compile 37 (minor 2) · target 37 · JVM 17 bytecode · Gradle on JDK 21 |
 
 ## Git
-- GitFlow: `feature/issue-<n>-<slug>` → PR into `develop`; `release/x.y.z` → `main` + tag. Versions by phase: `v0.1.0` foundation → `v0.5.0` complete app → `v0.6.0` polish → `v1.0.0` delivery → `v1.0.1` final review → `v1.1.0` clarity → `v1.1.1` review fixes → `v1.1.2` final review fixes. → [git workflow](docs/conventions/git-workflow.md)
+- GitFlow: `feature/issue-<n>-<slug>` → PR into `develop`; `release/x.y.z` → `main` + tag. Versions by phase: `v0.1.0` foundation → `v0.5.0` complete app → `v0.6.0` polish → `v1.0.0` delivery → `v1.0.1` final review → `v1.1.0` clarity → `v1.1.1` review fixes → `v1.1.2` final review fixes → `v1.1.3` design tokens. → [git workflow](docs/conventions/git-workflow.md)
 - Conventional Commits in English: `test(data): …` then `feat(data): …`, `refactor(...)`, `docs: …`, `build: …`.
 - **Every PR comes from an issue** (releases included), assigned to the owner. PR title: `[ISSUE-<number>] <description>` (e.g. `[ISSUE-12] Search screen`); body from [`.github/pull_request_template.md`](.github/pull_request_template.md); the issue is linked through its branch.
 
