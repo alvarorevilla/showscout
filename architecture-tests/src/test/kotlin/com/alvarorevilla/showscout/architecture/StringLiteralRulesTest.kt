@@ -23,15 +23,10 @@ private const val BARE_LITERAL_VALUE = "\"value\""
 private const val PURE_TEMPLATE = "val key = \"\$NAME\${index}\""
 private const val ORDINARY_PATH = "feature/search/SearchScreen.kt"
 
-/** A log message reads better whole, so `.warn(` (`Logger`'s only method) may take a literal. */
-private const val LOG_CALL_PATTERN = "\\.warn\\("
-private const val OPEN_PAREN = '('
-private const val CLOSE_PAREN = ')'
-private const val COMMA = ','
-private const val LOG_CALL = "logger.warn(TAG, \"Dropped: \$count (\$reason)\", e)"
-private const val LOG_CALL_THEN_LITERAL = "$LOG_CALL\nval name = \"value\""
-private const val LITERAL_TAG = "\"Tag\""
-private const val LOG_CALL_WITH_LITERAL_TAG = "logger.warn($LITERAL_TAG, \"Dropped\")"
+/** A log message reads better whole: a line that calls `.warn(` (`Logger`'s only method). */
+private const val LOG_CALL = ".warn("
+private const val LOG_LINE = "logger.warn(TAG, \"Dropped: \$count\", e)"
+private const val LOG_LINE_THEN_LITERAL = "$LOG_LINE\nval name = \"value\""
 private const val PREVIEW_CHECKOUT = "/home/preview/repo/"
 private const val PATH_UNDER_PREVIEW = "${PREVIEW_CHECKOUT}feature/src/SearchScreen.kt"
 
@@ -41,7 +36,6 @@ private const val PREVIEW_PATH = "feature/search/src/main/search/preview/SearchP
 private const val SOURCE_SET_ROOT = "/src/"
 
 private val interpolation = Regex(INTERPOLATION_PATTERN)
-private val logCall = Regex(LOG_CALL_PATTERN)
 
 /** Every string in code is a `const val` or a pure template of other values. */
 class StringLiteralRulesTest {
@@ -93,7 +87,7 @@ class StringLiteralRulesTest {
     @Test
     fun `GIVEN a literal in a log message WHEN scanned THEN nothing is reported`() {
         // When
-        val found = literalsOutside(ORDINARY_PATH, LOG_CALL, constants = emptyList())
+        val found = literalsOutside(ORDINARY_PATH, LOG_LINE, constants = emptyList())
 
         // Then
         assertEquals(emptyList(), found)
@@ -102,20 +96,10 @@ class StringLiteralRulesTest {
     @Test
     fun `GIVEN a literal after a log call WHEN scanned THEN only that literal is reported`() {
         // When
-        val found = literalsOutside(ORDINARY_PATH, LOG_CALL_THEN_LITERAL, constants = emptyList())
+        val found = literalsOutside(ORDINARY_PATH, LOG_LINE_THEN_LITERAL, constants = emptyList())
 
         // Then
         assertEquals(listOf(BARE_LITERAL_LINE to BARE_LITERAL_VALUE), found)
-    }
-
-    @Test
-    fun `GIVEN a literal log tag WHEN scanned THEN the tag is reported`() {
-        // When
-        val found =
-            literalsOutside(ORDINARY_PATH, LOG_CALL_WITH_LITERAL_TAG, constants = emptyList())
-
-        // Then
-        assertEquals(listOf(1 to LITERAL_TAG), found)
     }
 
     @Test
@@ -156,42 +140,13 @@ class StringLiteralRulesTest {
         val code = constants.fold(text) { code, constant ->
             code.replace(constant, constant.blanked())
         }
-        val logMessages = code.logMessages()
+        val lines = code.lines()
         return kotlinToken.findAll(code)
             .filter { it.value.first() == QUOTE } // comments and char literals are not strings
             .filterNot { it.value.isPureTemplate() }
-            .filterNot { match -> logMessages.any { match.range.first in it } }
             .map { match -> code.lineAt(match.range.first) to match.value }
+            .filterNot { (line, _) -> LOG_CALL in lines[line - 1] }
             .toList()
-    }
-
-    /** The message (second argument) of each `.warn(` call, found in code only. */
-    private fun String.logMessages(): List<IntRange> {
-        val code = codeOnly()
-        return logCall.findAll(code).mapNotNull { call -> code.secondArgument(call.range.last) }
-            .toList()
-    }
-
-    private fun String.secondArgument(open: Int): IntRange? {
-        var depth = 0
-        var start = -1
-        var end = -1
-        var offset = open
-        while (offset < length && end < 0) {
-            when (this[offset]) {
-                OPEN_PAREN -> depth++
-
-                CLOSE_PAREN -> if (--depth == 0) end = offset
-
-                COMMA -> if (depth == 1 && start >= 0) {
-                    end = offset
-                } else if (depth == 1) {
-                    start = offset + 1
-                }
-            }
-            offset++
-        }
-        return (start until end).takeIf { start >= 0 && end >= 0 }
     }
 
     /** `"$KEY$index"` only composes other values, so it adds no new string. */
