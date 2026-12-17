@@ -7,6 +7,7 @@ Screens are stateless functions of `State`, so each state below has a preview an
 ## Theme
 - Material 3 with the brand palette on every Android version (no dynamic color), Manrope titles; light and dark (`ScoutTheme`, `:core:designsystem`).
 - Colors and typography come only from `ScoutTheme.colors` / `ScoutTheme.typography` (the `MaterialTheme` roles, read without importing Material); no hardcoded colors or text sizes in features.
+- Spacing and corners come from `ScoutTheme.spacing` (a 4 dp grid: `extraSmall` 4 · `small` 8 · `medium` 12 · `large` 16 · `extraLarge` 24) and `ScoutTheme.shapes` (Material's: `extraSmall` 4 dp, `small` 8 dp). A size unique to one layout (the poster 120×176, a skeleton bar) stays a private constant beside it.
 - Light and dark switch in one frame, as the system's own switch does: a per-color fade would turn the whole screen gray halfway.
 
 ## Design system
@@ -21,6 +22,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutAsyncImage` | `:core:designsystem` | Coil's `rememberAsyncImagePainter` in an `Image`, on the shared `posterRequest` (the preload's size, so a preloaded poster comes from memory), with a poster placeholder (loading or no URL), a broken-image icon on error, and an optional content description |
 | `ScoutIcons` / `ScoutIcon` | `:core:designsystem` | The icon set used by the app, and the icon composable |
 | `ScoutText` / `ScoutTheme.typography` / `ScoutTheme.colors` | `:core:designsystem` | Text and the theme's text styles and color roles, without importing Material |
+| `ScoutTheme.spacing` / `ScoutTheme.shapes` | `:core:designsystem` | The spacing scale and the corner shapes every screen and component uses |
 | `ScoutLinkButton` | `:core:designsystem` | Drawn like a text button, read as a link (its accessibility text carries the URL as a `LinkAnnotation.Url`); opens an external URL and reports a failure instead of crashing (TVMaze credit, official site, IMDb); `ScoutLinkButtonDefaults.StartAlignedContentPadding` lines its text up with the text above |
 | `ScoutIconButton` | `:core:designsystem` | `IconButton` for the top bar's back and the search field's clear, 48 dp target; internal to the design system |
 | `AppLocale` / `appPluralStringResource` | `:core:designsystem` | Not a component: the one formatting locale (`Locale.US`) and the plural strings resolved with it (through the private `appResources()`), for every string with a number |
@@ -141,7 +143,7 @@ Each screen has its own skeleton, shaped like its content (owner decision). The 
 systems is that a skeleton imitates the real layout; when it cannot, a progress indicator is used instead.
 - A content composable that can be loading gets a `<Name>Skeleton` **in the same file** (`ShowRowSkeleton` next to
   `ShowRow`), drawing a gray `ScoutSkeleton` block where each real component goes.
-- Both share the same size constants (poster size, paddings, spacing), so they cannot drift apart.
+- Both share the same poster size constants and `ScoutTheme.spacing`, so they cannot drift apart.
 - A skeleton line is as tall as the text it stands for: the height comes from the theme's type scale
   (`lineHeight` of the style, in dp at the current font scale), not from a copied number. The row and the detail
   skeletons share one helper (`SkeletonLine` + `lineHeightOf`, the presentation module's `common` package): a bar
