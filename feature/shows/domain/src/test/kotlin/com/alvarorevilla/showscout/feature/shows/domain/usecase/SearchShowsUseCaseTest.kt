@@ -3,7 +3,6 @@ package com.alvarorevilla.showscout.feature.shows.domain.usecase
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
-import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aSearchQuery
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import io.mockk.coEvery
@@ -16,72 +15,54 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/**
- * The search delegates and propagates; the text rules are `SearchQuery`'s, tested there.
- * Outcomes come from the fake; MockK, as the brief asks for mocked repositories, verifies calls.
- */
+/** The search delegates and propagates; the text rules are `SearchQuery`'s, tested there. */
 class SearchShowsUseCaseTest {
 
-    private val repository = FakeShowRepository()
+    private val repository = mockk<ShowRepository>()
     private val searchShows = SearchShowsUseCase(repository)
+    private val query = aSearchQuery(QUERY)
 
     @Test
-    fun `GIVEN the repository returns shows WHEN searching THEN they are returned`() = runTest {
+    fun `GIVEN the repository returns shows WHEN searching THEN returned, asked once`() = runTest {
         // Given
         val shows = listOf(aShow())
-        repository.defaultSearchResult = Outcome.Success(shows)
+        coEvery { repository.search(query) } returns Outcome.Success(shows)
 
         // When
-        val result = searchShows(aSearchQuery(QUERY))
+        val result = searchShows(query)
 
         // Then
         assertEquals(Outcome.Success(shows), result)
+        coVerify(exactly = 1) { repository.search(query) }
+        confirmVerified(repository)
     }
 
     @Test
-    fun `GIVEN a repository failure WHEN searching THEN the same failure is returned`() = runTest {
+    fun `GIVEN a repository failure WHEN searching THEN the same failure, not retried`() = runTest {
         // Given
-        repository.defaultSearchResult = Outcome.Failure(DataError.Network)
+        coEvery { repository.search(query) } returns Outcome.Failure(DataError.Network)
 
         // When
-        val result = searchShows(aSearchQuery(QUERY))
+        val result = searchShows(query)
 
         // Then
         assertEquals(Outcome.Failure(DataError.Network), result)
+        coVerify(exactly = 1) { repository.search(query) }
+        confirmVerified(repository)
     }
-
-    @Test
-    fun `GIVEN a valid query WHEN invoked THEN the mock is called once with that query`() =
-        runTest {
-            // Given
-            val query = aSearchQuery(QUERY)
-            val mockedRepository = mockk<ShowRepository>()
-            coEvery { mockedRepository.search(query) } returns Outcome.Success(emptyList())
-
-            // When
-            SearchShowsUseCase(mockedRepository)(query)
-
-            // Then
-            coVerify(exactly = 1) { mockedRepository.search(query) }
-            confirmVerified(mockedRepository)
-        }
 
     @Test
     fun `GIVEN the search is canceled WHEN invoked THEN the cancellation propagates`() = runTest {
         // Given: cancellation (a newer query) reaches the use case from the repository
-        val query = aSearchQuery(QUERY)
-        val mockedRepository = mockk<ShowRepository>()
-        coEvery { mockedRepository.search(query) } throws CancellationException(CANCELED)
+        coEvery { repository.search(query) } throws CancellationException(CANCELED)
 
         // When
-        val thrown = assertFailsWith<CancellationException> {
-            SearchShowsUseCase(mockedRepository)(query)
-        }
+        val thrown = assertFailsWith<CancellationException> { searchShows(query) }
 
         // Then: never swallowed into a Failure (use cases do not catch), and not retried
         assertEquals(CANCELED, thrown.message)
-        coVerify(exactly = 1) { mockedRepository.search(query) }
-        confirmVerified(mockedRepository)
+        coVerify(exactly = 1) { repository.search(query) }
+        confirmVerified(repository)
     }
 
     private companion object {
