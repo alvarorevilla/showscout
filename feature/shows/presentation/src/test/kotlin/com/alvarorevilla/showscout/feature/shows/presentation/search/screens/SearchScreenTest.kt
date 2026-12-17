@@ -42,6 +42,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEvent
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchState
 import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
 import com.alvarorevilla.showscout.feature.shows.presentation.search.searchViewModel
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_ID
 import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
 import com.alvarorevilla.showscout.feature.shows.testing.FROM_QUERY
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
@@ -581,7 +582,7 @@ class SearchScreenTest {
         )
         val ROW =
             ShowUiModel(
-                id = 54723,
+                id = FROM_ID,
                 name = FROM_NAME,
                 year = YEAR,
                 genres = listOf(FIRST_GENRE, SECOND_GENRE, UNKNOWN_GENRE),
