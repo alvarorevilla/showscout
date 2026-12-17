@@ -13,7 +13,10 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-/** The detail use case delegates and propagates the Outcome; the mock only verifies the call. */
+/**
+ * The detail use case delegates and propagates the Outcome.
+ * Outcomes come from the fake; MockK, as the brief asks for mocked repositories, verifies calls.
+ */
 class GetShowUseCaseTest {
 
     private val repository = FakeShowRepository()

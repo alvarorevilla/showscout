@@ -105,7 +105,7 @@ class BaseDataSourceTest {
     fun `GIVEN a canceled block WHEN safeCall THEN cancellation is rethrown and not logged`() =
         runTest(testDispatcher) {
             // Given
-            val cancellation = CancellationException(CANCELLED)
+            val cancellation = CancellationException(CANCELED)
 
             // When
             val thrown = assertFailsWith<CancellationException> {
@@ -113,7 +113,7 @@ class BaseDataSourceTest {
             }
 
             // Then: same message (coroutines may copy the exception), never mapped or logged
-            assertEquals(CANCELLED, thrown.message)
+            assertEquals(CANCELED, thrown.message)
             assertTrue(logger.warnings.isEmpty())
         }
 
@@ -189,7 +189,7 @@ class BaseDataSourceTest {
         const val OUTSIDE_SERVER_ERRORS = 600
         const val BAD_REQUEST = 400
         const val EMPTY_BODY = "{}"
-        const val CANCELLED = "superseded by a newer query"
+        const val CANCELED = "superseded by a newer query"
         const val BROKEN = "broken invariant"
     }
 }
