@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,10 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -34,20 +31,20 @@ import com.alvarorevilla.showscout.core.designsystem.component.ScoutAsyncImage
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutRating
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutScaffold
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeletonLine
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSnackbarState
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutTopAppBar
 import com.alvarorevilla.showscout.core.designsystem.component.framePadding
 import com.alvarorevilla.showscout.core.designsystem.component.rememberScoutSnackbarState
+import com.alvarorevilla.showscout.core.designsystem.component.scoutLoadingAnnouncement
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.effect.ObserveEffects
 import com.alvarorevilla.showscout.core.ui.effect.rememberMessageShower
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_MARK
-import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
-import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightOf
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailContent
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailEffect
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailEvent
@@ -62,13 +59,8 @@ import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.year
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.preview.PreviewShow
 
 // Shared by the header and its skeleton, so the skeleton has the header's shape.
-private val ScreenPadding = 16.dp
-private val SectionSpacing = 24.dp
-private val LineSpacing = 4.dp
-private val PosterToText = 16.dp
 private val PosterWidth = 120.dp
 private val PosterHeight = 176.dp
-private val PosterShape = RoundedCornerShape(8.dp)
 
 private val NameBarHeight = 24.dp
 private val BodyBarHeight = 14.dp
@@ -164,9 +156,9 @@ private fun DetailBody(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(ScreenPadding)
+            .padding(ScoutTheme.spacing.large)
             .padding(bottom = bottomInset),
-        verticalArrangement = Arrangement.spacedBy(SectionSpacing)
+        verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraLarge)
     ) {
         Header(show, onLinkError = onLinkError)
         show.summary?.let { summary -> SummarySection(summary) }
@@ -187,15 +179,15 @@ private fun Header(
     onLinkError: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.large)) {
         ScoutAsyncImage(
             url = show.posterUrl,
             contentDescription = null,
             modifier = Modifier
                 .size(width = PosterWidth, height = PosterHeight)
-                .clip(PosterShape)
+                .clip(ScoutTheme.shapes.small)
         )
-        Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
+        Column(verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall)) {
             // Not a heading: the top bar's title is, so TalkBack would list the name twice.
             ScoutText(
                 text = show.name,
@@ -204,7 +196,7 @@ private fun Header(
             )
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) {},
-                verticalArrangement = Arrangement.spacedBy(LineSpacing)
+                verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall)
             ) {
                 show.years?.let { DetailText(secondary = true, text = yearsText(it)) }
                 RatingAndNetwork(show)
@@ -223,7 +215,7 @@ private fun RatingAndNetwork(show: ShowDetailUiModel, modifier: Modifier = Modif
     if (rating == null && network == null) return
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(LineSpacing),
+        horizontalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically
     ) {
         rating?.let { ScoutRating(it, style = ScoutTheme.typography.bodyMedium) }
@@ -244,31 +236,31 @@ private fun RatingAndNetwork(show: ShowDetailUiModel, modifier: Modifier = Modif
 private fun DetailSkeleton(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.detail_loading)
     val typography = ScoutTheme.typography
-    val nameLine = lineHeightOf(typography.headlineSmall)
-    val sectionLine = lineHeightOf(typography.titleMedium)
-    val bodyLine = lineHeightOf(typography.bodyMedium)
+    val nameStyle = typography.headlineSmall
+    val sectionStyle = typography.titleMedium
+    val bodyStyle = typography.bodyMedium
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(ScreenPadding)
-            .clearAndSetSemantics {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = description
-            },
-        verticalArrangement = Arrangement.spacedBy(SectionSpacing)
+            .padding(ScoutTheme.spacing.large)
+            .scoutLoadingAnnouncement(description),
+        verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraLarge)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(PosterToText)) {
-            ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
-            Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-                SkeletonLine(nameLine, NameBarHeight, Modifier.width(NameBarWidth))
-                repeat(HEADER_LINES) { SkeletonLine(bodyLine, BodyBarHeight, ValueLineWidth) }
+        Row(horizontalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.large)) {
+            ScoutSkeleton(
+                Modifier.size(width = PosterWidth, height = PosterHeight),
+                shape = ScoutTheme.shapes.small
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall)) {
+                ScoutSkeletonLine(nameStyle, NameBarHeight, Modifier.width(NameBarWidth))
+                repeat(HEADER_LINES) { ScoutSkeletonLine(bodyStyle, BodyBarHeight, ValueLineWidth) }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-            SkeletonLine(sectionLine, BodyBarHeight, ValueLineWidth)
+        Column(verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall)) {
+            ScoutSkeletonLine(sectionStyle, BodyBarHeight, ValueLineWidth)
             Column {
                 repeat(SKELETON_SUMMARY_LINES) {
-                    SkeletonLine(bodyLine, BodyBarHeight, ParagraphLineWidth)
+                    ScoutSkeletonLine(bodyStyle, BodyBarHeight, ParagraphLineWidth)
                 }
             }
         }

@@ -1,5 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search.models
 
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_ID
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.LocalDate
 import kotlin.test.assertEquals
@@ -13,8 +15,8 @@ class ShowUiModelTest {
     fun `GIVEN a show WHEN mapped THEN year, genres as sent, rating and the small poster`() {
         // When
         val row = aShow(
-            id = ID,
-            name = NAME,
+            id = FROM_ID,
+            name = FROM_NAME,
             premiered = PREMIERED,
             genres = listOf(FIRST_GENRE, SECOND_GENRE),
             rating = RATING,
@@ -24,7 +26,7 @@ class ShowUiModelTest {
 
         // Then
         val genres = listOf(FIRST_GENRE, SECOND_GENRE)
-        assertEquals(ShowUiModel(ID, NAME, YEAR, genres, RATING, SMALL), row)
+        assertEquals(ShowUiModel(FROM_ID, FROM_NAME, YEAR, genres, RATING, SMALL), row)
     }
 
     @Test
@@ -46,8 +48,6 @@ class ShowUiModelTest {
     }
 
     private companion object {
-        const val ID = 54723
-        const val NAME = "FROM"
         const val FIRST_GENRE = "Drama"
         const val SECOND_GENRE = "Horror"
         const val YEAR = 2022

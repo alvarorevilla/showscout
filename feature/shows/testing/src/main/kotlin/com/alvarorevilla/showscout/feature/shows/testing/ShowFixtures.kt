@@ -7,8 +7,12 @@ import com.alvarorevilla.showscout.feature.shows.domain.model.ShowStatus
 import java.time.DayOfWeek
 import java.time.LocalDate
 
+/** The sample show the tests tell about: TVMaze's FROM, searched as "from". */
+const val FROM_ID = 54723
+const val FROM_NAME = "FROM"
+const val FROM_QUERY = "from"
+
 private const val DEFAULT_ID = 1
-private const val DEFAULT_NAME = "FROM"
 private const val DEFAULT_GENRE = "Drama"
 private const val DEFAULT_LANGUAGE = "English"
 private const val DEFAULT_RUNTIME_MINUTES = 51
@@ -23,7 +27,7 @@ private val defaultSchedule = Schedule(days = listOf(DayOfWeek.SUNDAY), time = n
 /** A valid [Show] from FROM's real data (running, no air time); override what the test is about. */
 fun aShow(
     id: Int = DEFAULT_ID,
-    name: String = DEFAULT_NAME,
+    name: String = FROM_NAME,
     genres: List<String> = listOf(DEFAULT_GENRE),
     premiered: LocalDate? = defaultPremiered,
     ended: LocalDate? = null,

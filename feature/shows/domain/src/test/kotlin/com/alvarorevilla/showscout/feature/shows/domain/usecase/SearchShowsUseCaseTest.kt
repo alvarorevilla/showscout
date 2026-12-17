@@ -3,6 +3,7 @@ package com.alvarorevilla.showscout.feature.shows.domain.usecase
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepository
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_QUERY
 import com.alvarorevilla.showscout.feature.shows.testing.aSearchQuery
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import io.mockk.coEvery
@@ -20,7 +21,7 @@ class SearchShowsUseCaseTest {
 
     private val repository = mockk<ShowRepository>()
     private val searchShows = SearchShowsUseCase(repository)
-    private val query = aSearchQuery(QUERY)
+    private val query = aSearchQuery(FROM_QUERY)
 
     @Test
     fun `GIVEN the repository returns shows WHEN searching THEN returned, asked once`() = runTest {
@@ -66,7 +67,6 @@ class SearchShowsUseCaseTest {
     }
 
     private companion object {
-        const val QUERY = "from"
         const val CANCELED = "superseded by a newer query"
     }
 }

@@ -70,7 +70,10 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
     )
 
     @Test
-    @Config(qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS, fontScale = LARGE_FONT)
+    @Config(
+        qualifiers = ScoutScreenshots.DEVICE_QUALIFIERS,
+        fontScale = ScoutScreenshots.LARGE_FONT_SCALE
+    )
     fun `GIVEN Success at 200 percent font WHEN rendered THEN matches the reference`() = capture(
         SUCCESS_LARGE_FONT,
         SearchState(
@@ -103,7 +106,6 @@ class SearchScreenScreenshotTest(private val darkTheme: Boolean) {
         private const val ERROR = "search_error"
         private const val SUCCESS = "search_success"
         private const val SUCCESS_LARGE_FONT = "search_success_font_200"
-        private const val LARGE_FONT = 2.0f
         private const val QUERY = ScreenshotShows.DARK_QUERY
         private const val EDGE_CASES_QUERY = "from"
         private const val EDGE_CASES = "search_rows_edge_cases"

@@ -101,13 +101,11 @@ abstract class SearchViewModelTestBase {
     protected companion object {
         const val TWO_WORDS = "the office"
         const val TWO_WORDS_SPACED = "the  office"
-        const val QUERY = "from"
         const val PARTIAL_QUERY = "fr"
         const val NEWER_QUERY = "lost"
         const val BLANK_QUERY = "  "
         const val ONE_CHARACTER = "f"
         const val NO_RESULTS_QUERY = "zzzz"
-        const val SHOW_NAME = "FROM"
         const val NEWER_SHOW_NAME = "Lost"
         const val POSTER = "https://static.tvmaze.com/poster"
         const val FIRST_ID = 54723

@@ -10,8 +10,6 @@ private const val PUBLIC_PATTERN = "\\bpublic\\b"
 private const val BACKTICKED_NAME_PATTERN = "`[^`\\n]*`"
 private const val VIOLATIONS_MESSAGE =
     "`public` is Kotlin's default and is never written (leave it out, or narrow to internal):\n"
-private const val VIOLATION_SEPARATOR = "\n"
-private const val LOCATION_SEPARATOR = ":"
 private const val BLANK = " "
 
 private val publicModifier = Regex(PUBLIC_PATTERN)
@@ -27,17 +25,10 @@ class PublicModifierRulesTest {
         assertTrue(files.isNotEmpty())
 
         // When
-        val violations = files.flatMap { file ->
-            publicModifierLines(file.readText()).map {
-                "${file.relativeTo(repoRoot)}$LOCATION_SEPARATOR$it"
-            }
-        }
+        val violations = violationLines(files) { _, text -> publicModifierLines(text) }
 
         // Then
-        assertTrue(
-            violations.isEmpty(),
-            VIOLATIONS_MESSAGE + violations.joinToString(VIOLATION_SEPARATOR)
-        )
+        assertNoViolations(VIOLATIONS_MESSAGE, violations)
     }
 
     @Test
@@ -60,11 +51,7 @@ class PublicModifierRulesTest {
 
     private fun publicModifierLines(text: String): List<Int> {
         val code = text.codeOnly().replace(backtickedName) { BLANK.repeat(it.value.length) }
-        return publicModifier.findAll(code)
-            .map { text.lineAt(it.range.first) }
-            .distinct()
-            .sorted()
-            .toList()
+        return text.linesAt(publicModifier.findAll(code).map { it.range.first })
     }
 
     private companion object {

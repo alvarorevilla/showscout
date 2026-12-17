@@ -11,8 +11,6 @@ private const val RUN_BLOCKING_PATTERN = "\\brunBlocking\\b"
 private const val COLLECT_AS_STATE_PATTERN = "\\bcollectAsState\\b"
 private const val VIOLATIONS_MESSAGE =
     "GlobalScope, runBlocking and collectAsState are forbidden (see code-style.md):\n"
-private const val VIOLATION_SEPARATOR = "\n"
-private const val LOCATION_SEPARATOR = ":"
 
 /** Tests where real Coil threads do the work: virtual time cannot wait for them. */
 private const val IMAGE_LOADER_TEST =
@@ -38,17 +36,12 @@ class ForbiddenCallsRulesTest {
         assertTrue(files.isNotEmpty())
 
         // When
-        val violations = files.flatMap { file ->
-            val path = file.relativeTo(repoRoot).invariantSeparatorsPath
-            forbiddenCallLines(file.readText(), runBlockingAllowed = path in runBlockingTests)
-                .map { "$path$LOCATION_SEPARATOR$it" }
+        val violations = violationLines(files) { path, text ->
+            forbiddenCallLines(text, runBlockingAllowed = path in runBlockingTests)
         }
 
         // Then
-        assertTrue(
-            violations.isEmpty(),
-            VIOLATIONS_MESSAGE + violations.joinToString(VIOLATION_SEPARATOR)
-        )
+        assertNoViolations(VIOLATIONS_MESSAGE, violations)
     }
 
     @Test
@@ -96,9 +89,9 @@ class ForbiddenCallsRulesTest {
         } else {
             listOf(globalScopeCall, runBlockingCall, collectAsStateCall)
         }
-        return rules.flatMap { rule -> rule.findAll(code).map { text.lineAt(it.range.first) } }
-            .distinct()
-            .sorted()
+        return text.linesAt(
+            rules.asSequence().flatMap { rule -> rule.findAll(code).map { it.range.first } }
+        )
     }
 
     private companion object {

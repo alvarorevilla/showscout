@@ -31,6 +31,9 @@ object ScoutScreenshots {
 
     const val THEME_PARAMETER: String = "dark={0}"
 
+    /** The largest font scale tested: Android's 200 % setting. */
+    const val LARGE_FONT_SCALE: Float = 2f
+
     /** Light, then dark. */
     val THEMES: List<Array<Any>> = listOf(arrayOf(false), arrayOf(true))
 }

@@ -9,6 +9,9 @@ import com.alvarorevilla.showscout.core.testing.TestAppDispatchers
 import com.alvarorevilla.showscout.feature.shows.data.TvMazeFixtures
 import com.alvarorevilla.showscout.feature.shows.data.fixture
 import com.alvarorevilla.showscout.feature.shows.domain.model.Show
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_ID
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_NAME
+import com.alvarorevilla.showscout.feature.shows.testing.FROM_QUERY
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -86,7 +89,7 @@ class ShowRemoteDataSourceImplTest {
             server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_FROM)))
 
             // When
-            val result = dataSource.searchShows(QUERY)
+            val result = dataSource.searchShows(FROM_QUERY)
 
             // Then
             val shows = assertIs<Outcome.Success<List<Show>>>(result).value
@@ -105,7 +108,7 @@ class ShowRemoteDataSourceImplTest {
                     return ok(EMPTY_LIST)
                 }
             }
-            val search = launch { dataSource.searchShows(QUERY) }
+            val search = launch { dataSource.searchShows(FROM_QUERY) }
             try {
                 runCurrent()
                 // OkHttp runs on its own threads: wait on a real thread, not virtual time.
@@ -146,7 +149,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_WITH_INVALID_ITEMS)))
 
         // When
-        val result = dataSource.searchShows(QUERY)
+        val result = dataSource.searchShows(FROM_QUERY)
 
         // Then
         val shows = assertIs<Outcome.Success<List<Show>>>(result).value
@@ -160,7 +163,7 @@ class ShowRemoteDataSourceImplTest {
             server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_WITH_INVALID_ITEMS)))
 
             // When
-            dataSource.searchShows(QUERY)
+            dataSource.searchShows(FROM_QUERY)
 
             // Then
             assertTrue(logger.warnings.single().message.endsWith(THREE_OF_FIVE))
@@ -172,7 +175,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(fixture(TvMazeFixtures.SEARCH_FROM)))
 
         // When
-        dataSource.searchShows(QUERY)
+        dataSource.searchShows(FROM_QUERY)
 
         // Then
         assertEquals(emptyList(), logger.warnings)
@@ -188,7 +191,7 @@ class ShowRemoteDataSourceImplTest {
 
         // Then
         val shows = assertIs<Outcome.Success<List<Show>>>(result).value
-        assertEquals(listOf(SHOW_ID), shows.map(Show::id))
+        assertEquals(listOf(FROM_ID), shows.map(Show::id))
     }
 
     @Test
@@ -209,7 +212,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(EMPTY_LIST))
 
         // When
-        val result = dataSource.searchShows(QUERY)
+        val result = dataSource.searchShows(FROM_QUERY)
 
         // Then
         assertEquals(Outcome.Success(emptyList()), result)
@@ -222,7 +225,7 @@ class ShowRemoteDataSourceImplTest {
             server.enqueue(ok(SEARCH_WITH_REPEATED_ID))
 
             // When
-            val result = dataSource.searchShows(QUERY)
+            val result = dataSource.searchShows(FROM_QUERY)
 
             // Then
             val shows = assertIs<Outcome.Success<List<Show>>>(result).value
@@ -249,7 +252,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(MockResponse.Builder().code(TOO_MANY_REQUESTS).build())
 
         // When
-        val result = dataSource.searchShows(QUERY)
+        val result = dataSource.searchShows(FROM_QUERY)
 
         // Then
         assertEquals(Outcome.Failure(DataError.RateLimited), result)
@@ -262,12 +265,12 @@ class ShowRemoteDataSourceImplTest {
             server.enqueue(ok(fixture(TvMazeFixtures.SHOW_54723)))
 
             // When
-            val result = dataSource.getShowById(SHOW_ID)
+            val result = dataSource.getShowById(FROM_ID)
 
             // Then
             val show = assertIs<Outcome.Success<Show>>(result).value
-            assertEquals(SHOW_ID, show.id)
-            assertEquals(SHOW_NAME, show.name)
+            assertEquals(FROM_ID, show.id)
+            assertEquals(FROM_NAME, show.name)
             assertEquals(DETAIL_TARGET, server.takeRequest().target)
         }
 
@@ -277,7 +280,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(MockResponse.Builder().code(NOT_FOUND).build())
 
         // When
-        val result = dataSource.getShowById(SHOW_ID)
+        val result = dataSource.getShowById(FROM_ID)
 
         // Then
         assertEquals(Outcome.Failure(DataError.NotFound), result)
@@ -289,7 +292,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(DETAIL_WITHOUT_NAME))
 
         // When
-        val result = dataSource.getShowById(SHOW_ID)
+        val result = dataSource.getShowById(FROM_ID)
 
         // Then
         assertEquals(Outcome.Failure(DataError.Unknown), result)
@@ -328,7 +331,7 @@ class ShowRemoteDataSourceImplTest {
         server.enqueue(ok(MALFORMED_JSON))
 
         // When
-        val result = dataSource.searchShows(QUERY)
+        val result = dataSource.searchShows(FROM_QUERY)
 
         // Then
         assertEquals(Outcome.Failure(DataError.Unknown), result)
@@ -350,7 +353,7 @@ class ShowRemoteDataSourceImplTest {
             )
 
             // When
-            val result = impatient.searchShows(QUERY)
+            val result = impatient.searchShows(FROM_QUERY)
 
             // Then
             assertEquals(Outcome.Failure(DataError.Timeout), result)
@@ -366,7 +369,6 @@ class ShowRemoteDataSourceImplTest {
         const val EMPTY_LIST = "[]"
         const val MALFORMED_JSON = "[{\"id\":1,"
         const val READ_TIMEOUT_MS = 200L
-        const val QUERY = "from"
         val FROM_IDS = listOf(54723, 4771, 39523, 56857, 59029, 62698, 44917, 64860, 37989, 40651)
         val VALID_IDS_IN_INVALID_FIXTURE = listOf(54723, 4771)
         const val SEARCH_TARGET = "/search/shows?q=from"
@@ -374,8 +376,6 @@ class ShowRemoteDataSourceImplTest {
         const val LAW_AND_ORDER_TARGET = "/search/shows?q=law%20%26%20order"
         const val EMOJI_QUERY = "📺"
         const val EMOJI_TARGET = "/search/shows?q=%F0%9F%93%BA"
-        const val SHOW_ID = 54723
-        const val SHOW_NAME = "FROM"
         const val DETAIL_TARGET = "/shows/54723"
         const val DETAIL_WITHOUT_NAME = """{"id":54723}"""
         const val TOO_MANY_REQUESTS = 429
@@ -384,14 +384,14 @@ class ShowRemoteDataSourceImplTest {
         const val INDEX_TARGET = "/shows?page=0"
         const val OTHER_ID = 4771
         const val OTHER_NAME = "Smallville"
-        val FIRST_COPIES = listOf(SHOW_ID to SHOW_NAME, OTHER_ID to OTHER_NAME)
+        val FIRST_COPIES = listOf(FROM_ID to FROM_NAME, OTHER_ID to OTHER_NAME)
         const val INDEX_WITH_REPEATED_ID =
-            """[{"id":$SHOW_ID,"name":"$SHOW_NAME"},{"id":$OTHER_ID,"name":"$OTHER_NAME"},""" +
-                """{"id":$SHOW_ID,"name":"$SHOW_NAME (copy)"}]"""
+            """[{"id":$FROM_ID,"name":"$FROM_NAME"},{"id":$OTHER_ID,"name":"$OTHER_NAME"},""" +
+                """{"id":$FROM_ID,"name":"$FROM_NAME (copy)"}]"""
         const val SEARCH_WITH_REPEATED_ID =
-            """[{"show":{"id":$SHOW_ID,"name":"$SHOW_NAME"}},""" +
+            """[{"show":{"id":$FROM_ID,"name":"$FROM_NAME"}},""" +
                 """{"show":{"id":$OTHER_ID,"name":"$OTHER_NAME"}},""" +
-                """{"show":{"id":$SHOW_ID,"name":"$SHOW_NAME (copy)"}}]"""
+                """{"show":{"id":$FROM_ID,"name":"$FROM_NAME (copy)"}}]"""
         const val INDEX_WITH_INVALID_ITEM = """[{"id":1},{"id":54723,"name":"FROM"}]"""
         const val THREE_OF_FIVE = "3 of 5"
         val INDEX_IDS = listOf(1, 82, 144, 153, 169)

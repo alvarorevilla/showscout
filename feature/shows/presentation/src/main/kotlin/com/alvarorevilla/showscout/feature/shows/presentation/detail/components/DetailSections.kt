@@ -32,10 +32,7 @@ import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.Show
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.mediumDateText
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.scheduleParts
 
-private val SectionLineSpacing = 4.dp
 private val LabelWidth = 112.dp
-
-private val LinkSpacing = 12.dp
 
 @Composable
 internal fun DetailsSection(show: ShowDetailUiModel, modifier: Modifier = Modifier) {
@@ -113,7 +110,7 @@ internal fun Links(
         show.imdbUrl?.let { stringResource(R.string.detail_imdb) to it }
     )
     if (links.isEmpty()) return
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(LinkSpacing)) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.medium)) {
         links.forEach { (label, url) ->
             ScoutLinkButton(
                 text = label,
@@ -131,7 +128,7 @@ internal fun Section(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(SectionLineSpacing)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall)) {
         ScoutSectionTitle(title)
         content()
     }

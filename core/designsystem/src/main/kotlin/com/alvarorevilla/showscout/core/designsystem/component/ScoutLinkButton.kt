@@ -27,14 +27,13 @@ private const val PREVIEW_TEXT = "Official site"
 private const val PREVIEW_URL = "https://www.tvmaze.com/"
 
 private val MinTouchSize = 48.dp
-private val LinkHorizontalPadding = 12.dp
 
-private val ContentPadding: PaddingValues = PaddingValues(horizontal = LinkHorizontalPadding)
+private val ContentPadding: PaddingValues = PaddingValues(horizontal = ScoutTheme.spacing.medium)
 
 object ScoutLinkButtonDefaults {
     /** Starts where the text above starts; the touch target still reaches 48 dp. */
     val StartAlignedContentPadding: PaddingValues =
-        PaddingValues(end = LinkHorizontalPadding)
+        PaddingValues(end = ScoutTheme.spacing.medium)
 }
 
 /**

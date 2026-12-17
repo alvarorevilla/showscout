@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,14 +22,13 @@ import androidx.compose.ui.unit.dp
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutAsyncImage
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutRating
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeleton
+import com.alvarorevilla.showscout.core.designsystem.component.ScoutSkeletonLine
 import com.alvarorevilla.showscout.core.designsystem.component.ScoutText
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
 import com.alvarorevilla.showscout.feature.shows.presentation.common.LARGE_FONT_SCALE
 import com.alvarorevilla.showscout.feature.shows.presentation.common.PART_SEPARATOR
-import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLine
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
-import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightOf
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
 import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEvent
 import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
@@ -39,11 +37,6 @@ import com.alvarorevilla.showscout.feature.shows.presentation.search.preview.Pre
 // Shared by ShowRow and ShowRowSkeleton, so the skeleton always has the row's shape.
 private val PosterWidth = 56.dp
 private val PosterHeight = 80.dp
-private val PosterShape = RoundedCornerShape(4.dp)
-private val HorizontalPadding = 16.dp
-private val VerticalPadding = 8.dp
-private val PosterToText = 16.dp
-private val LineSpacing = 4.dp
 private val NameBarHeight = 18.dp
 private val LineBarHeight = 14.dp
 private val RatingWidth = 40.dp
@@ -63,8 +56,8 @@ private fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier =
                 onClickLabel = stringResource(R.string.search_open_details),
                 onClick = onClick
             )
-            .padding(horizontal = HorizontalPadding, vertical = VerticalPadding),
-        horizontalArrangement = Arrangement.spacedBy(PosterToText),
+            .padding(horizontal = ScoutTheme.spacing.large, vertical = ScoutTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.large),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ScoutAsyncImage(
@@ -72,9 +65,9 @@ private fun ShowRow(show: ShowUiModel, onClick: () -> Unit, modifier: Modifier =
             contentDescription = null,
             modifier = Modifier
                 .size(width = PosterWidth, height = PosterHeight)
-                .clip(PosterShape)
+                .clip(ScoutTheme.shapes.extraSmall)
         )
-        Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
+        Column(verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall)) {
             ScoutText(
                 text = show.name,
                 style = ScoutTheme.typography.titleMedium,
@@ -112,15 +105,15 @@ internal fun ShowRowSkeleton(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = HorizontalPadding, vertical = VerticalPadding),
-        horizontalArrangement = Arrangement.spacedBy(PosterToText),
+            .padding(horizontal = ScoutTheme.spacing.large, vertical = ScoutTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.large),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ScoutSkeleton(Modifier.size(width = PosterWidth, height = PosterHeight))
-        Column(verticalArrangement = Arrangement.spacedBy(LineSpacing)) {
-            SkeletonLine(lineHeightOf(typography.titleMedium), NameBarHeight, nameWidth)
-            SkeletonLine(lineHeightOf(typography.bodyMedium), LineBarHeight, subtitleWidth)
-            SkeletonLine(lineHeightOf(typography.bodySmall), LineBarHeight, ratingWidth)
+        Column(verticalArrangement = Arrangement.spacedBy(ScoutTheme.spacing.extraSmall)) {
+            ScoutSkeletonLine(typography.titleMedium, NameBarHeight, nameWidth)
+            ScoutSkeletonLine(typography.bodyMedium, LineBarHeight, subtitleWidth)
+            ScoutSkeletonLine(typography.bodySmall, LineBarHeight, ratingWidth)
         }
     }
 }
