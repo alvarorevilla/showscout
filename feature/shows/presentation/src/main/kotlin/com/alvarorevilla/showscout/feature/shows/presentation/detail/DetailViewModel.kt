@@ -37,6 +37,10 @@ internal class DetailViewModel @AssistedInject constructor(
     /** One attempt per load; a Retry replaces it. See decision "Detail retry trigger". */
     private val attempts = LatestAttemptRunner(showId)
 
+    /** Every reduction, for the Retry race test; [state] lags a main-thread task behind. */
+    @VisibleForTesting
+    val reducedStates: StateFlow<DetailState> get() = reducedState
+
     override fun onInitialize() {
         attempts.results(::loadShow)
             .onEach(::dispatch)
@@ -65,10 +69,6 @@ internal class DetailViewModel @AssistedInject constructor(
     /** Keeps `isOffline` in the state. See decision "Automatic-retry note". */
     private suspend fun followConnectivity() = networkMonitor.isOnline
         .collect { isOnline -> dispatch(DetailResult.ConnectivityChanged(isOnline)) }
-
-    /** Every reduction, for the Retry race test; [state] lags a main-thread task behind. */
-    @VisibleForTesting
-    val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {
         DetailEvent.RetryClicked -> attempts.replace(showId)

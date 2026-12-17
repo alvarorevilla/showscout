@@ -28,8 +28,11 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
 
     /** For [whileObserved]: collecting [state] there would count as an observer of its own. */
     protected val reducedState: StateFlow<S> = _state.asStateFlow()
-    private var initialized = false
 
+    protected val currentState: S
+        get() = _state.value
+
+    private var initialized = false
     private var observedBefore = false
 
     /** Starts the screen on first collection; [whileObserved] runs inside, with its lifetime. */
@@ -52,9 +55,6 @@ abstract class BaseMviViewModel<S, E, R, F>(initialState: S) : ViewModel() {
 
     /** Each effect once, in order, kept while nobody collects. One collector: the route. */
     val effect: Flow<F> = _effect.receiveAsFlow()
-
-    protected val currentState: S
-        get() = _state.value
 
     abstract fun onEvent(event: E)
 
