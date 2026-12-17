@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 /**
- * Handles a ViewModel's non-replaying [effects] only while STARTED, never losing one mid-delivery.
+ * Handles a ViewModel's non-replaying [effects] only while STARTED; one sent while stopped waits.
  * See decisions "Effect collection" and "Effect handler".
  */
 @Composable

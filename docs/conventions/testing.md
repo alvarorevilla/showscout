@@ -137,7 +137,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Design system: features never use `androidx.compose.material3` or Coil, imported or fully qualified; they use `Scout*` components.
 - Forbidden calls: no `GlobalScope`, `runBlocking` (outside the tests listed by path) or `collectAsState`, read in code only (`ForbiddenCallsRulesTest`).
 - Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`, by import, member import or qualified name; use cases never catch (`try`/`catch` with or without a space, the Flow `.catch` operator, any `*Catching` (`runCatching`, `mapCatching`, `recoverCatching`), the Flow `retry` / `retryWhen`, read in code only); no `runCatching` in production code (`CancellationRulesTest`); no `!!` anywhere.
-- Strings: no string literal outside a `const val`, in production, tests and build-logic.
+- Strings: no string literal outside a `const val`, in production, tests and build-logic, except log lines and preview data (see [code style](code-style.md#strings-and-constants)).
 - Locale: only `:core:designsystem`'s `locale` package chooses or reads a locale (`AppLocale`, `appPluralStringResource`): `java.util.Locale` imported or qualified, Compose's `Locale.current`, `Locale.getDefault`, a configuration's `locales`.
 - Every Konsist assertion is `strict = true`, so a rule fails instead of passing on an empty scope.
 - Each text-scanning rule has self-tests on samples (a use is found in each form, never in strings or comments); each
