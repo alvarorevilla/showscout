@@ -41,12 +41,12 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 ## Decisions
 
 ### Cancellation
-- A new load starts on every change of the normalized text (trimmed, single spaces), a keyboard Search or a Retry.
-- A keyboard Search is ignored once that search has started; after an error it acts as Retry.
-- `LatestAttemptRunner.replace()` cancels the running load in the call, HTTP included; `flatMapLatest` starts the next.
-- Only typed text of 2+ characters waits for the 350 ms debounce; Search and Retry run at once.
-- Each result belongs to a query (the highly rated list to the blank one) and the reducer drops any other;
-  the screen also shows content only for the text in the field, so a stale result never shows, not even for a frame.
+- `LatestAttemptRunner.replace()` cancels the running load in the call, the HTTP request included; `flatMapLatest`
+  starts the next one.
+- Typed text of 2+ characters waits for the 350 ms debounce; keyboard Search and Retry run at once (Search is
+  ignored once its search has started; after an error it acts as Retry).
+- Each result belongs to a query (the highly rated list to the blank one) and the reducer drops any other; the screen
+  draws only the content of the field's text, so a stale result never shows, not even for a frame.
 
 More in [cancellation](docs/architecture/cancellation.md), which follows one search step by step and names the extras
 beyond the brief (automatic retry, image preload, highly rated list).
@@ -70,13 +70,11 @@ More in the [overview](docs/architecture/overview.md) and the [decisions](docs/a
 its reason and rejected alternative.
 
 ## Tests
-Use cases with mocked repositories (MockK), the cache with an injected clock, ViewModels in virtual time, plus Compose
-UI, screenshot, architecture and end-to-end tests. `koverVerify` requires 80 % line coverage of the logic.
-Each requirement and the test that proves it: [requirements](docs/requirements.md).
+Use cases over a fake repository, with MockK verifying each call; the cache with an injected clock, ViewModels in
+virtual time, plus Compose UI, screenshot, architecture and end-to-end tests. `koverVerify` requires 80 % line
+coverage of the logic. Each requirement and the test that proves it: [requirements](docs/requirements.md).
 
 ## Beyond the statement
-- English only: TVMaze has no Spanish, so a Spanish interface would read half translated. If the API served Spanish, the
-  app would ship both languages with a language selector.
 - Highly rated shows on the start screen, and accessibility (TalkBack, 48 dp targets, 200 % text). All of them in
   [extras](docs/screenshots.md#beyond-the-statement).
 
