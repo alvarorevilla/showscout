@@ -109,7 +109,8 @@ class ScoutThemeTest {
     @Test
     fun `GIVEN the theme WHEN its spacing is read THEN one 4 dp grid, smallest first`() {
         // When
-        val scale = with(ScoutTheme.spacing) { listOf(extraSmall, small, medium, large, extraLarge) }
+        val scale =
+            with(ScoutTheme.spacing) { listOf(extraSmall, small, medium, large, extraLarge) }
 
         // Then
         assertEquals(listOf(4.dp, 8.dp, 12.dp, 16.dp, 24.dp), scale)

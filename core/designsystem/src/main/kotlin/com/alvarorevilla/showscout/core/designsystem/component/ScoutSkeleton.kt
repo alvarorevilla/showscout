@@ -7,7 +7,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,7 +26,6 @@ private const val PROGRESS_END = 1f
 /** The highlight starts one band-width before the block and ends one after it. */
 private const val TRAVEL = 3f
 private const val BAND = 1f
-private val Corner = 4.dp
 private val PreviewWidth = 240.dp
 private val PreviewHeight = 16.dp
 
@@ -44,7 +42,7 @@ fun ScoutSkeleton(modifier: Modifier = Modifier) {
     )
     Box(
         modifier
-            .clip(RoundedCornerShape(Corner))
+            .clip(ScoutTheme.shapes.extraSmall)
             .drawBehind {
                 val band = size.width * BAND
                 val x = (progress.value * TRAVEL - BAND) * size.width
