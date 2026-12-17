@@ -2,7 +2,7 @@
 
 ## Summary
 TDD with fast, deterministic unit tests at the base and a few E2E flows on the connected phone at the top.
-Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks; virtual time over real waits.
+Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Turbine; Roborazzi + Robolectric for screenshot tests; Compose UI Test + MockWebServer for E2E. Fakes over mocks, except the use-case tests (mocked repositories, as the brief asks); virtual time over real waits.
 
 ## Commands
 ```
@@ -50,7 +50,7 @@ Stack: JUnit 4 with `kotlin.test` assertions, MockK, kotlinx-coroutines-test, Tu
 | Server errors are not retried automatically (only network errors) | `SearchViewModelTest` | presentation |
 | Row model keeps raw values (year, genres, rating, small poster); missing ones are `null` | `ShowUiModelTest` | presentation |
 | Screen actions become events; rows and loading are accessible; TVMaze link never crashes | `SearchScreenTest` | presentation |
-| Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load (asserted on `canceledIds`) and an older answer never lands after it (`LatestAttemptRunnerTest` proves it at every interleaving from 0 to 12 main-thread tasks; the ViewModel dispatches the runner's results directly); NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest`; `LatestAttemptRunnerTest` (the shared runner, every interleaving) | presentation, core |
+| Detail loads by id once observed; Starting, Loading after 150 ms; Retry cancels the previous load (asserted on `canceledIds`) and an older answer never lands after it (`LatestAttemptRunnerTest` proves it for a replace 0 to 12 main-thread tasks after the answer is released; the ViewModel dispatches the runner's results directly); NotFound → Back; network errors reloaded on reconnection only | `DetailViewModelTest`; `LatestAttemptRunnerTest` (the shared runner, every interleaving: the "never lands" part) | presentation, core |
 | Detail years, genres, status text, IMDb URL and schedule as presentation values (no domain type in a UI model: `LayerRulesTest`); missing fields hidden | `ShowDetailUiModelTest`, `DetailScreenScreenshotTest` (minimal show) | presentation |
 | Years: "Since 2022" only while running (`Show.isRunning`), the premiere year alone without an end date otherwise, "2008–2013", one year when it ended the year it started; TalkBack reads the same text | `ShowTest`, `ShowDetailUiModelTest`, `DetailScreenTest` | domain, presentation |
 | Detail labels, dates, schedule and rating in English, also on a phone in Spanish; plurals and digits in English on a phone in Russian or Arabic; links open or report failure | `DetailScreenTest`, `SearchScreenTest` (hint on a phone in Arabic) | presentation |
@@ -137,7 +137,7 @@ The architecture rules are executable. `:architecture-tests` (pure JVM) uses **K
 - Design system: features never use `androidx.compose.material3` or Coil, imported or fully qualified; they use `Scout*` components.
 - Forbidden calls: no `GlobalScope`, `runBlocking` (outside the tests listed by path) or `collectAsState`, read in code only (`ForbiddenCallsRulesTest`).
 - Concurrency and errors: only `DefaultAppDispatchers` (and `ObserveEffects`, on the main thread) references `Dispatchers`, by import, member import or qualified name; use cases never catch (`try`/`catch` with or without a space, the Flow `.catch` operator, any `*Catching` (`runCatching`, `mapCatching`, `recoverCatching`), the Flow `retry` / `retryWhen`, read in code only); no `runCatching` in production code (`CancellationRulesTest`); no `!!` anywhere.
-- Strings: no string literal outside a `const val`, in production, tests and build-logic.
+- Strings: no string literal outside a `const val`, in production, tests and build-logic, except log lines and preview data (see [code style](code-style.md#strings-and-constants)).
 - Locale: only `:core:designsystem`'s `locale` package chooses or reads a locale (`AppLocale`, `appPluralStringResource`): `java.util.Locale` imported or qualified, Compose's `Locale.current`, `Locale.getDefault`, a configuration's `locales`.
 - Every Konsist assertion is `strict = true`, so a rule fails instead of passing on an empty scope.
 - Each text-scanning rule has self-tests on samples (a use is found in each form, never in strings or comments); each

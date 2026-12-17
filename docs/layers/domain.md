@@ -57,7 +57,7 @@ Konsist ([architecture-tests](../../architecture-tests)) fails the build when:
 Other rules on this page are checked in review.
 
 ## Tests
-- `SearchShowsUseCaseTest` with `FakeShowRepository` from `:feature:shows:testing` (plus a MockK mock where the statement asks for one): success propagation, failure propagation, cancellation.
+- `SearchShowsUseCaseTest` on a MockK `ShowRepository`, as the statement asks (`coEvery`, `coVerify(exactly = 1)`, `confirmVerified`): success propagation, failure propagation, cancellation.
 - `SearchQueryTest`: blank, too short, normalized, capped (emoji-safe, no trailing space); `ShowTest`: `isRunning`.
 - `GetHighlyRatedShowsUseCaseTest`, `GetShowUseCaseTest`.
 
