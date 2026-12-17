@@ -2,10 +2,10 @@
 
 ## Summary
 A new query cancels the ongoing search at the keystroke, so an earlier response can never reach the screen.
-This comes from `flatMapLatest` over a `StateFlow` of attempts (`LatestAttemptRunner`, used by `SearchLoadPlanner`
-and by the detail) plus cooperative cancellation all the way down to Retrofit; `CancellationException` is always rethrown. A replaced load is canceled in the call and its
-answers are dropped on delivery; as a safety net, each result carries its query and the reducer drops any that is not
-the state's.
+This comes from `flatMapLatest` over a `StateFlow` of attempts (`LatestAttemptRunner`, used by `SearchLoadPlanner` and
+by the detail) plus cooperative cancellation all the way down to Retrofit; `CancellationException` is always rethrown.
+A replaced load is canceled in the call and its answers are dropped on delivery; as a safety net, each result carries
+its query and the reducer drops any that is not the state's.
 
 ## Follow one search
 From a keystroke to the screen, in order:
