@@ -20,23 +20,29 @@
 | Detail | `GET https://api.tvmaze.com/shows/{id}` |
 
 ## How to run
-To try it without building, install the APK attached to the
-[latest release](https://github.com/alvarorevilla/showscout/releases/latest): a **debug build**, for trying the app; it logs
-its requests (search URLs included) to Logcat.
-
-To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), Android SDK Platform 37.2 and JDK 21
-(Gradle downloads it if missing).
+Open the project in Android Studio and run it (Gradle downloads JDK 21 if missing), or install a debug build from
+the [latest release](https://github.com/alvarorevilla/showscout/releases/latest).
 
 ```sh
 # Install on a connected device or emulator
 ./gradlew installDebug
 
-# Unit tests (full pre-push check: docs/conventions/git-workflow.md)
+# Unit tests
 ./gradlew testDebugUnitTest
 
 # End-to-end tests on a connected device
 ./gradlew connectedDebugAndroidTest
 ```
+
+## Where to start reading
+The brief lives in six files; everything else supports them or is one of the extras listed at the end.
+
+| Brief | File |
+|---|---|
+| Search screen | [`SearchViewModel`](feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchViewModel.kt) |
+| Debounce and cancellation | [`SearchLoadPlanner`](feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchLoadPlanner.kt), [`LatestAttemptRunner`](core/architecture/presentation/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/mvi/LatestAttemptRunner.kt) |
+| Detail | [`DetailViewModel`](feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/detail/DetailViewModel.kt) |
+| Cache | [`ShowRepositoryImpl`](feature/shows/data/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/data/repository/ShowRepositoryImpl.kt), [`InMemoryCache`](core/architecture/data/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/data/cache/InMemoryCache.kt) |
 
 ## Decisions
 
