@@ -1,6 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.presentation
 
-import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.ImagePreloader
 import com.alvarorevilla.showscout.core.testing.recordingCancellation
 import kotlinx.coroutines.delay
 

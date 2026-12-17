@@ -2,10 +2,10 @@
 
 ## Summary
 A new query cancels the ongoing search at the keystroke, so an earlier response can never reach the screen.
-This comes from `flatMapLatest` over a `StateFlow` of attempts (`LatestAttemptRunner`, used by `SearchLoadPlanner`
-and by the detail) plus cooperative cancellation all the way down to Retrofit; `CancellationException` is always rethrown. A replaced load is canceled in the call and its
-answers are dropped on delivery; as a safety net, each result carries its query and the reducer drops any that is not
-the state's.
+This comes from `flatMapLatest` over a `StateFlow` of attempts (`LatestAttemptRunner`, used by `SearchLoadPlanner` and
+by the detail) plus cooperative cancellation all the way down to Retrofit; `CancellationException` is always rethrown.
+A replaced load is canceled in the call and its answers are dropped on delivery; as a safety net, each result carries
+its query and the reducer drops any that is not the state's.
 
 ## Follow one search
 From a keystroke to the screen, in order:
@@ -14,7 +14,7 @@ From a keystroke to the screen, in order:
    write reaches `followField`, through one `snapshotFlow`.
 2. `followField` normalizes the text (`SearchQuery.normalize`) and, if it changed, sets the state's query and
    calls `type` on [`SearchLoadPlanner`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchLoadPlanner.kt).
-3. The planner calls `replace` on [`LatestAttemptRunner`](../../core/architecture/presentation/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/LatestAttemptRunner.kt).
+3. The planner calls `replace` on [`LatestAttemptRunner`](../../core/architecture/presentation/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/mvi/LatestAttemptRunner.kt).
    That call **cancels the running load at once**, and `flatMapLatest` starts the new one.
 4. The new load waits 350 ms if it was typed, then runs `resultsFor`, which calls `SearchShowsUseCase` with a
    `SearchQuery`.

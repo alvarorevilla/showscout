@@ -12,7 +12,7 @@ Dependencies point inward, `:app` is the composition root, and `core` never depe
 | `:core:common` | kotlin-jvm | `AppDispatchers` (+ `DefaultAppDispatchers`), `NetworkMonitor` and `Logger` interfaces; the `@ApplicationScope` qualifier |
 | `:core:architecture:domain` | kotlin-jvm | `Outcome`, `DataError`, `UseCase` |
 | `:core:architecture:data` | android-library + hilt | `BaseDataSource`, `BaseRepository`, `InMemoryCache`, core bindings (dispatchers, clock) |
-| `:core:architecture:presentation` | android-library | `BaseMviViewModel`, `withDelayedLoading` (skeleton only after 150 ms) and `loadWithSkeleton`, `retryConnectivityErrors` (over the internal `retryWhenOnline` and `ContentStatus`), `LatestAttemptRunner`, the `ImagePreloader` port and `preloadImages` |
+| `:core:architecture:presentation` | android-library | By topic: `mvi` (`BaseMviViewModel`, `LatestAttemptRunner`), `loading` (`withDelayedLoading`, skeleton only after 150 ms, and `loadWithSkeleton`; the `ImagePreloader` port and `preloadImages`), `connectivity` (`retryConnectivityErrors`, over the internal `retryWhenOnline` and `ContentStatus`) |
 | `:core:network` | android-library + hilt | OkHttp, Json, Retrofit, base URL, `ConnectivityManagerNetworkMonitor` (one shared system callback) |
 | `:core:designsystem` | android-library + compose | `ScoutTheme`, `ScoutSystemColors` and the `Scout*` component wrappers (`ScoutButton`, `ScoutTopAppBar`, `ScoutSearchField`, `ScoutAsyncImage`, `ScoutIcons`, …); test fixtures for screenshots and touch targets |
 | `:core:ui` | android-library + compose | Reusable screen states (`ScoutEmpty`, `ScoutError` with Retry), `ObserveEffects`, `DataError` → message |

@@ -24,5 +24,4 @@ dependencies {
     testFixturesImplementation(libs.androidx.test.ext.junit)
     testFixturesImplementation(libs.kotlin.test) // assertTouchTargetIsAtLeast
     testFixturesImplementation(libs.roborazzi)
-    testFixturesImplementation(libs.roborazzi.compose)
 }

@@ -1,14 +1,16 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.viewModelScope
-import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
-import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
-import com.alvarorevilla.showscout.core.architecture.presentation.LatestAttemptRunner
-import com.alvarorevilla.showscout.core.architecture.presentation.loadWithSkeleton
-import com.alvarorevilla.showscout.core.architecture.presentation.retryConnectivityErrors
+import com.alvarorevilla.showscout.core.architecture.presentation.connectivity.retryConnectivityErrors
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.ImagePreloader
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.loadWithSkeleton
+import com.alvarorevilla.showscout.core.architecture.presentation.mvi.BaseMviViewModel
+import com.alvarorevilla.showscout.core.architecture.presentation.mvi.LatestAttemptRunner
 import com.alvarorevilla.showscout.core.common.network.NetworkMonitor
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetShowUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.toDetailUiModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -65,6 +67,7 @@ internal class DetailViewModel @AssistedInject constructor(
         .collect { isOnline -> dispatch(DetailResult.ConnectivityChanged(isOnline)) }
 
     /** Every reduction, for the Retry race test; [state] lags a main-thread task behind. */
+    @VisibleForTesting
     val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {

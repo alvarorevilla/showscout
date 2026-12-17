@@ -1,6 +1,7 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.search
 
-import com.alvarorevilla.showscout.core.architecture.presentation.LatestAttemptRunner
+import androidx.annotation.MainThread
+import com.alvarorevilla.showscout.core.architecture.presentation.mvi.LatestAttemptRunner
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -21,19 +22,23 @@ internal class SearchLoadPlanner(initialQuery: String) {
     /** The load whose debounce is over, or `null` before the first. */
     private var started: Load? = null
 
+    @MainThread
     fun type(query: String) = loads.replace(
         Load(query, waitsDebounce = SearchQuery.parse(query) is SearchQuery.Parsed.Valid)
     )
 
     /** Keyboard Search: runs the requested search now, unless it has already started. */
+    @MainThread
     fun submit() {
         val requested = loads.requested
         if (requested != started) loads.replace(Load(requested.query, waitsDebounce = false))
     }
 
+    @MainThread
     fun retry() = loads.replace(Load(loads.requested.query, waitsDebounce = false))
 
     /** One collector only: the debounce is the load's first step, so a keystroke cancels it. */
+    @MainThread
     fun <R> results(fetch: (query: String) -> Flow<R>): Flow<R> = loads.results { load ->
         flow {
             if (load.waitsDebounce) delay(DEBOUNCE_MS)

@@ -9,7 +9,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alvarorevilla.showscout.MainActivity
-import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchTestTags
+import com.alvarorevilla.showscout.feature.shows.presentation.search.screens.SearchTestTags
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlin.test.assertEquals

@@ -2,8 +2,8 @@ package com.alvarorevilla.showscout.image
 
 import android.content.Context
 import coil3.imageLoader
-import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
-import com.alvarorevilla.showscout.core.architecture.presentation.preloadImages
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.ImagePreloader
+import com.alvarorevilla.showscout.core.architecture.presentation.loading.preloadImages
 import com.alvarorevilla.showscout.core.designsystem.component.posterRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
