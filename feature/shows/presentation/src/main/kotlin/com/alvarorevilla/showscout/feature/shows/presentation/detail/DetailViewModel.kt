@@ -1,5 +1,6 @@
 package com.alvarorevilla.showscout.feature.shows.presentation.detail
 
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.viewModelScope
 import com.alvarorevilla.showscout.core.architecture.presentation.BaseMviViewModel
 import com.alvarorevilla.showscout.core.architecture.presentation.ImagePreloader
@@ -65,6 +66,7 @@ internal class DetailViewModel @AssistedInject constructor(
         .collect { isOnline -> dispatch(DetailResult.ConnectivityChanged(isOnline)) }
 
     /** Every reduction, for the Retry race test; [state] lags a main-thread task behind. */
+    @VisibleForTesting
     val reducedStates: StateFlow<DetailState> get() = reducedState
 
     override fun onEvent(event: DetailEvent) = when (event) {
