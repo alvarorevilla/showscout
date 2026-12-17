@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,13 +50,17 @@ class ScoutSkeletonLineTest {
         // When
         val lineHeight = renderBodyLine()
 
-        // Then
+        // Then: taller than the same line at the normal scale, so the font scale really applies
         composeRule.onNodeWithTag(LINE).assertHeightIsEqualTo(lineHeight)
+        assertTrue(lineHeight > BODY_LINE_AT_NORMAL_SCALE)
     }
 
     private companion object {
         const val LINE = "line"
         const val LARGE_FONT = 2f
         val BAR_HEIGHT = 14.dp
+
+        /** Material's `bodyMedium` line height, 20 sp, at a font scale of 1. */
+        val BODY_LINE_AT_NORMAL_SCALE = 20.dp
     }
 }

@@ -64,7 +64,7 @@ fun ScoutSkeleton(modifier: Modifier = Modifier, shape: Shape = ScoutTheme.shape
     )
 }
 
-/** A [barHeight] bar centered in a box as tall as one line of [style], at the current font scale. */
+/** A [barHeight] bar in a box as tall as one line of [style], at the current font scale. */
 @Composable
 fun ScoutSkeletonLine(style: TextStyle, barHeight: Dp, modifier: Modifier = Modifier) {
     val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
