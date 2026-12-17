@@ -24,6 +24,7 @@ class LatestAttemptRunner<T>(first: T) {
 
     private var running: Job? = null
 
+    @get:MainThread
     val requested: T get() = attempts.value.request
 
     @MainThread
