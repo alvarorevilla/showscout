@@ -16,7 +16,7 @@ From a keystroke to the screen, in order:
    calls `type` on [`SearchLoadPlanner`](../../feature/shows/presentation/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/presentation/search/SearchLoadPlanner.kt).
 3. The planner calls `replace` on [`LatestAttemptRunner`](../../core/architecture/presentation/src/main/kotlin/com/alvarorevilla/showscout/core/architecture/presentation/mvi/LatestAttemptRunner.kt).
    That call **cancels the running load at once**, and `flatMapLatest` starts the new one.
-4. The new load waits 350 ms if it was typed, then runs `resultsFor`, which calls `SearchShowsUseCase` with a
+4. The new load waits 350 ms if it is a typed valid query, then runs `resultsFor`, which calls `SearchShowsUseCase` with a
    `SearchQuery`.
 5. [`ShowRepositoryImpl`](../../feature/shows/data/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/data/repository/ShowRepositoryImpl.kt) answers from the cache while it is valid, otherwise from
    [`ShowRemoteDataSourceImpl`](../../feature/shows/data/src/main/kotlin/com/alvarorevilla/showscout/feature/shows/data/remote/ShowRemoteDataSourceImpl.kt). Retrofit cancels the HTTP call
@@ -117,7 +117,7 @@ t=800            → request for "lost" starts → Loaded(lost) → results
 - Dispatchers MUST come from `AppDispatchers` so tests run on a `TestDispatcher`.
 
 ## Proven at every level
-- Planner: debounce only for typed loads, Search and Retry at once, each load canceling the previous one (`SearchLoadPlannerTest`).
+- Planner: debounce only for typed valid queries, Search and Retry at once, each load canceling the previous one (`SearchLoadPlannerTest`).
 - ViewModel: a keystroke, a keyboard Search, a Retry or a reconnection cancels the load in flight; the canceled queries are asserted on the repository and their results never reach the state (`SearchCancellationTest`, `SearchImmediateMainTest`); the detail's Retry cancels its load (`DetailViewModelTest`).
 - Planner: a replaced load is canceled in the call, also when its answer is due at that instant, and its buffered answers never arrive (`SearchLoadPlannerTest`).
 - Order: on a queued and an eager main, with answers that suspend and answers that do not, a cleared field shows the highly rated list without a detour and Search before the apply never leaves the skeleton (`SearchFollowOrderTest`).
