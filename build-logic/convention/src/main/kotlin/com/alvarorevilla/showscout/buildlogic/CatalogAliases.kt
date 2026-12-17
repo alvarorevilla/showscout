@@ -36,8 +36,6 @@ internal object CatalogLibrary {
 
     /** The catalog names the library like the plugin; one literal, as detekt forbids repeats. */
     const val ROBORAZZI = CatalogPlugin.ROBORAZZI
-    const val ROBORAZZI_COMPOSE = "roborazzi-compose"
-    const val ROBORAZZI_JUNIT_RULE = "roborazzi-junit-rule"
     const val TEST_EXT_JUNIT = "androidx-test-ext-junit"
     const val TURBINE = "turbine"
 }

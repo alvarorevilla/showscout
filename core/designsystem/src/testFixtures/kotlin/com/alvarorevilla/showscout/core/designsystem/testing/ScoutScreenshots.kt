@@ -43,7 +43,7 @@ object ScoutScreenshots {
 fun ComposeContentTestRule.captureScout(
     name: String,
     darkTheme: Boolean,
-    capture: Capture = Capture.Screen,
+    capture: Capture,
     posters: List<String> = emptyList(),
     content: @Composable () -> Unit
 ) {
