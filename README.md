@@ -41,12 +41,12 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 ## Decisions
 
 ### Cancellation
-- Every change of the normalized text (trimmed, single spaces), a keyboard Search (ignored once that search has
-  started; after an error it acts as Retry) or a Retry starts a new load.
+- A new load starts on every change of the normalized text (trimmed, single spaces), a keyboard Search or a Retry.
+- A keyboard Search is ignored once that search has started; after an error it acts as Retry.
 - `LatestAttemptRunner.replace()` cancels the running load in the call, HTTP included; `flatMapLatest` starts the next.
 - Only typed text of 2+ characters waits for the 350 ms debounce; Search and Retry run at once.
-- Each result carries its query and the reducer drops any other; the screen also shows content only for the text in
-  the field, so a stale result never shows, not even for a frame.
+- Each result carries its query (the highly rated list belongs to the blank one) and the reducer drops any other;
+  the screen also shows content only for the text in the field, so a stale result never shows, not even for a frame.
 
 More in [cancellation](docs/architecture/cancellation.md), which follows one search step by step and names the extras
 beyond the brief (automatic retry, image preload, highly rated list).
