@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.shareIn
 
 private const val TAG = "ConnectivityManagerNetworkMonitor"
-private const val REGISTRATION_FAILED = "Default-network callback refused; automatic retry is off"
 
 /**
  * One system callback for the whole app, registered only while someone collects. See decision
@@ -75,7 +74,7 @@ private fun ConnectivityManager.registerOrWarn(
     registerDefaultNetworkCallback(callback)
     true
 } catch (e: RuntimeException) {
-    logger.warn(TAG, REGISTRATION_FAILED, e)
+    logger.warn(TAG, "Default-network callback refused; automatic retry is off", e)
     false
 }
 
