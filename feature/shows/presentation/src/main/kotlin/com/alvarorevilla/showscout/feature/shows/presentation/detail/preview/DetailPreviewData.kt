@@ -5,37 +5,22 @@ import com.alvarorevilla.showscout.feature.shows.presentation.detail.models.Show
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-private const val PREMIERED = "2022-02-20"
-private const val NAME = "FROM"
-private const val PREMIERE_YEAR = 2022
-private const val RATING = 7.8
-private const val NETWORK = "MGM+"
-private const val DRAMA = "Drama"
-private const val HORROR = "Horror"
-private const val SCIENCE_FICTION = "Science-Fiction"
-private const val SUMMARY =
-    "FROM unravels the mystery of a nightmarish town that traps all those who enter."
-private const val LANGUAGE = "English"
-private const val RUNTIME = 51
-private const val SITE = "https://www.mgmplus.com/series/from"
-private const val IMDB = "https://www.imdb.com/title/tt9813792/"
-
 /** The real FROM for previews: still running, with no air time from TVMaze. */
 internal val PreviewShow = ShowDetailUiModel(
-    name = NAME,
+    name = "FROM",
     posterUrl = null,
-    years = ShowDetailUiModel.Years.Since(PREMIERE_YEAR),
-    rating = RATING,
-    network = NETWORK,
-    genres = listOf(DRAMA, HORROR, SCIENCE_FICTION),
-    summary = SUMMARY,
+    years = ShowDetailUiModel.Years.Since(year = 2022),
+    rating = 7.8,
+    network = "MGM+",
+    genres = listOf("Drama", "Horror", "Science-Fiction"),
+    summary = "FROM unravels the mystery of a nightmarish town that traps all those who enter.",
     status = ShowDetailUiModel.StatusText.Resource(R.string.status_running),
-    premiered = LocalDate.parse(PREMIERED),
+    premiered = LocalDate.parse("2022-02-20"),
     ended = null,
-    language = LANGUAGE,
-    runtimeMinutes = RUNTIME,
+    language = "English",
+    runtimeMinutes = 51,
     scheduleDays = listOf(DayOfWeek.SUNDAY),
     airTime = null,
-    officialSite = SITE,
-    imdbUrl = IMDB
+    officialSite = "https://www.mgmplus.com/series/from",
+    imdbUrl = "https://www.imdb.com/title/tt9813792/"
 )
