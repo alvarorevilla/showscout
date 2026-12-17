@@ -35,7 +35,7 @@ data that screens and components share; `components` the screen's UI pieces. Cod
 | `detail.screens` | `DetailRoute` / `DetailScreen`, `DetailTestTags` |
 | `detail.preview` | `DetailPreviewData` |
 | `detail.components` | `DetailSections`: the sections, and `detailRows` (which detail rows a show has, without composition) |
-| `common` | `SkeletonLine` / `lineHeightOf`: a skeleton bar in a box as tall as one line of a text style (row and detail skeletons); `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
+| `common` | `ShowTexts`: separators (drawn as "·", read by TalkBack without it: `readAsParts`), genres and status as TVMaze gives them (three spellings in sentence case) |
 | `navigation` | `SearchKey`, `DetailKey`, `showsEntries(...)` |
 
 ## MVI contract

@@ -29,7 +29,7 @@ Every visual building block comes from the design system, prefixed `Scout` (as N
 | `ScoutSectionTitle` | `:core:designsystem` | Section title marked as a heading for TalkBack |
 | `ScoutRating` | `:core:designsystem` | Star + rating with one decimal in English ("8.0" on any phone), read as "Rating 8.0 out of 10" (search row and detail) |
 | `ScoutScaffold` / `ScoutSnackbarState` | `:core:designsystem` | Screen frame (top bar, insets) and one-off messages |
-| `ScoutSkeleton` | `:core:designsystem` | Gray block with shimmer: the building block of every loading skeleton |
+| `ScoutSkeleton` / `ScoutSkeletonLine` | `:core:designsystem` | Gray block with shimmer, in a given shape (the poster's for a poster); a bar as tall as one line of a text style. The building blocks of every loading skeleton |
 | `ScoutEmpty` / `ScoutError` | `:core:ui` | Empty and error-with-Retry screen states |
 
 Why: one place for look and behavior, own components distinguishable from Material at a glance, and consistent screens. Features never import `androidx.compose.material3` directly; the architecture tests enforce it. Only wrap what the app uses.
@@ -146,8 +146,8 @@ systems is that a skeleton imitates the real layout; when it cannot, a progress 
 - Both share the same poster size constants and `ScoutTheme.spacing`, so they cannot drift apart.
 - A skeleton line is as tall as the text it stands for: the height comes from the theme's type scale
   (`lineHeight` of the style, in dp at the current font scale), not from a copied number. The row and the detail
-  skeletons share one helper (`SkeletonLine` + `lineHeightOf`, the presentation module's `common` package): a bar
-  centered in a box of that height, so the row skeleton's name, subtitle and rating bars sit where those lines do.
+  skeletons share one design-system component (`ScoutSkeletonLine(style, barHeight)`): a bar centered in a box of
+  that height, so the row skeleton's name, subtitle and rating bars sit where those lines do.
 - The screen's loading state repeats the row skeleton (lists) or composes section skeletons (detail).
 - The whole skeleton is one accessibility node with a "Loading" description (`clearAndSetSemantics`).
 - Every skeleton has a screenshot test next to its real counterpart's.

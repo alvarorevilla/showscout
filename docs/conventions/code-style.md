@@ -75,7 +75,7 @@ Style is not debated in review: if the tools pass and the rules below hold, the 
   modules, so no `@VisibleForTesting` (lint-only, and absent from the JVM modules). One that another module's tests read
   stays public and its KDoc says which (`NetworkJson`, `LOADING_DELAY_MS`, `SearchTestTags`, `DetailTestTags`).
 - **Extensions only on receivers they belong to:** a helper for one caller is a plain function (`framePadding(padding)`,
-  `lineHeightOf(style)`, `mediumDateText(date)`), not an extension offered on every `PaddingValues`, `TextStyle` or
+  `mediumDateText(date)`), not an extension offered on every `PaddingValues`, `TextStyle` or
   `LocalDate`; the test reconnection is a member of `TestNetworkMonitor`.
 - **Interfaces only at boundaries**: the repositories (domain ↔ data), the remote data source (to allow a fake) and the ports to platform services (`AppDispatchers`, `NetworkMonitor`, `Logger`, `ImagePreloader`). Use cases, mappers, caches and ViewModels are concrete classes. Hilt modules are interfaces too, for another reason: they only declare `@Binds` functions, with providers in a companion object.
 - **Port and adapter naming**: `ShowRepository` (interface, domain) / `ShowRepositoryImpl` (`internal`, data), bound with one `@Binds` line in the data DI module next to the implementation.
