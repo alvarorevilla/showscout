@@ -70,7 +70,7 @@ More in the [overview](docs/architecture/overview.md) and the [decisions](docs/a
 its reason and rejected alternative.
 
 ## Tests
-Use cases over a fake repository, with MockK verifying each call; the cache with an injected clock, ViewModels in
+Use cases with mocked repositories (MockK), each call verified; the cache with an injected clock, ViewModels in
 virtual time, plus Compose UI, screenshot, architecture and end-to-end tests. `koverVerify` requires 80 % line
 coverage of the logic. Each requirement and the test that proves it: [requirements](docs/requirements.md).
 
