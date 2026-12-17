@@ -11,7 +11,7 @@ private const val TOUCH_TOO_SMALL = "Touch target below the minimum: "
 /** Material's and the accessibility guidelines' minimum touch target. */
 private val minTouchTarget: Dp = 48.dp
 
-/** Asserts the touch area (larger than the drawn size in Material) is at least [minTouchTarget] each way. */
+/** Asserts the touch area (larger than the drawn size in Material) is 48 dp or more each way. */
 fun SemanticsNodeInteraction.assertTouchTargetIsAtLeast(
     density: Density
 ): SemanticsNodeInteraction {

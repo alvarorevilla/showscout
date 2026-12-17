@@ -45,7 +45,7 @@ To build it: Android Studio 2026.2 or newer (checked with 2026.2.3; AGP 9.5), An
 - A keyboard Search is ignored once that search has started; after an error it acts as Retry.
 - `LatestAttemptRunner.replace()` cancels the running load in the call, HTTP included; `flatMapLatest` starts the next.
 - Only typed text of 2+ characters waits for the 350 ms debounce; Search and Retry run at once.
-- Each result carries its query (the highly rated list belongs to the blank one) and the reducer drops any other;
+- Each result belongs to a query (the highly rated list to the blank one) and the reducer drops any other;
   the screen also shows content only for the text in the field, so a stale result never shows, not even for a frame.
 
 More in [cancellation](docs/architecture/cancellation.md), which follows one search step by step and names the extras
