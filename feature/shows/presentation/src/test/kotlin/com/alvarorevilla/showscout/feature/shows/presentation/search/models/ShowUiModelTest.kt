@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search
+package com.alvarorevilla.showscout.feature.shows.presentation.search.models
 
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.LocalDate

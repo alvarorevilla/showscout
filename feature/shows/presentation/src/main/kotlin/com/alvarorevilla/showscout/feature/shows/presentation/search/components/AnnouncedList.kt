@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search
+package com.alvarorevilla.showscout.feature.shows.presentation.search.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

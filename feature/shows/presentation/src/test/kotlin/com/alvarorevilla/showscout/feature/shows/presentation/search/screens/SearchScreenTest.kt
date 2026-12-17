@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search
+package com.alvarorevilla.showscout.feature.shows.presentation.search.screens
 
 import android.content.Context
 import androidx.compose.foundation.text.input.TextFieldState
@@ -36,6 +36,12 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.search.KEY_QUERY
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchContent
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEvent
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchState
+import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
+import com.alvarorevilla.showscout.feature.shows.presentation.search.searchViewModel
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals

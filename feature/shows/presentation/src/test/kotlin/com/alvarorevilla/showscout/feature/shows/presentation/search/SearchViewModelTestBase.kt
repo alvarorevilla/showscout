@@ -12,6 +12,7 @@ import com.alvarorevilla.showscout.feature.shows.domain.repository.ShowRepositor
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.GetHighlyRatedShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.domain.usecase.SearchShowsUseCase
 import com.alvarorevilla.showscout.feature.shows.presentation.FakeImagePreloader
+import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher

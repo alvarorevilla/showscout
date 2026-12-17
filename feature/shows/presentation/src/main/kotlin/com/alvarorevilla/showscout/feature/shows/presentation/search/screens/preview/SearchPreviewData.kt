@@ -1,4 +1,6 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search
+package com.alvarorevilla.showscout.feature.shows.presentation.search.screens.preview
+
+import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
 
 private const val FROM_ID = 54723
 private const val STRANGERS_ID = 40651

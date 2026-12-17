@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search
+package com.alvarorevilla.showscout.feature.shows.presentation.search.screens
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -25,6 +25,9 @@ import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.designsystem.R as DesignSystemR
 import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.search.BLANK_QUERY
+import com.alvarorevilla.showscout.feature.shows.presentation.search.KEY_QUERY
+import com.alvarorevilla.showscout.feature.shows.presentation.search.searchViewModel
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals

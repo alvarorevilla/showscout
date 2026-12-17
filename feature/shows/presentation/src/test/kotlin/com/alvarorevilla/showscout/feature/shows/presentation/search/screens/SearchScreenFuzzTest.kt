@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search
+package com.alvarorevilla.showscout.feature.shows.presentation.search.screens
 
 import android.content.Context
 import android.os.Looper
@@ -23,6 +23,9 @@ import com.alvarorevilla.showscout.core.designsystem.theme.ScoutTheme
 import com.alvarorevilla.showscout.core.ui.R as UiR
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.search.BLANK_QUERY
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEvent
+import com.alvarorevilla.showscout.feature.shows.presentation.search.searchViewModel
 import com.alvarorevilla.showscout.feature.shows.testing.FakeShowRepository
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import java.time.Duration

@@ -5,6 +5,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.alvarorevilla.showscout.core.architecture.domain.error.DataError
 import com.alvarorevilla.showscout.core.architecture.domain.result.Outcome
 import com.alvarorevilla.showscout.core.architecture.presentation.loading.LOADING_DELAY_MS
+import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
 import com.alvarorevilla.showscout.feature.shows.testing.aShow
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search
+package com.alvarorevilla.showscout.feature.shows.presentation.search.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +32,9 @@ import com.alvarorevilla.showscout.feature.shows.presentation.common.SkeletonLin
 import com.alvarorevilla.showscout.feature.shows.presentation.common.genresText
 import com.alvarorevilla.showscout.feature.shows.presentation.common.lineHeightOf
 import com.alvarorevilla.showscout.feature.shows.presentation.common.readAsParts
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEvent
+import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
+import com.alvarorevilla.showscout.feature.shows.presentation.search.screens.preview.PreviewRows
 
 // Shared by ShowRow and ShowRowSkeleton, so the skeleton always has the row's shape.
 private val PosterWidth = 56.dp

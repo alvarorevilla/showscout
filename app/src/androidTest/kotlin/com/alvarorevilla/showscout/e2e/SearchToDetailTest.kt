@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.alvarorevilla.showscout.MainActivity
 import com.alvarorevilla.showscout.core.ui.R as CoreUiR
 import com.alvarorevilla.showscout.feature.shows.presentation.detail.DetailTestTags
-import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchTestTags
+import com.alvarorevilla.showscout.feature.shows.presentation.search.screens.SearchTestTags
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import java.util.concurrent.CountDownLatch

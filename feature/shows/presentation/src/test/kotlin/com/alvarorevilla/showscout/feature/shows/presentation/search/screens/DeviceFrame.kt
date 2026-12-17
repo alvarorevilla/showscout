@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search
+package com.alvarorevilla.showscout.feature.shows.presentation.search.screens
 
 import android.os.Looper
 import androidx.compose.runtime.snapshots.Snapshot

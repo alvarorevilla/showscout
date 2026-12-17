@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search
+package com.alvarorevilla.showscout.feature.shows.presentation.search.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +46,20 @@ import com.alvarorevilla.showscout.core.ui.state.ScoutEmpty
 import com.alvarorevilla.showscout.core.ui.state.ScoutError
 import com.alvarorevilla.showscout.feature.shows.domain.model.SearchQuery
 import com.alvarorevilla.showscout.feature.shows.presentation.R
+import com.alvarorevilla.showscout.feature.shows.presentation.search.BLANK_QUERY
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchContent
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEffect
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchEvent
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchState
+import com.alvarorevilla.showscout.feature.shows.presentation.search.SearchViewModel
+import com.alvarorevilla.showscout.feature.shows.presentation.search.VISIBLE_ROWS
+import com.alvarorevilla.showscout.feature.shows.presentation.search.components.AnnouncedList
+import com.alvarorevilla.showscout.feature.shows.presentation.search.components.SearchQueryCap
+import com.alvarorevilla.showscout.feature.shows.presentation.search.components.ShowRowSkeleton
+import com.alvarorevilla.showscout.feature.shows.presentation.search.components.showRows
+import com.alvarorevilla.showscout.feature.shows.presentation.search.contentFor
+import com.alvarorevilla.showscout.feature.shows.presentation.search.models.ShowUiModel
+import com.alvarorevilla.showscout.feature.shows.presentation.search.screens.preview.PreviewRows
 
 /** TVMaze asks for a link back (data under CC BY-SA). */
 private const val TVMAZE_URL = "https://www.tvmaze.com/"

@@ -1,4 +1,4 @@
-package com.alvarorevilla.showscout.feature.shows.presentation.search
+package com.alvarorevilla.showscout.feature.shows.presentation.search.screens
 
 /** Test tags; public because the E2E tests in `:app` read them. */
 object SearchTestTags {
